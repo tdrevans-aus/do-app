@@ -4,4 +4,5 @@
     <color name="notification_action_text">#FF174EA6</color>
     <color name="notification_action_bg">#FFE8F0FE</color>
     <color name="critical_label">#FFB00020</color>
+    <color name="do_ground_dark">#FF0F1115</color>
 </resources>

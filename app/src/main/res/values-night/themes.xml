@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 14: dark theme. The window behind Compose matches DoPalette.Dark's ground. -->
+    <style name="Theme.Do" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/do_ground_dark</item>
+    </style>
+
+    <style name="Theme.Do.Share" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+</resources>
