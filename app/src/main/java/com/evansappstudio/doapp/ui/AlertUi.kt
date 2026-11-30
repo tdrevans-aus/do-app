@@ -18,7 +18,7 @@ import com.evansappstudio.doapp.alarm.AlertPermissions
 import com.evansappstudio.doapp.alarm.DoAlarmLog
 
 /**
- * First-time explanation for Critical and Prominent.
+ * First-time explanation for Loud and Alarm (stored as CRITICAL and PROMINENT).
  * The chosen level is kept even when the system permission is refused.
  */
 @Composable
@@ -37,9 +37,9 @@ fun rememberAlertChoice(viewModel: ReminderViewModel): (AlertLevel, () -> Unit) 
             text = {
                 Text(
                     if (level == AlertLevel.PROMINENT) {
-                        stringResource(R.string.alert_explain_prominent)
+                        stringResource(R.string.alert_explain_alarm)
                     } else {
-                        stringResource(R.string.alert_explain_critical)
+                        stringResource(R.string.alert_explain_loud)
                     },
                 )
             },
@@ -70,11 +70,25 @@ fun rememberAlertChoice(viewModel: ReminderViewModel): (AlertLevel, () -> Unit) 
     }
 }
 
-fun alertName(level: AlertLevel): String = when (level) {
-    AlertLevel.STANDARD -> "Standard Alert"
-    AlertLevel.CRITICAL -> "Critical Alert !!!"
-    AlertLevel.PROMINENT -> "Prominent Alert ⏰"
+/** Spec 14 display names. The stored enum names (STANDARD, CRITICAL, PROMINENT) do not change. */
+@Composable
+fun alertName(level: AlertLevel): String = stringResource(alertNameRes(level))
+
+fun alertNameRes(level: AlertLevel): Int = when (level) {
+    AlertLevel.STANDARD -> R.string.level_normal
+    AlertLevel.CRITICAL -> R.string.level_loud
+    AlertLevel.PROMINENT -> R.string.level_alarm
 }
+
+/** Do's one-line explanation under each level (design screen 6). */
+@Composable
+fun alertLine(level: AlertLevel): String = stringResource(
+    when (level) {
+        AlertLevel.STANDARD -> R.string.level_normal_line
+        AlertLevel.CRITICAL -> R.string.level_loud_line
+        AlertLevel.PROMINENT -> R.string.level_alarm_line
+    },
+)
 
 fun openMissingPermission(context: Context, level: AlertLevel) {
     val intent = when (level) {

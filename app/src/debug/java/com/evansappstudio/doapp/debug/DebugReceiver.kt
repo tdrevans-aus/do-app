@@ -38,6 +38,7 @@ import com.evansappstudio.doapp.alarm.QuickTimeDay
 import com.evansappstudio.doapp.alarm.QuickTimeSlot
 import com.evansappstudio.doapp.alarm.QuickTimeUnit
 import com.evansappstudio.doapp.alarm.QuickTimes
+import com.evansappstudio.doapp.alarm.ShortcutAnchor
 import com.evansappstudio.doapp.alarm.RepeatMath
 import com.evansappstudio.doapp.alarm.SnoozeKind
 import com.evansappstudio.doapp.alarm.SnoozeOption
@@ -303,11 +304,14 @@ class DebugReceiver : BroadcastReceiver() {
         val hasAmount = intent.hasExtra(EXTRA_AMOUNT)
         val amount = intent.getIntExtra(EXTRA_AMOUNT, 0)
         val unit = QuickTimeUnit.fromName(intent.getStringExtra(EXTRA_UNIT))
+        // Spec 14: optional anchor. Absent is Spec 3's DRAFT, so the Spec 3 and 4 runners behave as before.
+        val anchorRaw = if (intent.hasExtra(EXTRA_ANCHOR)) intent.getStringExtra(EXTRA_ANCHOR) else null
+        val anchor = if (anchorRaw == null) ShortcutAnchor.DRAFT else ShortcutAnchor.fromName(anchorRaw)
         val slot = when {
-            kind == null || !hasAmount || slotIndex !in QuickTimes.FACTORY.indices -> null
-            kind == SnoozeKind.AT_TIME -> QuickTimeSlot.orNull(kind, amount, QuickTimeUnit.MINUTE)
+            kind == null || !hasAmount || slotIndex !in QuickTimes.FACTORY.indices || anchor == null -> null
+            kind == SnoozeKind.AT_TIME -> QuickTimeSlot.orNull(kind, amount, QuickTimeUnit.MINUTE, anchor)
             unit == null -> null
-            else -> QuickTimeSlot.orNull(kind, amount, unit)
+            else -> QuickTimeSlot.orNull(kind, amount, unit, anchor)
         }
         if (slot == null) {
             Log.e(DoAlarmLog.TAG, "DoAlarm config-qat bad args")
@@ -347,6 +351,7 @@ class DebugReceiver : BroadcastReceiver() {
         settings.slots.forEachIndexed { index, slot ->
             DoAlarmLog.qatConfig(QuickTimes.dumpLine(settings.postpone, index, slot, is24Hour, locale))
         }
+        settings.slots.forEachIndexed { index, slot -> DoAlarmLog.qatConfig(QuickTimes.anchorLine(index, slot)) }
     }
 
     private fun applyQat(context: Context, intent: Intent) {
@@ -1346,6 +1351,7 @@ class DebugReceiver : BroadcastReceiver() {
         const val EXTRA_COUNT = "count"
         const val EXTRA_FROM = "from"
         const val EXTRA_DAY = "day"
+        const val EXTRA_ANCHOR = "anchor"
         const val EXTRA_INTERVAL = "interval"
         const val EXTRA_WEEK_DAYS = "weekDays"
         const val EXTRA_MONTH_ON = "monthOn"

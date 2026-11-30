@@ -364,4 +364,18 @@
     <string name="approval_decline_description">Decline and delete %1$s</string>
     <string name="assistants_level_loud">Loud</string>
     <string name="assistants_level_alarm">Alarm</string>
+    <!-- Spec 14: the new UI -->
+    <string name="tab_all">All</string>
+    <string name="tab_settings">Settings</string>
+    <string name="tab_settings_badge">Settings, the health check needs a look</string>
+    <string name="chip_you">You</string>
+    <string name="chip_assistant">Assistant</string>
+    <string name="level_normal">Normal</string>
+    <string name="level_loud">Loud</string>
+    <string name="level_alarm">Alarm</string>
+    <string name="level_normal_line">A notification with your usual sound.</string>
+    <string name="level_loud_line">Rings at alarm volume and can get through Do Not Disturb.</string>
+    <string name="level_alarm_line">Fills the screen and keeps ringing until you act.</string>
+    <string name="alert_explain_loud">Loud rings at alarm volume. To get through Do Not Disturb, Do needs Do Not Disturb access. The reminder stays Loud if you say no, but Do Not Disturb may keep it quiet.</string>
+    <string name="alert_explain_alarm">Alarm fills the screen and keeps ringing until you act. Do needs permission for full-screen alarms and Do Not Disturb access. Without full-screen permission it rings like Loud instead.</string>
 </resources>

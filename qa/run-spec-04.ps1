@@ -1106,18 +1106,20 @@ function Assert-NewDue {
 # --- Spec 3 helpers ---------------------------------------------------------
 $script:QatTouched = $false
 $script:FactorySlots = @(
-    @{ Kind = 'AT_TIME';  Amount = 570;  Unit = 'MINUTE'; Label12 = '9:30 am';  Label24 = '09:30' },
-    @{ Kind = 'AT_TIME';  Amount = 720;  Unit = 'MINUTE'; Label12 = '12:00 pm'; Label24 = '12:00' },
-    @{ Kind = 'AT_TIME';  Amount = 1110; Unit = 'MINUTE'; Label12 = '6:30 pm';  Label24 = '18:30' },
-    @{ Kind = 'AT_TIME';  Amount = 1320; Unit = 'MINUTE'; Label12 = '10:00 pm'; Label24 = '22:00' },
-    @{ Kind = 'FROM_NOW'; Amount = 10;   Unit = 'MINUTE'; Label12 = '+10 min';  Label24 = '+10 min' },
-    @{ Kind = 'FROM_NOW'; Amount = 1;    Unit = 'HOUR';   Label12 = '+1 hr';    Label24 = '+1 hr' },
-    @{ Kind = 'FROM_NOW'; Amount = 3;    Unit = 'HOUR';   Label12 = '+3 hr';    Label24 = '+3 hr' },
-    @{ Kind = 'FROM_NOW'; Amount = 1;    Unit = 'DAY';    Label12 = '+1 day';   Label24 = '+1 day' },
-    @{ Kind = 'FROM_NOW'; Amount = -10;  Unit = 'MINUTE'; Label12 = '-10 min';  Label24 = '-10 min' },
-    @{ Kind = 'FROM_NOW'; Amount = -1;   Unit = 'HOUR';   Label12 = '-1 hr';    Label24 = '-1 hr' },
-    @{ Kind = 'FROM_NOW'; Amount = -3;   Unit = 'HOUR';   Label12 = '-3 hr';    Label24 = '-3 hr' },
-    @{ Kind = 'FROM_NOW'; Amount = -1;   Unit = 'DAY';    Label12 = '-1 day';   Label24 = '-1 day' }
+    # Spec 14: Do's time shortcuts. Slots 0 to 4 are shown on Add; 5 to 11 are stored only.
+    # Slot 1 reads "Tomorrow 7 pm" after 7 pm (LabelAlt). Anchor is restored with CONFIG_QAT --es anchor.
+    @{ Kind = 'FROM_NOW'; Amount = 1;    Unit = 'HOUR';   Anchor = 'NOW';       Label12 = 'In an hour';       Label24 = 'In an hour' },
+    @{ Kind = 'AT_TIME';  Amount = 1140; Unit = 'MINUTE'; Anchor = 'TODAY';     Label12 = 'Tonight 7 pm';     Label24 = 'Tonight 19:00'; LabelAlt12 = 'Tomorrow 7 pm'; LabelAlt24 = 'Tomorrow 19:00' },
+    @{ Kind = 'AT_TIME';  Amount = 540;  Unit = 'MINUTE'; Anchor = 'TOMORROW';  Label12 = 'Tomorrow 9 am';    Label24 = 'Tomorrow 09:00' },
+    @{ Kind = 'AT_TIME';  Amount = 540;  Unit = 'MINUTE'; Anchor = 'SATURDAY';  Label12 = 'Saturday morning'; Label24 = 'Saturday morning' },
+    @{ Kind = 'AT_TIME';  Amount = 540;  Unit = 'MINUTE'; Anchor = 'NEXT_WEEK'; Label12 = 'Next week';        Label24 = 'Next week' },
+    @{ Kind = 'FROM_NOW'; Amount = 10;   Unit = 'MINUTE'; Anchor = 'DRAFT';     Label12 = '+10 min';          Label24 = '+10 min' },
+    @{ Kind = 'FROM_NOW'; Amount = 1;    Unit = 'HOUR';   Anchor = 'DRAFT';     Label12 = '+1 hr';            Label24 = '+1 hr' },
+    @{ Kind = 'FROM_NOW'; Amount = 1;    Unit = 'DAY';    Anchor = 'DRAFT';     Label12 = '+1 day';           Label24 = '+1 day' },
+    @{ Kind = 'FROM_NOW'; Amount = 1;    Unit = 'WEEK';   Anchor = 'DRAFT';     Label12 = '+1 week';          Label24 = '+1 week' },
+    @{ Kind = 'FROM_NOW'; Amount = 30;   Unit = 'MINUTE'; Anchor = 'NOW';       Label12 = 'In 30 min';        Label24 = 'In 30 min' },
+    @{ Kind = 'AT_TIME';  Amount = 1080; Unit = 'MINUTE'; Anchor = 'TOMORROW';  Label12 = 'Tomorrow 6 pm';    Label24 = 'Tomorrow 18:00' },
+    @{ Kind = 'AT_TIME';  Amount = 540;  Unit = 'MINUTE'; Anchor = 'MONDAY';    Label12 = 'Monday morning';   Label24 = 'Monday morning' }
 )
 
 function Parse-QatConfigLine {
@@ -1227,9 +1229,10 @@ function Add-ReminderDueAt {
 
 function Config-Qat {
     [CmdletBinding()]
-    param([int]$Slot, [string]$Kind, [int]$Amount, [string]$Unit = 'MINUTE')
+    param([int]$Slot, [string]$Kind, [int]$Amount, [string]$Unit = 'MINUTE', [string]$Anchor = '')
     $script:QatTouched = $true
     $cmd = "am broadcast -a $ConfigQatAction -n $Recv --ei slot $Slot --es kind $Kind --ei amount $Amount --es unit $Unit"
+    if ($Anchor) { $cmd += " --es anchor $Anchor" }
     Invoke-AdbShell $cmd -AllowFail | Out-Null
 }
 
@@ -1316,7 +1319,8 @@ function Test-FactoryDump {
         $row = $list | Where-Object { [int]$_.Slot -eq $i } | Select-Object -Last 1
         $fac = $script:FactorySlots[$i]
         if (-not $row) { [void]$missing.Add("slot $i missing"); continue }
-        $labelOk = ($row.Label -eq $fac.Label12) -or ($row.Label -eq $fac.Label24)
+        $labelOk = ($row.Label -eq $fac.Label12) -or ($row.Label -eq $fac.Label24) -or
+            ($fac.LabelAlt12 -and $row.Label -eq $fac.LabelAlt12) -or ($fac.LabelAlt24 -and $row.Label -eq $fac.LabelAlt24)
         if ($row.Kind -ne $fac.Kind -or [int]$row.Amount -ne $fac.Amount) {
             [void]$missing.Add("slot $i kind/amount $($row.Kind) $($row.Amount)")
         } elseif ($fac.Kind -eq 'FROM_NOW' -and $row.Unit -and $row.Unit -ne $fac.Unit) {
@@ -1331,11 +1335,11 @@ function Test-FactoryDump {
 
 function Restore-QatDefaults {
     if (-not $script:QatTouched) { return }
-    Write-Log 'Restoring factory Quick Times slots and Auto postpone'
+    Write-Log 'Restoring factory time shortcuts and Auto postpone'
     try { Config-Postpone -Value 'AUTO' } catch { Write-Log ("restore postpone failed: " + $_.Exception.Message) }
     for ($i = 0; $i -lt 12; $i++) {
         $fac = $script:FactorySlots[$i]
-        try { Config-Qat -Slot $i -Kind $fac.Kind -Amount $fac.Amount -Unit $fac.Unit } catch {
+        try { Config-Qat -Slot $i -Kind $fac.Kind -Amount $fac.Amount -Unit $fac.Unit -Anchor $fac.Anchor } catch {
             Write-Log ("restore slot $i failed: " + $_.Exception.Message)
         }
     }

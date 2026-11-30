@@ -11,6 +11,7 @@ import com.evansappstudio.doapp.alarm.QuickTimeSlot
 import com.evansappstudio.doapp.alarm.QuickTimeUnit
 import com.evansappstudio.doapp.alarm.QuickTimes
 import com.evansappstudio.doapp.alarm.QuickTimesSettings
+import com.evansappstudio.doapp.alarm.ShortcutAnchor
 import com.evansappstudio.doapp.alarm.SnoozeDue
 import com.evansappstudio.doapp.alarm.SnoozeKind
 import com.evansappstudio.doapp.alarm.SnoozeOption
@@ -150,6 +151,8 @@ private fun slotJson(slot: QuickTimeSlot): JsonValue = jsonObject(
     "kind" to JsonValue.Str(slot.kind.name),
     "amount" to JsonValue.Num(slot.amount.toLong()),
     "unit" to JsonValue.Str(slot.unit.name),
+    // Spec 14, optional: a file without it reads as Spec 3's DRAFT.
+    "anchor" to JsonValue.Str(slot.anchor.name),
 )
 
 private fun reminderJson(reminder: PortableReminder): JsonValue = JsonValue.Obj(reminderFields(reminder))
@@ -255,7 +258,9 @@ private fun decodeSlot(value: JsonValue): QuickTimeSlot? {
     val kind = SnoozeKind.fromName((obj.fields["kind"] as? JsonValue.Str)?.value) ?: return null
     val amount = (obj.fields["amount"] as? JsonValue.Num)?.value?.toInt() ?: return null
     val unit = QuickTimeUnit.fromName((obj.fields["unit"] as? JsonValue.Str)?.value) ?: return null
-    return QuickTimeSlot.orNull(kind, amount, unit)
+    val anchorRaw = (obj.fields["anchor"] as? JsonValue.Str)?.value
+    val anchor = ShortcutAnchor.fromName(anchorRaw) ?: ShortcutAnchor.DRAFT
+    return QuickTimeSlot.orNull(kind, amount, unit, anchor)
 }
 
 private fun decodeReminder(value: JsonValue): PortableReminder? {

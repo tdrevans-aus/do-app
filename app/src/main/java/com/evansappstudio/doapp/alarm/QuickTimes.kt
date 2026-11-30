@@ -1,37 +1,81 @@
 package com.evansappstudio.doapp.alarm
 
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import kotlin.math.abs
 
 /**
- * One Quick Times button.
+ * One time shortcut (Spec 3's slot, Spec 14's wording).
  *
  * [amount] is minutes from midnight (0 to 1439) for [SnoozeKind.AT_TIME].
  * The unit is ignored for At Time. For [SnoozeKind.FROM_NOW], [amount] is a
  * non-zero signed count of [unit]. Days and weeks are calendar amounts, not
  * a flattened number of minutes.
+ *
+ * [anchor] is where the shortcut lands (Spec 14). [ShortcutAnchor.DRAFT] is Spec 3's
+ * behaviour, and the value for anything stored before Spec 14.
  */
 data class QuickTimeSlot(
     val kind: SnoozeKind,
     val amount: Int,
     val unit: QuickTimeUnit,
+    val anchor: ShortcutAnchor = ShortcutAnchor.DRAFT,
 ) {
     fun isValid(): Boolean = when (kind) {
-        SnoozeKind.AT_TIME -> amount in 0 until SnoozeOption.MINUTES_PER_DAY
-        SnoozeKind.FROM_NOW -> amount != 0
+        SnoozeKind.AT_TIME -> amount in 0 until SnoozeOption.MINUTES_PER_DAY && anchor != ShortcutAnchor.NOW
+        SnoozeKind.FROM_NOW -> amount != 0 &&
+            (anchor == ShortcutAnchor.DRAFT || (anchor == ShortcutAnchor.NOW && amount > 0))
     }
 
     companion object {
-        fun orNull(kind: SnoozeKind, amount: Int, unit: QuickTimeUnit): QuickTimeSlot? {
-            val slot = QuickTimeSlot(kind, amount, unit)
+        fun orNull(
+            kind: SnoozeKind,
+            amount: Int,
+            unit: QuickTimeUnit,
+            anchor: ShortcutAnchor = ShortcutAnchor.DRAFT,
+        ): QuickTimeSlot? {
+            val slot = QuickTimeSlot(kind, amount, unit, anchor)
             return if (slot.isValid()) slot else null
         }
+    }
+}
+
+/**
+ * Spec 14: where a time shortcut lands.
+ *
+ * - [DRAFT]: Spec 3. At Time sets the clock time on the draft's date (rolling forward
+ *   past now); From Now adds to the draft due, with [PostponeMode] when it is overdue.
+ * - [NOW]: From Now only. Always counts from now ("In an hour").
+ * - [TODAY]: At Time today, or tomorrow once that time has passed ("Tonight 7 pm").
+ * - [TOMORROW]: At Time tomorrow ("Tomorrow 9 am").
+ * - a weekday: At Time on the next such day; today counts while the time is still
+ *   ahead ("Saturday morning").
+ * - [NEXT_WEEK]: At Time on the Monday of next week ("Next week").
+ */
+enum class ShortcutAnchor(val weekday: DayOfWeek? = null) {
+    DRAFT,
+    NOW,
+    TODAY,
+    TOMORROW,
+    MONDAY(DayOfWeek.MONDAY),
+    TUESDAY(DayOfWeek.TUESDAY),
+    WEDNESDAY(DayOfWeek.WEDNESDAY),
+    THURSDAY(DayOfWeek.THURSDAY),
+    FRIDAY(DayOfWeek.FRIDAY),
+    SATURDAY(DayOfWeek.SATURDAY),
+    SUNDAY(DayOfWeek.SUNDAY),
+    NEXT_WEEK,
+    ;
+
+    companion object {
+        fun fromName(raw: String?): ShortcutAnchor? = entries.firstOrNull { it.name == raw }
     }
 }
 
@@ -88,7 +132,7 @@ data class QuickTimesSettings(
 )
 
 /**
- * Quick Times on the add/edit draft. Nothing here writes a reminder.
+ * Time shortcuts on the add/edit draft. Nothing here writes a reminder.
  *
  * At Time sets that clock time on the draft's due date, then moves one local
  * day at a time until the instant is after now. From Now adds a signed amount
@@ -98,24 +142,35 @@ data class QuickTimesSettings(
  *
  * A [QuickTimeBase] or [QuickTimeDay] replaces that choice for the tap being
  * applied and does not change the stored postpone mode.
+ *
+ * Spec 14: a slot with an [ShortcutAnchor] other than DRAFT lands relative to now
+ * (see [ShortcutAnchor]); a long-press override still uses the Spec 3 rules.
  */
 object QuickTimes {
+    /** Stored slots: backups, settings and the debug hooks keep twelve. */
     const val SLOT_COUNT: Int = 12
+
+    /** Spec 14: the shortcuts shown on Add and edited in Settings are the first [SHOWN_COUNT]. */
+    const val SHOWN_COUNT: Int = 5
     val DEFAULT_POSTPONE: PostponeMode = PostponeMode.AUTO
 
+    /**
+     * Do's defaults: In an hour, Tonight 7 pm, Tomorrow 9 am, Saturday morning, Next week
+     * (then Choose... on Add, which is not a slot). Slots 5 to 11 are stored but not shown.
+     */
     val FACTORY: List<QuickTimeSlot> = listOf(
-        at(9 * 60 + 30),
-        at(12 * 60),
-        at(18 * 60 + 30),
-        at(22 * 60),
+        QuickTimeSlot(SnoozeKind.FROM_NOW, 1, QuickTimeUnit.HOUR, ShortcutAnchor.NOW),
+        at(19 * 60, ShortcutAnchor.TODAY),
+        at(9 * 60, ShortcutAnchor.TOMORROW),
+        at(9 * 60, ShortcutAnchor.SATURDAY),
+        at(9 * 60, ShortcutAnchor.NEXT_WEEK),
         adjust(10, QuickTimeUnit.MINUTE),
         adjust(1, QuickTimeUnit.HOUR),
-        adjust(3, QuickTimeUnit.HOUR),
         adjust(1, QuickTimeUnit.DAY),
-        adjust(-10, QuickTimeUnit.MINUTE),
-        adjust(-1, QuickTimeUnit.HOUR),
-        adjust(-3, QuickTimeUnit.HOUR),
-        adjust(-1, QuickTimeUnit.DAY),
+        adjust(1, QuickTimeUnit.WEEK),
+        QuickTimeSlot(SnoozeKind.FROM_NOW, 30, QuickTimeUnit.MINUTE, ShortcutAnchor.NOW),
+        at(18 * 60, ShortcutAnchor.TOMORROW),
+        at(9 * 60, ShortcutAnchor.MONDAY),
     )
 
     fun apply(
@@ -126,11 +181,19 @@ object QuickTimes {
         postpone: PostponeMode,
         base: QuickTimeBase? = null,
         day: QuickTimeDay? = null,
-    ): Long = when (slot.kind) {
-        SnoozeKind.AT_TIME -> atTime(slot.amount, draftDueAt, now, zone, day)
-        SnoozeKind.FROM_NOW -> {
-            val baseInstant = adjustmentBase(slot, draftDueAt, now, zone, postpone, base)
-            add(baseInstant, slot.amount, slot.unit, zone)
+    ): Long {
+        if (slot.anchor != ShortcutAnchor.DRAFT && base == null && day == null) {
+            return when (slot.kind) {
+                SnoozeKind.FROM_NOW -> add(now, slot.amount, slot.unit, zone)
+                SnoozeKind.AT_TIME -> anchored(slot.amount, slot.anchor, now, zone)
+            }
+        }
+        return when (slot.kind) {
+            SnoozeKind.AT_TIME -> atTime(slot.amount, draftDueAt, now, zone, day)
+            SnoozeKind.FROM_NOW -> {
+                val baseInstant = adjustmentBase(slot, draftDueAt, now, zone, postpone, base)
+                add(baseInstant, slot.amount, slot.unit, zone)
+            }
         }
     }
 
@@ -157,10 +220,42 @@ object QuickTimes {
         return due
     }
 
-    fun label(slot: QuickTimeSlot, is24Hour: Boolean, locale: Locale): String = when (slot.kind) {
-        SnoozeKind.AT_TIME -> atTimeLabel(slot.amount, is24Hour, locale)
-        SnoozeKind.FROM_NOW -> adjustmentLabel(slot.amount, slot.unit)
+    /**
+     * The shortcut's words. [now] and [zone] matter only for [ShortcutAnchor.TODAY]:
+     * "Tonight 7 pm" reads "Tomorrow 7 pm" once 7 pm has passed, because that is where it lands.
+     */
+    fun label(
+        slot: QuickTimeSlot,
+        is24Hour: Boolean,
+        locale: Locale,
+        now: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): String = when (slot.kind) {
+        SnoozeKind.AT_TIME -> when (slot.anchor) {
+            ShortcutAnchor.DRAFT, ShortcutAnchor.NOW -> atTimeLabel(slot.amount, is24Hour, locale)
+            ShortcutAnchor.TODAY -> {
+                val time = shortTime(slot.amount, is24Hour, locale)
+                val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+                when {
+                    resolve(today, clockTime(slot.amount), zone) <= now -> "Tomorrow $time"
+                    slot.amount >= EVENING_FROM -> "Tonight $time"
+                    else -> "Today $time"
+                }
+            }
+            ShortcutAnchor.TOMORROW -> "Tomorrow ${shortTime(slot.amount, is24Hour, locale)}"
+            ShortcutAnchor.NEXT_WEEK -> "Next week"
+            else -> "${dayName(slot.anchor.weekday!!)} ${partOfDay(slot.amount)}"
+        }
+        SnoozeKind.FROM_NOW -> if (slot.anchor == ShortcutAnchor.NOW) {
+            inLabel(slot.amount, slot.unit)
+        } else {
+            adjustmentLabel(slot.amount, slot.unit)
+        }
     }
+
+    /** Spec 14 debug line beside [dumpLine], so the Spec 3 line keeps its shape. */
+    fun anchorLine(index: Int, slot: QuickTimeSlot): String =
+        "DoAlarm qat-anchor slot=$index anchor=${slot.anchor.name}"
 
     fun bannerText(
         dueAt: Long,
@@ -238,6 +333,25 @@ object QuickTimes {
         return resolve(date, time, zone)
     }
 
+    private fun anchored(minutesFromMidnight: Int, anchor: ShortcutAnchor, now: Long, zone: ZoneId): Long {
+        val time = clockTime(minutesFromMidnight)
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        return when (anchor) {
+            ShortcutAnchor.TODAY -> {
+                val tonight = resolve(today, time, zone)
+                if (tonight > now) tonight else resolve(today.plusDays(1), time, zone)
+            }
+            ShortcutAnchor.TOMORROW -> resolve(today.plusDays(1), time, zone)
+            ShortcutAnchor.NEXT_WEEK -> resolve(today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)), time, zone)
+            ShortcutAnchor.DRAFT, ShortcutAnchor.NOW -> resolve(today, time, zone)
+            else -> {
+                val date = today.with(TemporalAdjusters.nextOrSame(anchor.weekday!!))
+                val candidate = resolve(date, time, zone)
+                if (candidate > now) candidate else resolve(date.plusWeeks(1), time, zone)
+            }
+        }
+    }
+
     private fun adjustmentBase(
         slot: QuickTimeSlot,
         draftDueAt: Long,
@@ -289,16 +403,43 @@ object QuickTimes {
     private fun adjustmentLabel(amount: Int, unit: QuickTimeUnit): String {
         val count = abs(amount)
         val word = when (unit) {
-            // Due 26.6.1 writes the 10-minute slots as "min." and the 3-hour slots as "hrs".
-            // Other counts stay "min" and "hr" (+5 min, +2 hr).
-            QuickTimeUnit.MINUTE -> if (count == 10) "min." else "min"
-            QuickTimeUnit.HOUR -> if (count == 3) "hrs" else "hr"
+            QuickTimeUnit.MINUTE -> "min"
+            QuickTimeUnit.HOUR -> "hr"
             QuickTimeUnit.DAY -> if (count == 1) "day" else "days"
             QuickTimeUnit.WEEK -> if (count == 1) "week" else "weeks"
         }
         val sign = if (amount > 0) "+" else "-"
         return "$sign$count $word"
     }
+
+    private fun inLabel(amount: Int, unit: QuickTimeUnit): String = when {
+        amount == 1 && unit == QuickTimeUnit.HOUR -> "In an hour"
+        amount == 1 && unit == QuickTimeUnit.DAY -> "In a day"
+        amount == 1 && unit == QuickTimeUnit.WEEK -> "In a week"
+        unit == QuickTimeUnit.MINUTE -> "In $amount min"
+        unit == QuickTimeUnit.HOUR -> "In $amount hours"
+        unit == QuickTimeUnit.DAY -> "In $amount days"
+        else -> "In $amount weeks"
+    }
+
+    /** "7 pm", "9:30 am", or "19:00" on a 24-hour phone. */
+    fun shortTime(minutesFromMidnight: Int, is24Hour: Boolean, locale: Locale): String {
+        val time = clockTime(minutesFromMidnight)
+        if (is24Hour) return atTimeLabel(minutesFromMidnight, true, locale)
+        val pattern = if (time.minute == 0) "h a" else "h:mm a"
+        return normalizeClock(DateTimeFormatter.ofPattern(pattern, locale).format(time), false)
+    }
+
+    private fun partOfDay(minutesFromMidnight: Int): String = when {
+        minutesFromMidnight < 12 * 60 -> "morning"
+        minutesFromMidnight < EVENING_FROM -> "afternoon"
+        else -> "evening"
+    }
+
+    private fun dayName(day: DayOfWeek): String =
+        day.name.lowercase(Locale.ROOT).replaceFirstChar { it.uppercase(Locale.ROOT) }
+
+    private const val EVENING_FROM = 17 * 60
 
     private fun normalizeClock(formatted: String, is24Hour: Boolean): String {
         val spaced = formatted.replace('\u202f', ' ').replace('\u00a0', ' ')
@@ -310,8 +451,8 @@ object QuickTimes {
         return if (past) "$count $unit ago" else "in $count $unit"
     }
 
-    private fun at(minutesFromMidnight: Int): QuickTimeSlot {
-        return QuickTimeSlot(SnoozeKind.AT_TIME, minutesFromMidnight, QuickTimeUnit.MINUTE)
+    private fun at(minutesFromMidnight: Int, anchor: ShortcutAnchor = ShortcutAnchor.DRAFT): QuickTimeSlot {
+        return QuickTimeSlot(SnoozeKind.AT_TIME, minutesFromMidnight, QuickTimeUnit.MINUTE, anchor)
     }
 
     private fun adjust(amount: Int, unit: QuickTimeUnit): QuickTimeSlot {
