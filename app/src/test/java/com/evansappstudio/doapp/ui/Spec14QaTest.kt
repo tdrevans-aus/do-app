@@ -186,10 +186,12 @@ class Spec14QaTest {
         assertEquals("Call mum tomorrow" to due, saved.last())
     }
 
-    // --- Preview risk (design call, pinned so it is visible): Save stores a title the field does not show ---
+    // --- Preview (QA O2, decided by the coordinator for Gareth): what you see is what you save ---
+    // Was qaPreviewSavesTheTidiedTitleNotWhatTheFieldShows, which pinned the first build's behaviour
+    // (saved title differed from the field). O2 reversed that call; the test now pins the new one.
 
     @Test
-    fun qaPreviewSavesTheTidiedTitleNotWhatTheFieldShows() {
+    fun qaPreviewSavesWhatTheFieldShows() {
         val saved = ArrayList<Pair<String, Long>>()
         compose.setContent {
             DoLookTheme(dark = false) {
@@ -210,11 +212,11 @@ class Spec14QaTest {
         }
         val typed = "Watch Friday Night Lights"
         compose.onNodeWithText("What needs doing?").performTextReplacement(typed)
-        compose.onNodeWithText(typed).assertExists() // the field still reads as typed
-        compose.onNodeWithText("Do understood").assertExists() // the only sign
+        compose.mainClock.advanceTimeBy(ParsePreview.SETTLE_MS + 200)
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction() and hasText("Watch Night Lights")).assertExists()
+        compose.onNodeWithText("Do understood").assertExists()
         compose.onAllNodes(hasText("Save") and hasClickAction())[0].performClick()
         val expected = DateParser.parse(typed, clock, startingDraft(null, clock, perth), perth)!!
-        // Pinned current behaviour (Build notes call 1): a show title loses a word and gets a due date.
         assertEquals("Watch Night Lights" to expected.dueAt, saved.last())
     }
 

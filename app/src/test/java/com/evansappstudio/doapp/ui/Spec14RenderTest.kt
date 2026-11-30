@@ -13,7 +13,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -326,18 +328,60 @@ class Spec14RenderTest {
             }
         }
         val typed = "Collect passport next Monday 4pm"
+        val field = hasSetTextAction()
         compose.onNodeWithText("What needs doing?").performTextInput(typed)
         val draft = startingDraft(null, clock, perth)
         val expected = DateParser.parse(typed, clock, draft, perth)!!
+        // Once typing pauses, the field itself shows the tidied title (what you see is what you save).
+        compose.mainClock.advanceTimeBy(ParsePreview.SETTLE_MS + 200)
+        compose.onNode(field).assertTextContains("Collect passport")
+        compose.onNode(field and hasText(typed)).assertDoesNotExist()
         compose.onNodeWithText("Do understood").assertExists()
-        compose.onNodeWithText("Collect passport").assertExists()
         compose.onAllNodes(hasText("Save") and hasClickAction())[0].performClick()
         assertEquals(Triple("Collect passport", expected.dueAt, expected.rule), saved.last())
 
         compose.onNodeWithContentDescription("Undo, put the words back").performClick()
         compose.onNodeWithText("Do understood").assertDoesNotExist()
+        compose.onNode(field and hasText(typed)).assertExists()
+        compose.mainClock.advanceTimeBy(ParsePreview.SETTLE_MS + 200)
+        compose.onNode(field and hasText(typed)).assertExists() // an undone parse stays undone
         compose.onAllNodes(hasText("Save") and hasClickAction())[0].performClick()
         assertEquals(Triple(typed, draft, null), saved.last())
+    }
+
+    @Test
+    fun at6SaveWhileTypingShowsTheTidyTitleBeforeSaving() {
+        val clock = ZonedDateTime.of(2026, 11, 25, 18, 3, 0, 0, perth).toInstant().toEpochMilli()
+        val saved = ArrayList<String>()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            DoLookTheme(dark = false) {
+                ReminderForm(
+                    mode = FormMode.ADD,
+                    formKey = "t2",
+                    initialTitle = "",
+                    initialDueAt = null,
+                    initialNagMinutes = 5,
+                    onBack = {},
+                    onSave = { title, _, _, _, _, _ -> saved += title },
+                    shortcuts = QuickTimes.FACTORY.take(QuickTimes.SHOWN_COUNT),
+                    postpone = QuickTimes.DEFAULT_POSTPONE,
+                    clock = { clock },
+                    zone = perth,
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("What needs doing?").performTextInput("Pay rates tomorrow")
+        compose.mainClock.advanceTimeBy(100)
+        // Save before the pause: the parse goes into the field first and nothing hidden is saved.
+        compose.onAllNodes(hasText("Save") and hasClickAction())[0].performClick()
+        compose.mainClock.advanceTimeBy(100)
+        assertTrue(saved.isEmpty())
+        compose.onNode(hasSetTextAction()).assertTextContains("Pay rates")
+        compose.onAllNodes(hasText("Save") and hasClickAction())[0].performClick()
+        compose.mainClock.advanceTimeBy(100)
+        assertEquals(listOf("Pay rates"), saved)
     }
 
     @Test

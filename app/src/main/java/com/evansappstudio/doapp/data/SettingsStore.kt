@@ -82,7 +82,7 @@ class SettingsStore(context: Context) {
             editor.putInt(snoozeValueKey(index), stored.value)
         }
         editor.putString(KEY_QAT_POSTPONE, portable.quickTimes.postpone.name)
-        portable.quickTimes.slots.forEachIndexed { index, slot ->
+        QuickTimes.upgrade(portable.quickTimes.slots).forEachIndexed { index, slot ->
             val stored = QuickTimeSlot.orNull(slot.kind, slot.amount, slot.unit, slot.anchor) ?: QuickTimes.FACTORY[index]
             val normalized = if (stored.kind == SnoozeKind.AT_TIME) {
                 stored.copy(unit = QuickTimeUnit.MINUTE)
@@ -144,7 +144,7 @@ class SettingsStore(context: Context) {
     fun quickTimes(): QuickTimesSettings {
         val postpone = PostponeMode.fromName(prefs.getString(KEY_QAT_POSTPONE, null))
             ?: QuickTimes.DEFAULT_POSTPONE
-        val slots = List(QuickTimes.SLOT_COUNT) { index -> quickTimeSlot(index) }
+        val slots = QuickTimes.upgrade(List(QuickTimes.SLOT_COUNT) { index -> quickTimeSlot(index) })
         return QuickTimesSettings(slots, postpone)
     }
 

@@ -208,7 +208,8 @@ private fun decodeSettings(value: JsonValue?): PortableSettings? {
     return PortableSettings(
         defaultNagMinutes = nag,
         snooze = snooze,
-        quickTimes = QuickTimesSettings(slots, postpone),
+        // Spec 14 QA B1: an older file's untouched Spec 3 set restores as Do's shortcuts.
+        quickTimes = QuickTimesSettings(QuickTimes.upgrade(slots), postpone),
         weekStart = week,
         parseDates = parse,
         defaultAlertLevel = alert,

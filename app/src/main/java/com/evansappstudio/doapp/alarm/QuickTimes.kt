@@ -173,6 +173,22 @@ object QuickTimes {
         at(9 * 60, ShortcutAnchor.MONDAY),
     )
 
+    /**
+     * Spec 3's factory set (values only, DRAFT anchors), as every backup and settings file written
+     * before Spec 14 holds it, and as the Spec 4 runner restored it. Never shown: [upgrade] swaps it.
+     */
+    val SPEC3_FACTORY: List<QuickTimeSlot> = listOf(
+        at(570), at(720), at(1110), at(1320),
+        adjust(10, QuickTimeUnit.MINUTE), adjust(1, QuickTimeUnit.HOUR), adjust(3, QuickTimeUnit.HOUR), adjust(1, QuickTimeUnit.DAY),
+        adjust(-10, QuickTimeUnit.MINUTE), adjust(-1, QuickTimeUnit.HOUR), adjust(-3, QuickTimeUnit.HOUR), adjust(-1, QuickTimeUnit.DAY),
+    )
+
+    /**
+     * Spec 14 QA B1: a whole set still equal to Spec 3's factory set was never customised, so it
+     * becomes Do's factory shortcuts. Any customised set stays exactly as the user set it.
+     */
+    fun upgrade(slots: List<QuickTimeSlot>): List<QuickTimeSlot> = if (slots == SPEC3_FACTORY) FACTORY else slots
+
     fun apply(
         slot: QuickTimeSlot,
         draftDueAt: Long,

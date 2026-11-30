@@ -95,14 +95,20 @@ val nagChoices = listOf(0, 1, 5, 10, 15, 30, 60)
 enum class FormMode { ADD, EDIT, FIRST }
 
 /**
- * Spec 14 preview: the parse is applied as you type, and one Undo puts the words back.
- * An undone parse is remembered by its [key] so it is not applied again until the words change.
+ * Spec 14 preview: once typing pauses, the parse is applied and the field itself shows the
+ * tidied title (what you see is what you save, QA O2); one Undo puts the words back. An undone
+ * parse is remembered by its [key] so it is not applied again until the words change. In Edit,
+ * date words already in the saved title never apply, wherever the user edits (QA B2): the check
+ * is by the matched text, not its position.
  */
 object ParsePreview {
+    /** How long typing must pause before the parse is applied to the field. */
+    const val SETTLE_MS = 1_200L
+
     fun key(match: DateParser.Match): String = "${match.start}:${match.end}:${match.matched}"
 
-    fun applied(match: DateParser.Match?, undoneKey: String?): DateParser.Match? =
-        match?.takeIf { key(it) != undoneKey }
+    fun applied(match: DateParser.Match?, undoneKey: String?, savedTitle: String? = null): DateParser.Match? =
+        match?.takeIf { key(it) != undoneKey && (savedTitle == null || !savedTitle.contains(it.matched, ignoreCase = true)) }
 
     /** Spec 5's pattern anchor for a parsed rule: none for a completion repeat. */
     fun pattern(match: DateParser.Match): Long? =
@@ -153,16 +159,12 @@ fun ReminderForm(
     var ruleText by rememberSaveable(formKey) { mutableStateOf(RepeatRule.encodeDraft(initialRule)) }
     var patternText by rememberSaveable(formKey) { mutableStateOf(initialPatternDueAt?.toString().orEmpty()) }
     var alertName by rememberSaveable(formKey) { mutableStateOf(initialAlert.name) }
-    // Edit never re-applies the words already in a saved title; only new words apply.
-    var undoneKey by rememberSaveable(formKey) {
-        mutableStateOf(
-            if (mode == FormMode.EDIT && parseDates) {
-                DateParser.parse(initialTitle, clock(), initialDraft, zone)?.let(ParsePreview::key)
-            } else {
-                null
-            },
-        )
-    }
+    var undoneKey by rememberSaveable(formKey) { mutableStateOf<String?>(null) }
+    // The applied parse, for the Do understood card and Undo: the words as typed, the key, and the
+    // draft before it ("due|exact|rule|pattern").
+    var understoodRaw by rememberSaveable(formKey) { mutableStateOf<String?>(null) }
+    var understoodKey by rememberSaveable(formKey) { mutableStateOf<String?>(null) }
+    var understoodPrev by rememberSaveable(formKey) { mutableStateOf("") }
     var showDate by rememberSaveable(formKey) { mutableStateOf(false) }
     var showTime by rememberSaveable(formKey) { mutableStateOf(false) }
     var openTimeAfterDate by rememberSaveable(formKey) { mutableStateOf(false) }
@@ -182,16 +184,18 @@ fun ReminderForm(
     val locale = deviceLocale()
     val baseRule = RepeatRule.decodeDraft(ruleText)
     val parsed = if (parseDates && title.isNotBlank()) DateParser.parse(title, now, draftDueAt, zone) else null
-    val applied = ParsePreview.applied(parsed, undoneKey)
-    val draftRule = if (applied?.rule != null) applied.rule else baseRule
-    val patternDueAt = if (applied?.rule != null) ParsePreview.pattern(applied) else patternText.toLongOrNull()
-    val dueAt = applied?.dueAt ?: if (draftExact) draftDueAt else dueToSave(initialDueAt, draftDueAt, zone)
-    val saveTitle = applied?.title ?: title
+    val pending = ParsePreview.applied(parsed, undoneKey, savedTitle = if (mode == FormMode.EDIT) initialTitle else null)
+    val draftRule = baseRule
+    val patternDueAt = patternText.toLongOrNull()
+    val dueAt = if (draftExact) draftDueAt else dueToSave(initialDueAt, draftDueAt, zone)
+    val saveTitle = title
     val level = AlertLevel.fromName(alertName) ?: AlertLevel.STANDARD
 
-    /** An explicit choice after a parse keeps the parse: the tidy title goes into the field. */
-    fun settleParse() {
-        val match = applied ?: return
+    /** Applies a parse: the field shows the tidied title, the draft takes the date and any repeat. */
+    fun settle(match: DateParser.Match) {
+        understoodRaw = title
+        understoodKey = ParsePreview.key(match)
+        understoodPrev = listOf(draftDueAt.toString(), draftExact.toString(), ruleText, patternText).joinToString("|")
         title = match.title
         draftDueAt = match.dueAt
         draftExact = true
@@ -199,7 +203,30 @@ fun ReminderForm(
             ruleText = RepeatRule.encodeDraft(match.rule)
             patternText = ParsePreview.pattern(match)?.toString().orEmpty()
         }
-        undoneKey = null
+    }
+
+    /** Undo: the words go back, and so do the date and repeat from before the parse. */
+    fun undoParse() {
+        val raw = understoodRaw ?: return
+        val prev = understoodPrev.split("|", limit = 4)
+        title = raw
+        draftDueAt = prev.getOrNull(0)?.toLongOrNull() ?: draftDueAt
+        draftExact = prev.getOrNull(1) == "true"
+        ruleText = prev.getOrNull(2).orEmpty()
+        patternText = prev.getOrNull(3).orEmpty()
+        undoneKey = understoodKey
+        understoodRaw = null
+    }
+
+    /** An explicit choice while a parse waits for the typing pause applies it first. */
+    fun settleParse() {
+        pending?.let(::settle)
+    }
+
+    LaunchedEffect(pending?.let(ParsePreview::key), title) {
+        val match = pending ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(ParsePreview.SETTLE_MS)
+        settle(match)
     }
 
     fun moveDraftDue(newDue: Long, exact: Boolean) {
@@ -254,6 +281,12 @@ fun ReminderForm(
     }
 
     fun commit() {
+        // What you see is what you save: a parse still waiting is applied to the field first,
+        // and the next Save stores it.
+        if (pending != null) {
+            settle(pending)
+            return
+        }
         if (saveTitle.isBlank()) return
         if (requestNotificationsFirst()) {
             saveAfterPermission = true
@@ -272,9 +305,10 @@ fun ReminderForm(
             is24Hour = is24Hour,
             weekStart = weekStart,
             onAccept = { accepted ->
+                val at = pending?.dueAt ?: dueAt
                 settleParse()
                 ruleText = RepeatRule.encodeDraft(accepted)
-                patternText = if (accepted.from == RepeatFrom.COMPLETION) "" else patternText.ifBlank { dueAt.toString() }
+                patternText = if (accepted.from == RepeatFrom.COMPLETION) "" else patternText.ifBlank { at.toString() }
                 showCustom = false
             },
             onBack = { showCustom = false },
@@ -328,11 +362,14 @@ fun ReminderForm(
             }
             OutlinedTextField(
                 value = title,
-                onValueChange = { title = it },
+                onValueChange = {
+                    title = it
+                    understoodRaw = null
+                },
                 label = { Text(stringResource(R.string.add_field_label)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                visualTransformation = underlineMatch(applied),
+                visualTransformation = underlineMatch(pending),
             )
             if (mode == FormMode.FIRST) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -352,12 +389,12 @@ fun ReminderForm(
                     }
                 }
             }
-            if (applied != null) {
+            if (understoodRaw != null) {
                 UnderstoodCard(
-                    title = applied.title,
-                    whenText = whenLine(applied.dueAt, now, zone, is24Hour, locale),
-                    repeat = applied.rule?.let { RepeatText.describe(it, applied.dueAt, zone, is24Hour, locale) },
-                    onUndo = { undoneKey = ParsePreview.key(applied) },
+                    title = title,
+                    whenText = whenLine(dueAt, now, zone, is24Hour, locale),
+                    repeat = draftRule?.let { RepeatText.describe(it, dueAt, zone, is24Hour, locale) },
+                    onUndo = ::undoParse,
                 )
             }
             if (related != null) RelatedLine(items = related(title), onAdd = onAddRelated)
@@ -500,7 +537,7 @@ fun ReminderForm(
                         patternText = ""
                     }
                     else -> {
-                        val at = dueAt
+                        val at = pending?.dueAt ?: dueAt
                         settleParse()
                         ruleText = RepeatRule.encodeDraft(RepeatText.presetRule(choice, at, zone))
                         patternText = at.toString()
