@@ -82,7 +82,7 @@ object RepeatText {
     ): String {
         val on = rule.monthOn
         val landing = when (on) {
-            is MonthOn.DayOfMonth -> "${ordinal(on.day)} each month"
+            is MonthOn.DayOfMonth -> "Every month on the ${ordinal(on.day)}"
             is MonthOn.Nth -> nthPhrase(on)
             null -> "each month"
         }

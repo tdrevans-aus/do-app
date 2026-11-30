@@ -19,40 +19,24 @@ class QuickTimesTest {
     private val sydney: ZoneId = ZoneId.of("Australia/Sydney")
 
     @Test
-    fun factorySlotsMatchDuesScreenshot() {
+    fun factorySlotsAreDosTimeShortcuts() {
+        // Spec 14 (AT-7): Do's own defaults replace Spec 3's twelve; storage still holds twelve slots.
         assertEquals(QuickTimes.SLOT_COUNT, QuickTimes.FACTORY.size)
+        assertEquals(5, QuickTimes.SHOWN_COUNT)
         assertEquals(PostponeMode.AUTO, QuickTimes.DEFAULT_POSTPONE)
+        val morning = at(2026, 11, 25, 8, 0)
         assertEquals(
-            listOf(
-                "9:30 am",
-                "12:00 pm",
-                "6:30 pm",
-                "10:00 pm",
-                "+10 min.",
-                "+1 hr",
-                "+3 hrs",
-                "+1 day",
-                "-10 min.",
-                "-1 hr",
-                "-3 hrs",
-                "-1 day",
-            ),
-            QuickTimes.FACTORY.map { QuickTimes.label(it, is24Hour = false, Locale.US) },
+            listOf("In an hour", "Tonight 7 pm", "Tomorrow 9 am", "Saturday morning", "Next week"),
+            QuickTimes.FACTORY.take(QuickTimes.SHOWN_COUNT).map { QuickTimes.label(it, false, Locale.US, morning, perth) },
         )
-        assertEquals(SnoozeKind.AT_TIME, QuickTimes.FACTORY[0].kind)
-        assertEquals(570, QuickTimes.FACTORY[0].amount)
-        assertEquals(SnoozeKind.FROM_NOW, QuickTimes.FACTORY[4].kind)
-        assertEquals(10, QuickTimes.FACTORY[4].amount)
-        assertEquals(QuickTimeUnit.MINUTE, QuickTimes.FACTORY[4].unit)
-        assertEquals(-1, QuickTimes.FACTORY[11].amount)
-        assertEquals(QuickTimeUnit.DAY, QuickTimes.FACTORY[11].unit)
+        assertTrue(QuickTimes.FACTORY.all { it.isValid() })
     }
 
     @Test
     fun labelsFollow12And24HourAndLeaveSnoozeWordingAlone() {
         assertEquals(
             listOf("09:30", "12:00", "18:30", "22:00"),
-            QuickTimes.FACTORY.take(4).map { QuickTimes.label(it, is24Hour = true, Locale.US) },
+            grid.take(4).map { QuickTimes.label(it, is24Hour = true, Locale.US) },
         )
         assertEquals("+2 days", label(adjust(2, QuickTimeUnit.DAY), is24Hour = true))
         assertEquals("+2 weeks", label(adjust(2, QuickTimeUnit.WEEK), is24Hour = false))
@@ -61,8 +45,8 @@ class QuickTimesTest {
         assertEquals("+1 week", label(adjust(1, QuickTimeUnit.WEEK), is24Hour = true))
         assertEquals("-2 days", label(adjust(-2, QuickTimeUnit.DAY), is24Hour = true))
         assertEquals(
-            QuickTimes.label(QuickTimes.FACTORY[4], is24Hour = false, Locale.US),
-            QuickTimes.label(QuickTimes.FACTORY[4], is24Hour = true, Locale.FRANCE),
+            QuickTimes.label(grid[4], is24Hour = false, Locale.US),
+            QuickTimes.label(grid[4], is24Hour = true, Locale.FRANCE),
         )
         assertEquals("+1 hour", SnoozeLabels.fromNow(60))
         assertEquals("+3 hours", SnoozeLabels.fromNow(180))
@@ -76,7 +60,7 @@ class QuickTimesTest {
         val before = at(2026, 11, 25, 8, 15)
         val after = at(2026, 11, 25, 10, 0)
         val exactly = at(2026, 11, 25, 9, 30)
-        val slot = QuickTimes.FACTORY[0]
+        val slot = grid[0]
 
         assertEquals(at(2026, 11, 26, 9, 30), apply(slot, tomorrowMorning, before))
         assertEquals(at(2026, 11, 25, 9, 30), apply(slot, todayMorning, before))
@@ -91,18 +75,18 @@ class QuickTimesTest {
     fun jumpThenNudgeKeepsTheSameDate() {
         val due = at(2026, 11, 25, 8, 0)
         val now = at(2026, 11, 25, 8, 0)
-        val atSixThirty = apply(QuickTimes.FACTORY[2], due, now)
+        val atSixThirty = apply(grid[2], due, now)
         assertEquals(at(2026, 11, 25, 18, 30), atSixThirty)
-        assertEquals(at(2026, 11, 25, 19, 30), apply(QuickTimes.FACTORY[5], atSixThirty, now))
+        assertEquals(at(2026, 11, 25, 19, 30), apply(grid[5], atSixThirty, now))
     }
 
     @Test
     fun stackingAddsOnTheDraft() {
         val due = at(2026, 11, 25, 8, 0)
         val now = at(2026, 11, 25, 7, 0)
-        val once = apply(QuickTimes.FACTORY[4], due, now)
-        val twice = apply(QuickTimes.FACTORY[4], once, now)
-        val counted = apply(QuickTimes.FACTORY[4], due, now, count = 2)
+        val once = apply(grid[4], due, now)
+        val twice = apply(grid[4], once, now)
+        val counted = apply(grid[4], due, now, count = 2)
         assertEquals(due + 20 * 60_000L, counted)
         assertEquals(twice, counted)
     }
@@ -111,9 +95,9 @@ class QuickTimesTest {
     fun postponeAutoMatchesThe230Example() {
         val due = at(2026, 11, 25, 14, 30)
         val now = at(2026, 11, 25, 14, 43)
-        assertEquals(at(2026, 11, 25, 14, 53), apply(QuickTimes.FACTORY[4], due, now, PostponeMode.AUTO))
-        assertEquals(at(2026, 11, 25, 15, 30), apply(QuickTimes.FACTORY[5], due, now, PostponeMode.AUTO))
-        val stacked = apply(QuickTimes.FACTORY[4], due, now, PostponeMode.AUTO, count = 2)
+        assertEquals(at(2026, 11, 25, 14, 53), apply(grid[4], due, now, PostponeMode.AUTO))
+        assertEquals(at(2026, 11, 25, 15, 30), apply(grid[5], due, now, PostponeMode.AUTO))
+        val stacked = apply(grid[4], due, now, PostponeMode.AUTO, count = 2)
         assertEquals(at(2026, 11, 25, 15, 3), stacked)
     }
 
@@ -121,11 +105,11 @@ class QuickTimesTest {
     fun postponeFromDueAndFromNow() {
         val due = at(2026, 11, 25, 14, 30)
         val now = at(2026, 11, 25, 14, 43)
-        assertEquals(at(2026, 11, 25, 14, 40), apply(QuickTimes.FACTORY[4], due, now, PostponeMode.FROM_DUE))
-        assertEquals(at(2026, 11, 25, 15, 30), apply(QuickTimes.FACTORY[5], due, now, PostponeMode.FROM_DUE))
-        assertEquals(at(2026, 11, 25, 14, 53), apply(QuickTimes.FACTORY[4], due, now, PostponeMode.FROM_NOW))
-        assertEquals(at(2026, 11, 25, 15, 43), apply(QuickTimes.FACTORY[5], due, now, PostponeMode.FROM_NOW))
-        assertTrue(apply(QuickTimes.FACTORY[4], due, now, PostponeMode.FROM_DUE) < now)
+        assertEquals(at(2026, 11, 25, 14, 40), apply(grid[4], due, now, PostponeMode.FROM_DUE))
+        assertEquals(at(2026, 11, 25, 15, 30), apply(grid[5], due, now, PostponeMode.FROM_DUE))
+        assertEquals(at(2026, 11, 25, 14, 53), apply(grid[4], due, now, PostponeMode.FROM_NOW))
+        assertEquals(at(2026, 11, 25, 15, 43), apply(grid[5], due, now, PostponeMode.FROM_NOW))
+        assertTrue(apply(grid[4], due, now, PostponeMode.FROM_DUE) < now)
     }
 
     @Test
@@ -133,8 +117,8 @@ class QuickTimesTest {
         val due = at(2026, 11, 25, 16, 0)
         val now = at(2026, 11, 25, 14, 43)
         for (mode in PostponeMode.entries) {
-            assertEquals(at(2026, 11, 25, 16, 10), apply(QuickTimes.FACTORY[4], due, now, mode))
-            assertEquals(at(2026, 11, 25, 17, 0), apply(QuickTimes.FACTORY[5], due, now, mode))
+            assertEquals(at(2026, 11, 25, 16, 10), apply(grid[4], due, now, mode))
+            assertEquals(at(2026, 11, 25, 17, 0), apply(grid[5], due, now, mode))
         }
     }
 
@@ -188,9 +172,9 @@ class QuickTimesTest {
     @Test
     fun hourAndMinuteAreElapsedDurations() {
         val due = at(2026, 11, 25, 14, 30)
-        assertEquals(due + 10 * 60_000L, apply(QuickTimes.FACTORY[4], due, at(2026, 11, 25, 8, 0)))
-        assertEquals(due + 3_600_000L, apply(QuickTimes.FACTORY[5], due, at(2026, 11, 25, 8, 0)))
-        assertEquals(due - 10 * 60_000L, apply(QuickTimes.FACTORY[8], due, at(2026, 11, 25, 8, 0)))
+        assertEquals(due + 10 * 60_000L, apply(grid[4], due, at(2026, 11, 25, 8, 0)))
+        assertEquals(due + 3_600_000L, apply(grid[5], due, at(2026, 11, 25, 8, 0)))
+        assertEquals(due - 10 * 60_000L, apply(grid[8], due, at(2026, 11, 25, 8, 0)))
 
         val acrossGap = zoned(sydney, 2026, 10, 4, 1, 30)
         assertEquals(
@@ -230,7 +214,7 @@ class QuickTimesTest {
         val now = at(2026, 11, 25, 12, 0)
         val due = now + 5 * 60_000L
         for (mode in PostponeMode.entries) {
-            val result = apply(QuickTimes.FACTORY[9], due, now, mode)
+            val result = apply(grid[9], due, now, mode)
             assertEquals(due - 60 * 60_000L, result)
             assertTrue(result < now)
         }
@@ -242,27 +226,27 @@ class QuickTimesTest {
         val now = at(2026, 11, 25, 14, 43)
         assertEquals(
             at(2026, 11, 25, 14, 40),
-            apply(QuickTimes.FACTORY[4], due, now, PostponeMode.AUTO, base = QuickTimeBase.DUE),
+            apply(grid[4], due, now, PostponeMode.AUTO, base = QuickTimeBase.DUE),
         )
         assertEquals(
             at(2026, 11, 25, 14, 53),
-            apply(QuickTimes.FACTORY[4], due, now, PostponeMode.FROM_DUE, base = QuickTimeBase.NOW),
+            apply(grid[4], due, now, PostponeMode.FROM_DUE, base = QuickTimeBase.NOW),
         )
-        assertEquals(at(2026, 11, 25, 14, 53), apply(QuickTimes.FACTORY[4], due, now, PostponeMode.AUTO))
+        assertEquals(at(2026, 11, 25, 14, 53), apply(grid[4], due, now, PostponeMode.AUTO))
 
         val future = at(2026, 11, 25, 16, 0)
         assertEquals(
             at(2026, 11, 25, 14, 53),
-            apply(QuickTimes.FACTORY[4], future, now, PostponeMode.AUTO, base = QuickTimeBase.NOW),
+            apply(grid[4], future, now, PostponeMode.AUTO, base = QuickTimeBase.NOW),
         )
         assertEquals(
             at(2026, 11, 25, 16, 10),
-            apply(QuickTimes.FACTORY[4], future, now, PostponeMode.FROM_NOW, base = QuickTimeBase.DUE),
+            apply(grid[4], future, now, PostponeMode.FROM_NOW, base = QuickTimeBase.DUE),
         )
 
         val morning = at(2026, 11, 25, 8, 0)
         val early = at(2026, 11, 25, 8, 0)
-        val slot = QuickTimes.FACTORY[0]
+        val slot = grid[0]
         assertEquals(at(2026, 11, 25, 9, 30), apply(slot, morning, early))
         assertEquals(
             at(2026, 11, 26, 9, 30),
@@ -304,7 +288,7 @@ class QuickTimesTest {
         val line = QuickTimes.dumpLine(
             PostponeMode.AUTO,
             0,
-            QuickTimes.FACTORY[0],
+            grid[0],
             is24Hour = false,
             Locale.US,
         )
@@ -313,8 +297,8 @@ class QuickTimesTest {
             line,
         )
         assertEquals(
-            "DoAlarm qat-config postpone=FROM_NOW slot=4 kind=FROM_NOW amount=10 unit=MINUTE label=+10 min.",
-            QuickTimes.dumpLine(PostponeMode.FROM_NOW, 4, QuickTimes.FACTORY[4], true, Locale.US),
+            "DoAlarm qat-config postpone=FROM_NOW slot=4 kind=FROM_NOW amount=10 unit=MINUTE label=+10 min",
+            QuickTimes.dumpLine(PostponeMode.FROM_NOW, 4, grid[4], true, Locale.US),
         )
     }
 
@@ -355,5 +339,19 @@ class QuickTimesTest {
 
     private companion object {
         const val DAY_MILLIS: Long = 24L * 60L * 60L * 1000L
+
+        /**
+         * Spec 14: Spec 3's twelve-slot grid now lives only here, so the Spec 3 arithmetic keeps its
+         * tests (DRAFT anchor). The app's factory is Do's own time shortcuts.
+         */
+        private fun atSlot(minutes: Int) = QuickTimeSlot(SnoozeKind.AT_TIME, minutes, QuickTimeUnit.MINUTE)
+        private fun adjustSlot(amount: Int, unit: QuickTimeUnit) = QuickTimeSlot(SnoozeKind.FROM_NOW, amount, unit)
+        val grid: List<QuickTimeSlot> = listOf(
+            atSlot(570), atSlot(720), atSlot(1110), atSlot(1320),
+            adjustSlot(10, QuickTimeUnit.MINUTE), adjustSlot(1, QuickTimeUnit.HOUR),
+            adjustSlot(3, QuickTimeUnit.HOUR), adjustSlot(1, QuickTimeUnit.DAY),
+            adjustSlot(-10, QuickTimeUnit.MINUTE), adjustSlot(-1, QuickTimeUnit.HOUR),
+            adjustSlot(-3, QuickTimeUnit.HOUR), adjustSlot(-1, QuickTimeUnit.DAY),
+        )
     }
 }

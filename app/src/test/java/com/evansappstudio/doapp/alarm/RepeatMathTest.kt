@@ -357,7 +357,7 @@ class RepeatMathTest {
     }
 
     @Test
-    fun phrasesMatchDueWording() {
+    fun phrasesUseDoWording() {
         val due = at(perth, 2026, 11, 25, 17, 30)
         assertEquals("Every day", RepeatText.describe(RepeatPresets.daily(), due, perth, false, Locale.US))
         assertEquals("Weekdays", RepeatText.describe(RepeatPresets.weekdays(), due, perth, false, Locale.US))
@@ -366,7 +366,7 @@ class RepeatMathTest {
             RepeatText.describe(weeks(2, WeekDay.WED), due, perth, false, Locale.US),
         )
         assertEquals(
-            "25th each month at 5:30 pm",
+            "Every month on the 25th at 5:30 pm",
             RepeatText.describe(RepeatPresets.monthly(due, perth), due, perth, false, Locale.US),
         )
         assertEquals(
@@ -375,32 +375,32 @@ class RepeatMathTest {
         )
         val completion = RepeatRule.of(3, RepeatUnit.MONTH, RepeatFrom.COMPLETION)!!
         assertEquals(
-            "Repeat 3 months after completion",
+            "3 months after it's done",
             RepeatText.describe(completion, due, perth, false, Locale.US),
         )
         val menuDue = at(perth, 2026, 11, 25, 18, 4)
-        assertEquals("Repeat Off", RepeatText.menuLabel(RepeatChoice.OFF, menuDue, perth, false, Locale.US))
-        assertEquals("Daily 6:04 pm", RepeatText.menuLabel(RepeatChoice.DAILY, menuDue, perth, false, Locale.US))
-        assertEquals("Weekdays 6:04 pm", RepeatText.menuLabel(RepeatChoice.WEEKDAYS, menuDue, perth, false, Locale.US))
-        assertEquals("Wednesdays 6:04 pm", RepeatText.menuLabel(RepeatChoice.WEEKLY, menuDue, perth, false, Locale.US))
+        assertEquals("Never", RepeatText.menuLabel(RepeatChoice.OFF, menuDue, perth, false, Locale.US))
+        assertEquals("Every day", RepeatText.menuLabel(RepeatChoice.DAILY, menuDue, perth, false, Locale.US))
+        assertEquals("Weekdays", RepeatText.menuLabel(RepeatChoice.WEEKDAYS, menuDue, perth, false, Locale.US))
+        assertEquals("Every week on Wednesday", RepeatText.menuLabel(RepeatChoice.WEEKLY, menuDue, perth, false, Locale.US))
         assertEquals(
-            "25th each month at 6:04 pm",
+            "Every month on the 25th",
             RepeatText.menuLabel(RepeatChoice.MONTHLY, menuDue, perth, false, Locale.US),
         )
         assertEquals(
-            "Every 25 Nov at 6:04 pm",
+            "Every year on 25 Nov",
             RepeatText.menuLabel(RepeatChoice.YEARLY, menuDue, perth, false, Locale.US),
         )
         assertEquals("Custom...", RepeatText.menuLabel(RepeatChoice.CUSTOM, menuDue, perth, false, Locale.US))
-        assertEquals("Daily 18:04", RepeatText.menuLabel(RepeatChoice.DAILY, menuDue, perth, true, Locale.US))
+        assertEquals("Every day", RepeatText.menuLabel(RepeatChoice.DAILY, menuDue, perth, true, Locale.US))
         val thursday = at(perth, 2026, 11, 26, 9, 30)
-        assertEquals("Thursdays 9:30 am", RepeatText.menuLabel(RepeatChoice.WEEKLY, thursday, perth, false, Locale.US))
+        assertEquals("Every week on Thursday", RepeatText.menuLabel(RepeatChoice.WEEKLY, thursday, perth, false, Locale.US))
         assertEquals(
-            "26th each month at 9:30 am",
+            "Every month on the 26th",
             RepeatText.menuLabel(RepeatChoice.MONTHLY, thursday, perth, false, Locale.US),
         )
         assertEquals(
-            "Every 26 Nov at 9:30 am",
+            "Every year on 26 Nov",
             RepeatText.menuLabel(RepeatChoice.YEARLY, thursday, perth, false, Locale.US),
         )
         val encoded = RepeatRule.encodeDraft(weeks(2, WeekDay.WED))
