@@ -45,7 +45,7 @@ object RepeatText {
             RepeatChoice.WEEKLY -> "Every week on ${WeekDay.fromDayOfWeek(zoned.dayOfWeek).label()}"
             RepeatChoice.MONTHLY -> "Every month on the ${ordinal(zoned.dayOfMonth)}"
             RepeatChoice.YEARLY -> "Every year on ${DateTimeFormatter.ofPattern("d MMM", locale).format(zoned)}"
-            RepeatChoice.CUSTOM -> "Custom..."
+            RepeatChoice.CUSTOM -> "Custom…"
         }
     }
 

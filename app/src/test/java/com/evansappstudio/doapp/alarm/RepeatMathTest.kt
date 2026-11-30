@@ -391,7 +391,7 @@ class RepeatMathTest {
             "Every year on 25 Nov",
             RepeatText.menuLabel(RepeatChoice.YEARLY, menuDue, perth, false, Locale.US),
         )
-        assertEquals("Custom...", RepeatText.menuLabel(RepeatChoice.CUSTOM, menuDue, perth, false, Locale.US))
+        assertEquals("Custom…", RepeatText.menuLabel(RepeatChoice.CUSTOM, menuDue, perth, false, Locale.US))
         assertEquals("Every day", RepeatText.menuLabel(RepeatChoice.DAILY, menuDue, perth, true, Locale.US))
         val thursday = at(perth, 2026, 11, 26, 9, 30)
         assertEquals("Every week on Thursday", RepeatText.menuLabel(RepeatChoice.WEEKLY, thursday, perth, false, Locale.US))
