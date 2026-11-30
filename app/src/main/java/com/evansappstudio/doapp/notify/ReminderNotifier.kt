@@ -48,7 +48,7 @@ class ReminderNotifier(
         ensureChannels(context, manager)
     }
 
-    /** Posts the fire. Prominent stays out of the quiet group summary. */
+    /** Posts the fire. The Alarm level (PROMINENT) stays out of the quiet group summary. */
     fun show(id: Long, title: String, dueAt: Long, requested: AlertLevel = AlertLevel.STANDARD): AlertDecision {
         return try {
             val decision = prepare(requested)
@@ -162,15 +162,20 @@ class ReminderNotifier(
         val context = notificationContext()
         val manager = manager(context) ?: return
         ensureChannels(context, manager)
-        val choices = options()
         val done = donePending(id)
-        val snoozes = choices.mapIndexed { index, option ->
+        // Spec 14: Done, +10 min, Later... (the three snooze options, chosen in Do), and Stop sound.
+        val snoozes = listOf(
             SnoozeAction(
-                snoozePending(id, index, option),
-                SnoozeLabels.format(option),
-                SnoozeLabels.contentDescription(option),
-            )
-        }
+                snoozePending(id, SnoozeDue.TEN_MINUTES_INDEX, SnoozeDue.TEN_MINUTES),
+                context.getString(R.string.action_ten_minutes),
+                context.getString(R.string.action_ten_minutes_description),
+            ),
+            SnoozeAction(
+                laterPending(id),
+                context.getString(R.string.action_later),
+                context.getString(R.string.action_later_description),
+            ),
+        )
         val stop = if (decision.loopUntilAttended) stopPending(id) else null
         val category = if (decision.effective == AlertLevel.STANDARD) {
             NotificationCompat.CATEGORY_REMINDER
@@ -214,9 +219,7 @@ class ReminderNotifier(
         if (decision.fullScreen) {
             builder.setFullScreenIntent(fullScreenPending(id, title, dueAt), true)
         }
-        // All four actions are on the notification so dumpsys lists every title.
-        // The standard row shows at most three: Mark Done and the first two snoozes.
-        // The expanded custom layout shows all four. Prominent also has Stop.
+        // Done, +10 min and Later... fill the standard row; the Alarm level also has Stop sound.
         builder.addAction(systemAction(context.getString(R.string.action_done), done))
         for (snooze in snoozes) {
             builder.addAction(systemAction(snooze.label, snooze.pending))
@@ -290,12 +293,13 @@ class ReminderNotifier(
         views.setTextViewText(R.id.action_done, doneLabel)
         views.setContentDescription(R.id.action_done, doneLabel)
         views.setOnClickPendingIntent(R.id.action_done, done)
-        val ids = intArrayOf(R.id.action_snooze_0, R.id.action_snooze_1, R.id.action_snooze_2)
+        val ids = intArrayOf(R.id.action_snooze_0, R.id.action_snooze_1)
         for (index in ids.indices) {
             views.setTextViewText(ids[index], snoozes[index].label)
             views.setContentDescription(ids[index], snoozes[index].description)
             views.setOnClickPendingIntent(ids[index], snoozes[index].pending)
         }
+        views.setViewVisibility(R.id.action_snooze_2, View.GONE)
         if (stop != null) {
             views.setViewVisibility(R.id.action_stop, View.VISIBLE)
             views.setTextViewText(R.id.action_stop, context.getString(R.string.action_stop))
@@ -364,8 +368,8 @@ class ReminderNotifier(
             manager.createNotificationChannel(channel)
         }
         runCatching {
-            ensureSpecialChannel(manager, CRITICAL_CHANNEL_ID, "Critical reminders", dndBypass = true)
-            ensureSpecialChannel(manager, PROMINENT_CHANNEL_ID, "Prominent reminders", dndBypass = true)
+            ensureSpecialChannel(manager, CRITICAL_CHANNEL_ID, "Loud reminders", dndBypass = true)
+            ensureSpecialChannel(manager, PROMINENT_CHANNEL_ID, "Alarm reminders", dndBypass = true)
         }
         if (manager.getNotificationChannel(SUMMARY_CHANNEL_ID) == null) {
             val summary = NotificationChannel(
@@ -402,7 +406,7 @@ class ReminderNotifier(
             ensureSpecialChannel(
                 manager,
                 id,
-                if (id == CRITICAL_CHANNEL_ID) "Critical reminders" else "Prominent reminders",
+                if (id == CRITICAL_CHANNEL_ID) "Loud reminders" else "Alarm reminders",
                 dndBypass = true,
             )
             manager.getNotificationChannel(id) != null
@@ -505,6 +509,20 @@ class ReminderNotifier(
         )
     }
 
+    /** Spec 14: Later... opens Do on this reminder with the three snooze options. */
+    private fun laterPending(id: Long): PendingIntent {
+        val intent = Intent(appContext, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            data = Uri.parse("doapp://later/$id")
+        }
+        return PendingIntent.getActivity(
+            appContext,
+            ReminderIds.asInt(id),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
     private fun snoozePending(id: Long, optionIndex: Int, option: SnoozeOption): PendingIntent {
         val intent = Intent(appContext, SnoozeReceiver::class.java).apply {
             action = SnoozeReceiver.ACTION
@@ -516,7 +534,8 @@ class ReminderNotifier(
         }
         return PendingIntent.getBroadcast(
             appContext,
-            ReminderIds.snoozeRequestCode(id, optionIndex),
+            // The data URI keeps +10 min (index 3) apart from option 0.
+            ReminderIds.snoozeRequestCode(id, optionIndex.coerceAtMost(2)),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

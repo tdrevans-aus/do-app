@@ -97,7 +97,7 @@ object HealthEvaluator {
                 HealthIds.CHANNELS,
                 HealthStatus.OK,
                 "Notification channels",
-                "Reminders, Critical and Prominent channels can alert.",
+                "Normal, Loud and Alarm reminders can all alert.",
             )
         }
         val reason = if (!unhealthy.present) "missing" else "muted"
@@ -151,7 +151,7 @@ object HealthEvaluator {
                 HealthIds.FULL_SCREEN,
                 HealthStatus.WARN,
                 "Full-screen alerts",
-                "Full-screen alerts are off, so Prominent reminders fall back to a Critical-style notification.",
+                "Full-screen alarms are off, so Alarm reminders ring like Loud ones instead.",
                 HealthFix("Fix", HealthActionKind.FULL_SCREEN),
             )
         }
@@ -170,7 +170,7 @@ object HealthEvaluator {
                 HealthIds.DND,
                 HealthStatus.WARN,
                 "Do Not Disturb access",
-                "Do Not Disturb access is off, so Critical reminders may be silent when Do Not Disturb is on.",
+                "Do Not Disturb access is off, so Loud reminders may be silent when Do Not Disturb is on.",
                 HealthFix("Fix", HealthActionKind.DND),
             )
         }

@@ -5,34 +5,38 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.evansappstudio.doapp.capture.CaptureEntry
 import com.evansappstudio.doapp.capture.LaunchRequest
 import com.evansappstudio.doapp.capture.LaunchRequests
+import com.evansappstudio.doapp.ui.DoLookTheme
 import com.evansappstudio.doapp.ui.ReminderApp
 
 class MainActivity : ComponentActivity() {
     private var pendingOpenId by mutableStateOf<Long?>(null)
     private var pendingLaunch by mutableStateOf<LaunchRequest?>(null)
+    private var pendingLaterId by mutableStateOf<Long?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
             pendingOpenId = parseOpenId(intent)
             pendingLaunch = parseLaunch(intent)
+            pendingLaterId = parseLaterId(intent)
         }
         val container = (application as DoApp).container
         setContent {
-            MaterialTheme {
+            DoLookTheme {
                 ReminderApp(
                     container = container,
                     openRequest = pendingOpenId,
                     onOpenRequestConsumed = { pendingOpenId = null },
                     launchRequest = pendingLaunch,
                     onLaunchRequestConsumed = { pendingLaunch = null },
+                    laterRequest = pendingLaterId,
+                    onLaterRequestConsumed = { pendingLaterId = null },
                 )
             }
         }
@@ -50,6 +54,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         pendingOpenId = parseOpenId(intent)
         pendingLaunch = parseLaunch(intent)
+        pendingLaterId = parseLaterId(intent)
     }
 
     companion object {
@@ -73,6 +78,13 @@ class MainActivity : ComponentActivity() {
                 text = intent.getStringExtra(LaunchRequests.EXTRA_TEXT),
                 trusted = intent.component?.className == INTERNAL_ALIAS,
             )
+        }
+
+        /** Spec 14: the notification's Later... (doapp://later/<id>, built only by Do's own PendingIntent). */
+        fun parseLaterId(intent: Intent?): Long? {
+            val data = intent?.data ?: return null
+            if (data.scheme != "doapp" || data.host != "later") return null
+            return data.lastPathSegment?.toLongOrNull()
         }
 
         fun parseOpenId(intent: Intent?): Long? {

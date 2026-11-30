@@ -14,12 +14,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.evansappstudio.doapp.ui.DoLook
+import com.evansappstudio.doapp.ui.DoLookTheme
 import com.evansappstudio.doapp.DoApp
 import com.evansappstudio.doapp.R
 import kotlinx.coroutines.launch
@@ -28,7 +40,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * Lock-screen alarm for a Prominent reminder.
+ * Lock-screen alarm for a reminder at the Alarm level (stored as PROMINENT).
  * Sound is a looping alarm-stream player in this activity, plus FLAG_INSISTENT
  * on the notification when the activity is not in front. No foreground service.
  */
@@ -55,21 +67,21 @@ class ProminentAlertActivity : ComponentActivity() {
                 finish()
             }
         }
-        val options = app.container.snoozeConfig.get()
+        // The mirror is readable before unlock too.
+        val nag = runCatching { app.container.mirror.get(reminderId)?.nagMinutes }.getOrNull() ?: 0
         setContent {
-            MaterialTheme {
-                ProminentScreen(
+            DoLookTheme {
+                AlarmScreen(
                     title = title.ifBlank { getString(R.string.app_name) },
                     due = formatDue(dueAt),
-                    snoozes = options.map { SnoozeLabels.format(it) },
-                    doneLabel = getString(R.string.action_done),
-                    stopLabel = getString(R.string.action_stop),
+                    nagMinutes = nag,
                     onDone = { attend { app.container.commands.markDone(NOTIFICATION, reminderId) } },
-                    onSnooze = { index ->
-                        val option = options.getOrNull(index) ?: return@ProminentScreen
-                        attend { app.container.commands.snooze(NOTIFICATION, reminderId, index, option) }
+                    onSnooze = {
+                        attend {
+                            app.container.commands.snooze(NOTIFICATION, reminderId, SnoozeDue.TEN_MINUTES_INDEX, SnoozeDue.TEN_MINUTES)
+                        }
                     },
-                    onStop = { attend { app.container.commands.stopAlert(NOTIFICATION, reminderId) } },
+                    onStopSound = { attend { app.container.commands.stopAlert(NOTIFICATION, reminderId) } },
                 )
             }
         }
@@ -174,27 +186,55 @@ class ProminentAlertActivity : ComponentActivity() {
     }
 }
 
+/**
+ * Spec 14 full-screen alarm (design screen 9): a big Done, Snooze 10 min, and Stop sound, which
+ * stops the ringing but keeps nagging (Scheduler.stopAlert arms the next nag one interval on).
+ * Only Done ends a reminder.
+ */
 @Composable
-private fun ProminentScreen(
+internal fun AlarmScreen(
     title: String,
     due: String,
-    snoozes: List<String>,
-    doneLabel: String,
-    stopLabel: String,
+    nagMinutes: Int,
     onDone: () -> Unit,
-    onSnooze: (Int) -> Unit,
-    onStop: () -> Unit,
+    onSnooze: () -> Unit,
+    onStopSound: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(text = title, style = MaterialTheme.typography.headlineMedium)
-        if (due.isNotEmpty()) Text(text = due, style = MaterialTheme.typography.titleMedium)
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text(doneLabel) }
-        snoozes.forEachIndexed { index, label ->
-            Button(onClick = { onSnooze(index) }, modifier = Modifier.fillMaxWidth()) { Text(label) }
+    Surface(color = DoLook.Ground, modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 34.sp, lineHeight = 40.sp),
+                color = DoLook.Ink,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (due.isNotEmpty()) Text(text = due, style = MaterialTheme.typography.titleMedium, color = DoLook.Secondary)
+            if (nagMinutes > 0) {
+                Text(
+                    text = stringResource(R.string.alarm_nagging, nagMinutes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = DoLook.Alarm,
+                )
+            }
+            Button(
+                onClick = onDone,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = DoLook.Ink, contentColor = DoLook.Ground),
+            ) { Text(stringResource(R.string.action_done), style = MaterialTheme.typography.headlineSmall) }
+            OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.alarm_snooze_ten), color = DoLook.Ink)
+            }
+            TextButton(onClick = onStopSound, modifier = Modifier.fillMaxWidth().heightIn(min = DoLook.MinTouch)) {
+                Text(stringResource(R.string.action_stop), color = DoLook.Ink)
+            }
+            Text(
+                text = stringResource(R.string.alarm_stop_caption),
+                style = MaterialTheme.typography.bodySmall,
+                color = DoLook.Secondary,
+            )
         }
-        Button(onClick = onStop, modifier = Modifier.fillMaxWidth()) { Text(stopLabel) }
     }
 }

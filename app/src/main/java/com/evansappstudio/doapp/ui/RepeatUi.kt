@@ -25,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
@@ -77,7 +79,7 @@ fun RepeatMenuDialog(
                 menuChoices.forEach { choice ->
                     val label = RepeatText.menuLabel(choice, dueAt, zone, is24Hour, locale)
                     TextButton(onClick = { onSelect(choice) }) {
-                        Text(if (choice == selected) "✓ $label" else label)
+                        Text(if (choice == selected) "✓ $label" else label, fontWeight = if (choice == selected) androidx.compose.ui.text.font.FontWeight.Bold else null)
                     }
                     if (choice == selected && choice != RepeatChoice.OFF) {
                         val phrase = nextPhrase(rule, patternDueAt, dueAt, zone, is24Hour, locale, weekStart)
@@ -214,7 +216,8 @@ fun CustomRepeatScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                TextButton(onClick = { setInterval(interval - 1) }) { Text(stringResource(R.string.quick_times_minus)) }
+                val fewer = stringResource(R.string.repeat_fewer)
+                TextButton(onClick = { setInterval(interval - 1) }, modifier = Modifier.semantics { contentDescription = fewer }) { Text("-") }
                 OutlinedTextField(
                     value = intervalText,
                     onValueChange = { raw ->
@@ -229,7 +232,8 @@ fun CustomRepeatScreen(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
-                TextButton(onClick = { setInterval(interval + 1) }) { Text(stringResource(R.string.quick_times_plus)) }
+                val more = stringResource(R.string.repeat_more)
+                TextButton(onClick = { setInterval(interval + 1) }, modifier = Modifier.semantics { contentDescription = more }) { Text("+") }
             }
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -272,7 +276,7 @@ fun CustomRepeatScreen(
                                     (weekDays + day).distinct().sortedBy { it.ordinal }
                                 }
                             },
-                            label = { Text(day.name) },
+                            label = { Text(day.label().take(3)) },
                         )
                     }
                 }
@@ -361,7 +365,7 @@ private fun MonthOnEditor(
                             FilterChip(
                                 selected = current.target == target,
                                 onClick = { onChange(current.copy(target = target)) },
-                                label = { Text(day.name) },
+                                label = { Text(day.label().take(3)) },
                             )
                         }
                     }
