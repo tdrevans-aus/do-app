@@ -695,7 +695,7 @@ function Run-AT09 {
     $hasTitle = $dump -match 'T_s5_fire'
     $channel = $dump -match 'reminders'
     # Spec 14: the action is now "Done" (was "Mark Done").
-    $done = $dump -match 'Done'
+    $done = $dump -cmatch '\[\d+\] "Done"'
     $noFsi = -not ($dump -match 'fullScreenIntent=.+ProminentAlertActivity')
     $detail = "id=$($add.Id) fired=$fired title=$hasTitle channel=$channel done=$done noFullScreen=$noFsi. Human: ringer on and DND off should sound like today's reminders."
     if ($fired -and $hasTitle -and $done -and $noFsi) {

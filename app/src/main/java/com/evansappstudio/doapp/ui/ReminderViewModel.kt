@@ -54,9 +54,9 @@ class ReminderViewModel(
         viewModelScope.launch { container.commands.restore(USER, id) }
     }
 
-    /** Spec 14: a choice from Later... (one of the three snooze options). */
+    /** Spec 14: a choice from Later... (one of the three snooze options). It started from the notification (QA O1). */
     fun snooze(id: Long, index: Int, option: SnoozeOption) {
-        viewModelScope.launch { container.commands.snooze(USER, id, index, option) }
+        viewModelScope.launch { container.commands.snooze(Origin(Actor.NOTIFICATION), id, index, option) }
     }
 
     val reminders: StateFlow<List<Reminder>> = container.reminderDao().observeAll()

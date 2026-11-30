@@ -171,7 +171,7 @@ class ReminderNotifier(
                 context.getString(R.string.action_ten_minutes_description),
             ),
             SnoozeAction(
-                laterPending(id),
+                laterPending(id, stopSound = decision.loopUntilAttended),
                 context.getString(R.string.action_later),
                 context.getString(R.string.action_later_description),
             ),
@@ -438,6 +438,13 @@ class ReminderNotifier(
             manager.createNotificationChannel(channel)
             return
         }
+        // Spec 14 QA B4: an upgraded phone keeps the channel (and the user's settings for it),
+        // but takes Do's name. Android allows renaming an existing channel.
+        if (existing.name?.toString() != name || existing.description != name) {
+            existing.name = name
+            existing.description = name
+            manager.createNotificationChannel(existing)
+        }
         if (dndBypass && AlertPermissions.hasDndAccess(appContext) && !existing.canBypassDnd()) {
             existing.setBypassDnd(true)
             manager.createNotificationChannel(existing)
@@ -509,11 +516,15 @@ class ReminderNotifier(
         )
     }
 
-    /** Spec 14: Later... opens Do on this reminder with the three snooze options. */
-    private fun laterPending(id: Long): PendingIntent {
-        val intent = Intent(appContext, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+    /**
+     * Spec 14: Later... opens Do on this reminder with the three snooze options. It goes through
+     * [LaterActivity], which on a ringing Alarm stops the sound before the unlock (QA O4).
+     */
+    private fun laterPending(id: Long, stopSound: Boolean): PendingIntent {
+        val intent = Intent(appContext, LaterActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
             data = Uri.parse("doapp://later/$id")
+            putExtra(LaterActivity.EXTRA_STOP_SOUND, stopSound)
         }
         return PendingIntent.getActivity(
             appContext,
@@ -534,7 +545,7 @@ class ReminderNotifier(
         }
         return PendingIntent.getBroadcast(
             appContext,
-            // The data URI keeps +10 min (index 3) apart from option 0.
+            // +10 min (index 3) shares option 2's request code; its data URI (doapp://snooze/<id>/3) keeps the PendingIntent distinct.
             ReminderIds.snoozeRequestCode(id, optionIndex.coerceAtMost(2)),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

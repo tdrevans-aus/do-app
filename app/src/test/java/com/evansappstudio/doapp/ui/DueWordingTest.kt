@@ -100,6 +100,8 @@ class DueWordingTest {
             "Critical Alert",
             "Standard Alert",
             "Repeat Off",
+            "Week starts on",
+            "Full-screen alerts",
             "9:30 am",
             "12:00 pm",
             "6:30 pm",

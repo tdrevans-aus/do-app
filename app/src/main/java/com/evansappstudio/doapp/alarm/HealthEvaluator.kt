@@ -143,14 +143,14 @@ object HealthEvaluator {
             item(
                 HealthIds.FULL_SCREEN,
                 HealthStatus.OK,
-                "Full-screen alerts",
-                "Full-screen alerts are allowed.",
+                "Full-screen alarms",
+                "Full-screen alarms are allowed.",
             )
         } else {
             item(
                 HealthIds.FULL_SCREEN,
                 HealthStatus.WARN,
-                "Full-screen alerts",
+                "Full-screen alarms",
                 "Full-screen alarms are off, so Alarm reminders ring like Loud ones instead.",
                 HealthFix("Fix", HealthActionKind.FULL_SCREEN),
             )
