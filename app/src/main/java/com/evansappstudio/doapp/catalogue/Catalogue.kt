@@ -35,6 +35,8 @@ data class LocalRule(
     val interval: CatalogueInterval? = null,
     val why: String? = null,
     val source: String? = null,
+    /** A schema-1 state rule: its why was the whole why there, so it replaces the shared one. */
+    val replacesWhy: Boolean = false,
 )
 
 /** Spec 15: the topic a job belongs to. The app shows one line per topic. */
@@ -122,7 +124,7 @@ object CatalogueParser {
         val skipped = ArrayList<String>()
         val kept = LinkedHashMap<String, CatalogueItem>()
         array.items.forEachIndexed { index, value ->
-            val result = item(value)
+            val result = item(value, schema)
             when {
                 result.isFailure -> skipped += "item $index: ${result.exceptionOrNull()?.message}"
                 kept.containsKey(result.getOrThrow().id) -> skipped += "item $index: duplicate id ${result.getOrThrow().id}"
@@ -142,7 +144,7 @@ object CatalogueParser {
         return CatalogueParse(Catalogue(schema, version, items), skipped)
     }
 
-    private fun item(value: JsonValue): Result<CatalogueItem> = runCatching {
+    private fun item(value: JsonValue, schema: Int): Result<CatalogueItem> = runCatching {
         val obj = value as? JsonValue.Obj ?: bad("not an object")
         val f = obj.fields
         val id = str(f["id"]) ?: bad("no id")
@@ -165,7 +167,7 @@ object CatalogueParser {
         require(regions.isNotEmpty()) { "no regions" }
         val rules = when (val raw = f["localRules"] ?: f["stateRules"]) {
             null, JsonValue.Null -> emptyMap()
-            is JsonValue.Obj -> raw.fields.mapValues { (code, rule) -> localRule(code, rule) }
+            is JsonValue.Obj -> raw.fields.mapValues { (code, rule) -> localRule(code, rule, replacesWhy = schema < 2) }
             else -> bad("bad localRules")
         }
         val hiddenIn = strings(f["hiddenIn"]).orEmpty()
@@ -220,7 +222,7 @@ object CatalogueParser {
         return (listOf(category) + known).distinct()
     }
 
-    private fun localRule(code: String, value: JsonValue): LocalRule {
+    private fun localRule(code: String, value: JsonValue, replacesWhy: Boolean): LocalRule {
         require(REGION.matches(code)) { "bad localRules key $code" }
         val obj = value as? JsonValue.Obj ?: bad("bad localRules for $code")
         val interval = obj.fields["interval"]?.let { interval(it) ?: bad("bad interval for $code") }
@@ -228,6 +230,7 @@ object CatalogueParser {
             interval = interval,
             why = str(obj.fields["why"])?.trim()?.takeIf { it.isNotEmpty() },
             source = str(obj.fields["source"])?.trim()?.takeIf { it.isNotEmpty() },
+            replacesWhy = replacesWhy,
         )
     }
 

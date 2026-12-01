@@ -137,11 +137,18 @@ object CatalogueFilter {
      */
     fun localise(item: CatalogueItem, region: Region): LocalItem {
         val rules = listOfNotNull(region.state?.let { item.localRules[it] }, region.country?.let { item.localRules[it] })
-        val localWhy = rules.firstNotNullOfOrNull { it.why }
+        val whyRule = rules.firstOrNull { it.why != null }
+        val localWhy = whyRule?.why
+        // A schema-1 state why was the whole why, so it stands alone (never the shared why twice).
+        val why = if (whyRule?.replacesWhy == true) {
+            localWhy.orEmpty()
+        } else {
+            listOf(item.why, localWhy.orEmpty()).filter { it.isNotEmpty() }.joinToString(" ")
+        }
         return LocalItem(
             item = item,
             title = item.title,
-            why = listOf(item.why, localWhy.orEmpty()).filter { it.isNotEmpty() }.joinToString(" "),
+            why = why,
             interval = rules.firstNotNullOfOrNull { it.interval } ?: item.interval,
             localWhy = localWhy,
             source = rules.firstNotNullOfOrNull { it.source },
