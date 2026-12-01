@@ -25,12 +25,20 @@ enum class CatalogueAlert(val stored: String) {
 
 data class CatalogueInterval(val every: Int, val unit: RepeatUnit)
 
-/** One state's override. A null field keeps the item's own value. */
-data class StateRule(
+/**
+ * Spec 15: one place's overlay on a job, keyed by region code (a country such as "AU",
+ * or a state such as "AU-NSW"). A null field keeps the shared value. [why] is added after
+ * the shared why, never instead of it. [source] is an editorial note, never shown.
+ * Titles have no overlay: a title is the same everywhere.
+ */
+data class LocalRule(
     val interval: CatalogueInterval? = null,
     val why: String? = null,
-    val title: String? = null,
+    val source: String? = null,
 )
+
+/** Spec 15: the topic a job belongs to. The app shows one line per topic. */
+data class CatalogueTopic(val id: String, val name: String)
 
 data class CatalogueItem(
     val id: String,
@@ -48,9 +56,11 @@ data class CatalogueItem(
     val alert: CatalogueAlert,
     /** "*", a country ("AU") or a state ("AU-WA"). */
     val regions: List<String>,
-    /** Shows the "Check your state" tag. */
-    val stateVaries: Boolean = false,
-    val stateRules: Map<String, StateRule> = emptyMap(),
+    /** Rules differ by place: shows the "Rules vary by place" tag. (Spec 11's `stateVaries`.) */
+    val rulesVary: Boolean = false,
+    /** Spec 15: overlays by region code. The most specific one wins, field by field. */
+    val localRules: Map<String, LocalRule> = emptyMap(),
+    /** Region codes (countries or states) where the job does not apply. */
     val hiddenIn: List<String> = emptyList(),
     val needsDate: Boolean = false,
     /** 0 to 100. */
@@ -62,6 +72,8 @@ data class CatalogueItem(
     val areas: List<String> = listOf(category),
     /** False for low-confidence items: shown and tickable by hand, never pre-ticked. */
     val preTick: Boolean = true,
+    /** Spec 15: the job's topic. A job with none is a topic of its own. */
+    val topic: CatalogueTopic = CatalogueTopic(id, title),
 )
 
 data class Catalogue(
@@ -85,7 +97,9 @@ data class CatalogueParse(
 )
 
 object CatalogueParser {
-    const val SUPPORTED_SCHEMA = 1
+    /** Spec 15 is schema 2. Schema 1 (Spec 11) still reads: its `stateRules` are read as `localRules`. */
+    const val SUPPORTED_SCHEMA = 2
+    val READABLE_SCHEMAS: IntRange = 1..SUPPORTED_SCHEMA
 
     /**
      * A malformed item is skipped (its reason is in [CatalogueParse.skipped]) and the
@@ -99,7 +113,7 @@ object CatalogueParser {
             null
         } ?: return CatalogueParse(Catalogue.EMPTY, listOf("file: not a JSON object"))
         val schema = intOf(root.fields["schema"]) ?: 0
-        if (schema != SUPPORTED_SCHEMA) {
+        if (schema !in READABLE_SCHEMAS) {
             return CatalogueParse(Catalogue.EMPTY, listOf("file: unsupported schema $schema"))
         }
         val version = intOf(root.fields["catalogueVersion"]) ?: 0
@@ -115,12 +129,15 @@ object CatalogueParser {
                 else -> kept[result.getOrThrow().id] = result.getOrThrow()
             }
         }
+        // One name per topic: the first item's.
+        val topicNames = LinkedHashMap<String, String>()
+        kept.values.forEach { topicNames.putIfAbsent(it.topic.id, it.topic.name) }
         val items = kept.values.map { item ->
             val related = item.related.filter { it in kept && it != item.id }
             if (related.size != item.related.size) {
                 skipped += "item ${item.id}: dropped unknown related ${item.related - related.toSet()}"
             }
-            item.copy(related = related)
+            item.copy(related = related, topic = CatalogueTopic(item.topic.id, topicNames.getValue(item.topic.id)))
         }
         return CatalogueParse(Catalogue(schema, version, items), skipped)
     }
@@ -146,11 +163,13 @@ object CatalogueParser {
         }
         val regions = strings(f["regions"]) ?: bad("bad regions")
         require(regions.isNotEmpty()) { "no regions" }
-        val rules = when (val raw = f["stateRules"]) {
+        val rules = when (val raw = f["localRules"] ?: f["stateRules"]) {
             null, JsonValue.Null -> emptyMap()
-            is JsonValue.Obj -> raw.fields.mapValues { (state, rule) -> stateRule(state, rule) }
-            else -> bad("bad stateRules")
+            is JsonValue.Obj -> raw.fields.mapValues { (code, rule) -> localRule(code, rule) }
+            else -> bad("bad localRules")
         }
+        val hiddenIn = strings(f["hiddenIn"]).orEmpty()
+        hiddenIn.forEach { require(REGION.matches(it)) { "bad hiddenIn $it" } }
         val priority = when (val raw = f["priority"]) {
             null, JsonValue.Null -> 50
             else -> intOf(raw)?.takeIf { it in 0..100 } ?: bad("bad priority")
@@ -167,9 +186,9 @@ object CatalogueParser {
             suggestedMinute = minute,
             alert = alert,
             regions = regions,
-            stateVaries = bool(f["stateVaries"]),
-            stateRules = rules,
-            hiddenIn = strings(f["hiddenIn"]).orEmpty(),
+            rulesVary = bool(f["rulesVary"] ?: f["stateVaries"]),
+            localRules = rules,
+            hiddenIn = hiddenIn,
             needsDate = bool(f["needsDate"]),
             priority = priority,
             related = strings(f["related"]).orEmpty(),
@@ -177,7 +196,18 @@ object CatalogueParser {
             health = bool(f["health"]),
             areas = areas(f["areas"], category),
             preTick = (f["preTick"] as? JsonValue.Bool)?.value ?: true,
+            topic = topic(f["topic"]) ?: CatalogueTopic(id, title),
         )
+    }
+
+    /** `{ "id": "smoke-alarms", "name": "Smoke alarms" }`, or null when absent. */
+    private fun topic(value: JsonValue?): CatalogueTopic? {
+        if (value == null || value == JsonValue.Null) return null
+        val obj = value as? JsonValue.Obj ?: bad("bad topic")
+        val id = str(obj.fields["id"])?.trim() ?: bad("no topic id")
+        require(ID.matches(id)) { "bad topic id $id" }
+        val name = str(obj.fields["name"])?.trim()?.takeIf { it.isNotEmpty() } ?: bad("no topic name")
+        return CatalogueTopic(id, name)
     }
 
     /** [category] first, then the other known areas listed; unknown ones are dropped. */
@@ -190,14 +220,14 @@ object CatalogueParser {
         return (listOf(category) + known).distinct()
     }
 
-    private fun stateRule(state: String, value: JsonValue): StateRule {
-        require(STATE.matches(state)) { "bad stateRules key $state" }
-        val obj = value as? JsonValue.Obj ?: bad("bad stateRules for $state")
-        val interval = obj.fields["interval"]?.let { interval(it) ?: bad("bad interval for $state") }
-        return StateRule(
+    private fun localRule(code: String, value: JsonValue): LocalRule {
+        require(REGION.matches(code)) { "bad localRules key $code" }
+        val obj = value as? JsonValue.Obj ?: bad("bad localRules for $code")
+        val interval = obj.fields["interval"]?.let { interval(it) ?: bad("bad interval for $code") }
+        return LocalRule(
             interval = interval,
             why = str(obj.fields["why"])?.trim()?.takeIf { it.isNotEmpty() },
-            title = str(obj.fields["title"])?.trim()?.takeIf { it.isNotEmpty() },
+            source = str(obj.fields["source"])?.trim()?.takeIf { it.isNotEmpty() },
         )
     }
 
@@ -240,6 +270,7 @@ object CatalogueParser {
     private fun bad(reason: String): Nothing = throw IllegalArgumentException(reason)
 
     private val ID = Regex("[a-z0-9]+(-[a-z0-9]+)*")
-    private val STATE = Regex("[A-Z]{2}-[A-Z]{2,3}")
+    /** A country ("AU") or a state ("AU-NSW"). */
+    val REGION = Regex("[A-Z]{2}(-[A-Z]{2,3})?")
     private val TIME = Regex("(\\d{1,2}):(\\d{2})")
 }

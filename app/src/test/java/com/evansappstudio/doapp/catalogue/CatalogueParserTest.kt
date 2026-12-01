@@ -17,9 +17,9 @@ class CatalogueParserTest {
     fun at1BundledFileParsesWithNothingSkipped() {
         val parse = CatalogueParser.parse(bundledText())
         assertEquals(emptyList<String>(), parse.skipped)
-        assertEquals(1, parse.catalogue.schema)
-        assertEquals(1, parse.catalogue.catalogueVersion)
-        assertEquals(57, parse.catalogue.items.size)
+        assertEquals(2, parse.catalogue.schema)
+        assertEquals(2, parse.catalogue.catalogueVersion)
+        assertEquals(60, parse.catalogue.items.size)
         val raw = (parseJson(bundledText()) as JsonValue.Obj).fields["items"] as JsonValue.Arr
         assertEquals(raw.items.size, parse.catalogue.items.size)
     }
@@ -69,7 +69,7 @@ class CatalogueParserTest {
         )
         val safety = catalogue.item("home-safety-switch-test")!!
         assertEquals(CatalogueInterval(3, RepeatUnit.MONTH), safety.interval)
-        assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), safety.stateRules["AU-NSW"]!!.interval)
+        assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), safety.localRules["AU-NSW"]!!.interval)
         assertEquals(listOf("AU-WA", "AU-TAS", "AU-NT"), catalogue.item("money-energy-plan-compare")!!.hiddenIn)
         assertEquals(7, catalogue.item("money-tax-return")!!.suggestedMonth)
         assertEquals(9 * 60, catalogue.item("home-smoke-alarm-test")!!.suggestedMinute)
@@ -102,12 +102,12 @@ class CatalogueParserTest {
             "digital-password-check", "digital-app-permissions", "digital-account-recovery",
         )
         assertEquals(low, catalogue.items.filter { !it.preTick }.map { it.id }.toSet())
-        // The two state-varying items now say to check the state's rules.
+        // The two state-varying items now say to check the state's rules (Spec 15: in Australia, as an overlay).
         listOf("kids-school-forms", "pets-microchip-details").forEach { id ->
-            assertTrue(id, catalogue.item(id)!!.why.endsWith("Check your state's rules."))
+            assertTrue(id, CatalogueFilter.localise(catalogue.item(id)!!, Region("AU-WA")).why.endsWith("Check your state's rules."))
         }
-        catalogue.items.filter { it.stateVaries }.forEach { item ->
-            assertTrue(item.id, item.why.contains("state", ignoreCase = true))
+        catalogue.items.filter { it.rulesVary }.forEach { item ->
+            assertTrue(item.id, CatalogueFilter.localise(item, Region("AU-WA")).why.contains("state", ignoreCase = true))
         }
     }
 

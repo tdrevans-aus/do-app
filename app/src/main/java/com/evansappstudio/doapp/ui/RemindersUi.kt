@@ -247,6 +247,10 @@ fun ReminderApp(
         sysd.addOne(item, date, kind) { blocked -> if (blocked) openUnlock() }
     }
 
+    fun catalogueAddAll(items: List<LocalItem>, kind: CardKind? = null) {
+        sysd.addAll(items, kind) { blocked -> if (blocked) openUnlock() }
+    }
+
     fun finishPicks(plans: List<PlannedAdd>) {
         sysd.finishOnboarding()
         sysd.addPlans(plans)
@@ -670,6 +674,8 @@ fun ReminderApp(
                                     },
                                     onNotNow = { sysd.notNow(shown.kind) },
                                     onStop = sysd::stopSuggesting,
+                                    others = { item -> sysd.topicMates(item, sysdAdded) },
+                                    onAddAll = { items -> catalogueAddAll(items, shown.kind) },
                                 )
                             }
                         },
@@ -698,6 +704,7 @@ fun ReminderApp(
                         onAdd = { item, date -> catalogueAdd(item, date) },
                         onRemove = { item -> sysd.remove(item.id) },
                         padding = padding,
+                        onAddAll = { items -> catalogueAddAll(items) },
                     )
                     DoTab.SETTINGS -> {
                         val tick = settingsTick + permissionTick

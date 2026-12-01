@@ -85,7 +85,10 @@ class PicksTest {
         val home = groups.first().second
         assertFalse(home.any { it.id == "home-smoke-alarm-test" })
         assertEquals("home-safety-switch-test", home.first().id)
-        assertEquals(home.map { it.item.priority }.sortedDescending(), home.map { it.item.priority })
+        // Spec 15: one line per topic; the topic leads come first, highest priority first.
+        val leads = Picks.topicGroups(waItems, setOf("car", "home"), setOf("home-smoke-alarm-test"), ReminderCategory.ALL).first().second.map { it.lead }
+        assertEquals(leads, home.take(leads.size))
+        assertEquals(leads.map { it.item.priority }.sortedDescending(), leads.map { it.item.priority })
         assertEquals(8, Picks.grouped(waItems, emptySet(), emptySet(), ReminderCategory.ALL).size)
     }
 

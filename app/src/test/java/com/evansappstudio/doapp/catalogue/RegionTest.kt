@@ -89,6 +89,8 @@ class RegionTest {
         val safety = nsw.first { it.id == "home-safety-switch-test" }
         assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), safety.interval)
         assertTrue(safety.why.contains("NSW"))
+        // Spec 15: the NSW line is added after the shared why.
+        assertTrue(safety.why.startsWith(safety.item.why))
     }
 
     // AT-3 (Tim, 28 Nov 2026: energy plan comparison hidden in WA, Tasmania and the NT only)
@@ -103,15 +105,16 @@ class RegionTest {
     }
 
     // AT-3 (a state rule for WA applies in WA and nowhere else)
+    // Spec 15: state rules are local rules; their why is added after the shared why and titles have no override.
     @Test
     fun at3StateRulesApplyOnlyInTheirState() {
         val item = testItem("home-x", regions = listOf("AU")).item.copy(
-            stateRules = mapOf("AU-WA" to StateRule(CatalogueInterval(2, RepeatUnit.WEEK), "WA why", "WA title")),
+            localRules = mapOf("AU-WA" to LocalRule(CatalogueInterval(2, RepeatUnit.WEEK), "WA why", "WA source")),
             hiddenIn = listOf("AU-TAS"),
         )
         val wa = CatalogueFilter.localise(item, Region("AU-WA"))
-        assertEquals("WA title", wa.title)
-        assertEquals("WA why", wa.why)
+        assertEquals(item.title, wa.title)
+        assertEquals(item.why + " WA why", wa.why)
         assertEquals(CatalogueInterval(2, RepeatUnit.WEEK), wa.interval)
         val vic = CatalogueFilter.localise(item, Region("AU-VIC"))
         assertEquals(item.title, vic.title)

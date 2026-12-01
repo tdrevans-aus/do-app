@@ -69,6 +69,8 @@ import com.evansappstudio.doapp.catalogue.Region
 import com.evansappstudio.doapp.catalogue.RegionResolver
 import com.evansappstudio.doapp.catalogue.RegionSetting
 import com.evansappstudio.doapp.catalogue.SuggestionCard
+import com.evansappstudio.doapp.catalogue.TopicLine
+import com.evansappstudio.doapp.catalogue.Topics
 import com.evansappstudio.doapp.data.RepeatFrom
 import com.evansappstudio.doapp.data.RepeatUnit
 import java.time.Instant
@@ -229,11 +231,58 @@ private fun ItemText(item: LocalItem, showWhy: Boolean, modifier: Modifier = Mod
             Text(item.why, style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
         }
         Text(intervalText(item), style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
-        if (item.item.stateVaries) {
-            Tag(stringResource(R.string.sysd_check_state), DoLook.Secondary, DoLook.Ground)
+        if (item.item.rulesVary) {
+            Tag(stringResource(R.string.sysd_rules_vary), DoLook.Secondary, DoLook.Ground)
         }
     }
 }
+
+/**
+ * Spec 15: under a topic line with more than one job, "N more" (or Hide) and an
+ * all-in-topic button ("Tick all" on step 4, "Add all" elsewhere). The count is computed.
+ */
+@Composable
+private fun TopicActions(
+    name: String,
+    more: Int,
+    open: Boolean,
+    onToggle: () -> Unit,
+    allLabel: String,
+    allSaid: String,
+    allEnabled: Boolean,
+    onAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val toggleSaid = if (open) {
+        stringResource(R.string.sysd_topic_hide_named, name)
+    } else {
+        pluralStringResource(R.plurals.sysd_topic_more_named, more, more, name)
+    }
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton(
+            onClick = onToggle,
+            modifier = Modifier.heightIn(min = DoLook.MinTouch).semantics { contentDescription = toggleSaid },
+        ) {
+            Text(if (open) stringResource(R.string.sysd_topic_hide) else pluralStringResource(R.plurals.sysd_topic_more, more, more))
+        }
+        TextButton(
+            onClick = onAll,
+            enabled = allEnabled,
+            modifier = Modifier.heightIn(min = DoLook.MinTouch).semantics { contentDescription = allSaid },
+        ) { Text(allLabel) }
+    }
+}
+
+/** The topic's name over its lead, only when the topic has more than one job. */
+@Composable
+private fun TopicName(line: TopicLine, modifier: Modifier = Modifier) {
+    if (line.others.isNotEmpty()) {
+        Text(line.name, style = MaterialTheme.typography.labelMedium, color = DoLook.Secondary, modifier = modifier)
+    }
+}
+
+/** Ids queued for a date, one dialog at a time (Spec 15 "Add all" and "Tick all"). */
+private fun queueOf(text: String): List<String> = text.split(',').filter { it.isNotEmpty() }
 
 @Composable
 private fun StepHeader(step: Int, title: String, body: String) {
@@ -338,14 +387,17 @@ private fun PicksContent(
     val ticked = viewModel.pickTicks
     val dates = viewModel.pickDates
     val expanded = viewModel.pickExpanded
-    var askDateForId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The dates still to ask for, comma-separated ids, first one showing.
+    var askQueue by rememberSaveable { mutableStateOf("") }
     // A region change after loading re-groups the items; ticks stay by id.
     val items by viewModel.items.collectAsStateValue()
-    val askDateFor = askDateForId?.let { id -> items.firstOrNull { it.id == id } }
+    val askDateFor = queueOf(askQueue).firstOrNull()?.let { id -> items.firstOrNull { it.id == id } }
     val areas by viewModel.areas.collectAsStateValue()
     val added by viewModel.added.collectAsStateValue()
-    val groups = remember(items, areas, added) { Picks.grouped(items, areas, added, ReminderCategory.ALL) }
-    val chosen = groups.flatMap { it.second }.filter { ticked[it.id] == true }
+    // Spec 15: one line per topic, each topic under one area only.
+    val groups = remember(items, areas, added) { Picks.topicGroups(items, areas, added, ReminderCategory.ALL) }
+    val topicOpen = viewModel.pickTopicOpen
+    val chosen = groups.flatMap { (_, lines) -> lines.flatMap { it.items } }.filter { ticked[it.id] == true }
     val count = chosen.size
     val cap = FreeTier.ACTIVE_REMINDER_CAP
     val freeLeft = Picks.freeLeft(start.activeCount, count, start.unlocked, cap)
@@ -414,23 +466,58 @@ private fun PicksContent(
                 }
                 val open = expanded[area] == true
                 val shown = if (open) list else list.take(Picks.SHOWN_PER_AREA)
-                items(shown, key = { it.id }) { item ->
-                    val on = ticked[item.id] == true
-                    PickRow(
-                        item = item,
-                        ticked = on,
-                        date = dates[item.id],
-                        onToggle = {
-                            if (on) {
-                                ticked[item.id] = false
-                            } else if (item.item.needsDate && dates[item.id] == null) {
-                                askDateForId = item.id
-                            } else {
-                                ticked[item.id] = true
+                items(shown, key = { "topic-${it.topicId}" }) { line ->
+                    fun toggle(item: LocalItem) {
+                        val on = ticked[item.id] == true
+                        if (on) {
+                            ticked[item.id] = false
+                        } else if (item.item.needsDate && dates[item.id] == null) {
+                            askQueue = item.id
+                        } else {
+                            ticked[item.id] = true
+                        }
+                    }
+                    Column {
+                        TopicName(line, modifier = Modifier.padding(start = 20.dp, top = 6.dp))
+                        PickRow(
+                            item = line.lead,
+                            ticked = ticked[line.lead.id] == true,
+                            date = dates[line.lead.id],
+                            onToggle = { toggle(line.lead) },
+                            onChangeDate = { askQueue = line.lead.id },
+                        )
+                        if (line.others.isNotEmpty()) {
+                            val topicIsOpen = topicOpen[line.topicId] == true
+                            if (topicIsOpen) {
+                                line.others.forEach { other ->
+                                    PickRow(
+                                        item = other,
+                                        ticked = ticked[other.id] == true,
+                                        date = dates[other.id],
+                                        onToggle = { toggle(other) },
+                                        onChangeDate = { askQueue = other.id },
+                                        modifier = Modifier.padding(start = 24.dp),
+                                    )
+                                }
                             }
-                        },
-                        onChangeDate = { askDateForId = item.id },
-                    )
+                            TopicActions(
+                                name = line.name,
+                                more = line.others.size,
+                                open = topicIsOpen,
+                                onToggle = { topicOpen[line.topicId] = !topicIsOpen },
+                                allLabel = stringResource(R.string.sysd_tick_all),
+                                allSaid = stringResource(R.string.sysd_tick_all_named, line.name),
+                                allEnabled = line.items.any { ticked[it.id] != true },
+                                onAll = {
+                                    val waiting = line.items.filter { ticked[it.id] != true }
+                                    waiting.filter { !it.item.needsDate || dates[it.id] != null }.forEach { ticked[it.id] = true }
+                                    askQueue = waiting.filter { it.item.needsDate && dates[it.id] == null }.joinToString(",") { it.id }
+                                    topicOpen[line.topicId] = true
+                                },
+                                modifier = Modifier.padding(start = 56.dp),
+                            )
+                        }
+                    }
                 }
                 if (list.size > Picks.SHOWN_PER_AREA) {
                     item(key = "more-$area") {
@@ -446,7 +533,7 @@ private fun PicksContent(
     }
     askDateFor?.let { item ->
         NeedsDateDialog(dates[item.id]) { picked ->
-            askDateForId = null
+            askQueue = queueOf(askQueue).drop(1).joinToString(",")
             if (picked != null) {
                 dates[item.id] = picked
                 ticked[item.id] = true
@@ -456,9 +543,16 @@ private fun PicksContent(
 }
 
 @Composable
-private fun PickRow(item: LocalItem, ticked: Boolean, date: LocalDate?, onToggle: () -> Unit, onChangeDate: () -> Unit) {
+private fun PickRow(
+    item: LocalItem,
+    ticked: Boolean,
+    date: LocalDate?,
+    onToggle: () -> Unit,
+    onChangeDate: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .toggleable(value = ticked, role = Role.Checkbox, onValueChange = { onToggle() })
             .heightIn(min = DoLook.MinTouch)
@@ -493,14 +587,17 @@ fun CatalogueScreen(
     onAdd: (LocalItem, LocalDate?) -> Unit,
     onRemove: (LocalItem) -> Unit,
     padding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(),
+    onAddAll: (List<LocalItem>) -> Unit = { list -> list.forEach { onAdd(it, null) } },
 ) {
     val items by viewModel.items.collectAsStateValue()
     val added by viewModel.added.collectAsStateValue()
     val region by viewModel.region.collectAsStateValue()
     var query by rememberSaveable { mutableStateOf("") }
     var area by rememberSaveable { mutableStateOf<String?>(null) }
-    var askDateFor by remember { mutableStateOf<LocalItem?>(null) }
+    var askQueue by remember { mutableStateOf(emptyList<LocalItem>()) }
+    val topicOpen = remember { mutableStateMapOf<String, Boolean>() }
     val needle = KeywordMatch.normalise(query)
+    // Spec 15: filter the jobs, then show one card per topic, areas in order.
     val shown = items
         .filter { area == null || area in it.item.areas }
         .filter { local ->
@@ -508,7 +605,7 @@ fun CatalogueScreen(
                 KeywordMatch.normalise(local.title).contains(needle) ||
                 local.item.keywords.any { KeywordMatch.normalise(it).contains(needle) }
         }
-        .let { list -> ReminderCategory.ALL.flatMap { a -> Picks.ordered(list.filter { it.item.category == a }) } }
+        .let { list -> ReminderCategory.ALL.flatMap { a -> Topics.lines(list.filter { it.item.category == a }) } }
     run {
         run {
             LazyColumn(
@@ -556,27 +653,42 @@ fun CatalogueScreen(
                 if (shown.isEmpty()) {
                     item { Text(stringResource(R.string.sysd_no_matches), modifier = Modifier.padding(16.dp), color = DoLook.Secondary) }
                 }
-                items(shown, key = { it.id }) { item ->
-                    val isAdded = item.id in added
+                items(shown, key = { "topic-${it.topicId}" }) { line ->
                     Surface(
                         color = DoLook.Surface,
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, DoLook.Line),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     ) {
-                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            ItemText(item, showWhy = true, modifier = Modifier.weight(1f))
-                            Spacer(Modifier.width(8.dp))
-                            if (isAdded) {
-                                OutlinedButton(
-                                    onClick = { onRemove(item) },
-                                    modifier = Modifier.heightIn(min = DoLook.MinTouch),
-                                ) { Text("✓ " + stringResource(R.string.sysd_added_item)) }
-                            } else {
-                                Button(
-                                    onClick = { if (item.item.needsDate) askDateFor = item else onAdd(item, null) },
-                                    modifier = Modifier.heightIn(min = DoLook.MinTouch),
-                                ) { Text(stringResource(R.string.sysd_add_item)) }
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TopicName(line)
+                            CatalogueRow(line.lead, line.lead.id in added, onRemove) { item ->
+                                if (item.item.needsDate) askQueue = listOf(item) else onAdd(item, null)
+                            }
+                            if (line.others.isNotEmpty()) {
+                                val open = topicOpen[line.topicId] == true
+                                if (open) {
+                                    line.others.forEach { other ->
+                                        CatalogueRow(other, other.id in added, onRemove, modifier = Modifier.padding(start = 12.dp)) { item ->
+                                            if (item.item.needsDate) askQueue = listOf(item) else onAdd(item, null)
+                                        }
+                                    }
+                                }
+                                val notAdded = line.items.filter { it.id !in added }
+                                TopicActions(
+                                    name = line.name,
+                                    more = line.others.size,
+                                    open = open,
+                                    onToggle = { topicOpen[line.topicId] = !open },
+                                    allLabel = stringResource(R.string.sysd_add_all),
+                                    allSaid = stringResource(R.string.sysd_add_all_named, line.name),
+                                    allEnabled = notAdded.isNotEmpty(),
+                                    onAll = {
+                                        val now = notAdded.filter { !it.item.needsDate }
+                                        if (now.isNotEmpty()) onAddAll(now)
+                                        askQueue = notAdded.filter { it.item.needsDate }
+                                    },
+                                )
                             }
                         }
                     }
@@ -585,10 +697,36 @@ fun CatalogueScreen(
             }
         }
     }
-    askDateFor?.let { item ->
+    askQueue.firstOrNull()?.let { item ->
         NeedsDateDialog(null) { picked ->
-            askDateFor = null
+            askQueue = askQueue.drop(1)
             if (picked != null) onAdd(item, picked)
+        }
+    }
+}
+
+/** One job on the Catalogue tab: its words and Add, or Added (tap to remove). */
+@Composable
+private fun CatalogueRow(
+    item: LocalItem,
+    isAdded: Boolean,
+    onRemove: (LocalItem) -> Unit,
+    modifier: Modifier = Modifier,
+    onAdd: (LocalItem) -> Unit,
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        ItemText(item, showWhy = true, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        if (isAdded) {
+            OutlinedButton(
+                onClick = { onRemove(item) },
+                modifier = Modifier.heightIn(min = DoLook.MinTouch),
+            ) { Text("✓ " + stringResource(R.string.sysd_added_item)) }
+        } else {
+            Button(
+                onClick = { onAdd(item) },
+                modifier = Modifier.heightIn(min = DoLook.MinTouch),
+            ) { Text(stringResource(R.string.sysd_add_item)) }
         }
     }
 }
@@ -604,8 +742,12 @@ fun TodayCard(
     onOpenCatalogue: () -> Unit,
     onNotNow: () -> Unit,
     onStop: () -> Unit,
+    /** Spec 15: the other jobs in an item's topic, not added, for "N more" and "Add all". */
+    others: (LocalItem) -> List<LocalItem> = { emptyList() },
+    onAddAll: (List<LocalItem>) -> Unit = { list -> list.forEach { onAdd(it, null) } },
 ) {
-    var askDateFor by remember { mutableStateOf<LocalItem?>(null) }
+    var askQueue by remember { mutableStateOf(emptyList<LocalItem>()) }
+    val topicOpen = remember { mutableStateMapOf<String, Boolean>() }
     DoLookTheme {
         Surface(
             color = DoLook.Surface,
@@ -623,14 +765,34 @@ fun TodayCard(
                 }
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(body, style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
-                card.items.forEach { item ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ItemText(item, showWhy = false, modifier = Modifier.weight(1f))
-                        val said = stringResource(R.string.sysd_add_named, item.title)
-                        TextButton(
-                            onClick = { if (item.item.needsDate) askDateFor = item else onAdd(item, null) },
-                            modifier = Modifier.heightIn(min = DoLook.MinTouch).semantics { contentDescription = said },
-                        ) { Text(stringResource(R.string.sysd_add_item)) }
+                // Spec 15: one line per topic; never two items of one topic on the card.
+                card.items.distinctBy { it.topic.id }.forEach { item ->
+                    CardRow(item) { if (it.item.needsDate) askQueue = listOf(it) else onAdd(it, null) }
+                    val mates = others(item)
+                    if (mates.isNotEmpty()) {
+                        val open = topicOpen[item.topic.id] == true
+                        if (open) {
+                            mates.forEach { other ->
+                                CardRow(other, modifier = Modifier.padding(start = 12.dp)) {
+                                    if (it.item.needsDate) askQueue = listOf(it) else onAdd(it, null)
+                                }
+                            }
+                        }
+                        TopicActions(
+                            name = item.topic.name,
+                            more = mates.size,
+                            open = open,
+                            onToggle = { topicOpen[item.topic.id] = !open },
+                            allLabel = stringResource(R.string.sysd_add_all),
+                            allSaid = stringResource(R.string.sysd_add_all_named, item.topic.name),
+                            allEnabled = true,
+                            onAll = {
+                                val all = listOf(item) + mates
+                                val now = all.filter { !it.item.needsDate }
+                                if (now.isNotEmpty()) onAddAll(now)
+                                askQueue = all.filter { it.item.needsDate }
+                            },
+                        )
                     }
                 }
                 Row(
@@ -652,11 +814,24 @@ fun TodayCard(
             }
         }
     }
-    askDateFor?.let { item ->
+    askQueue.firstOrNull()?.let { item ->
         NeedsDateDialog(null) { picked ->
-            askDateFor = null
+            askQueue = askQueue.drop(1)
             if (picked != null) onAdd(item, picked)
         }
+    }
+}
+
+/** One job on the Today card, with an Add button that says what it adds. */
+@Composable
+private fun CardRow(item: LocalItem, modifier: Modifier = Modifier, onAdd: (LocalItem) -> Unit) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        ItemText(item, showWhy = false, modifier = Modifier.weight(1f))
+        val said = stringResource(R.string.sysd_add_named, item.title)
+        TextButton(
+            onClick = { onAdd(item) },
+            modifier = Modifier.heightIn(min = DoLook.MinTouch).semantics { contentDescription = said },
+        ) { Text(stringResource(R.string.sysd_add_item)) }
     }
 }
 

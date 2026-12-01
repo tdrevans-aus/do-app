@@ -44,6 +44,9 @@ object RegionResolver {
     /** The eight states and territories, in the order the Change list shows them. */
     val STATES: List<String> = listOf(NSW, VIC, QLD, WA, SA, TAS, ACT, NT)
 
+    /** Spec 15: the region codes a `localRules` or `hiddenIn` key may name in this build. */
+    val RULE_KEYS: List<String> = listOf("AU") + STATES
+
     /** Sydney could be either. */
     val NSW_OR_ACT: List<String> = listOf(NSW, ACT)
 
@@ -98,14 +101,22 @@ object RegionResolver {
     fun token(region: Region): String = region.code ?: "none"
 }
 
-/** An item as it applies in one region: its state rule merged in. */
+/**
+ * An item as it applies in one region: its local rules merged in. [why] is the shared why
+ * followed by [localWhy] when there is one; outside the known regions it is the shared why.
+ */
 data class LocalItem(
     val item: CatalogueItem,
     val title: String,
     val why: String,
     val interval: CatalogueInterval,
+    /** The sentence the region's rule adds after the shared why, if any. */
+    val localWhy: String? = null,
+    /** The region's rule's source note, if any (editorial; not shown). */
+    val source: String? = null,
 ) {
     val id: String get() = item.id
+    val topic: CatalogueTopic get() = item.topic
 }
 
 object CatalogueFilter {
@@ -113,19 +124,27 @@ object CatalogueFilter {
     fun visible(item: CatalogueItem, region: Region): Boolean {
         val state = region.state
         if (state != null && state in item.hiddenIn) return false
+        val country = region.country
+        if (country != null && country in item.hiddenIn) return false
         if ("*" in item.regions) return true
-        val country = region.country ?: return false
+        if (country == null) return false
         return country in item.regions || (state != null && state in item.regions)
     }
 
-    /** The item with [region]'s state rule applied (title, why, interval). */
+    /**
+     * The item with [region]'s local rules applied, field by field: the state's rule, then
+     * the country's, then the shared value. Outside the known regions: the shared job.
+     */
     fun localise(item: CatalogueItem, region: Region): LocalItem {
-        val rule = region.state?.let { item.stateRules[it] }
+        val rules = listOfNotNull(region.state?.let { item.localRules[it] }, region.country?.let { item.localRules[it] })
+        val localWhy = rules.firstNotNullOfOrNull { it.why }
         return LocalItem(
             item = item,
-            title = rule?.title ?: item.title,
-            why = rule?.why ?: item.why,
-            interval = rule?.interval ?: item.interval,
+            title = item.title,
+            why = listOf(item.why, localWhy.orEmpty()).filter { it.isNotEmpty() }.joinToString(" "),
+            interval = rules.firstNotNullOfOrNull { it.interval } ?: item.interval,
+            localWhy = localWhy,
+            source = rules.firstNotNullOfOrNull { it.source },
         )
     }
 

@@ -1,6 +1,6 @@
 # Stuff You Should Do: starter catalogue notes (DRAFT)
 
-Draft for Tim and Gareth to edit. Not final content. The data is in `sysd-starter.json` (58 items).
+Draft for Tim and Gareth to edit. Not final content. The data is in `sysd-starter.json`; `convert_sysd.py` turns it into the app's asset (run it, never edit the asset by hand). Catalogue v2 (Spec 15, Tim's decisions of 1 Dec 2026) is described at the end; the sections before it are the v1 notes of 27 Nov 2026, kept for their sources and reasoning.
 
 ## Fields
 
@@ -8,15 +8,15 @@ Draft for Tim and Gareth to edit. Not final content. The data is in `sysd-starte
 |---|---|
 | `id` | Stable kebab-case id, prefixed with the category id. Do not rename once shipped. |
 | `category` | Onboarding category: `home`, `renter`, `car`, `kids`, `pets`, `health`, `money`, `digital`. |
-| `title` | Short imperative title, Australian English, under 40 characters. |
-| `why` | One plain sentence on why it matters, under 120 characters. |
+| `title` | Short imperative title, Australian English spelling, under 40 characters where possible. Since v2, true anywhere English is spoken. |
+| `why` | One or two plain sentences on why it matters. Since v2, the shared why is true anywhere; what differs by place goes in a local overlay (`LOCAL_RULES` in the converter). |
 | `interval` | `{"every": n, "unit": "DAY" \| "WEEK" \| "MONTH" \| "YEAR"}`. |
 | `repeatFrom` | `COMPLETION`: next one counts from when you last did it, so overdue items don't stack. `DUE_DATE`: fixed calendar date (renewals, tax time). |
 | `suggestedMonth` | 1 to 12 for yearly `DUE_DATE` items with a known national month, otherwise `null`. |
 | `suggestedTime` | Default local time, `HH:MM` 24h. 09:00 for jobs around the house, 10:00 for booking appointments, 18:00 for pet treatments, 19:00 to 20:00 for admin and digital. |
 | `alertLevel` | `STANDARD` for everything except car rego, which is `CRITICAL`. |
 | `regions` | `["AU"]` for Australia-specific items, `["*"]` for universal. |
-| `stateVaries` | `true` where rules or intervals differ by state or territory. In these items the `why` tells people to check their state's rules and states no law. |
+| `rulesVary` | (v1: `stateVaries`.) `true` where rules or intervals differ by place. The Australian overlay tells people to check their state's rules and states no law. |
 | `health` | `true` for health items, which are never sponsored. This covers all `health` items plus three kids items: `kids-health-check`, `kids-dentist` and `kids-immunisation-check`. |
 | `link` | Always `null` in v1. |
 | `confidence` | `high` / `medium` / `low`: how sure we are that the interval is a sensible general default. |
@@ -149,3 +149,23 @@ Checked by web search on 27 November 2026. Every item not listed here is unsourc
 - **Passport (adult validity up to 10 years):**
   - DFAT passport policy: https://www.dfat.gov.au/about-us/publications/corporate/passports/passport-policy
   - I did not find an official source for the "six months' validity" travel rule, so the `why` says only "some countries need months left".
+
+## Catalogue v2 (Spec 15, 1 Dec 2026)
+
+Tim's decisions: global first, local as an overlay; topics; new water leak, renter, roof and gutter content; a safety pass. The asset is `schema` 2, `catalogueVersion` 2, 60 items in 40 topics (the counts are what the converter prints; the app never writes them into copy).
+
+### What moved where
+- The starter file now holds each job's **shared** title and why, true anywhere English is spoken: no "rego", "GP", "bond", "lodge", "super", "council", "bushfire" or state names. The converter refuses to write an item whose shared text has one (`BANNED_WORDS`).
+- Everything Australian is an overlay in `LOCAL_RULES` (keyed `AU`, or a state such as `AU-NSW`), with an optional interval, a why sentence added after the shared why, and a source note. Every v1 Australian rule is there: the NSW safety switch interval, each "check your state's rules", and the energy plan hidden in WA, Tasmania and the NT (`HIDDEN_IN`).
+- Jobs that are true anywhere moved from `AU` to `"*"`: smoke alarm test and expiry, safety switches, rental inspection, lease end, microchip details, skin check, driver's licence, retirement savings (super), energy plan. Month-bound or place-bound jobs keep `AU`: termites, car registration, school forms (January), pet registration, flu vaccine (April), tax return (July), health insurance.
+- `TOPICS` gives every job a topic; `VERSION_2` lists the jobs whose shared text, interval or regions changed (version 2). No id changed.
+
+### New jobs (medium confidence, each needs a source check)
+- `home-leak-check` "Check for leaks around the house", 6 months from completion (topic Water leaks).
+- `home-water-meter-test` "Do a water meter leak test", 6 months from completion (topic Water leaks).
+- `renter-report-problems` "Report leaks, roof or gutter problems to your agent or landlord", yearly from completion, no fixed month: "before winter" is a different month in each hemisphere, so the why says "before the wet or cold season and whenever you spot a problem" (topic Repairs).
+
+### Changed jobs needing a source check
+- `home-roof-check` "Check the roof from the ground" (was "Check the roof for damage"), `home-gutters-clean` "Get the gutters cleaned" (was "Clean out the gutters"): same jobs, safer wording.
+- The safety pass lines (licensed electrician, plumber, technician, inspector or roofer; stable ladder; broom handle; engine cold; dog treatments and cats): see Spec 15 Build notes for the list.
+- `health-skin-check` Australian overlay ("one of the highest rates of skin cancer in the world"), `car-rego-renewal` CTP overlay, `home-gutters-clean` bushfire overlay, `home-safety-switch-test` 3 months as the shared default outside Australia.

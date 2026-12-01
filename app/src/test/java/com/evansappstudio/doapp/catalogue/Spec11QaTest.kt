@@ -65,11 +65,11 @@ class Spec11QaTest {
     fun assetParsesCleanlyWithEveryStarterItem() {
         val parse = CatalogueParser.parse(bundledText())
         assertEquals(emptyList<String>(), parse.skipped)
-        assertEquals(1, parse.catalogue.schema)
-        assertEquals(1, parse.catalogue.catalogueVersion)
+        assertEquals(2, parse.catalogue.schema)
+        assertEquals(2, parse.catalogue.catalogueVersion)
         val ids = parse.catalogue.items.map { it.id }
-        // Tim, 28 Nov 2026: renter-smoke-alarm-test merged into home-smoke-alarm-test (57 items).
-        assertEquals(57, ids.size)
+        // Tim, 28 Nov 2026: renter-smoke-alarm-test merged into home-smoke-alarm-test (57 items). Spec 15: three new jobs (60).
+        assertEquals(60, ids.size)
         assertEquals(ids.size, ids.toSet().size)
         assertEquals(starter().map { it.s("id") }.toSet() - "renter-smoke-alarm-test", ids.toSet())
         parse.catalogue.items.forEach { item ->
@@ -93,20 +93,16 @@ class Spec11QaTest {
             assertNull("${obj.s("id")} confidence is editorial", obj.fields["confidence"])
         }
         val byId = catalogue.items.associateBy { it.id }
-        // Tim, 28 Nov 2026: the merged renter item is gone, and two state-varying whys gained
-        // "Check your state's rules." at the end.
+        // Tim, 28 Nov 2026: the merged renter item is gone. Spec 15: "Check your state's rules."
+        // moved from the why into the Australian overlay, so the shared why is the starter's.
         starter().filter { it.s("id") != "renter-smoke-alarm-test" }.forEach { s ->
             val item = byId.getValue(s.s("id")!!)
             assertEquals(item.id, s.s("title"), item.title)
-            if (item.id in setOf("kids-school-forms", "pets-microchip-details")) {
-                assertEquals(item.id, s.s("why") + " Check your state's rules.", item.why)
-            } else {
-                assertEquals(item.id, s.s("why"), item.why)
-            }
+            assertEquals(item.id, s.s("why"), item.why)
             assertEquals(item.id, s.s("category"), item.category)
             assertEquals(item.id, s.s("repeatFrom"), item.repeatFrom.name)
             assertEquals(item.id, s.b("health"), item.health)
-            assertEquals(item.id, s.b("stateVaries"), item.stateVaries)
+            assertEquals(item.id, s.b("rulesVary"), item.rulesVary)
             val expectedAlert = when (s.s("alertLevel")) {
                 "STANDARD" -> CatalogueAlert.NORMAL
                 "CRITICAL" -> CatalogueAlert.LOUD
@@ -138,11 +134,12 @@ class Spec11QaTest {
         }
         // A suggested month only on from-due-date items (otherwise it is ignored by FirstDue).
         catalogue.items.filter { it.suggestedMonth != null }.forEach { assertEquals(it.id, RepeatFrom.DUE_DATE, it.repeatFrom) }
-        // State rules and hiddenIn name real states, only on items flagged stateVaries.
+        // State rules and hiddenIn name real states, only on items flagged rulesVary.
+        // Spec 15: local rules may also name the country (AU).
         catalogue.items.forEach { item ->
-            (item.stateRules.keys + item.hiddenIn).forEach { state ->
+            (item.localRules.keys - "AU" + item.hiddenIn).forEach { state ->
                 assertTrue("${item.id} $state", state in RegionResolver.STATES)
-                assertTrue("${item.id} has a state rule but is not stateVaries", item.stateVaries)
+                assertTrue("${item.id} has a state rule but is not rulesVary", item.rulesVary)
             }
         }
         // The 19 low-confidence starter items rank below every other item.
@@ -216,11 +213,11 @@ class Spec11QaTest {
         assertEquals("AU-WA", RegionSetting.effective(null, "SOMETIMES", "Australia/Perth").region.code)
         // Sydney with no state: AU and * items show, AU-NSW state rule does not apply.
         val au = CatalogueFilter.forRegion(catalogue, Region("AU"))
-        assertEquals(57, au.size)
+        assertEquals(60, au.size)
         assertEquals(3, au.first { it.id == "home-safety-switch-test" }.interval.every)
         val nsw = CatalogueFilter.forRegion(catalogue, Region("AU-NSW"))
         assertEquals(6, nsw.first { it.id == "home-safety-switch-test" }.interval.every)
-        assertEquals(56, wa.size)
+        assertEquals(59, wa.size)
         assertFalse(wa.any { it.id == "money-energy-plan-compare" })
         assertTrue(CatalogueFilter.forRegion(catalogue, Region.OUTSIDE).all { "*" in it.item.regions })
     }

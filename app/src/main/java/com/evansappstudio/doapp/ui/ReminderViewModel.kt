@@ -43,10 +43,16 @@ class ReminderViewModel(
     suspend fun history(reminder: Reminder): List<HistoryLine> =
         HistoryText.lines(container.reminderEventDao().forReminder(reminder.uuid, EventLog.MAX_PER_REMINDER), reminder)
 
-    /** Spec 14: the item's why, for a reminder that came from Stuff You Should Do. */
+    /**
+     * Spec 14: the item's why, for a reminder that came from Stuff You Should Do. Spec 15:
+     * the current catalogue's why for the user's region (shared why plus any local line).
+     * Only this box reads the catalogue; the reminder itself is never changed.
+     */
     fun catalogueWhy(reminder: Reminder): String? {
         if (reminder.source != ReminderSource.CATALOGUE.name) return null
-        return container.catalogue.catalogue.item(reminder.templateId ?: reminder.sourceId)?.why
+        val id = reminder.templateId ?: reminder.sourceId ?: return null
+        return container.catalogue.items().firstOrNull { it.id == id }?.why
+            ?: container.catalogue.catalogue.item(id)?.why
     }
 
     /** Spec 14: Undo on the delete snackbar, inside Spec 9's 30-second window. */

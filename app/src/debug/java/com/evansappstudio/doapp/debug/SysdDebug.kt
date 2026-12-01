@@ -39,7 +39,8 @@ internal object SysdDebug {
                         "skipped=${service.parse.skipped.size} region=${RegionResolver.token(region.region)} " +
                         "source=${region.source} needsChoice=${region.needsChoice} visible=${service.items().size} " +
                         "areas=${service.areas().joinToString(",").ifEmpty { "none" }} " +
-                        "onboarding=${app.container.settings.sysdOnboarding()} added=${added.sorted().joinToString(",").ifEmpty { "none" }}",
+                        "onboarding=${app.container.settings.sysdOnboarding()} added=${added.sorted().joinToString(",").ifEmpty { "none" }} " +
+                        "topics=${catalogue.items.map { it.topic.id }.distinct().size} schema=${catalogue.schema}",
                 )
             } catch (error: Throwable) {
                 DoAlarmLog.handlingFailed(-1, error)

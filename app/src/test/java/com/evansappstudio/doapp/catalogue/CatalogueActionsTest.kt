@@ -49,7 +49,7 @@ class CatalogueActionsTest {
         assertEquals("home-safety-switch-test", row.sourceId)
         assertEquals("home", row.category)
         assertEquals("home-safety-switch-test", row.templateId)
-        assertEquals(1, row.templateVersion)
+        assertEquals(2, row.templateVersion) // Spec 15: the safety switch item is version 2
         assertEquals("Test the safety switches", row.title)
         assertEquals(5, row.nagMinutes)
         assertEquals("STANDARD", row.alertLevel)

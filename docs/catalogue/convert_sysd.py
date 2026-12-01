@@ -1,29 +1,36 @@
 #!/usr/bin/env python3
-"""One-off conversion of docs/catalogue/sysd-starter.json into the Spec 11 asset.
+"""Conversion of docs/catalogue/sysd-starter.json into the Stuff You Should Do asset.
 
 Run from the repository root:
 
     python3 docs/catalogue/convert_sysd.py
 
-It writes app/src/main/assets/catalogue/sysd.json. The editorial choices
-(priority, state rules, hidden states, renewal dates, related items and
-keywords) live in the tables below, taken from SYSD-STARTER-NOTES.md. Edit the
-tables and run it again; the asset is committed.
+It writes app/src/main/assets/catalogue/sysd.json. The starter file holds each job's
+shared words (true anywhere English is spoken, Spec 15). The editorial choices
+(priority, local overlays, hidden regions, renewal dates, topics, related items and
+keywords) live in the tables below, from SYSD-STARTER-NOTES.md and Tim's decisions.
+Edit the starter or the tables and run it again; the asset is committed and never
+edited by hand.
 """
 
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "docs" / "catalogue" / "sysd-starter.json"
 TARGET = ROOT / "app" / "src" / "main" / "assets" / "catalogue" / "sysd.json"
 
-SCHEMA = 1
-CATALOGUE_VERSION = 1
+# Spec 15: schema 2 (localRules, topic, rulesVary); catalogue version 2.
+SCHEMA = 2
+CATALOGUE_VERSION = 2
 
 # The starter file uses today's stored names; the asset uses Do's names.
 ALERT_NAMES = {"STANDARD": "NORMAL", "CRITICAL": "LOUD", "PROMINENT": "ALARM"}
+
+# The region codes this build can resolve (RegionResolver): Australia and its states.
+REGION_CODES = {"AU", "AU-NSW", "AU-VIC", "AU-QLD", "AU-WA", "AU-SA", "AU-TAS", "AU-ACT", "AU-NT"}
 
 # The seven yearly renewals whose date belongs to the user (starter notes, Assumptions).
 NEEDS_DATE = {
@@ -36,13 +43,71 @@ NEEDS_DATE = {
     "money-health-insurance-review",
 }
 
-# Starter notes: NSW guidance says test safety switches at least every 6 months.
-STATE_RULES = {
+# Spec 15 (Tim, 1 Dec 2026): what differs by place is an overlay on the shared job.
+# Keyed by region code (a country such as AU, or a state such as AU-NSW). Each rule may
+# have an interval (replaces the shared one there), a why (added after the shared why
+# there) and a source (an editorial note, not shown). The most specific rule wins field
+# by field. Every Australian rule from Spec 11 is kept here.
+SRC_CHECK = "needs a source check (Spec 15)"
+LOCAL_RULES = {
+    "home-smoke-alarm-test": {
+        "AU": {"why": "Rules on alarm type and placement vary, so check your state's.",
+               "source": "Fire and Rescue NSW, ACT ESA, WA Government, Fire Rescue Victoria (starter notes)"},
+    },
+    "home-smoke-alarm-expiry": {
+        "AU": {"why": "Check your state's rules.",
+               "source": "Fire and Rescue NSW, ACT ESA, WA Government, Fire Rescue Victoria (starter notes)"},
+    },
     "home-safety-switch-test": {
-        "AU-NSW": {
-            "interval": {"every": 6, "unit": "MONTH"},
-            "why": "Pressing the test button confirms the switch will cut power in a fault. NSW guidance says at least every 6 months.",
-        },
+        "AU": {"why": "Check your state's recommended interval.",
+               "source": "WA Building and Energy, QLD Electrical Safety Office, CBOS Tasmania, Energy Safe Victoria: every 3 months (starter notes)"},
+        # Starter notes: NSW guidance says test safety switches at least every 6 months.
+        "AU-NSW": {"interval": {"every": 6, "unit": "MONTH"},
+                   "why": "NSW guidance says at least every 6 months.",
+                   "source": "NSW Government, safety switches protect you (starter notes)"},
+    },
+    "home-gutters-clean": {
+        "AU": {"why": "Clear gutters also leave less dry fuel for embers in bushfire season.",
+               "source": "v1 why; " + SRC_CHECK},
+    },
+    "renter-inspection-prep": {
+        "AU": {"why": "How often they happen varies by state.", "source": "v1 why (starter notes, low confidence)"},
+    },
+    "renter-lease-end-check": {
+        "AU": {"why": "Notice rules vary by state.", "source": "v1 why"},
+    },
+    "renter-condition-photos": {
+        "AU": {"why": "That includes getting your bond back.", "source": "v1 why"},
+    },
+    "car-rego-renewal": {
+        "AU": {"why": "Without it you may have no compulsory third party (CTP) cover. Check your state's rules.",
+               "source": "v1 why; " + SRC_CHECK},
+    },
+    "kids-school-forms": {
+        "AU": {"why": "Check your state's rules.", "source": "Tim, 28 Nov 2026"},
+    },
+    "pets-microchip-details": {
+        "AU": {"why": "Check your state's rules.", "source": "Tim, 28 Nov 2026"},
+    },
+    "pets-council-registration": {
+        "AU": {"why": "In Australia it's usually your local council, and rules vary by state.", "source": "v1 why"},
+    },
+    "health-skin-check": {
+        "AU": {"why": "Australia has one of the highest rates of skin cancer in the world.",
+               "source": "v1 why ('common in Australia'); " + SRC_CHECK},
+    },
+    "money-tax-return": {
+        "AU": {"why": "The tax year ends on 30 June, and returns you lodge yourself are due by 31 October.",
+               "source": "ATO, preparing your tax return (starter notes)"},
+    },
+    "money-drivers-licence": {
+        "AU": {"why": "Renewal periods vary by state.", "source": "v1 why"},
+    },
+    "money-super-check": {
+        "AU": {"why": "In Australia that's your super, including any lost super.", "source": "v1 why"},
+    },
+    "money-energy-plan-compare": {
+        "AU": {"why": "Retail choice varies by state, so check what applies.", "source": "v1 why (starter notes)"},
     },
 }
 
@@ -59,11 +124,82 @@ AREAS = {
     "home-smoke-alarm-test": ["home", "renter"],
 }
 
-# Tim, 28 Nov 2026: state-varying items whose why did not say so.
-WHY_SUFFIX = {
-    "kids-school-forms": " Check your state's rules.",
-    "pets-microchip-details": " Check your state's rules.",
+# Spec 15 (Tim, 1 Dec 2026): every job belongs to a topic. The app shows one line per
+# topic with its lead job (the first in the picks order). Every job in a topic has the
+# same category. Topic id: (display name, [jobs]).
+TOPICS = {
+    "smoke-alarms": ("Smoke alarms", ["home-smoke-alarm-test", "home-smoke-alarm-expiry"]),
+    "safety-switches": ("Safety switches", ["home-safety-switch-test"]),
+    "roof-gutters": ("Roof and gutters", ["home-gutters-clean", "home-roof-check"]),
+    "air-con": ("Air-con", ["home-aircon-filter-clean", "home-aircon-service"]),
+    "water-leaks": ("Water leaks", ["home-leak-check", "home-water-meter-test"]),
+    "hot-water": ("Hot water system", ["home-hot-water-check"]),
+    "termites": ("Termites", ["home-termite-inspection"]),
+    "clothes-dryer": ("Clothes dryer", ["home-dryer-vent-clean"]),
+    "rental-inspections": ("Inspections and condition", ["renter-inspection-prep", "renter-condition-photos"]),
+    "rental-repairs": ("Repairs", ["renter-report-problems", "renter-repairs-list"]),
+    "lease": ("Your lease", ["renter-lease-end-check"]),
+    "contents-insurance": ("Contents insurance", ["renter-contents-insurance"]),
+    "car-registration": ("Car registration", ["car-rego-renewal"]),
+    "car-service": ("Car service", ["car-service"]),
+    "tyres": ("Tyres", ["car-tyre-pressure", "car-tyre-rotation"]),
+    "car-checks": ("Quick car checks", ["car-fluids-check", "car-wiper-blades"]),
+    "car-insurance": ("Car insurance", ["car-insurance-renewal"]),
+    "kids-check-ups": ("Kids' check-ups", ["kids-health-check", "kids-immunisation-check"]),
+    "kids-teeth": ("Kids' teeth", ["kids-dentist"]),
+    "school": ("School", ["kids-school-forms", "kids-emergency-contacts"]),
+    "car-seats": ("Car seats", ["kids-car-seat-check"]),
+    "growing-kids": ("Growing kids", ["kids-clothes-shoes-sizes"]),
+    "pet-parasites": ("Worms, fleas and ticks", ["pets-worming", "pets-flea-tick"]),
+    "vet-visits": ("Vet visits", ["pets-vet-check", "pets-vaccinations"]),
+    "pet-id": ("Microchip and registration", ["pets-microchip-details", "pets-council-registration"]),
+    "dentist": ("Dentist", ["health-dentist"]),
+    "skin-checks": ("Skin checks", ["health-skin-check"]),
+    "eye-tests": ("Eye tests", ["health-eye-test"]),
+    "check-ups": ("Check-ups", ["health-gp-checkup"]),
+    "flu-vaccine": ("Flu vaccine", ["health-flu-vaccine"]),
+    "medicines": ("Medicines and first aid", ["health-prescriptions-check", "health-first-aid-kit"]),
+    "tax": ("Tax return", ["money-tax-return"]),
+    "insurance": ("Insurance", ["money-insurance-renewals", "money-health-insurance-review"]),
+    "id-documents": ("Licence and passport", ["money-drivers-licence", "money-passport-expiry"]),
+    "bills": ("Bills and subscriptions", ["money-subscriptions-review", "money-energy-plan-compare"]),
+    "retirement": ("Retirement savings", ["money-super-check"]),
+    "will": ("Your will", ["money-will-review"]),
+    "backups": ("Backups", ["digital-phone-backup", "digital-computer-backup"]),
+    "accounts": ("Account security", ["digital-password-check", "digital-account-recovery"]),
+    "updates": ("Updates and permissions", ["digital-update-devices", "digital-app-permissions"]),
 }
+
+# Spec 15: items whose shared title, why, interval or regions changed from catalogue v1
+# (version 2). New jobs start at version 1. No id changed.
+VERSION_2 = {
+    "home-smoke-alarm-test", "home-smoke-alarm-expiry", "home-safety-switch-test", "home-gutters-clean",
+    "home-aircon-filter-clean", "home-aircon-service", "home-hot-water-check", "home-termite-inspection",
+    "home-dryer-vent-clean", "home-roof-check", "renter-inspection-prep", "renter-lease-end-check",
+    "renter-repairs-list", "renter-condition-photos", "car-rego-renewal", "car-service", "car-tyre-rotation",
+    "car-fluids-check", "kids-health-check", "kids-immunisation-check", "kids-school-forms",
+    "kids-car-seat-check", "pets-flea-tick", "pets-microchip-details", "pets-council-registration",
+    "health-skin-check", "health-gp-checkup", "health-flu-vaccine", "health-prescriptions-check",
+    "money-tax-return", "money-drivers-licence", "money-super-check", "money-energy-plan-compare",
+}
+NEW_IN_V2 = {"home-leak-check", "home-water-meter-test", "renter-report-problems"}
+
+# Spec 15: shared words must be true anywhere. These never appear in a shared title or
+# why (whole words; the short forms are case-sensitive). The app's tests hold the same list.
+BANNED_WORDS = [
+    "rego", "medicare", "centrelink", "super", "superannuation", "bushfire", "bond", "lodge",
+    "council", "logbook", "australia", "australian", "your state", "state's",
+    "new south wales", "victoria", "victorian", "queensland", "western australia", "south australia",
+    "tasmania", "tasmanian", "northern territory", "australian capital territory",
+]
+BANNED_EXACT = ["ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT"]
+
+
+def banned_in(text):
+    lower = text.lower()
+    hits = [w for w in BANNED_WORDS if re.search(r"(?<![a-z])" + re.escape(w) + r"(?![a-z])", lower)]
+    hits += [w for w in BANNED_EXACT if re.search(r"(?<![A-Za-z])" + re.escape(w) + r"(?![A-Za-z])", text)]
+    return hits
 
 # 0 to 100. High-confidence, common items higher; low-confidence items lower.
 PRIORITY = {
@@ -77,6 +213,10 @@ PRIORITY = {
     "home-termite-inspection": 72,
     "home-dryer-vent-clean": 34,
     "home-roof-check": 36,
+    # Spec 15 (Tim, 1 Dec 2026): new jobs, medium confidence, mid-table until sourced.
+    "home-leak-check": 56,
+    "home-water-meter-test": 49,
+    "renter-report-problems": 50,
     "renter-inspection-prep": 44,
     "renter-lease-end-check": 70,
     "renter-contents-insurance": 58,
@@ -138,6 +278,9 @@ RELATED = {
     "home-termite-inspection": ["home-roof-check"],
     "home-dryer-vent-clean": ["home-aircon-filter-clean"],
     "home-roof-check": ["home-gutters-clean"],
+    "home-leak-check": ["home-water-meter-test", "home-hot-water-check"],
+    "home-water-meter-test": ["home-leak-check"],
+    "renter-report-problems": ["renter-repairs-list", "renter-inspection-prep"],
     "renter-inspection-prep": ["renter-repairs-list", "renter-condition-photos"],
     "renter-lease-end-check": ["renter-condition-photos", "renter-contents-insurance"],
     "renter-contents-insurance": ["money-insurance-renewals"],
@@ -199,6 +342,9 @@ KEYWORDS = {
     "home-termite-inspection": ["termite", "termites", "pest inspection"],
     "home-dryer-vent-clean": ["dryer vent", "dryer duct", "dryer lint"],
     "home-roof-check": ["roof check", "roof tiles", "roof leak"],
+    "home-leak-check": ["water leak", "leaking tap", "dripping tap", "leak check"],
+    "home-water-meter-test": ["water meter", "meter reading", "leak test"],
+    "renter-report-problems": ["report a leak", "tell the landlord", "landlord repairs"],
     "renter-inspection-prep": ["rental inspection", "routine inspection", "house inspection"],
     "renter-lease-end-check": ["lease ends", "end of lease", "lease renewal"],
     "renter-contents-insurance": ["contents insurance"],
@@ -237,7 +383,7 @@ KEYWORDS = {
     "money-drivers-licence": ["drivers licence", "driver's licence", "licence renewal"],
     "money-passport-expiry": ["passport"],
     "money-subscriptions-review": ["subscriptions", "streaming subscriptions", "cancel subscription"],
-    "money-super-check": ["superannuation", "super fund", "super balance"],
+    "money-super-check": ["superannuation", "super fund", "super balance", "retirement savings", "pension fund"],
     "money-will-review": ["make a will", "update my will", "review my will", "update the will"],
     "money-energy-plan-compare": ["energy plan", "electricity plan", "electricity bill", "power bill"],
     "digital-password-check": ["passwords", "password manager", "change passwords"],
@@ -253,7 +399,13 @@ def convert(starter):
     starter = [item for item in starter if item["id"] not in MERGED]
     ids = [item["id"] for item in starter]
     known = set(ids)
-    for table in (PRIORITY, RELATED, KEYWORDS):
+    topic_of = {}
+    for topic_id, (name, members) in TOPICS.items():
+        for member in members:
+            if member in topic_of:
+                sys.exit(f"{member} is in two topics")
+            topic_of[member] = topic_id
+    for table in (PRIORITY, RELATED, KEYWORDS, topic_of):
         missing = known - set(table)
         extra = set(table) - known
         if missing or extra:
@@ -262,24 +414,43 @@ def convert(starter):
         for other in related:
             if other not in known or other == item_id or other in MERGED:
                 sys.exit(f"bad related {item_id} -> {other}")
+    by_id = {item["id"]: item for item in starter}
+    for topic_id, (name, members) in TOPICS.items():
+        categories = {by_id[m]["category"] for m in members}
+        if len(categories) != 1:
+            sys.exit(f"topic {topic_id} spans {sorted(categories)}")
+    for item_id, rules in list(LOCAL_RULES.items()) + [(k, {c: {} for c in v}) for k, v in HIDDEN_IN.items()]:
+        if item_id not in known:
+            sys.exit(f"local rule for unknown {item_id}")
+        for code in rules:
+            if code not in REGION_CODES:
+                sys.exit(f"bad region code {item_id} {code}")
+    for item_id in VERSION_2 | NEW_IN_V2:
+        if item_id not in known:
+            sys.exit(f"unknown version entry {item_id}")
     items = []
     for item in starter:
         item_id = item["id"]
+        hits = banned_in(item["title"]) + banned_in(item["why"])
+        if hits:
+            sys.exit(f"{item_id}: shared text names a place: {hits}")
+        topic_id = topic_of[item_id]
         items.append({
             "id": item_id,
-            "version": 1,
+            "version": 2 if item_id in VERSION_2 else 1,
             "category": item["category"],
             "areas": AREAS.get(item_id, [item["category"]]),
+            "topic": {"id": topic_id, "name": TOPICS[topic_id][0]},
             "title": item["title"],
-            "why": item["why"] + WHY_SUFFIX.get(item_id, ""),
+            "why": item["why"],
             "interval": item["interval"],
             "repeatFrom": item["repeatFrom"],
             "suggestedMonth": item["suggestedMonth"],
             "suggestedTime": item["suggestedTime"],
             "alertLevel": ALERT_NAMES[item["alertLevel"]],
             "regions": item["regions"],
-            "stateVaries": item["stateVaries"],
-            "stateRules": STATE_RULES.get(item_id, {}),
+            "rulesVary": item["rulesVary"],
+            "localRules": LOCAL_RULES.get(item_id, {}),
             "hiddenIn": HIDDEN_IN.get(item_id, []),
             "needsDate": item_id in NEEDS_DATE,
             "priority": PRIORITY[item_id],
@@ -298,7 +469,9 @@ def main():
     catalogue = convert(starter)
     TARGET.parent.mkdir(parents=True, exist_ok=True)
     TARGET.write_text(json.dumps(catalogue, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    top = sorted(catalogue["items"], key=lambda i: -i["priority"])[:15]
+    items = catalogue["items"]
+    print(f"{len(items)} items, {len({i['topic']['id'] for i in items})} topics")
+    top = sorted(items, key=lambda i: -i["priority"])[:15]
     for rank, item in enumerate(top, 1):
         print(f"{rank:2d}. {item['priority']:3d} {item['id']}: {item['title']}")
 

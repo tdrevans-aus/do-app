@@ -136,6 +136,9 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
     val pickDates = mutableStateMapOf<String, LocalDate>()
     val pickExpanded = mutableStateMapOf<String, Boolean>()
 
+    /** Spec 15: which topic lines on step 4 are open, by topic id. */
+    val pickTopicOpen = mutableStateMapOf<String, Boolean>()
+
     /** Picks waiting on the paywall. Back returns to step 4; Keep 5 for free adds what fits. */
     var pendingPlans by mutableStateOf<List<PlannedAdd>?>(null)
 
@@ -154,6 +157,7 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
         pickTicks.clear()
         pickDates.clear()
         pickExpanded.clear()
+        pickTopicOpen.clear()
         pendingPlans = null
     }
 
@@ -182,6 +186,20 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
         val dates = if (date == null) emptyMap() else mapOf(item.id to date)
         addPlans(service.plan(listOf(item), dates), onResult)
     }
+
+    /**
+     * Spec 15: "Add all" in a topic (Catalogue tab, Today card): one batch, so first dues
+     * are spread as in Spec 11 section D. `needsDate` jobs go through [addOne] with their date.
+     */
+    fun addAll(items: List<LocalItem>, from: CardKind? = null, onResult: (blocked: Boolean) -> Unit = {}) {
+        if (items.isEmpty()) return
+        if (from != null) service.updateSuggestions { SuggestionPolicy.followed(it, from) }
+        addPlans(service.plan(items, emptyMap()), onResult)
+    }
+
+    /** Spec 15: the other jobs in [item]'s topic for the region, not yet added. */
+    fun topicMates(item: LocalItem, added: Set<String>): List<LocalItem> =
+        com.evansappstudio.doapp.catalogue.Topics.mates(item, itemsState.value.filter { it.id !in added })
 
     /** Soft delete, so it can be restored. */
     fun remove(itemId: String) {

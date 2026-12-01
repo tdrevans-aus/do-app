@@ -164,7 +164,7 @@
     </plurals>
     <string name="sysd_nothing_ticked">Nothing ticked</string>
     <string name="sysd_no_items">Nothing here for these areas where you are.</string>
-    <string name="sysd_check_state">Check your state</string>
+    <string name="sysd_rules_vary">Rules vary by place</string>
     <string name="sysd_needs_date">Pick the date</string>
     <string name="sysd_due_on">Due %1$s</string>
     <string name="sysd_change_date">Change date</string>
@@ -234,6 +234,21 @@
     <string name="sysd_card_not_now">Not now</string>
     <string name="sysd_card_stop">Stop suggesting</string>
     <string name="sysd_related_line">Related:</string>
+    <!-- Spec 15: topics. Counts are computed, never written into copy. -->
+    <plurals name="sysd_topic_more">
+        <item quantity="one">%1$d more</item>
+        <item quantity="other">%1$d more</item>
+    </plurals>
+    <plurals name="sysd_topic_more_named">
+        <item quantity="one">Show %1$d more job in %2$s</item>
+        <item quantity="other">Show %1$d more jobs in %2$s</item>
+    </plurals>
+    <string name="sysd_topic_hide">Hide</string>
+    <string name="sysd_topic_hide_named">Hide the other jobs in %1$s</string>
+    <string name="sysd_add_all">Add all</string>
+    <string name="sysd_add_all_named">Add all in %1$s</string>
+    <string name="sysd_tick_all">Tick all</string>
+    <string name="sysd_tick_all_named">Tick all in %1$s</string>
     <!-- Spec 12: capture surfaces -->
     <string name="add_field_label">What needs doing?</string>
     <string name="share_target_label">Add to Do</string>
