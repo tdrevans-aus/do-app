@@ -1,0 +1,157 @@
+// Loads the app's catalogue asset and the shared ordinals, checks them, and works out the
+// site's structure: areas, topics (with their lead), related topics. Node only (build time).
+
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { AREA_BITS } from './lib/listcode.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const REPO_ROOT = path.resolve(HERE, '..', '..');
+export const CATALOGUE_PATH = path.join(REPO_ROOT, 'app/src/main/assets/catalogue/sysd.json');
+export const ORDINALS_PATH = path.join(REPO_ROOT, 'docs/catalogue/ordinals.json');
+
+/**
+ * Areas in the app's fixed order. The ids are the catalogue's (and the list format's area
+ * flags); the rest is site copy. Areas are fixed by the list format, so adding items never
+ * needs a change here.
+ */
+export const AREAS = [
+  { id: 'home', slug: 'home', name: 'A home I own', short: 'Home',
+    h1: 'Home maintenance: what to do and how often',
+    intro: "The jobs that keep a home safe and save money later, grouped by what they're for." },
+  { id: 'renter', slug: 'renting', name: 'A rental', short: 'Rental',
+    h1: 'Renting: what to do and how often',
+    intro: 'The jobs that keep a rental in good shape and your paperwork in order, grouped by what they are for.' },
+  { id: 'car', slug: 'car', name: 'A car', short: 'Car',
+    h1: 'Car care: what to do and how often',
+    intro: 'The checks and renewals that keep a car safe, legal and running well, grouped by what they are for.' },
+  { id: 'kids', slug: 'kids', name: 'Kids', short: 'Kids',
+    h1: 'Kids: what to keep on top of and how often',
+    intro: 'Check-ups, school paperwork and the gear they grow out of, grouped by what they are for.' },
+  { id: 'pets', slug: 'pets', name: 'Pets', short: 'Pets',
+    h1: 'Pet care: what to do and how often',
+    intro: 'The treatments, vet visits and paperwork that keep pets healthy and safe, grouped by what they are for.' },
+  { id: 'health', slug: 'health', name: 'My health', short: 'Health',
+    h1: 'Your health: check-ups and how often',
+    intro: 'The check-ups and health admin that are easy to put off, grouped by what they are for. Your doctor or health professional can tell you what is right for you.' },
+  { id: 'money', slug: 'money', name: 'Money and admin', short: 'Money',
+    h1: 'Money and admin: what to check and how often',
+    intro: 'Renewals, reviews and paperwork that cost you if they slip, grouped by what they are for.' },
+  { id: 'digital', slug: 'digital', name: 'Digital life', short: 'Digital',
+    h1: 'Your digital life: what to do and how often',
+    intro: 'Backups, passwords and updates that keep your devices and accounts safe, grouped by what they are for.' },
+];
+
+export const GUIDE_PATH = '/stuff-you-should-do/';
+
+export function loadJson(file) {
+  return JSON.parse(readFileSync(file, 'utf8'));
+}
+
+/** Throws with every problem found, so a bad catalogue never builds. */
+export function checkCatalogue(catalogue, ordinalsFile) {
+  const problems = [];
+  if (catalogue.schema !== 2) problems.push('Catalogue schema is ' + catalogue.schema + ', expected 2');
+  const ordinals = ordinalsFile.ordinals || {};
+  const seenIds = new Set();
+  const seenOrdinals = new Map();
+  for (const [id, n] of Object.entries(ordinals)) {
+    if (!Number.isInteger(n) || n < 0) problems.push('Ordinal for ' + id + ' is not a whole number');
+    if (seenOrdinals.has(n)) problems.push('Ordinal ' + n + ' is shared by ' + seenOrdinals.get(n) + ' and ' + id);
+    seenOrdinals.set(n, id);
+  }
+  const retired = new Set(ordinalsFile.retired || []);
+  for (const id of retired) if (!(id in ordinals)) problems.push('Retired id ' + id + ' has no ordinal');
+  const topicNames = new Map();
+  const topicCategory = new Map();
+  for (const item of catalogue.items) {
+    if (seenIds.has(item.id)) problems.push('Duplicate item id ' + item.id);
+    seenIds.add(item.id);
+    if (!(item.id in ordinals)) problems.push('Item ' + item.id + ' has no ordinal in docs/catalogue/ordinals.json');
+    if (retired.has(item.id)) problems.push('Item ' + item.id + ' is marked retired');
+    if (!item.topic || !item.topic.id) problems.push('Item ' + item.id + ' has no topic');
+    else {
+      const t = item.topic.id;
+      if (topicNames.has(t) && topicNames.get(t) !== item.topic.name) problems.push('Topic ' + t + ' has two names');
+      if (topicCategory.has(t) && topicCategory.get(t) !== item.category) problems.push('Topic ' + t + ' spans two categories');
+      topicNames.set(t, item.topic.name);
+      topicCategory.set(t, item.category);
+    }
+    if (!AREA_BITS.includes(item.category)) problems.push('Item ' + item.id + ' has unknown category ' + item.category);
+    for (const a of item.areas) if (!AREA_BITS.includes(a)) problems.push('Item ' + item.id + ' has unknown area ' + a);
+  }
+  const areaSlugs = new Set(AREAS.map((a) => a.slug));
+  for (const t of topicNames.keys()) {
+    if (areaSlugs.has(t)) problems.push('Topic id ' + t + ' clashes with an area page');
+    if (!/^[a-z0-9-]+$/.test(t)) problems.push('Topic id ' + t + ' is not URL-safe');
+  }
+  if (problems.length) throw new Error('Catalogue problems:\n- ' + problems.join('\n- '));
+}
+
+/**
+ * The topic lead order (Spec 15): jobs that can be pre-ticked first (not needsDate), then
+ * highest priority, then file order.
+ */
+export function picksOrder(a, b) {
+  if (a.needsDate !== b.needsDate) return a.needsDate ? 1 : -1;
+  if (a.priority !== b.priority) return b.priority - a.priority;
+  return a.fileIndex - b.fileIndex;
+}
+
+/** Builds the site model from the catalogue and ordinals. */
+export function buildModel(catalogue, ordinalsFile) {
+  checkCatalogue(catalogue, ordinalsFile);
+  const items = catalogue.items.map((it, fileIndex) => ({ ...it, fileIndex, ordinal: ordinalsFile.ordinals[it.id] }));
+  const byId = new Map(items.map((i) => [i.id, i]));
+
+  const topicMap = new Map();
+  for (const item of items) {
+    let t = topicMap.get(item.topic.id);
+    if (!t) {
+      t = { id: item.topic.id, name: item.topic.name, category: item.category, items: [] };
+      topicMap.set(t.id, t);
+    }
+    t.items.push(item);
+  }
+  const topics = [...topicMap.values()];
+  for (const t of topics) {
+    t.items.sort(picksOrder);
+    t.lead = t.items[0];
+    t.path = GUIDE_PATH + t.id + '/';
+    t.health = t.items.some((i) => i.health);
+    t.rulesVary = t.items.some((i) => i.rulesVary);
+    t.area = AREAS.find((a) => a.id === t.category);
+  }
+  // Lines are ordered by their lead (Spec 15 choice 3).
+  topics.sort((a, b) => picksOrder(a.lead, b.lead));
+  const topicOf = (item) => topicMap.get(item.topic.id);
+
+  const areas = AREAS.map((area) => {
+    // A topic is shown on an area page when any of its jobs is for that area; on that page
+    // it lists only those jobs (the app does the same with one area picked).
+    const areaTopics = topics
+      .map((t) => ({ topic: t, items: t.items.filter((i) => i.areas.includes(area.id)) }))
+      .filter((x) => x.items.length > 0)
+      .sort((a, b) => (a.topic.category === area.id ? 0 : 1) - (b.topic.category === area.id ? 0 : 1) || picksOrder(a.items[0], b.items[0]));
+    const jobCount = new Set(areaTopics.flatMap((x) => x.items.map((i) => i.id))).size;
+    return { ...area, path: GUIDE_PATH + area.slug + '/', topics: areaTopics, jobCount };
+  });
+
+  for (const t of topics) {
+    // Related: topics named by the jobs' related ids, then the strongest topics in the same area.
+    const related = [];
+    const add = (other) => {
+      if (other && other !== t && !related.includes(other)) related.push(other);
+    };
+    for (const item of t.items) for (const rid of item.related || []) add(byId.get(rid) && topicOf(byId.get(rid)));
+    for (const other of topics) if (other.category === t.category) add(other);
+    t.related = related.slice(0, 3);
+  }
+
+  return { items, byId, topics, topicMap, areas, ordinals: ordinalsFile, catalogueVersion: catalogue.catalogueVersion };
+}
+
+export function loadModel() {
+  return buildModel(loadJson(CATALOGUE_PATH), loadJson(ORDINALS_PATH));
+}
