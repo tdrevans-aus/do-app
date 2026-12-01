@@ -633,6 +633,10 @@ fun ReminderApp(
                         is24Hour = is24Hour,
                         onOpen = ::openEdit,
                         onDone = viewModel::markDone,
+                        onDelete = { r ->
+                            viewModel.delete(r.id)
+                            pendingUndo = r.id to r.title
+                        },
                         padding = padding,
                         banners = {
                             if (ExactAlarmPolicy.shouldShowExactAlarmBanner(Build.VERSION.SDK_INT, exactAllowed)) {
@@ -682,6 +686,10 @@ fun ReminderApp(
                         is24Hour = is24Hour,
                         onOpen = ::openEdit,
                         onDone = viewModel::markDone,
+                        onDelete = { r ->
+                            viewModel.delete(r.id)
+                            pendingUndo = r.id to r.title
+                        },
                         padding = padding,
                     )
                     DoTab.CATALOGUE -> CatalogueScreen(
@@ -870,6 +878,7 @@ private fun EditReminderScreen(
                 onPromptMode = viewModel::setRepeatPromptMode,
                 weekStart = viewModel.weekStart(),
                 chooseAlert = chooseAlert,
+                onDeleteFromBar = { onDelete(current) },
                 extras = {
                     EditExtras(
                         reminder = current,

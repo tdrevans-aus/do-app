@@ -341,8 +341,8 @@ fun QuietHoursScreen(
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
             Text(stringResource(R.string.quiet_caption), color = DoLook.Secondary, modifier = Modifier.padding(horizontal = 16.dp))
             SwitchRow(stringResource(R.string.quiet_hours), null, quiet.enabled, onEnabled)
-            SettingsRow(stringResource(R.string.quiet_starts), formatQuietMinute(context, quiet.startMinute), { picking = "start" })
-            SettingsRow(stringResource(R.string.quiet_ends), formatQuietMinute(context, quiet.endMinute), { picking = "end" })
+            SettingsRow(stringResource(R.string.quiet_starts), formatQuietMinute(context, quiet.startMinute), { rejected = false; picking = "start" })
+            SettingsRow(stringResource(R.string.quiet_ends), formatQuietMinute(context, quiet.endMinute), { rejected = false; picking = "end" })
             if (rejected) Text(stringResource(R.string.quiet_same), color = DoLook.Alarm, modifier = Modifier.padding(horizontal = 16.dp))
             SwitchRow(stringResource(R.string.quiet_critical), stringResource(R.string.quiet_critical_subtitle), quiet.criticalPauses, onLoudPauses)
         }
@@ -353,10 +353,15 @@ fun QuietHoursScreen(
             title = stringResource(if (which == "start") R.string.quiet_starts else R.string.quiet_ends),
             minute = if (which == "start") quiet.startMinute else quiet.endMinute,
             is24Hour = rememberIs24Hour(),
-            onDismiss = { picking = null },
+            rejected = rejected,
+            onDismiss = {
+                rejected = false
+                picking = null
+            },
             onSave = { minute ->
                 rejected = !(if (which == "start") onStart(minute) else onEnd(minute))
-                picking = null
+                // Keep the dialog open on a refusal so the reason shows where the user is looking.
+                if (!rejected) picking = null
             },
         )
     }
@@ -677,6 +682,7 @@ private fun QuietMinuteDialog(
     title: String,
     minute: Int,
     is24Hour: Boolean,
+    rejected: Boolean,
     onDismiss: () -> Unit,
     onSave: (Int) -> Unit,
 ) {
@@ -684,7 +690,12 @@ private fun QuietMinuteDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { TimePicker(state = state) },
+        text = {
+            Column {
+                TimePicker(state = state)
+                if (rejected) Text(stringResource(R.string.quiet_same), color = DoLook.Alarm)
+            }
+        },
         confirmButton = { TextButton(onClick = { onSave(state.hour * 60 + state.minute) }) { Text(stringResource(R.string.ok)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )

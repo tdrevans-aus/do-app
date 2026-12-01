@@ -67,16 +67,16 @@
     <string name="repeat_warning_body">This due time no longer matches the repeat. Apply it to all future occurrences?</string>
     <string name="restore_prompts">Restore warnings and prompts</string>
     <string name="quiet_hours">Quiet hours</string>
-    <string name="quiet_caption">Nags pause during these hours. The first reminder still comes. Loud reminders keep going unless you turn that on below, and Alarm reminders always ring.</string>
+    <string name="quiet_caption">Repeat nags wait until quiet hours end. The first reminder still comes. Alarm reminders always ring.</string>
     <string name="quiet_starts">Starts</string>
     <string name="quiet_ends">Ends</string>
     <string name="quiet_same">Start and end cannot be the same.</string>
     <string name="quiet_follow_dnd">Pause nags while Do Not Disturb is on</string>
-    <string name="quiet_follow_dnd_subtitle">Follows your phone\'s Do Not Disturb, however it was turned on.</string>
+    <string name="quiet_follow_dnd_subtitle">However it was turned on.</string>
     <string name="quiet_critical">Loud reminders pause too</string>
-    <string name="quiet_critical_subtitle">Applies to quiet hours and Do Not Disturb. Alarm reminders always ring.</string>
+    <string name="quiet_critical_subtitle">Also during Do Not Disturb. Alarm reminders always ring.</string>
     <string name="health_check">Health check</string>
-    <string name="health_lead">These checks look for anything that would stop reminders firing or nagging.</string>
+    <string name="health_lead">Anything listed here can stop reminders arriving.</string>
     <string name="health_test_button">Test alarm in 1 minute</string>
     <string name="health_status_ok">OK</string>
     <string name="health_status_warning">Warning</string>
@@ -110,7 +110,7 @@
     <string name="backup_choose_folder">Choose backup folder</string>
     <string name="backup_stop_folder">Stop using this folder</string>
     <string name="backup_restore">Restore from file</string>
-    <string name="backup_explain">Auto Backup to Google Drive is the system copy, and it is separate. This folder is the copy you can see.</string>
+    <string name="backup_explain">Your own copy, separate from the automatic Google Drive backup.</string>
     <string name="backup_failed_attempt">The last backup did not succeed.</string>
     <string name="backup_replace">Replace all</string>
     <string name="backup_merge">Merge</string>
@@ -269,7 +269,7 @@
     <!-- Spec 13: Do Cloud, the Assistants screen. -->
     <string name="assistants_title">Assistants</string>
     <string name="assistants_settings_entry">Assistants</string>
-    <string name="assistants_intro">Let assistants such as Claude or ChatGPT add and finish your reminders. Your phone decides: the free limit, quiet hours and your rules apply to everything they ask.</string>
+    <string name="assistants_intro">Let assistants like Claude or ChatGPT add and finish reminders. Your limits, quiet hours and rules still apply.</string>
     <string name="assistants_switch">Assistants can use Do</string>
     <string name="assistants_switch_subtitle">When this is off, every assistant is told that Do is switched off.</string>
     <string name="assistants_ask">Ask me before it can ring through</string>
@@ -320,8 +320,8 @@
     <string name="level_normal_line">A notification with your usual sound.</string>
     <string name="level_loud_line">Rings at alarm volume and can get through Do Not Disturb.</string>
     <string name="level_alarm_line">Fills the screen and keeps ringing until you act.</string>
-    <string name="alert_explain_loud">Loud rings at alarm volume. To get through Do Not Disturb, Do needs Do Not Disturb access. The reminder stays Loud if you say no, but Do Not Disturb may keep it quiet.</string>
-    <string name="alert_explain_alarm">Alarm fills the screen and keeps ringing until you act. Do needs permission for full-screen alarms and Do Not Disturb access. Without full-screen permission it rings like Loud instead.</string>
+    <string name="alert_explain_loud">Rings at alarm volume, even through Do Not Disturb. Next, allow Do Not Disturb access.</string>
+    <string name="alert_explain_alarm">Fills the screen and rings until you act. Next, allow full-screen alarms and Do Not Disturb access.</string>
     <string name="add_button">Add</string>
     <string name="undo">Undo</string>
     <string name="deleted_named">Deleted \"%1$s\"</string>
@@ -342,6 +342,7 @@
     <string name="row_repeats">Repeats: %1$s</string>
     <string name="row_nagging">Nagging every %1$d min</string>
     <string name="row_done_named">Mark %1$s done</string>
+    <string name="row_delete_named">Delete %1$s</string>
     <string name="row_done_at">Done %1$s</string>
     <string name="first_reminder_title">Your first reminder</string>
     <string name="first_reminder_body">Type it the way you would say it. Do will nag until it is done.</string>
@@ -350,7 +351,7 @@
     <string name="first_example_3">Pay the car rego in 2 weeks</string>
     <string name="first_example_4">Book the dentist tomorrow 9 am</string>
     <string name="first_permissions_title">Let Do get through</string>
-    <string name="first_permissions_body">Android needs to allow a few things so reminders arrive on time and keep nagging. You can carry on with gaps; the health check will remind you.</string>
+    <string name="first_permissions_body">Allow these so reminders arrive on time and keep nagging. You can skip any; the health check will remind you.</string>
     <string name="first_needed">Needed</string>
     <string name="first_optional">Optional</string>
     <string name="first_allow">Allow</string>
@@ -403,7 +404,7 @@
     <string name="unit_hours">Hours</string>
     <string name="unit_days">Days</string>
     <string name="unit_weeks">Weeks</string>
-    <string name="level_fallback">A permission is missing, so for now it gets through as %1$s.</string>
+    <string name="level_fallback">A permission is missing, so it rings as %1$s for now.</string>
     <string name="level_allow">Allow it</string>
     <string name="edit_from_sysd">From Stuff You Should Do</string>
     <string name="edit_mark_done">Mark done</string>

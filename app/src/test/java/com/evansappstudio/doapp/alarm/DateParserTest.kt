@@ -12,6 +12,25 @@ class DateParserTest {
     private val draft: Long = at(2026, 11, 25, 18, 8)
 
     @Test
+    fun bareClockOnTwelveHourDeviceTakesTheSoonerReading() {
+        val justAfterMidnight = at(2026, 12, 1, 0, 6)
+        fun due(input: String, twelve: Boolean): Long =
+            checkNotNull(DateParser.parse(input, justAfterMidnight, justAfterMidnight, zone, twelve)).dueAt
+        assertEquals(at(2026, 12, 1, 0, 10), due("bins 12:10", twelve = true))
+        assertEquals(at(2026, 12, 1, 12, 10), due("bins 12:10", twelve = false))
+        assertEquals(at(2026, 12, 1, 9, 30), due("bins 9:30", twelve = true))
+        // Evening: 9:30 means tonight, not tomorrow morning.
+        val evening = at(2026, 12, 1, 18, 0)
+        assertEquals(
+            at(2026, 12, 1, 21, 30),
+            checkNotNull(DateParser.parse("bins 9:30", evening, evening, zone, true)).dueAt,
+        )
+        // Explicit am/pm and 24-hour forms are untouched.
+        assertEquals(at(2026, 12, 1, 12, 10), due("bins 12:10pm", twelve = true))
+        assertEquals(at(2026, 12, 1, 13, 10), due("bins 13:10", twelve = true))
+    }
+
+    @Test
     fun parserTable() {
         cases.forEach { row ->
             val match = DateParser.parse(row.input, now, draft, zone)

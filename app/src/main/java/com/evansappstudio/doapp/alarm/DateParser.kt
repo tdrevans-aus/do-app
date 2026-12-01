@@ -34,7 +34,17 @@ object DateParser {
         val rule: RepeatRule?,
     )
 
-    fun parse(text: String, nowMillis: Long, draftDueMillis: Long, zone: ZoneId): Match? {
+    /**
+     * [twelveHourClock]: the device shows 12-hour times. A bare "12:10" or "9:30" (no am/pm,
+     * no date) then means whichever of the am/pm times comes next, not the 24-hour reading.
+     */
+    fun parse(
+        text: String,
+        nowMillis: Long,
+        draftDueMillis: Long,
+        zone: ZoneId,
+        twelveHourClock: Boolean = false,
+    ): Match? {
         if (text.isEmpty()) return null
         val tokens = tokenize(text)
         if (tokens.isEmpty()) return null
@@ -48,7 +58,7 @@ object DateParser {
                 poisons += charStart until charEnd
                 continue
             }
-            val due = resolve(attempt.bits, nowMillis, draftDueMillis, zone) ?: continue
+            val due = resolve(attempt.bits, nowMillis, draftDueMillis, zone, twelveHourClock) ?: continue
             found += Found(
                 start = charStart,
                 end = charEnd,
@@ -114,6 +124,8 @@ object DateParser {
 
     private class Bits {
         var time: LocalTime? = null
+        /** True when the time was typed as h:mm with no am/pm, e.g. "12:10". */
+        var bareClock: Boolean = false
         var dateKind: DateKind = DateKind.NONE
         var weekday: DayOfWeek? = null
         var nextWeekday: Boolean = false
@@ -225,7 +237,11 @@ object DateParser {
                 return Piece(next, PieceKind.TIME) { it.time = time }
             }
             parseTime(tokens, index)?.let { time ->
-                return Piece(index + 1, PieceKind.TIME) { it.time = time }
+                val bare = BARE_CLOCK.matches(tokens[index].compact)
+                return Piece(index + 1, PieceKind.TIME) {
+                    it.time = time
+                    it.bareClock = bare
+                }
             }
         }
         return null
@@ -790,9 +806,27 @@ object DateParser {
         return LocalTime.of(hour, minute)
     }
 
-    private fun resolve(bits: Bits, nowMillis: Long, draftMillis: Long, zone: ZoneId): Long? {
+    private fun resolve(
+        bits: Bits,
+        nowMillis: Long,
+        draftMillis: Long,
+        zone: ZoneId,
+        twelveHourClock: Boolean,
+    ): Long? {
         val now = Instant.ofEpochMilli(nowMillis).atZone(zone)
         val draft = Instant.ofEpochMilli(draftMillis).atZone(zone)
+        val typed = bits.time
+        if (twelveHourClock && bits.bareClock && typed != null && typed.hour in 1..12 &&
+            bits.dateKind == DateKind.NONE && bits.anchor == AnchorKind.NONE &&
+            bits.rule == null && bits.offset == null
+        ) {
+            // "12:10" just after midnight means 00:10, not midday. Take the sooner reading.
+            val other = if (typed.hour == 12) typed.withHour(0) else typed.withHour(typed.hour + 12)
+            return listOf(typed, other).minOf { t ->
+                val date = nextTimeOfDay(now.toLocalDate(), t, now, zone)
+                ZonedDateTime.of(date, t, zone).toInstant().toEpochMilli()
+            }
+        }
         val offset = bits.offset
         if (offset != null && bits.time == null && bits.dateKind == DateKind.NONE && bits.anchor == AnchorKind.NONE) {
             return applyOffset(now, offset)
@@ -1147,6 +1181,8 @@ object DateParser {
         if (day !in 1..yearMonth.lengthOfMonth()) return null
         return yearMonth.atDay(day)
     }
+
+    private val BARE_CLOCK = Regex("""^\d{1,2}:\d{2}$""")
 
     private val WEEKDAYS: Map<String, WeekDay> = mapOf(
         "mon" to WeekDay.MON,

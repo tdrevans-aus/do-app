@@ -25,6 +25,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.unit.dp
 import com.evansappstudio.doapp.alarm.AlertLevel
@@ -269,6 +272,82 @@ class Spec14RenderTest {
         compose.onNodeWithText("Mark done").assertHeightIsAtLeast(48.dp)
         compose.onNodeWithText("Delete").performClick()
         assertEquals(1, deleted)
+    }
+
+    @Test
+    fun swipingARowLeftDeletesItAndTalkBackHasADeleteAction() {
+        val deleted = ArrayList<Long>()
+        val now = 1_796_000_000_000L
+        compose.setContent {
+            DoLookTheme(dark = false) {
+                ReminderRow(
+                    reminder(5L, now + 3_600_000, title = "Bins"),
+                    now,
+                    java.time.ZoneId.of("Australia/Perth"),
+                    false,
+                    onOpen = {},
+                    onDone = {},
+                    onDelete = { deleted += it.id },
+                )
+            }
+        }
+        compose.onNodeWithText("Bins").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertEquals(listOf(5L), deleted)
+    }
+
+    @Test
+    fun swipingAnOpenRowRightMarksItDone() {
+        val done = ArrayList<Long>()
+        val deleted = ArrayList<Long>()
+        val now = 1_796_000_000_000L
+        compose.setContent {
+            DoLookTheme(dark = false) {
+                ReminderRow(
+                    reminder(9L, now + 3_600_000, title = "Bins"),
+                    now,
+                    java.time.ZoneId.of("Australia/Perth"),
+                    false,
+                    onOpen = {},
+                    onDone = { done += it },
+                    onDelete = { deleted += it.id },
+                )
+            }
+        }
+        compose.onNodeWithText("Bins").performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        assertEquals(listOf(9L), done)
+        assertEquals(emptyList<Long>(), deleted)
+    }
+
+    @Test
+    fun rowDeleteIsOfferedToTalkBack() {
+        val deleted = ArrayList<Long>()
+        val now = 1_796_000_000_000L
+        compose.setContent {
+            DoLookTheme(dark = false) {
+                ReminderRow(
+                    reminder(6L, now + 3_600_000, title = "Rates"),
+                    now,
+                    java.time.ZoneId.of("Australia/Perth"),
+                    false,
+                    onOpen = {},
+                    onDone = {},
+                    onDelete = { deleted += it.id },
+                )
+            }
+        }
+        val node = compose.onNode(
+            androidx.compose.ui.test.SemanticsMatcher("has Delete Rates action") { n ->
+                n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.CustomActions) { null }
+                    ?.any { action -> action.label == "Delete Rates" } == true
+            },
+        )
+        compose.runOnUiThread {
+            node.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+                .first { it.label == "Delete Rates" }.action()
+        }
+        assertEquals(listOf(6L), deleted)
     }
 
     @Test

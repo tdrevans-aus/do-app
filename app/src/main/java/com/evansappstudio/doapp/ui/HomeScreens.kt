@@ -1,5 +1,6 @@
 package com.evansappstudio.doapp.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +39,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -140,6 +150,7 @@ fun TodayScreen(
     onOpen: (Long) -> Unit,
     onDone: (Long) -> Unit,
     padding: PaddingValues = PaddingValues(),
+    onDelete: ((Reminder) -> Unit)? = null,
     banners: LazyListScope.() -> Unit = {},
     card: (@Composable () -> Unit)? = null,
 ) {
@@ -152,16 +163,16 @@ fun TodayScreen(
         banners()
         if (groups.overdue.isNotEmpty()) {
             item(key = "h-overdue") { SectionHeading(stringResource(R.string.today_overdue), alarm = true) }
-            items(groups.overdue, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone) }
+            items(groups.overdue, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete) }
         }
         if (card != null) item(key = "sysd-card") { card() }
         if (groups.laterToday.isNotEmpty()) {
             item(key = "h-later") { SectionHeading(stringResource(R.string.today_later)) }
-            items(groups.laterToday, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone) }
+            items(groups.laterToday, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete) }
         }
         if (groups.comingUp.isNotEmpty()) {
             item(key = "h-coming") { SectionHeading(stringResource(R.string.today_coming_up)) }
-            items(groups.comingUp, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone) }
+            items(groups.comingUp, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete) }
         }
         if (groups.isEmpty) {
             item {
@@ -192,6 +203,7 @@ fun AllScreen(
     onOpen: (Long) -> Unit,
     onDone: (Long) -> Unit,
     padding: PaddingValues = PaddingValues(),
+    onDelete: ((Reminder) -> Unit)? = null,
 ) {
     val shown = remember(reminders, filter, query) { AllList.filter(reminders, filter, query) }
     LazyColumn(
@@ -239,7 +251,7 @@ fun AllScreen(
         if (shown.isEmpty()) {
             item { Text(stringResource(R.string.all_empty), color = DoLook.Secondary, modifier = Modifier.padding(16.dp)) }
         }
-        items(shown, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone) }
+        items(shown, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete) }
         item { Spacer(Modifier.padding(40.dp)) }
     }
 }
@@ -255,9 +267,83 @@ fun filterLabel(filter: AllFilter): String = stringResource(
     },
 )
 
-/** One reminder: title, when, source chip, repeat mark, nagging line, one-tap Done. */
+/**
+ * One reminder row. With [onDelete], swiping the row left deletes it (the caller shows
+ * the Undo snackbar) and swiping an open reminder right marks it done. TalkBack users get
+ * "Delete" as an action instead of the swipe; Done is already the row's checkbox.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderRow(
+    reminder: Reminder,
+    now: Long,
+    zone: ZoneId,
+    is24Hour: Boolean,
+    onOpen: (Long) -> Unit,
+    onDone: (Long) -> Unit,
+    onDelete: ((Reminder) -> Unit)? = null,
+) {
+    if (onDelete == null) {
+        ReminderRowCard(reminder, now, zone, is24Hour, onOpen, onDone)
+        return
+    }
+    val deleteSaid = stringResource(R.string.row_delete_named, reminder.title)
+    // Fresh state once Done lands, so a row that stays listed (All, Done filter) slides back in.
+    val state = androidx.compose.runtime.key(reminder.isDone) { rememberSwipeToDismissBoxState() }
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromStartToEnd = !reminder.isDone,
+        backgroundContent = {
+            if (state.dismissDirection == SwipeToDismissBoxValue.StartToEnd) DoneSwipeBackground() else DeleteSwipeBackground()
+        },
+        onDismiss = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.EndToStart -> onDelete(reminder)
+                SwipeToDismissBoxValue.StartToEnd -> onDone(reminder.id)
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+        },
+        modifier = Modifier.semantics {
+            customActions = listOf(CustomAccessibilityAction(deleteSaid) { onDelete(reminder); true })
+        },
+    ) {
+        ReminderRowCard(reminder, now, zone, is24Hour, onOpen, onDone)
+    }
+}
+
+/** Red strip with a dustbin, revealed as the row slides left. */
+@Composable
+private fun DeleteSwipeBackground() {
+    Box(
+        contentAlignment = Alignment.CenterEnd,
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 2.dp)
+            .background(DoLook.Alarm, RoundedCornerShape(12.dp))
+            .padding(end = 20.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_delete), contentDescription = null, tint = Color.White)
+    }
+}
+
+/** Dark strip with a tick, revealed as the row slides right. */
+@Composable
+private fun DoneSwipeBackground() {
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 2.dp)
+            .background(DoLook.Ink, RoundedCornerShape(12.dp))
+            .padding(start = 20.dp),
+    ) {
+        Text("✓", color = DoLook.Surface, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** Title, when, source chip, repeat mark, nagging line, one-tap Done. */
+@Composable
+private fun ReminderRowCard(
     reminder: Reminder,
     now: Long,
     zone: ZoneId,

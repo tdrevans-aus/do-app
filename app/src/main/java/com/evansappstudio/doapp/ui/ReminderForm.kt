@@ -38,7 +38,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -150,6 +153,7 @@ fun ReminderForm(
     clock: () -> Long = { System.currentTimeMillis() },
     zone: ZoneId = ZoneId.systemDefault(),
     extras: @Composable ColumnScope.() -> Unit = {},
+    onDeleteFromBar: (() -> Unit)? = null,
 ) {
     val initialDraft = remember(formKey) { startingDraft(initialDueAt, clock(), zone) }
     var title by rememberSaveable(formKey) { mutableStateOf(initialTitle) }
@@ -183,7 +187,7 @@ fun ReminderForm(
     val is24Hour = rememberIs24Hour()
     val locale = deviceLocale()
     val baseRule = RepeatRule.decodeDraft(ruleText)
-    val parsed = if (parseDates && title.isNotBlank()) DateParser.parse(title, now, draftDueAt, zone) else null
+    val parsed = if (parseDates && title.isNotBlank()) DateParser.parse(title, now, draftDueAt, zone, twelveHourClock = !is24Hour) else null
     val pending = ParsePreview.applied(parsed, undoneKey, savedTitle = if (mode == FormMode.EDIT) initialTitle else null)
     val draftRule = baseRule
     val patternDueAt = patternText.toLongOrNull()
@@ -342,6 +346,15 @@ fun ReminderForm(
                     }
                 },
                 actions = {
+                    if (onDeleteFromBar != null) {
+                        IconButton(onClick = onDeleteFromBar) {
+                            Icon(
+                                painterResource(R.drawable.ic_delete),
+                                contentDescription = stringResource(R.string.edit_delete),
+                                tint = DoLook.Alarm,
+                            )
+                        }
+                    }
                     TextButton(onClick = { commit() }, enabled = canSave, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
                         Text(stringResource(R.string.save))
                     }
@@ -722,6 +735,7 @@ private fun ShortcutOverrideDialog(
 @Composable
 fun AlertLevelChooser(selected: AlertLevel, onChoose: (AlertLevel) -> Unit) {
     val context = LocalContext.current
+    val askPermissions = rememberPermissionChain()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         AlertLevel.entries.forEach { choice ->
             Row(
@@ -750,7 +764,7 @@ fun AlertLevelChooser(selected: AlertLevel, onChoose: (AlertLevel) -> Unit) {
                     color = DoLook.Secondary,
                     style = MaterialTheme.typography.bodySmall,
                 )
-                TextButton(onClick = { openMissingPermission(context, selected) }, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
+                TextButton(onClick = { askPermissions(selected) }, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
                     Text(stringResource(R.string.level_allow))
                 }
             }
