@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -217,14 +218,18 @@ fun SnoozeSettingsScreen(
                             onCheckedChange = { viewModel.setQuietEnabled(it) },
                         )
                     }
-                    TextButton(onClick = { quietPick = "start" }) {
+                    TextButton(onClick = { quietRejected = false; quietPick = "start" }) {
                         Text(stringResource(R.string.quiet_starts) + " " + formatQuietMinute(context, quiet.startMinute))
                     }
-                    TextButton(onClick = { quietPick = "end" }) {
+                    TextButton(onClick = { quietRejected = false; quietPick = "end" }) {
                         Text(stringResource(R.string.quiet_ends) + " " + formatQuietMinute(context, quiet.endMinute))
                     }
                     if (quietRejected) {
-                        Text(stringResource(R.string.quiet_same))
+                        Text(
+                            stringResource(R.string.quiet_same),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -269,7 +274,11 @@ fun SnoozeSettingsScreen(
             title = stringResource(if (picking == "start") R.string.quiet_starts else R.string.quiet_ends),
             minute = initial,
             is24Hour = is24Hour,
-            onDismiss = { quietPick = null },
+            rejected = quietRejected,
+            onDismiss = {
+                quietRejected = false
+                quietPick = null
+            },
             onSave = { minute ->
                 val accepted = if (picking == "start") {
                     viewModel.setQuietStart(minute)
@@ -277,7 +286,8 @@ fun SnoozeSettingsScreen(
                     viewModel.setQuietEnd(minute)
                 }
                 quietRejected = !accepted
-                quietPick = null
+                // Keep the dialog open on a refusal so the reason shows where the user is looking.
+                if (accepted) quietPick = null
             },
         )
     }
@@ -386,6 +396,7 @@ private fun QuietMinuteDialog(
     title: String,
     minute: Int,
     is24Hour: Boolean,
+    rejected: Boolean,
     onDismiss: () -> Unit,
     onSave: (Int) -> Unit,
 ) {
@@ -397,7 +408,18 @@ private fun QuietMinuteDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { TimePicker(state = state) },
+        text = {
+            Column {
+                TimePicker(state = state)
+                if (rejected) {
+                    Text(
+                        stringResource(R.string.quiet_same),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        },
         confirmButton = {
             TextButton(onClick = { onSave(state.hour * 60 + state.minute) }) {
                 Text(stringResource(R.string.ok))
