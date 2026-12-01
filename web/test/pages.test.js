@@ -115,9 +115,9 @@ test('local rules are on the page, but only inside the local markers', () => {
 });
 
 test('no em dashes in any page or script', () => {
-  for (const p of pages) assert.equal(/—|&mdash;/.test(p.html), false, p.path);
+  for (const p of pages) assert.equal(/\u2014|&mdash;/.test(p.html), false, p.path);
   const js = ['assets/js/site.js', 'assets/js/mylist.js', 'assets/js/landing.js', 'assets/js/store.js', 'src/lib/text.js', 'src/lib/regions.js'];
-  for (const f of js) assert.equal(readFileSync(new URL('../' + f, import.meta.url), 'utf8').includes('—'), false, f);
+  for (const f of js) assert.equal(readFileSync(new URL('../' + f, import.meta.url), 'utf8').includes('\u2014'), false, f);
 });
 
 test('SEO: one h1, question titles, descriptions, canonical URLs, Open Graph, JSON-LD', () => {
