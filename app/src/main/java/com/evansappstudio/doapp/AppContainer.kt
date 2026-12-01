@@ -287,6 +287,20 @@ class AppContainer(context: Context) {
         )
     }
 
+    /** Spec 16: the website list through the Play install referrer, once. Tests swap [referrerSource]. */
+    var referrerSource: com.evansappstudio.doapp.catalogue.ReferrerSource =
+        com.evansappstudio.doapp.catalogue.PlayReferrerSource(appContext)
+
+    val installReferrer: com.evansappstudio.doapp.catalogue.InstallReferrerImport by lazy {
+        com.evansappstudio.doapp.catalogue.InstallReferrerImport(
+            store = object : com.evansappstudio.doapp.catalogue.ReferrerStateStore {
+                override fun get(): String? = settings.installReferrerState()
+                override fun set(state: String) = settings.setInstallReferrerState(state)
+            },
+            source = { referrerSource.read() },
+        )
+    }
+
     fun reminderDao(): ReminderDao = database.reminderDao()
 
     fun reminderEventDao(): ReminderEventDao = database.reminderEventDao()

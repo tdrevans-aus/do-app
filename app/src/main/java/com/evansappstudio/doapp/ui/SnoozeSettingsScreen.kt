@@ -92,6 +92,8 @@ class SettingsActions(
     val onTimeShortcuts: () -> Unit = {},
     val onAssistants: () -> Unit = {},
     val onSuggestions: (Boolean) -> Unit = {},
+    /** Spec 16: "Enter a code from the website". */
+    val onEnterCode: () -> Unit = {},
     val onHealth: () -> Unit = {},
     val onParseDates: (Boolean) -> Unit = {},
     val onWeekStart: (WeekStart) -> Unit = {},
@@ -195,6 +197,9 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions, padding: androidx.c
                 ui.suggestionsOn,
                 actions.onSuggestions,
             )
+        }
+        item {
+            SettingsRow(stringResource(R.string.import_enter_code), stringResource(R.string.import_enter_code_subtitle), actions.onEnterCode)
         }
         item {
             SettingsRow(

@@ -71,6 +71,8 @@ import com.evansappstudio.doapp.billing.FreeTier
 import com.evansappstudio.doapp.capture.CaptureEntry
 import com.evansappstudio.doapp.capture.LaunchRequest
 import com.evansappstudio.doapp.catalogue.CardKind
+import com.evansappstudio.doapp.catalogue.ImportRoute
+import com.evansappstudio.doapp.catalogue.ImportRoutes
 import com.evansappstudio.doapp.catalogue.KeywordMatch
 import com.evansappstudio.doapp.catalogue.LocalItem
 import com.evansappstudio.doapp.catalogue.PlannedAdd
@@ -103,6 +105,7 @@ object Screens {
     const val ABOUT = "about"
     const val FIRST_PERMISSIONS = "first_permissions"
     const val FIRST_REMINDER = "first_reminder"
+    const val IMPORT = "sysd_import"
 
     fun tab(tab: DoTab): String = when (tab) {
         DoTab.TODAY -> TODAY
@@ -265,6 +268,52 @@ fun ReminderApp(
         nav.selectTab(DoTab.TODAY)
     }
 
+    // Spec 16: a list from the website (install referrer, do://import link or a typed code).
+    fun openImport(code: String?) {
+        sysd.openImport(code)
+        if (nav.current == Screens.IMPORT) return
+        nav.go(Screens.IMPORT)
+    }
+
+    fun listArrived(code: String?) {
+        // First run steps 1 and 2 are on screen, or about to be (the referrer can answer first).
+        val firstRunSteps = nav.current == Screens.FIRST_PERMISSIONS || nav.current == Screens.FIRST_REMINDER ||
+            (!container.settings.firstRunIntroDone() && sysd.onboardingPending())
+        when (ImportRoutes.onArrival(firstRunSteps)) {
+            // Shown where first run step 3 would start; it then replaces steps 3 and 4.
+            ImportRoute.AFTER_FIRST_REMINDER -> sysd.waitingImport = code ?: ""
+            ImportRoute.NOW -> openImport(code)
+        }
+    }
+
+    /** Where first run steps 3 and 4 would start: a waiting list replaces them. */
+    fun startStep3(replace: Boolean) {
+        val waiting = sysd.waitingImport
+        if (waiting != null) {
+            sysd.waitingImport = null
+            sysd.openImport(waiting.ifEmpty { null })
+            if (replace) nav.replace(Screens.IMPORT) else nav.go(Screens.IMPORT)
+        } else {
+            sysd.startOnboarding()
+            if (replace) nav.replace(Screens.AREAS) else nav.go(Screens.AREAS)
+        }
+    }
+
+    fun finishImport(plans: List<PlannedAdd>) {
+        sysd.finishImport(plans) { blocked -> if (blocked) openUnlock() }
+        nav.selectTab(DoTab.TODAY)
+    }
+
+    // Spec 16: the Play install referrer, read once on first launch; silent when there is none.
+    LaunchedEffect(Unit) {
+        val code = try {
+            container.installReferrer.check()
+        } catch (error: Throwable) {
+            null
+        }
+        if (code != null) listArrived(code)
+    }
+
     // A Done on a catalogue reminder (from the list or a notification) can bring a related card.
     LaunchedEffect(reminders) { sysd.refreshCard() }
 
@@ -283,8 +332,7 @@ fun ReminderApp(
     // First run steps 3 and 4 (Spec 11): once, the first time there is an active reminder.
     LaunchedEffect(nav.current, reminders) {
         if (nav.current == Screens.TODAY && reminders.any { !it.isDone } && sysd.onboardingPending()) {
-            sysd.startOnboarding()
-            nav.go(Screens.AREAS)
+            startStep3(replace = false)
         }
     }
 
@@ -402,6 +450,7 @@ fun ReminderApp(
             is LaunchRequest.Add -> openAdd(request.entry, request.text)
             LaunchRequest.Today -> nav.selectTab(DoTab.TODAY)
             LaunchRequest.Health -> nav.go(Screens.HEALTH)
+            is LaunchRequest.Import -> listArrived(request.code ?: "")
         }
         onLaunchRequestConsumed()
     }
@@ -446,8 +495,7 @@ fun ReminderApp(
                     {
                         container.settings.setFirstRunIntroDone()
                         if (sysd.onboardingPending()) {
-                            sysd.startOnboarding()
-                            nav.replace(Screens.AREAS)
+                            startStep3(replace = true)
                         } else {
                             nav.selectTab(DoTab.TODAY)
                         }
@@ -570,8 +618,31 @@ fun ReminderApp(
                     {
                         sysd.pendingPlans = null
                         sysd.dateQueue.keepFree()
-                        finishPicks(waiting)
+                        if (sysd.pendingFromImport) finishImport(waiting) else finishPicks(waiting)
                     }
+                },
+            )
+        }
+        Screens.IMPORT -> {
+            // Spec 16: Back is "Not now": nothing is added or saved.
+            BackHandler {
+                sysd.cancelImport()
+                nav.selectTab(DoTab.TODAY)
+            }
+            ImportScreen(
+                viewModel = sysd,
+                onAdd = { plans, overCap ->
+                    if (overCap) {
+                        sysd.pendingPlans = plans
+                        sysd.pendingFromImport = true
+                        openUnlock()
+                    } else {
+                        finishImport(plans)
+                    }
+                },
+                onClose = {
+                    sysd.cancelImport()
+                    nav.selectTab(DoTab.TODAY)
                 },
             )
         }
@@ -732,6 +803,7 @@ fun ReminderApp(
                         onRemove = { item -> sysd.remove(item.id) },
                         padding = padding,
                         onAddAll = { items -> catalogueAddAll(items) },
+                        onEnterCode = { openImport(null) },
                     )
                     DoTab.SETTINGS -> {
                         val tick = settingsTick + permissionTick
@@ -771,6 +843,7 @@ fun ReminderApp(
                                     settingsTick++
                                 },
                                 onHealth = { nav.go(Screens.HEALTH) },
+                                onEnterCode = { openImport(null) },
                                 onParseDates = {
                                     viewModel.setParseDatesEnabled(it)
                                     settingsTick++

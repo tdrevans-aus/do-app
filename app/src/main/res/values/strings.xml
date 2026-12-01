@@ -234,6 +234,25 @@
     <string name="sysd_card_not_now">Not now</string>
     <string name="sysd_card_stop">Stop suggesting</string>
     <string name="sysd_related_line">Related:</string>
+    <!-- Spec 16: a list from the website. -->
+    <string name="import_enter_code">Enter a code from the website</string>
+    <string name="import_enter_code_subtitle">Bring in a list you made on the Stuff You Should Do website</string>
+    <string name="import_title">Your list from the website</string>
+    <string name="import_body">Untick anything you don\'t need. Nothing is added until you tap Add.</string>
+    <string name="import_code_label">Code from the website</string>
+    <string name="import_code_hint">DO-XXXX-XXXX</string>
+    <string name="import_continue">Continue</string>
+    <string name="import_bad_code">That code didn\'t work; check it and try again.</string>
+    <string name="import_newer">This list needs a newer version of Do. Update Do, then try again.</string>
+    <string name="import_some_newer">Some items need a newer version of Do.</string>
+    <string name="import_already_added">Already added</string>
+    <string name="import_use_region">Use %1$s rules?</string>
+    <string name="import_use_areas">Save the areas you picked on the website?</string>
+    <string name="import_not_now">Not now</string>
+    <string name="import_nothing">Nothing on this list can be added here.</string>
+    <!-- Spec 16: voice add. -->
+    <string name="voice_say_it">Say it</string>
+    <string name="add_field_hint">Say it or type it</string>
     <!-- Spec 15: topics. Counts are computed, never written into copy. -->
     <plurals name="sysd_topic_more">
         <item quantity="one">%1$d more</item>

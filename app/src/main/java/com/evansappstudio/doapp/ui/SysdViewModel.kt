@@ -13,6 +13,13 @@ import com.evansappstudio.doapp.alarm.ReminderCategory
 import com.evansappstudio.doapp.billing.FreeTier
 import com.evansappstudio.doapp.billing.SubscriptionState
 import com.evansappstudio.doapp.catalogue.CardKind
+import com.evansappstudio.doapp.catalogue.ImportRoutes
+import com.evansappstudio.doapp.catalogue.ImportStart
+import com.evansappstudio.doapp.catalogue.ImportStarts
+import com.evansappstudio.doapp.catalogue.ListCode
+import com.evansappstudio.doapp.catalogue.ListCodeError
+import com.evansappstudio.doapp.catalogue.ListCodeResult
+import com.evansappstudio.doapp.catalogue.ListPayload
 import com.evansappstudio.doapp.catalogue.CatalogueActions
 import com.evansappstudio.doapp.catalogue.LocalItem
 import com.evansappstudio.doapp.catalogue.Picks
@@ -30,6 +37,21 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+
+/** Spec 16: the import screen. */
+sealed interface ImportUi {
+    /** The code field, with the last error (null before any try) and what was typed. */
+    data class Enter(val error: ListCodeError?, val typed: String = "") : ImportUi
+
+    /** A list to confirm. [raw] is the clean code. */
+    data class Ready(
+        val raw: String,
+        val payload: ListPayload,
+        val start: ImportStart,
+        val useRegionOffer: Boolean,
+        val useAreasOffer: Boolean,
+    ) : ImportUi
+}
 
 /** What step 4 starts with. */
 data class PicksStart(
@@ -226,6 +248,110 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
     fun followed(kind: CardKind) {
         service.updateSuggestions { SuggestionPolicy.followed(it, kind) }
         refreshCard()
+    }
+
+    // --- Spec 16: a list from the website ---------------------------------------------------
+
+    /** The import screen's state: entering a code, or a list to confirm. Null when no import is open. */
+    private val importStateFlow = MutableStateFlow<ImportUi?>(null)
+    val importState: StateFlow<ImportUi?> = importStateFlow.asStateFlow()
+
+    /** A list that arrived during first run steps 1 and 2, waiting for where step 3 would start. */
+    var waitingImport by mutableStateOf<String?>(null)
+
+    /** True while the open import replaces first run steps 3 and 4. */
+    var importReplacesFirstRun by mutableStateOf(false)
+        private set
+
+    /** The confirm screen's ticks and dates (kept apart from step 4's). */
+    val importTicks = mutableStateMapOf<String, Boolean>()
+    val importDates = mutableStateMapOf<String, LocalDate>()
+    val importTopicOpen = mutableStateMapOf<String, Boolean>()
+
+    /** Picks waiting on the paywall came from the import screen. */
+    var pendingFromImport by mutableStateOf(false)
+
+    /** Opens the import screen: with [code] (null or bad shows the code field and any error). */
+    fun openImport(code: String?) {
+        importReplacesFirstRun = ImportRoutes.replacesSteps3And4(onboardingPending())
+        if (importReplacesFirstRun) startOnboarding()
+        if (code == null) {
+            importStateFlow.value = ImportUi.Enter(error = null)
+        } else {
+            submitCode(code)
+        }
+    }
+
+    /** "Enter a code from the website": decodes [typed] and shows the list or the error. */
+    fun submitCode(typed: String) {
+        when (val result = ListCode.decode(typed)) {
+            is ListCodeResult.Error -> importStateFlow.value = ImportUi.Enter(result.error, typed)
+            is ListCodeResult.Ok -> viewModelScope.launch {
+                val ready = ImportUi.Ready(result.raw, result.payload, prepare(result.payload, useRegionOffer = true), useRegionOffer = true, useAreasOffer = true)
+                importTicks.clear()
+                importDates.clear()
+                importTopicOpen.clear()
+                ready.start.preTicked.forEach { importTicks[it] = true }
+                importStateFlow.value = ready
+            }
+        }
+    }
+
+    /** The offered region switch: the list is shown for the region that would apply. */
+    fun setUseRegionOffer(on: Boolean) {
+        val ready = importStateFlow.value as? ImportUi.Ready ?: return
+        viewModelScope.launch {
+            importStateFlow.value = ready.copy(start = prepare(ready.payload, on), useRegionOffer = on)
+        }
+    }
+
+    fun setUseAreasOffer(on: Boolean) {
+        val ready = importStateFlow.value as? ImportUi.Ready ?: return
+        importStateFlow.value = ready.copy(useAreasOffer = on)
+    }
+
+    private suspend fun prepare(payload: ListPayload, useRegionOffer: Boolean): ImportStart = ImportStarts.start(
+        payload = payload,
+        catalogue = service.catalogue,
+        current = service.region(),
+        currentAreas = service.areas(),
+        added = service.actions.addedIds(),
+        activeCount = container.reminderDao().activeCount(),
+        unlocked = unlocked(),
+        cap = FreeTier.ACTIVE_REMINDER_CAP,
+        useRegionOffer = useRegionOffer,
+    )
+
+    /**
+     * Confirm: saves the offered region and areas (only those the person left on, and only
+     * because none were set), then adds [plans] through the catalogue path. Ends first run
+     * when the import replaced steps 3 and 4.
+     */
+    fun finishImport(plans: List<PlannedAdd>, onResult: (blocked: Boolean) -> Unit = {}) {
+        val ready = importStateFlow.value as? ImportUi.Ready
+        if (ready != null) {
+            ready.start.offer.region?.takeIf { ready.useRegionOffer }?.let { setRegion(it) }
+            ready.start.offer.areas?.takeIf { ready.useAreasOffer }?.let { setAreas(it) }
+        }
+        if (importReplacesFirstRun) container.settings.setSysdOnboarding(SettingsStore.ONBOARDING_DONE)
+        closeImport()
+        addPlans(plans, onResult)
+    }
+
+    /** "Not now" or Back: nothing is added or saved. If it replaced first run, that counts as a skip. */
+    fun cancelImport() {
+        val replaced = importReplacesFirstRun
+        closeImport()
+        if (replaced) skipOnboarding()
+    }
+
+    private fun closeImport() {
+        importStateFlow.value = null
+        importReplacesFirstRun = false
+        pendingFromImport = false
+        importTicks.clear()
+        importDates.clear()
+        importTopicOpen.clear()
     }
 }
 

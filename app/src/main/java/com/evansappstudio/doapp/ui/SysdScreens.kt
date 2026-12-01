@@ -112,7 +112,7 @@ fun intervalText(item: LocalItem): String {
 }
 
 @Composable
-private fun stateName(code: String, short: Boolean): String = stringResource(
+internal fun stateName(code: String, short: Boolean): String = stringResource(
     when (code) {
         RegionResolver.NSW -> if (short) R.string.sysd_short_nsw else R.string.sysd_state_nsw
         RegionResolver.VIC -> if (short) R.string.sysd_short_vic else R.string.sysd_state_vic
@@ -284,7 +284,7 @@ private fun TopicName(line: TopicLine, modifier: Modifier = Modifier) {
 }
 
 /** Ids queued for a date, one dialog at a time (Spec 15 "Tick all" on step 4). */
-private fun queueOf(text: String): List<String> = text.split(',').filter { it.isNotEmpty() }
+internal fun queueOf(text: String): List<String> = text.split(',').filter { it.isNotEmpty() }
 
 /** [ids] added to the end of a step 4 queue; a tap on one row never drops what "Tick all" queued. */
 internal fun queued(text: String, ids: List<String>): String = (queueOf(text) + ids).distinct().joinToString(",")
@@ -675,12 +675,14 @@ fun CatalogueScreen(
     onRemove: (LocalItem) -> Unit,
     padding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(),
     onAddAll: (List<LocalItem>) -> Unit = { list -> list.forEach { onAdd(it, null) } },
+    /** Spec 16: "Enter a code from the website". */
+    onEnterCode: (() -> Unit)? = null,
 ) {
     val items by viewModel.items.collectAsStateValue()
     val added by viewModel.added.collectAsStateValue()
     val region by viewModel.region.collectAsStateValue()
     // The app hosts the view model's date queue (DateQueueHost in ReminderApp), so it survives a rotation.
-    CatalogueContent(items, added, region, viewModel::setRegion, onAdd, onRemove, padding, onAddAll, dateQueue = viewModel.dateQueue)
+    CatalogueContent(items, added, region, viewModel::setRegion, onAdd, onRemove, padding, onAddAll, dateQueue = viewModel.dateQueue, onEnterCode = onEnterCode)
 }
 
 /** The Catalogue tab's content, without the view model (Spec 15 render tests use it directly). */
@@ -697,6 +699,8 @@ fun CatalogueContent(
     onAddAll: (List<LocalItem>) -> Unit = { list -> list.forEach { onAdd(it, null) } },
     /** Where date questions go. Null: kept and shown here (tests); the app passes the view model's. */
     dateQueue: DateQueue? = null,
+    /** Spec 16: "Enter a code from the website"; hidden when null. */
+    onEnterCode: (() -> Unit)? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var area by rememberSaveable { mutableStateOf<String?>(null) }
@@ -726,6 +730,11 @@ fun CatalogueContent(
                         Text(stringResource(R.string.sysd_catalogue_title), style = MaterialTheme.typography.headlineSmall)
                         Text(stringResource(R.string.sysd_name), style = MaterialTheme.typography.bodyMedium, color = DoLook.Secondary)
                         RegionLine(region, onChange = onRegion)
+                        if (onEnterCode != null) {
+                            TextButton(onClick = onEnterCode, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
+                                Text(stringResource(R.string.import_enter_code))
+                            }
+                        }
                         OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },

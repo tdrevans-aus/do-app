@@ -55,6 +55,14 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_FIRST_RUN_INTRO, true).commit()
     }
 
+    /** Spec 16: how far the one-time install referrer check got (see InstallReferrerImport). Never backed up. */
+    fun installReferrerState(): String? = prefs.getString(KEY_INSTALL_REFERRER, null)
+
+    @SuppressLint("ApplySharedPref")
+    fun setInstallReferrerState(state: String) {
+        prefs.edit().putString(KEY_INSTALL_REFERRER, state).commit()
+    }
+
     /** Keys that travel in a backup. Entitlement, purchase tokens and one-shot flags stay out. */
     fun portable(): PortableSettings = PortableSettings(
         defaultNagMinutes = defaultNagMinutes(),
@@ -331,6 +339,7 @@ class SettingsStore(context: Context) {
         private const val KEY_PARSE_DATES = "parse_dates"
         private const val KEY_ALERT_DEFAULT = "alert_default"
         private const val KEY_FIRST_RUN_INTRO = "first_run_intro"
+        private const val KEY_INSTALL_REFERRER = "install_referrer_state"
         private const val DEFAULT_NAG_MINUTES = 5
     }
 }
