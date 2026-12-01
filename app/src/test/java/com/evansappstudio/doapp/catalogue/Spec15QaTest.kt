@@ -198,6 +198,23 @@ class Spec15QaTest {
         }
     }
 
+    /**
+     * Re-test: the render test proves DateQueueHost outlives the card only when the app wires it.
+     * Guard the wiring, so a refactor that drops it (TodayCard then falls back to its own queue,
+     * and bug 1 returns) fails here.
+     */
+    @Test
+    fun theAppHostsTheViewModelsDateQueueOutsideTheCard() {
+        fun source(name: String) = listOf("src/main/java/com/evansappstudio/doapp/ui/$name", "app/src/main/java/com/evansappstudio/doapp/ui/$name")
+            .map { java.io.File(it) }.first { it.isFile }.readText()
+        val app = source("RemindersUi.kt")
+        assertTrue(Regex("""DateQueueHost\(sysd\.dateQueue\)""").containsMatchIn(app))
+        assertTrue(Regex("""dateQueue = sysd\.dateQueue""").containsMatchIn(app))
+        assertTrue(Regex("""CatalogueScreen\(\s*viewModel = sysd""").containsMatchIn(app))
+        assertTrue(Regex("""dateQueue = viewModel\.dateQueue""").containsMatchIn(source("SysdScreens.kt")))
+        assertTrue(source("SysdViewModel.kt").contains("val dateQueue = DateQueue()"))
+    }
+
     @Test
     fun aRenewalAddedFromAnotherTopicNeverBlocksTheHeadStartLeads() {
         // The head start stops once anything is added (Spec 11 rule 1).

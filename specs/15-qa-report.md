@@ -92,3 +92,70 @@ QA adds:
 `app/src/test/java/com/evansappstudio/doapp/catalogue/Spec15QaTest.kt` (two classes, 16 tests):
 - `Spec15QaTest` (pure): schema-1 parse; **schema-1 why duplicated (fails, bug 2)**; merged v1 id; topic names banned-word check; local whys never repeat the shared why; health items defer and carry no link; hazard words need a professional; **roof-space warning (fails, bug 3)**; picks and pre-tick across 5 regions and 37 area sets; insurance lead by region; Today cards one job per topic for every month, area and region; head start stops after an add.
 - `Spec15QaRenderTest` (Robolectric): Today card date dialog with the card kept (control); **head-start Add all loses the date (fails, bug 1)**; **revealed jobs above their toggle (fails, bug 4)**; topic button labels and disabled Add all.
+
+## Re-test after fixes
+Head `7a3b25f` (fixes `f6b7265`, `ffbc0bb`, `f401743`, `e9c617c`, `4705941`, `7a3b25f`). Run window: Tue 1 Dec 2026, 23:10 to 23:55 AWST. No device.
+
+**Verdict: pass.** All four bugs are fixed in the app, not just in their tests, and the content fixes are safe. The one remaining point is wording, not a bug: the Tyres topic is now called "Wheels" (below). I added no new failing test.
+
+### Commands
+| Command | Result |
+| --- | --- |
+| `assembleDebug testDebugUnitTest lintDebug --rerun-tasks` | BUILD SUCCESSFUL |
+| `-PexactAlarmMode=SCHEDULE assembleDebug testDebugUnitTest lintDebug` | BUILD SUCCESSFUL |
+| `assembleRelease` | BUILD SUCCESSFUL |
+| Both variants again after adding the QA guard test | BUILD SUCCESSFUL: 505 tests, 0 failed, 1 skipped (the 4 QA tests that failed now pass) |
+| `python3 -I docs/catalogue/convert_sysd.py` | 60 items, 40 topics; asset byte-identical |
+| Version check against the v1 asset | Consistent: `car-tyre-pressure` and `money-will-review` correctly moved to version 2 |
+
+### Bugs
+| # | Status | How it was checked |
+| --- | --- | --- |
+| 1 Head-start "Add all" lost the date questions | Fixed | `DateQueue` lives in `SysdViewModel`. `ReminderApp` hosts `DateQueueHost(sysd.dateQueue)` unconditionally (`RemindersUi.kt:256`), outside the card, and passes the same queue to `TodayCard` and, through `CatalogueScreen`, to the Catalogue tab. The card queues the dates before it adds, so the card going away no longer matters. The answer goes to `catalogueAdd(item, date, kind)` with the card's kind, as before. |
+| 2 Schema-1 why doubled | Fixed | Schema-1 rules are flagged `replacesWhy` and stand alone; schema-2 overlays are still added after the shared why (AT-4 unchanged and passing). |
+| 3 Roof space warning | Fixed | See content below. |
+| 4 Revealed jobs above their toggle | Fixed | On step 4, the Catalogue tab and the Today card. Topic names are now headings. |
+| 5 Date queue lost on rotation; a single tap replaced "Tick all" | Fixed | The queue is held by the view model; open topics use `rememberSaveable`; step 4 appends with `queued()` and removes by id. |
+
+**My changed test.** `headStartAddAllStillAsksForTheDateAfterTheCardGoes` now hands `TodayCard` a `DateQueue` and hosts `DateQueueHost` outside the card. That is exactly how `ReminderApp` is wired, and the assertions are unchanged (the card is removed on add; the date dialog must still show), so it is not weaker as a test of that behaviour. One thing it cannot see: whether the app actually does that wiring. If a refactor drops `dateQueue = sysd.dateQueue`, `TodayCard` falls back to its own queue and bug 1 returns. I added a passing guard for that: `Spec15QaTest.theAppHostsTheViewModelsDateQueueOutsideTheCard`.
+
+### Strengthened builder tests
+- **AT-10: now real.**
+  - `at10TodayCardAddAllAsksEveryDateAfterTheCardGoes` takes the Insurance topic (both jobs need a date) through two dialogs after the card has gone, and checks the card's kind is carried.
+  - The revealed-row order is asserted on step 4 and on the Today card.
+  - `Spec15NarrowRenderTest` checks the renter title wraps at 320 dp.
+- **AT-11: now real.**
+  - The reminder is made through `CatalogueActions` from a schema-1 item.
+  - The v2 catalogue then goes through every read path (picks, suggestions, related, added ids), plus another add and remove.
+  - A backup round trip keeps the v1 title and `templateVersion` 1.
+  - Small gap: the Edit-box check repeats the logic of `ReminderViewModel.catalogueWhy` rather than calling it.
+- **AT-9 slightly loosened.** The guard went from "climb onto" to "climb onto the roof to", because the roof why now says "Don't climb onto the roof". The guard now catches less. A narrower exception (allow only "Don't climb onto the roof") would keep its strength. Info only.
+
+### Commit 4705941
+It failed lint only in a test (`Spec15RenderTest`: `UnrememberedMutableState`), and `7a3b25f` fixed it with `remember`. Production code and content were lint-clean in that commit. Lint passes at head in both variants.
+
+### Content re-review
+| Item | Verdict | Note |
+| --- | --- | --- |
+| `home-roof-check` | Safe and correct | Hatch and torch, switch off at the switchboard, joists only, "leave it to a professional", don't climb onto the roof, roofer. Matches WA Building and Energy and Qld ESO. At 356 characters it is now the longest why in the catalogue. Two shared words are regional: "torch" means a flame torch in the US, and "switchboard" is a fuse box or breaker panel elsewhere. Suggest "from the hatch with a light" and "at the main switch (fuse box)". Low. |
+| `home-gutters-clean` | Good | Power lines, second storey, steep roof. "storey" is the same spelling question as "tyre" (see Wheels). |
+| `home-hot-water-check` | Good | The relief valve lever is eased only if the maker's guide says so; a "smell gas" line has been added. "gas emergency line" is neutral. |
+| `home-water-meter-test` | Good | Irrigation, cisterns refilled, leak dial. Optional: "its leak dial, if it has one". |
+| `home-leak-check` | Good | "overflow pipe". |
+| `renter-report-problems` | Good | "usually your landlord's job", "as soon as you spot a problem". The title wraps at 320 dp (tested). |
+| `home-smoke-alarm-expiry` | Good | "replace any replaceable battery every year" is correct (ACT ESA) and does not apply to sealed 10-year alarms. |
+| `home-safety-switch-test` | Good | "RCD or GFCI". |
+| `kids-health-check`, `money-will-review` | Good | "doctor or nurse" and "a lawyer or a will-writing service". The AU overlays keep "child health nurse" and "trustee service" as added lines. |
+| Tyres topic renamed "Wheels" | Accurate but unclear; recommend reverting | See below. |
+
+**Wheels.** "Check the tread and rotate the wheels" is accurate: a rotation moves whole wheel-and-tyre sets, and "the tread" reads naturally. "Check the air pressure in each wheel" is understandable but technically off, because the air is in the tyre. "Wheels" as a topic name also suggests rims, alignment or wheel nuts.
+
+The underlying problem is that "tyre" against "tire" is a spelling difference, not a regional word like rego or GP. The shared text already uses Australian and British spelling throughout: "licence", "storey", "immunisation", and "Tick all" style copy. Banning "tyre" alone is inconsistent, and a US English resource or overlay could switch the spelling later. My recommendation:
+- Take "tyre" and "tyres" off the banned list and restore the topic "Tyres" with "Check the tyre pressures" and "Check the tread and rotate the tyres".
+- If Tim wants no "tyre" in shared text, the clearest alternatives are topic "Wheels and tyres"... which still has the word. So the fallback is to keep "Check the tread and rotate the wheels", and use "Check the air pressure in all four tyres" only once a spelling overlay exists. Otherwise keep "Check the air pressure in each wheel" and add "(the tyres)" in the AU overlay why.
+
+This is a wording call for Tim, not a bug. Keywords still match "tyre", "tyres" and "tire pressure".
+
+### Anything new broken
+- **No regressions found.** Release builds; lint is clean; the asset regenerates; versions are consistent.
+- **Info: date dialog over the paywall.** Because the date host now lives in `ReminderApp`, a queued date question stays up when "Add all" is blocked by the free cap and the paywall opens. The dialog then shows over the Unlock screen, and picking a date tries the add again (blocked again). This is edge-case UX, not data loss. Suggest clearing the queue, or pausing it, while `Screens.UNLOCK` is open.
