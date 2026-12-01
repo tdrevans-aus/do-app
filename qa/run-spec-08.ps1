@@ -232,9 +232,19 @@ function Ensure-Checkout {
     }
     Push-Location $RepoDir
     try {
-        Invoke-Git -GitArgs @('fetch', 'origin', $ExpectedSha)
+        # GitHub refuses `git fetch origin <short sha>`, so fetch everything and resolve -Ref locally.
+        Invoke-Git -GitArgs @('fetch', '--prune', 'origin')
         if ($LASTEXITCODE -ne 0) { throw "git fetch failed ($LASTEXITCODE)" }
-        Invoke-Git -GitArgs @('checkout', '--detach', 'FETCH_HEAD')
+        $target = $ExpectedSha
+        if ($ExpectedSha -notmatch '^[0-9a-fA-F]{7,40}$') { $target = "origin/$ExpectedSha" }
+        $resolved = Invoke-Git-Out -GitArgs @('rev-parse', '--verify', '--quiet', "$target^{commit}")
+        if (-not $resolved -and $ExpectedSha -match '^[0-9a-fA-F]{40}$') {
+            # A full SHA not on any branch can still be fetched directly.
+            Invoke-Git -GitArgs @('fetch', 'origin', $ExpectedSha)
+            $resolved = Invoke-Git-Out -GitArgs @('rev-parse', '--verify', '--quiet', "$ExpectedSha^{commit}")
+        }
+        if (-not $resolved) { throw "-Ref $ExpectedSha not found after fetch" }
+        Invoke-Git -GitArgs @('checkout', '--detach', ([string]$resolved).Trim())
         if ($LASTEXITCODE -ne 0) { throw "git checkout $ExpectedSha failed ($LASTEXITCODE)" }
         $head = (Invoke-Git-Out -GitArgs @('rev-parse', 'HEAD')).Trim()
         Write-Log ("Checkout OK: {0} (requested -Ref {1})" -f $head, $ExpectedSha)
@@ -296,7 +306,9 @@ function Get-LogcatText {
     [CmdletBinding()]
     param()
     if ($script:LogcatFile -and (Test-Path $script:LogcatFile)) {
-        return [System.IO.File]::ReadAllText($script:LogcatFile)
+        # adb still holds the file open for writing, so read with shared access.
+        $fs = [System.IO.File]::Open($script:LogcatFile, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        try { $sr = New-Object System.IO.StreamReader($fs); return $sr.ReadToEnd() } finally { $fs.Dispose() }
     }
     return ''
 }
@@ -663,13 +675,20 @@ function Get-SleepingRuleText {
     [CmdletBinding()]
     param()
     $listed = [string](Invoke-AdbShell -Command 'cmd notification list_automatic_zen_rules' -AllowFail).Output
-    if ($listed.Trim()) { return $listed }
+    # Some One UI builds answer "Unknown command: ..." instead of failing.
+    if ($listed.Trim() -and $listed -notmatch 'Unknown command') { return $listed }
     $dump = [string](Invoke-AdbShell -Command 'dumpsys notification' -AllowFail).Output
     $lines = @()
     foreach ($line in ($dump -split "`n")) {
-        if ($line -match 'EVERY_NIGHT_DEFAULT_RULE|Sleeping') { $lines += $line.Trim() }
+        if ($line -notmatch 'ZenRule\[id=EVERY_NIGHT_DEFAULT_RULE') { continue }
+        # Keep only the rule's own fields. The full line carries exception contacts (phone numbers).
+        $keep = @()
+        foreach ($field in @('id', 'state', 'enabled', 'name', 'zenMode', 'conditionId', 'triggerDescription')) {
+            if ($line -match "[\[,]$field=([^,\]]+)") { $keep += "$field=$($Matches[1])" }
+        }
+        $lines += ($keep -join ' ')
     }
-    return ($lines -join "`n")
+    return (($lines | Select-Object -Unique) -join "`n")
 }
 
 function Restore-SleepingRule {
