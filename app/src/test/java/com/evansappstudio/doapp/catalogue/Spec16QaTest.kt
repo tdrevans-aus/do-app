@@ -1,0 +1,264 @@
+package com.evansappstudio.doapp.catalogue
+
+import com.evansappstudio.doapp.backup.JsonValue
+import com.evansappstudio.doapp.backup.parseJson
+import com.evansappstudio.doapp.capture.DeepLink
+import com.evansappstudio.doapp.capture.DeepLinks
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Spec 16 QA (independent tester). Tests marked "QA: fails until ..." pin real bugs; the
+ * rest pin behaviour QA checked and found right. See specs/16-QA-REPORT.md.
+ */
+class Spec16QaTest {
+    private val catalogue: Catalogue by lazy {
+        val file = listOf(File("src/main/assets/catalogue/sysd.json"), File("app/src/main/assets/catalogue/sysd.json")).first { it.isFile }
+        CatalogueParser.parse(file.readText()).catalogue
+    }
+
+    private fun sourceFile(relative: String): String =
+        listOf(File("src/main/java/com/evansappstudio/doapp/$relative"), File("app/src/main/java/com/evansappstudio/doapp/$relative"))
+            .first { it.isFile }.readText()
+
+    // ---- 1. Decoder parity with the website's listcode.js -------------------------------------------
+
+    /** listcode-parity.json: the website's own decodeCode and encodeList on the same inputs (made with node). */
+    private val parity: Map<String, JsonValue> by lazy {
+        val text = javaClass.classLoader!!.getResource("qa16/listcode-parity.json")!!.readText()
+        (parseJson(text) as JsonValue.Obj).fields
+    }
+
+    private fun str(v: JsonValue?): String? = (v as? JsonValue.Str)?.value
+    private fun num(v: JsonValue?): Int? = (v as? JsonValue.Num)?.value?.toInt()
+    private fun ints(v: JsonValue?): List<Int> = (v as JsonValue.Arr).items.map { (it as JsonValue.Num).value.toInt() }
+    private fun strs(v: JsonValue?): List<String> = (v as JsonValue.Arr).items.map { (it as JsonValue.Str).value }
+
+    /** "web said X, app said Y" for every corpus input where the two differ. */
+    private fun mismatches(filter: (String) -> Boolean): List<String> {
+        val out = ArrayList<String>()
+        for (case in (parity.getValue("decode") as JsonValue.Arr).items) {
+            val f = (case as JsonValue.Obj).fields
+            val input = str(f["input"])!!
+            if (!filter(input)) continue
+            val web = if ((f["ok"] as JsonValue.Bool).value) {
+                "ok raw=${str(f["raw"])} v=${num(f["version"])} region=${num(f["regionIndex"])}/${str(f["region"])} areas=${strs(f["areas"])} ordinals=${ints(f["ordinals"])}"
+            } else {
+                "error ${str(f["error"])}" + (num(f["version"])?.let { " v=$it" } ?: "")
+            }
+            val app = when (val r = ListCode.decode(input)) {
+                is ListCodeResult.Ok -> with(r.payload) { "ok raw=${r.raw} v=$version region=$regionIndex/$region areas=$areas ordinals=$ordinals" }
+                is ListCodeResult.Error -> "error ${r.error.name.lowercase()}" + (r.version?.let { " v=$it" } ?: "")
+            }
+            if (web != app) out += "input ${input.map { "%04x".format(it.code) }}: web $web, app $app"
+        }
+        return out
+    }
+
+    @Test
+    fun qaDecoderMatchesTheWebsiteOnEveryAsciiInput() {
+        // Section 7 examples, wrong CRC, typed forms, empty, non-base32, truncated, padding bits,
+        // extra characters, other versions, unknown regions, 1000-character codes.
+        val ascii = mismatches { input -> input.all { it.code in 0x20..0x7e || it == '\t' || it == '\n' || it == '\r' } }
+        assertEquals(ascii.joinToString("\n"), emptyList<String>(), ascii)
+    }
+
+    // QA: fails until the app's normalise ignores the same spaces as the website's /\s/ (no-break
+    // space U+00A0, ideographic space U+3000, byte order mark U+FEFF). Kotlin's Regex "\s" is ASCII
+    // only; JavaScript's matches Unicode spaces. A code copied with a no-break space reads on the
+    // website and fails in Do.
+    @Test
+    fun qaDecoderMatchesTheWebsiteOnUnicodeSpaces() {
+        val unicode = mismatches { input -> input.any { it.code > 0x7e } }
+        assertEquals(unicode.joinToString("\n"), emptyList<String>(), unicode)
+    }
+
+    @Test
+    fun qaEncoderMatchesTheWebsite() {
+        for (case in (parity.getValue("encode") as JsonValue.Arr).items) {
+            val f = (case as JsonValue.Obj).fields
+            val raw = ListCode.encode(str(f["region"]), strs(f["areas"]), ints(f["ordinals"]))
+            assertEquals(str(f["raw"]), raw)
+            assertEquals(str(f["formatted"]), ListCode.format(raw))
+        }
+    }
+
+    @Test
+    fun qaZeroPaddingAndExtraCharactersBehaveAsTheWebsiteDoes() {
+        // Pinned from listcode.js: non-zero padding bits are ignored, a single extra character
+        // that does not complete a byte is ignored. Same on both sides (see the report on "00").
+        assertEquals(ListCode.decode("04000TR"), ListCode.decode("04000TS").let { (it as ListCodeResult.Ok).copy(raw = "04000TR") })
+        assertEquals(listOf(0, 2), (ListCode.decode("0410A1CT0") as ListCodeResult.Ok).payload.ordinals)
+    }
+
+    // QA: fails until a code far longer than any real list is refused before it is decoded. A
+    // valid-CRC code of about 500,000 characters (fits in one Intent from any app, or a long
+    // do://import link) decodes on the main thread into about 2.5 million ordinals and needs about
+    // 300 MB in ListImports.resolve on the JVM: an out-of-memory crash on most phones.
+    @Test
+    fun qaAHugeCodeIsRefused() {
+        val n = 20_000
+        val bytes = ByteArray(n) { 0xff.toByte() }.also { it[0] = 1; it[1] = 2 }
+        bytes[n - 1] = ListCode.crc8(bytes.copyOf(n - 1)).toByte()
+        val code = ListCode.base32Encode(bytes)
+        assertTrue("a ${code.length}-character code should not read as a list", ListCode.decode(code) !is ListCodeResult.Ok)
+    }
+
+    // ---- 2. Ordinals -------------------------------------------------------------------------------
+
+    @Test
+    fun qaExampleDReadsAsRetiredOnlyAndUnknownOrdinalsAreReported() {
+        val d = (ListCode.decode("DO-0450-0000-0000-0000-23V0") as ListCodeResult.Ok).payload
+        val wa = Region("AU-WA")
+        val r = ListImports.resolve(d, catalogue, wa, emptySet())
+        assertEquals(listOf(60), r.retired)
+        assertTrue(r.items.isEmpty() && r.unknownOrdinals.isEmpty() && r.unavailable.isEmpty())
+        val mixed = ListPayload(1, 2, "AU-WA", emptyList(), listOf(59, 60, 61, 200, 59))
+        val r2 = ListImports.resolve(mixed, catalogue, wa, setOf("digital-account-recovery"))
+        assertEquals(listOf("digital-account-recovery"), r2.items.map { it.item.id })
+        assertEquals(setOf("digital-account-recovery"), r2.alreadyAdded)
+        assertTrue(r2.toAdd.isEmpty())
+        assertEquals(listOf(61, 200), r2.unknownOrdinals)
+        assertEquals(listOf(60), r2.retired)
+        // Every asset item is reachable by its ordinal, and nothing else is.
+        assertEquals(catalogue.items.map { it.id }, (0..59).map { catalogue.byOrdinal(it)?.id })
+        assertNull(catalogue.byOrdinal(60))
+    }
+
+    @Test
+    fun qaPreTicksFollowSpec15PicksWithinTheFreeSlots() {
+        val unset = RegionSetting(Region.OUTSIDE, RegionSource.AUTO, needsChoice = false)
+        val random = kotlin.random.Random(16)
+        repeat(200) {
+            val ordinals = (0..61).filter { random.nextInt(3) == 0 }
+            val payload = ListPayload(1, 2, "AU-WA", emptyList(), ordinals)
+            val added = catalogue.items.filter { random.nextInt(8) == 0 }.map { it.id }.toSet()
+            val active = random.nextInt(8)
+            val unlocked = random.nextInt(4) == 0
+            val start = ImportStarts.start(payload, catalogue, unset, emptySet(), added, active, unlocked, 5)
+            val limit = if (unlocked) Picks.PRE_TICK_CAP else minOf(Picks.PRE_TICK_CAP, maxOf(0, 5 - active))
+            assertTrue(start.preTicked.size <= limit)
+            val byId = start.import.toAdd.associateBy { it.id }
+            assertTrue(start.preTicked.all { it in byId && it !in added })
+            val topics = start.preTicked.map { byId.getValue(it).item.topic.id }
+            assertEquals(topics.size, topics.toSet().size)
+            assertTrue(start.preTicked.none { byId.getValue(it).item.needsDate || !byId.getValue(it).item.preTick })
+            assertEquals(Picks.preTicked(start.import.toAdd, active, unlocked, 5), start.preTicked)
+        }
+    }
+
+    // ---- 3. Install referrer -----------------------------------------------------------------------
+
+    private class MemoryStore : ReferrerStateStore {
+        var state: String? = null
+        override fun get(): String? = state
+        override fun set(state: String) {
+            this.state = state
+        }
+    }
+
+    // QA: fails until InstallReferrerImport.check lets cancellation through instead of catching it
+    // as "try later". ReminderApp runs the check in LaunchedEffect(Unit), so a rotation or the
+    // activity closing during Play's answer (up to 10 s on first launch) cancels it; today that
+    // spends one of the three tries, and the coroutine carries on after its cancellation.
+    @Test
+    fun qaACancelledReferrerReadDoesNotSpendATry() = runBlocking {
+        val store = MemoryStore()
+        val check = InstallReferrerImport(store) { awaitCancellation() }
+        var carriedOn = false
+        val job = launch {
+            check.check()
+            carriedOn = true
+        }
+        delay(50)
+        job.cancel()
+        job.join()
+        assertNull("a cancelled read should leave the state alone, was ${store.state}", store.state)
+        assertFalse("the launch effect should stop when cancelled", carriedOn)
+    }
+
+    @Test
+    fun qaReferrerParsingEdgeCases() {
+        // Plain, URL-encoded once, among other pairs, first sysd wins, plus signs and spaces trimmed.
+        assertEquals("0410A1CT", ListLinks.codeFromReferrer(" sysd=0410A1CT "))
+        assertEquals("0410A1CT", ListLinks.codeFromReferrer("sysd=0410A1CT&sysd=0410A1CV"))
+        assertEquals("0410A1CT", ListLinks.codeFromReferrer("sysd%3D0410A1CT%26utm_medium%3Dweb"))
+        assertEquals("0410A1CT", ListLinks.codeFromReferrer("utm_source=web&sysd=0410A1CT+"))
+        // A sysd inside another pair's value is not a sysd pair.
+        assertNull(ListLinks.codeFromReferrer("utm_content=sysd%3D0410A1CT"))
+        assertNull(ListLinks.codeFromReferrer("utm_content=sysd=0410A1CT"))
+        assertNull(ListLinks.codeFromReferrer("Sysd=0410A1CT"))
+        // Bad percent escapes do not throw.
+        assertEquals("%ZZ", ListLinks.codeFromReferrer("sysd=%ZZ"))
+        assertEquals(ListCodeError.CHARS, (ListCode.decode("%ZZ") as ListCodeResult.Error).error)
+        // An oversized value is handed on as text (the decoder then refuses it); nothing throws.
+        val big = "sysd=" + "Z".repeat(100_000)
+        assertEquals(100_000, ListLinks.codeFromReferrer(big)!!.length)
+        // do://import edge cases.
+        assertEquals(DeepLink.Import(null), DeepLinks.parse("do://import?list="))
+        assertEquals(DeepLink.Import(null), DeepLinks.parse("do://import?other=1"))
+        assertTrue(DeepLinks.parse("do://import?list=%30410A1CT") is DeepLink.Import)
+    }
+
+    @Test
+    fun qaReferrerRetriesThreeTimesThenStopsForGood() = runBlocking {
+        val store = MemoryStore()
+        var reads = 0
+        val check = InstallReferrerImport(store) { reads++; ReferrerRead.TryLater }
+        repeat(6) { assertNull(check.check()) }
+        assertEquals(3, reads)
+        assertEquals(InstallReferrerImport.DONE, store.state)
+        // An odd stored state does not crash the check; it starts counting again.
+        val odd = MemoryStore().apply { state = "try:x" }
+        assertEquals("0410A1CT", InstallReferrerImport(odd) { ReferrerRead.Ok("sysd=0410A1CT") }.check())
+    }
+
+    // ---- 4 to 6. App wiring (source guards: the JVM tests do not build the app container) ------------
+
+    // QA: fails until "Keep 5 for free" on a paywall opened from the import screen stops re-opening
+    // the paywall. The keep-free branch calls finishImport(waiting), whose callback opens the
+    // paywall again when the add is blocked, which it always is over the cap (Spec 15's picks
+    // path, finishPicks, has no such callback).
+    @Test
+    fun qaKeepFiveForFreeFromAnImportDoesNotReopenThePaywall() {
+        val app = sourceFile("ui/RemindersUi.kt")
+        val finishImport = app.substringAfter("fun finishImport(plans: List<PlannedAdd>)").substringBefore("LaunchedEffect(Unit)")
+        val keepFree = app.substringAfter("onKeepFree = if (waiting == null)").substringBefore("Screens.IMPORT ->")
+        assertTrue(keepFree.contains("finishImport(waiting)"))
+        assertFalse(
+            "Keep 5 for free -> finishImport -> blocked -> openUnlock(): the paywall comes straight back",
+            finishImport.contains("openUnlock()"),
+        )
+    }
+
+    // QA: fails until a list that arrives during first run steps 1 and 2 survives the app's process
+    // being stopped before step 3. The referrer is marked done as soon as it is read, but the list
+    // waits only in SysdViewModel.waitingImport (memory). First run sends people to system settings
+    // (alarms, notifications, battery); if Android stops Do meanwhile, the website list is lost
+    // for good.
+    @Test
+    fun qaAWaitingListIsKeptAcrossAProcessRestart() {
+        val vm = sourceFile("ui/SysdViewModel.kt")
+        val declaration = vm.lines().first { it.contains("var waitingImport") }
+        assertFalse("waitingImport lives only in memory: $declaration", declaration.contains("mutableStateOf"))
+    }
+
+    // QA: fails until opening the empty code field (Catalogue tab or Settings) and leaving it with
+    // Not now no longer skips first run steps 3 and 4. openImport(null) takes over first run while
+    // it is pending, and cancelImport then calls skipOnboarding(), although no list was shown.
+    @Test
+    fun qaLeavingAnEmptyCodeFieldDoesNotSkipFirstRun() {
+        val vm = sourceFile("ui/SysdViewModel.kt")
+        val open = vm.substringAfter("fun openImport(code: String?)").substringBefore("fun submitCode(")
+        val takeOver = open.lines().first { it.contains("importReplacesFirstRun =") }
+        assertTrue("openImport(null) should not take over first run: $takeOver", takeOver.contains("code != null") || takeOver.contains("code == null"))
+    }
+}
