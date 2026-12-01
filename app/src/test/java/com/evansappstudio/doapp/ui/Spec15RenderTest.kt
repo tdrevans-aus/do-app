@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -117,6 +118,9 @@ class Spec15RenderTest {
         compose.waitForIdle()
         assertEquals(mapOf("home-smoke-alarm-test" to true, "home-smoke-alarm-expiry" to true), ticked.toMap())
         compose.onNodeWithText("Check smoke alarm expiry dates").assertExists()
+        // After QA: the revealed job follows the button that revealed it.
+        val toggle = compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").getUnclippedBoundsInRoot()
+        assertTrue(compose.onNodeWithText("Check smoke alarm expiry dates").getUnclippedBoundsInRoot().top > toggle.top)
     }
 
     @Test
@@ -154,6 +158,8 @@ class Spec15RenderTest {
         compose.onNodeWithText("Check smoke alarm expiry dates").assertDoesNotExist()
         compose.onNodeWithContentDescription("Show 1 more job in Smoke alarms").performClick()
         compose.onNodeWithText("Check smoke alarm expiry dates").assertExists()
+        val toggle = compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").getUnclippedBoundsInRoot()
+        assertTrue(compose.onNodeWithText("Check smoke alarm expiry dates").getUnclippedBoundsInRoot().top > toggle.top)
         compose.onNodeWithContentDescription("Add all in Tyres").performClick()
         assertEquals(listOf(listOf("car-tyre-pressure", "car-tyre-rotation")), all)
     }

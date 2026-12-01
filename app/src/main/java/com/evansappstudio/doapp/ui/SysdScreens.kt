@@ -51,6 +51,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -277,7 +278,8 @@ private fun TopicActions(
 @Composable
 private fun TopicName(line: TopicLine, modifier: Modifier = Modifier) {
     if (line.others.isNotEmpty()) {
-        Text(line.name, style = MaterialTheme.typography.labelMedium, color = DoLook.Secondary, modifier = modifier)
+        // A heading, so TalkBack users can move from topic to topic (QA).
+        Text(line.name, style = MaterialTheme.typography.labelMedium, color = DoLook.Secondary, modifier = modifier.semantics { heading() })
     }
 }
 
@@ -571,18 +573,7 @@ fun PickTopicLine(
             onChangeDate = { onAskDates(listOf(line.lead.id)) },
         )
         if (line.others.isNotEmpty()) {
-            if (open) {
-                line.others.forEach { other ->
-                    PickRow(
-                        item = other,
-                        ticked = ticked[other.id] == true,
-                        date = dates[other.id],
-                        onToggle = { toggle(other) },
-                        onChangeDate = { onAskDates(listOf(other.id)) },
-                        modifier = Modifier.padding(start = 24.dp),
-                    )
-                }
-            }
+            // Revealed jobs follow the button that revealed them (TalkBack order).
             TopicActions(
                 name = line.name,
                 more = line.others.size,
@@ -599,6 +590,18 @@ fun PickTopicLine(
                 },
                 modifier = Modifier.padding(start = 56.dp),
             )
+            if (open) {
+                line.others.forEach { other ->
+                    PickRow(
+                        item = other,
+                        ticked = ticked[other.id] == true,
+                        date = dates[other.id],
+                        onToggle = { toggle(other) },
+                        onChangeDate = { onAskDates(listOf(other.id)) },
+                        modifier = Modifier.padding(start = 24.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -747,13 +750,6 @@ fun CatalogueContent(
                             }
                             if (line.others.isNotEmpty()) {
                                 val open = topicOpen[line.topicId] == true
-                                if (open) {
-                                    line.others.forEach { other ->
-                                        CatalogueRow(other, other.id in added, onRemove, modifier = Modifier.padding(start = 12.dp)) { item ->
-                                            if (item.item.needsDate) queue.ask(listOf(item)) else onAdd(item, null)
-                                        }
-                                    }
-                                }
                                 val notAdded = line.items.filter { it.id !in added }
                                 TopicActions(
                                     name = line.name,
@@ -769,6 +765,13 @@ fun CatalogueContent(
                                         if (now.isNotEmpty()) onAddAll(now)
                                     },
                                 )
+                                if (open) {
+                                    line.others.forEach { other ->
+                                        CatalogueRow(other, other.id in added, onRemove, modifier = Modifier.padding(start = 12.dp)) { item ->
+                                            if (item.item.needsDate) queue.ask(listOf(item)) else onAdd(item, null)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -851,13 +854,6 @@ fun TodayCard(
                     val mates = others(item)
                     if (mates.isNotEmpty()) {
                         val open = topicOpen[item.topic.id] == true
-                        if (open) {
-                            mates.forEach { other ->
-                                CardRow(other, modifier = Modifier.padding(start = 12.dp)) {
-                                    if (it.item.needsDate) queue.ask(listOf(it), card.kind) else onAdd(it, null)
-                                }
-                            }
-                        }
                         TopicActions(
                             name = item.topic.name,
                             more = mates.size,
@@ -874,6 +870,13 @@ fun TodayCard(
                                 if (now.isNotEmpty()) onAddAll(now)
                             },
                         )
+                        if (open) {
+                            mates.forEach { other ->
+                                CardRow(other, modifier = Modifier.padding(start = 12.dp)) {
+                                    if (it.item.needsDate) queue.ask(listOf(it), card.kind) else onAdd(it, null)
+                                }
+                            }
+                        }
                     }
                 }
                 Row(
