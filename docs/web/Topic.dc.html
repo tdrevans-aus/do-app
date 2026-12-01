@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Smoke alarms: what to do and how often</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#F7F8FA}
+a{color:#111827}a:hover{color:#C2391B}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #111827; background: #F7F8FA; min-height: 100vh">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E6EB">
+<nav aria-label="Main" style="max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px">
+<a href="Main.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 700; text-decoration: none">Do</a>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; flex-grow: 1; font-size: 15px; font-weight: 500">
+<a href="Guide.dc.html" style="text-decoration: none; padding: 10px 0">Stuff You Should Do</a>
+</div>
+<a href="ListBuilder.dc.html" style="display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #C9CED6; background: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">My list <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 12px; background: #FCEFD9; color: #7A3E0B; font-size: 13px">{{ listCount }}</span></a>
+</nav>
+</header>
+<main style="max-width: 1120px; margin: 0 auto; padding: 28px 24px 64px 24px; display: flex; flex-direction: column; gap: 24px">
+<nav aria-label="Breadcrumb" style="font-size: 14px; color: #4B5563; display: flex; flex-wrap: wrap; gap: 6px">
+<a href="Guide.dc.html">Stuff You Should Do</a><span aria-hidden="true">/</span><a href="Category.dc.html">A home I own</a><span aria-hidden="true">/</span><span>Smoke alarms</span>
+</nav>
+<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+<article style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: clamp(32px, 5vw, 48px); line-height: 1.08; font-weight: 700">Smoke alarms: what to do and how often</h1>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: 18px; background: #FFFFFF; border: 2px solid #111827">
+<span style="font-size: 14px; font-weight: 600; letter-spacing: 0.04em; color: #4B5563">SHORT ANSWER</span>
+<ul style="margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px; font-weight: 700">
+<li>Test them every month</li>
+<li>Check the expiry dates every year</li>
+</ul>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 16px; background: #E8EFFB">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px">
+<span style="font-size: 15px; font-weight: 600; color: #1E3A6E">Where you live</span>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #1E3A6E">Showing
+<select value="{{ place }}" onChange="{{ pickPlace }}" style="height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid #A9BEDF; background: #FFFFFF; font-family: inherit; font-size: 15px; color: #111827">
+<sc-for list="{{ places }}" as="s" hint-placeholder-count="3">
+<option value="{{ s }}">{{ s }}</option>
+</sc-for>
+</select>
+</label>
+</div>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #1E3A6E">{{ localNote }}</p>
+</div>
+<sc-for list="{{ jobs }}" as="j" hint-placeholder-count="2">
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E3E6EB">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 24px; font-weight: 600">{{ j.title }}</h2>
+<span style="font-size: 16px; font-weight: 600; color: #374151">{{ j.how }}</span>
+</div>
+<button onClick="{{ j.toggle }}" aria-pressed="{{ j.on }}" aria-label="{{ j.aria }}" style="{{ j.btn }}">{{ j.btnText }}</button>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #374151">{{ j.why }}</p>
+</section>
+</sc-for>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600">Sources</h2>
+<ul style="margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.6; color: #374151">
+<li>[Link: general fire safety guidance]</li>
+<li>[Links: local fire services, shown with each place's rules]</li>
+</ul>
+<p style="margin: 0; font-size: 14px; color: #4B5563">Last checked [DATE]. <a href="Suggest.dc.html">Spot something wrong? Tell us.</a></p>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600">People who look after smoke alarms also</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+<a href="Item.dc.html" style="display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E3E6EB; text-decoration: none; color: #111827"><span style="font-size: 16px; font-weight: 600">Safety switches</span><span style="font-size: 14px; color: #4B5563">Every 3 to 6 months</span></a>
+<a href="Category.dc.html" style="display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E3E6EB; text-decoration: none; color: #111827"><span style="font-size: 16px; font-weight: 600">Clothes dryer</span><span style="font-size: 14px; color: #4B5563">Every year</span></a>
+</div>
+</section>
+</article>
+<aside aria-label="Add to your reminders" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 18px; background: #111827; color: #FFFFFF">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.06em; color: #D1D5DB">NEVER FORGET THEM</span>
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px; font-weight: 700; line-height: 1.2">Do nags you about each one until it's done.</span>
+<button onClick="{{ addAll }}" aria-pressed="{{ allOn }}" style="{{ allStyle }}">{{ allText }}</button>
+<a href="ListBuilder.dc.html" style="display: inline-flex; align-items: center; justify-content: center; height: 48px; border-radius: 12px; border: 1px solid #4B5563; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">See my list ({{ listCount }})</a>
+<span style="font-size: 13px; line-height: 1.45; color: #D1D5DB">Your list stays in this browser until you send it to Do. No account needed.</span>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2100}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { place: 'Western Australia', on: {} };
+}
+renderVals() {
+const notes = {
+'Western Australia': 'Rules on alarm type and placement vary across Australia, so check WA’s.',
+'Another Australian state': 'Rules on alarm type and placement vary across Australia, so check your state’s.',
+'Somewhere else': 'We don’t have local rules for where you are yet. Follow your local fire service’s advice, and tell us what it says.'
+};
+const defs = [
+['test', 'Test the smoke alarms', 'Every month', 'A working alarm gives you early warning of a fire. Press the test button with a broom handle rather than climbing on a chair, and call a licensed electrician if a mains-powered alarm fails.'],
+['expiry', 'Check smoke alarm expiry dates', 'Every year', 'Alarms lose sensitivity with age and are usually replaced after 10 years. Check the date on each one; mains-powered alarms need a licensed electrician to replace them.']
+];
+const on = this.state.on;
+const jobs = defs.map(([id, title, how, why]) => {
+const v = !!on[id];
+return {
+title, how, why, on: v,
+aria: (v ? 'Remove ' : 'Add ') + title + (v ? ' from my list' : ' to my list'),
+btnText: v ? 'On my list' : 'Add to my list',
+btn: 'flex-shrink: 0; height: 44px; min-width: 140px; padding: 0 16px; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; ' + (v ? 'background: #FCEFD9; color: #5C2E06; border: 1px solid #E8C99A;' : 'background: #111827; color: #FFFFFF; border: 1px solid #111827;'),
+toggle: () => this.setState({ on: { ...on, [id]: !v } })
+};
+});
+const n = jobs.filter((j) => j.on).length;
+const allOn = n === jobs.length;
+return {
+place: this.state.place,
+places: Object.keys(notes),
+pickPlace: (e) => this.setState({ place: e.target.value }),
+localNote: notes[this.state.place],
+jobs, allOn,
+allText: allOn ? 'Both on my list' : (n ? 'Add the other one' : 'Add both to my list'),
+allStyle: 'height: 52px; border-radius: 12px; border: 0; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; ' + (allOn ? 'background: #FCEFD9; color: #5C2E06;' : 'background: #C2391B; color: #FFFFFF;'),
+addAll: () => this.setState({ on: allOn ? {} : { test: true, expiry: true } }),
+listCount: 3 + n
+};
+}
+}
+</script>
+</body>
+</html>
