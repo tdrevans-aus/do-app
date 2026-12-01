@@ -260,3 +260,61 @@ test('QA: the list flow works from the keyboard alone, with a visible focus ring
   await tabTo((x) => /Already have Do/.test(x.text));
   await context.close();
 });
+
+/* ---------- Re-test after 29d51ea: pre-ticks against a port of the app's Picks.preTicked ---------- */
+
+const AREA_ORDER = ['home', 'renter', 'car', 'kids', 'pets', 'health', 'money', 'digital'];
+const { visibleIn } = await import('../src/lib/regions.js');
+
+/** A line-by-line port of Picks.preTicked (activeCount 0, free user, cap 5), from Picks.kt. */
+function appPreTicked(areas, region) {
+  const items = catalogue.items.filter((i) => visibleIn(i, region));
+  const ordered = (xs) => xs.map((x, k) => [x, k]).sort((a, b) => b[0].priority - a[0].priority || a[1] - b[1]).map(([x]) => x);
+  const displayOrder = (xs) => { const o = ordered(xs); return [...o.filter((x) => !x.needsDate), ...o.filter((x) => x.needsDate)]; };
+  const displayArea = (i) => AREA_ORDER.find((a) => areas.includes(a) && i.areas.includes(a)) ?? null;
+  const listed = items.filter((i) => displayArea(i) != null);
+  const byTopic = new Map();
+  for (const i of listed) byTopic.set(i.topic.id, [...(byTopic.get(i.topic.id) || []), i]);
+  const leads = ordered([...byTopic.values()].map((m) => displayOrder(m)[0]));
+  const visible = AREA_ORDER.filter((a) => areas.includes(a))
+    .flatMap((a) => displayOrder(leads.filter((l) => displayArea(l) === a)).slice(0, 4))
+    .filter((i) => !i.needsDate && i.preTick);
+  return ordered(visible).slice(0, 5).map((i) => i.id);
+}
+
+test('QA re-test: website pre-ticks equal the app rule (port of Picks.preTicked) for many area sets and regions', async () => {
+  const sets = [...AREA_ORDER.map((a) => [a]), ['home', 'renter'], ['home', 'car'], ['renter', 'pets'], ['kids', 'health'], ['money', 'digital'], ['home', 'car', 'kids', 'health'], AREA_ORDER];
+  const diffs = [];
+  for (const region of ['AU-WA', 'AU-NSW', 'AU', 'GB', 'none']) {
+    const { context, page } = await open();
+    for (const areas of sets) {
+      await page.goto(base + '/my-list/');
+      await page.evaluate(([areas, region]) => {
+        localStorage.setItem('do.list.v1', JSON.stringify({ items: [], areas, seen: [] }));
+        localStorage.setItem('do.region.v1', region);
+      }, [areas, region]);
+      await page.goto(base + '/my-list/?r=' + Math.random() + '#areas');
+      await page.click('[data-step="areas"] [data-go="picks"]', { timeout: 5000 });
+      const site = await page.locator('[data-picks] input:checked').evaluateAll((els) => els.map((e) => e.id.replace(/^pick-/, '')));
+      const app = appPreTicked(areas, region === 'none' ? null : region);
+      if (JSON.stringify([...site].sort()) !== JSON.stringify([...app].sort())) diffs.push(region + ' ' + areas.join('+') + ': site ' + site.join(',') + ' | app ' + app.join(','));
+    }
+    await context.close();
+  }
+  assert.deepEqual(diffs, []);
+});
+
+test('QA re-test: a job the visitor unticked is not ticked again when they add another area. QA: fails until pretick() only considers the fresh areas (or remembers unticks)', async () => {
+  const { context, page } = await open();
+  await page.goto(base + '/my-list/');
+  await page.click('[data-area="home"]');
+  await page.click('[data-go="picks"]');
+  const first = await page.locator('[data-picks] input:checked').first();
+  const id = (await first.getAttribute('id')).replace(/^pick-/, '');
+  await first.uncheck();
+  await page.click('[data-step="picks"] [data-go="areas"]');
+  await page.click('[data-area="car"]');
+  await page.click('[data-go="picks"]');
+  assert.equal(await page.locator('#pick-' + id).isChecked(), false, id + ' was ticked again');
+  await context.close();
+});

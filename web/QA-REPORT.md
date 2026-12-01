@@ -159,3 +159,60 @@ Independent QA of the Stuff You Should Do website on branch `web/sysd-site`, rev
 5. `https://<preview>/sitemap.xml` and `/robots.txt` load; once on the real domain, the sitemap URLs resolve with 200 and no redirect.
 6. Run the Rich Results Test on a single-job topic page and a multi-job one after fixes 1 and 4.
 7. On an Android phone with Do installed, tap "Already have Do? Open it" on `/l/0410A1CT/` (do:// link), and test the Play link's referrer with a test install once the listing is live.
+
+## Re-test after the fixes (29d51ea)
+
+Run window: 2 Dec 2026, about 4:40 to 5:10 am AWST, on `29d51ea` (the builder's fixes on top of QA's `2c22397`). Same environment as above.
+
+### QA tests not weakened
+
+`git diff 2c22397 29d51ea -- web/test/qa-*` is empty: the builder didn't touch any QA test. The builder's own changes to `test/pages.test.js` and `scripts/e2e.js` tighten checks: description length is now at most 160, breadcrumbs are checked, empty and undefined links are refused, robots doesn't disallow `/l/`, and e2e pre-ticks must be between 1 and 5 (it was at least 5).
+
+### Commands
+
+| Command (in `web/`) | Result |
+| --- | --- |
+| `npm run build` | 56 pages from 60 items in 40 topics (unchanged) |
+| `npm test` | 53 tests, **53 pass**, 0 fail (the 5 QA tests that failed now pass) |
+| `npm run check-links` | 1156 links, none broken; empty and `undefined` hrefs are now counted as broken (proved by the builder's injected-link test) |
+| `npm run e2e` | 9 pass, 0 fail |
+| `node --test test/qa-browser.e2e.js` | 12 tests, 11 pass, **1 fail** (new bug 8, below). The 2 QA tests that failed before now pass. |
+
+### Per finding
+
+| # | Finding | Result | How checked, beyond the tests |
+| --- | --- | --- | --- |
+| 1 | Topic breadcrumbs and BreadcrumbList URL | **PASS** | `t.area` now comes from `model.areas` (`src/catalogue.js:143`). Every topic page's crumb is `/stuff-you-should-do/<area>/`, `grep ukundefined dist` finds nothing, and the link checker now rejects `href=""`. |
+| 2 | Future-version code | **PASS** | `/l/<version 2 code>` shows "This list needs a newer version of Do", with Play and app links carrying the code and the code shown. "Change this list" is hidden. The bad-code message is not shown. |
+| 3 | Pre-ticks | **PASS** for the Spec 15 rule; see new bug 8 | New QA test: a line-by-line JavaScript port of the app's `Picks.preTicked` (`Picks.kt` lines 145 to 163, with `topicGroups`, `displayArea`, `displayOrder` and `ordered`; free user, nothing active, cap 5). It is compared with the site's ticks for 15 area sets (each area alone, six pairs and fours, all eight) in AU-WA, AU-NSW, AU, GB and none: identical in all 75 cases. The site caps at 5 minus what is already on the list, standing in for the app's free slots. Send box copy now reads "so we pre-tick up to 5". |
+| 4 | FAQ questions visible | **PASS** | Each job card on multi-job pages shows its question in a small line above the job title, matching the FAQPage `name` exactly. The questions now read well ("check the air pressure in each wheel", "check the tread and rotate the wheels"). axe is clean, and the 375 px screenshot looks right. Single-job pages are unchanged. |
+| 5 | Long multi-job titles, long descriptions | **PASS** | Multi-job titles are "<Topic>: what to do and how often" (as the design), all unique. Descriptions are at most 160 characters. |
+| 6 | 404 canonical | **PASS** | `404.html` has no canonical and no `og:url`, and is still noindexed. |
+| 7 | Source notes shown everywhere | **PASS** | The Sources list now shows only the visitor's region's notes, filled in the browser (inside the local markers). Internal notes ("starter notes", "v1 why", "Spec 15", "Tim, 28 Nov") become "[Sources to be added for <place>]". Only `home-roof-check`'s AU note is shown as written, and it is a real citation. Outside Australia the list stays hidden. Health pages still have no links. `starter notes` appears in no built page. |
+| Info | `interest-cohort` | **PASS** | Removed from `Permissions-Policy`. |
+| Info | `robots.txt` blocking `/l/` | **PASS** | `/l/` is no longer disallowed, so the `noindex` meta tag and `X-Robots-Tag` header are seen. |
+| Info | `og:image`, `color-scheme` meta, non-canonical padding bits | Not changed | Still info only. |
+
+### New bug found by the re-test
+
+#### 8. Low to Medium: an unticked suggestion comes back ticked when another area is added
+
+- Where: `web/assets/js/mylist.js`. `pretick` now passes all of `list.areas` to `preTicked`, not just the fresh ones, and excludes only what is still on the list. A job the visitor unticked is no longer on the list, so it is pre-ticked again.
+- Repro (Perth): `/my-list/`, pick "A home I own", "Show my suggestions". Untick "Test the smoke alarms", press Back, also pick "A car", "Show my suggestions": "Test the smoke alarms" is ticked again. Before `29d51ea` only the fresh areas were pre-ticked, so this is new.
+- Spec: the app pre-ticks once, on the first-run screen. Re-ticking something the person just unticked goes against "nothing is added until the person confirms" in spirit, and is annoying.
+- Test: `qa-browser.e2e.js`, "a job the visitor unticked is not ticked again when they add another area. QA: fails until ...".
+- Fix: when areas were already seen, pre-tick only leads whose display area is a fresh area. Or keep the full-areas rule (it matches the app's line ranking) but drop ids in an "unticked" set kept in the list record. Keep the cap counting the list.
+
+### Anything else the fixes broke
+
+Nothing else found:
+- The CSP and network checks still show no other hosts and no violations; the source lines are built with `textContent`.
+- axe at 375 and 1280, 320 px, keyboard and reduced-motion checks all still pass.
+- Section 7 codes and links are unchanged.
+- Shared text still has no Australian-only words, no dashes and no hard-coded counts.
+
+One small note: the per-region source line uses the first rule with a source (state, then country). On a page where a state rule sets one field and the country rule another, only the state's source would show. No catalogue item does that today.
+
+### Verdict after re-test
+
+**Ready to ship once bug 8 is fixed** (or ready now if Tim accepts it as a known Low issue; it only affects someone who unticks and then adds another area, and the app's confirm screen still guards what gets added). All seven original findings are really fixed, not just passing tests. Deploy-time checks above still apply; Vercel itself was NOT RUN (no deploy allowed).
