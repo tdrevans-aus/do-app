@@ -62,9 +62,9 @@ test('QA: health pages have no outbound links and say to ask a health profession
 
 test('QA: no em or en dashes anywhere in the built text, the client catalogue or the scripts', () => {
   const files = ['assets/js/site.js', 'assets/js/mylist.js', 'assets/js/landing.js', 'assets/js/store.js', 'src/lib/text.js', 'src/lib/regions.js', 'src/lib/listcode.js', 'assets/site.css'];
-  for (const p of [...pages, { path: '404', html: notFoundPage(model) }]) assert.equal(/[–—]|&mdash;|&ndash;/.test(p.html), false, p.path);
-  for (const f of files) assert.equal(/[–—]/.test(readFileSync(new URL('../' + f, import.meta.url), 'utf8')), false, f);
-  assert.equal(/[–—]/.test(JSON.stringify(catalogue)), false, 'catalogue');
+  for (const p of [...pages, { path: '404', html: notFoundPage(model) }]) assert.equal(/[\u2013\u2014]|&mdash;|&ndash;/.test(p.html), false, p.path);
+  for (const f of files) assert.equal(/[\u2013\u2014]/.test(readFileSync(new URL('../' + f, import.meta.url), 'utf8')), false, f);
+  assert.equal(/[\u2013\u2014]/.test(JSON.stringify(catalogue)), false, 'catalogue');
 });
 
 test('QA: placeholders are visibly marked (privacy, terms, sources, Play badge)', () => {
