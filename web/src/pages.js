@@ -6,7 +6,7 @@ import { GUIDE_PATH } from './catalogue.js';
 import { REGIONS } from './lib/regions.js';
 import {
   howText, rangeText, questionFor, phraseFor, joinAnd, splitWhy, lowerFirst, capitalise,
-  intervalPhrase, sentences, addAllLabel,
+  intervalPhrase, sentences, addAllLabel, publicSource,
 } from './lib/text.js';
 
 // Markers around local (place-specific) content, so tests can check the shared text alone.
@@ -18,7 +18,7 @@ const SEARCH_ICON = raw('<svg width="20" height="20" viewBox="0 0 24 24" fill="n
 export const url = (path) => SITE.origin + path;
 
 /** Keeps meta descriptions to a length search results show. */
-export function clip(text, max = 220) {
+export function clip(text, max = 160) {
   return text.length > max ? text.slice(0, max - 3).replace(/\s+\S*$/, '') + '...' : text;
 }
 
@@ -67,7 +67,7 @@ export function playSlot({ href = SITE.playUrl, note = "(Google's badge goes her
   return html`<a class="play-slot" href="${href}" data-placeholder="google-play-badge"${raw(attrs)}><span class="p1">Get it on Google Play</span><span class="p2">${note}</span></a>`;
 }
 
-export function layout({ path, title, description, body, current = null, footerKind = 'guide', scripts = ['site.js'], jsonLd = [], noindex = false, ogType = 'website' }) {
+export function layout({ path, title, description, body, current = null, footerKind = 'guide', scripts = ['site.js'], jsonLd = [], noindex = false, ogType = 'website', canonicalUrl = true }) {
   const canonical = url(path);
   return `<!doctype html>
 <html lang="en-AU">
@@ -76,14 +76,14 @@ export function layout({ path, title, description, body, current = null, footerK
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${html`<title>${title}</title>
 <meta name="description" content="${description}">
-<link rel="canonical" href="${canonical}">
-${noindex ? raw('<meta name="robots" content="noindex">\n') : ''}<meta property="og:type" content="${ogType}">
+${canonicalUrl ? html`<link rel="canonical" href="${canonical}">
+` : ''}${noindex ? raw('<meta name="robots" content="noindex">\n') : ''}<meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="Do">
 <meta property="og:locale" content="${SITE.locale}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
-<meta property="og:url" content="${canonical}">
-<meta name="twitter:card" content="summary">
+${canonicalUrl ? html`<meta property="og:url" content="${canonical}">
+` : ''}<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#111827">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -204,7 +204,7 @@ ${playSlot()}
   return layout({
     path: '/',
     title: "Do: reminders that won't let you forget",
-    description: 'Do is an Android reminder app that rings on time and nags until you mark it done. Start with Stuff You Should Do: the things most people forget, and how often to do them.',
+    description: 'Do is an Android reminder app that rings on time and nags until you mark it done. Start with the things most people forget, and how often to do them.',
     body,
     current: 'home',
     footerKind: 'home',
@@ -344,12 +344,17 @@ function answerNote(item) {
   return parts.join(' ');
 }
 
-/** The data the region panel needs, without editorial source notes. */
+/**
+ * The data the region panel needs. A rule's source note is passed on only when it can be
+ * shown to readers; internal notes become `source: null` ("[Sources to be added]").
+ */
 function panelData(items) {
   return items.map((i) => ({
     id: i.id, title: i.title, interval: i.interval, needsDate: i.needsDate, suggestedMonth: i.suggestedMonth,
     health: i.health, regions: i.regions, hiddenIn: i.hiddenIn, rulesVary: i.rulesVary,
-    localRules: Object.fromEntries(Object.entries(i.localRules || {}).map(([k, r]) => [k, { interval: r.interval, why: r.why }])),
+    localRules: Object.fromEntries(Object.entries(i.localRules || {}).map(([k, r]) => [k, {
+      interval: r.interval, why: r.why, hasSource: !!r.source, source: publicSource(r.source),
+    }])),
   }));
 }
 
@@ -365,27 +370,14 @@ function localPanel(topic, multi) {
 <script type="application/json" id="topic-data">${jsonScript({ topic: topic.id, multi, items: panelData(topic.items) })}</script>${END_LOCAL}`;
 }
 
-/** Each place's source notes once, even when several jobs share them. */
-function localSources(topic) {
-  const seen = new Map();
-  for (const i of topic.items) {
-    for (const [code, r] of Object.entries(i.localRules || {})) {
-      if (r.source && !seen.has(code + '|' + r.source)) seen.set(code + '|' + r.source, { code, source: r.source });
-    }
-  }
-  return [...seen.values()];
-}
-
 function sourcesSection(topic) {
-  const regionLabel = (code) => (code === 'AU' ? 'Australia' : REGIONS.find((r) => r.code === code)?.name || code);
   const health = topic.health;
   return html`<section class="prose" aria-labelledby="sources-h">
 <h2 class="h2" id="sources-h">Sources</h2>
 <ul class="sources">
 ${topic.items.map((i) => html`<li>${health ? '[Source to add' : '[Link to add'}: general guidance for "${i.title}"]</li>`)}
-${LOCAL}${localSources(topic).map(({ code, source }) =>
-    html`<li>${health ? '[Source to add' : '[Link to add'} for ${regionLabel(code)}: ${source}]</li>`)}${END_LOCAL}
 </ul>
+${LOCAL}<ul class="sources" data-local-sources data-health="${health ? 'true' : 'false'}" hidden></ul>${END_LOCAL}
 <p class="small">Last checked [DATE]. <a href="/suggest/?kind=fix&amp;topic=${topic.id}">Spot something wrong? Tell us.</a></p>
 </section>`;
 }
@@ -458,7 +450,7 @@ ${addButton({ ids: [lead.id], style: 'single', name: lead.title, extraClass: 'ad
 <p class="tiny">Your list stays in this browser until you send it to Do. No account needed.</p>
 </aside>`;
   } else {
-    title = 'How often should you ' + joinAnd(topic.items.map((i) => phraseFor(i.title))) + '?';
+    title = topic.name + ': what to do and how often';
     description = topic.name + ': ' + joinAnd(topic.items.map((i) => lowerFirst(i.title) + ' ' + lowerFirst(rangeText(i)))) + '. ' + sentences(lead.why)[0];
     main = html`<h1 class="display h-page">${topic.name}: what to do and how often</h1>
 <div class="answer">
@@ -469,7 +461,7 @@ ${topic.health ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
 ${localPanel(topic, true)}
 ${topic.items.map((i) => html`<section class="jobcard" id="${i.id}" aria-labelledby="h-${i.id}">
 <div class="jobcard-head">
-<div><h2 id="h-${i.id}">${i.title}</h2><span class="how" data-how="${i.id}">${rangeText(i)}</span></div>
+<div><p class="job-q">${questionFor(i.title)}</p><h2 id="h-${i.id}">${i.title}</h2><span class="how" data-how="${i.id}">${rangeText(i)}</span></div>
 ${addButton({ ids: [i.id], style: 'job', name: i.title })}
 </div>
 <p class="body-copy">${splitWhy(i.why).reason}</p>
@@ -555,7 +547,7 @@ ${playSlot({ note: '(badge goes here; links with your list)', attrs: ' data-play
 </div>
 <p class="tiny">Or share this list as a link: <a class="link-on-dark" href="#" data-web-link></a> <button type="button" class="btn btn-on-dark btn-sm" data-copy="link">Copy link</button></p>
 <p class="tiny" data-copied role="status"></p>
-<p class="tiny">Do is free for up to 5 active reminders at a time, so it pre-ticks up to 5. Add the rest any time, or go Unlimited.</p>
+<p class="tiny">Do is free for up to 5 active reminders at a time, so we pre-tick up to 5. Add the rest any time, or go Unlimited.</p>
 </div>
 <div class="row">
 <button type="button" class="btn btn-outline" data-go="picks">Change my list</button>
@@ -711,5 +703,6 @@ export function notFoundPage() {
 <h1 class="display h-flow">That page isn't here</h1>
 <p class="body-copy">It may have moved. Try <a href="${GUIDE_PATH}">Stuff You Should Do</a> or the <a href="/">home page</a>.</p>
 </main>`;
-  return layout({ path: '/404', title: 'Page not found: Do', description: 'That page could not be found.', body, noindex: true });
+  // Vercel serves 404.html at whatever path was missed, so it has no canonical URL.
+  return layout({ path: '/404', title: 'Page not found: Do', description: 'That page could not be found.', body, noindex: true, canonicalUrl: false });
 }

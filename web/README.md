@@ -44,6 +44,10 @@ npm run screenshots  # screenshots at 1280 and 375 px, plus axe-core checks, int
 
 Pages: `/`, `/stuff-you-should-do/` (search), one page per area (`/stuff-you-should-do/home/` and so on), one per topic (`/stuff-you-should-do/<topic-id>/`), `/my-list/`, `/l/<code>`, `/suggest/`, `/privacy/`, `/terms/`.
 
+List builder pre-ticks follow Spec 15 and the app's `Picks.preTicked`: one per topic (its lead), only the first 4 lines per area, never `needsDate` or `preTick: false`, at most 5 counting what is already on the list.
+
+QA's tests are in `test/qa-*.test.js` (run by `npm test`) and `test/qa-browser.e2e.js` (`npm run build && node --test test/qa-browser.e2e.js`); see `QA-REPORT.md`.
+
 Privacy by design: the list, areas and region live only in the visitor's browser (localStorage). No cookies, analytics, ads or third-party requests; fonts (Inter, Space Grotesk, SIL Open Font Licence) are served from the site. The Content Security Policy in `vercel.json` allows only the site itself.
 
 ## Deploy to Vercel (Tim)
@@ -65,7 +69,7 @@ Not tested on Vercel itself (no deploy was allowed): the `/l/<code>` rewrite wit
 - **Google Play badge.** Every Play button is a dashed placeholder (`data-placeholder="google-play-badge"` in `src/pages.js`, function `playSlot`). Download the official badge from Google's badge generator (play.google.com/intl/en_us/badges), save it as `assets/google-play-badge.png`, copy it in the build (one line in `src/build.js`), and replace the two text spans with the `<img>` shown in the comment in `playSlot`. Keep Google's badge guidelines (no redrawing or recolouring).
 - **The Play listing URL** once Do is live. `src/config.js` uses `https://play.google.com/store/apps/details?id=com.evansappstudio.doapp`, the standard URL for the package in LIST-FORMAT.md. If the package id changes, change `PLAY_PACKAGE` in `src/lib/listcode.js` too (it is part of the list format).
 - **Privacy and terms text.** `/privacy/` and `/terms/` are marked placeholders; the privacy page lists what the site does today to help. Add a contact email there too (the home footer's Contact link goes to `/privacy/#contact`).
-- **Sources.** Each topic page has a Sources list of bracketed placeholders, one per job plus the editorial `source` notes from `localRules`, and "Last checked [DATE]". Real links need a `sources` field in the catalogue (or a site-side map) once they are checked; health items must stay without links.
+- **Sources.** Each topic page has a Sources list of bracketed placeholders, one per job, and "Last checked [DATE]". Below it, the visitor's region shows its rule's `source` note from `localRules`; internal notes ("starter notes", "needs a source check", "Spec 15", "v1 why", "Tim, ...") show as "[Sources to be added for <place>]" instead (`publicSource` in `src/lib/text.js`). Real links need a `sources` field in the catalogue (or a site-side map) once they are checked; health items must stay without links.
 - **The suggest form** has no backend. It says so on the page. Wiring it up needs a small endpoint (for example a Vercel function or a form service) and a privacy page update.
 - **Copy to check:** the area page headings and intros in `src/catalogue.js` (only Home's is from the design), the generated short-answer notes, and the "Coming up" box on the guide (it shows jobs with a suggested month this month or next, for the visitor's region).
 - Optional: an Open Graph image (1200 by 630 PNG) for link previews; none is set.

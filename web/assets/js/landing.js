@@ -1,6 +1,6 @@
 // /l/<code>: shows a shared list with the two buttons and the typed code.
 // Vercel rewrites /l/<anything> to this page; ?c=<code> works too.
-import { decodeCode, formatCode, listLinks, BAD_CODE_MESSAGE } from './lib/listcode.js';
+import { decodeCode, formatCode, listLinks, normaliseCode, BAD_CODE_MESSAGE } from './lib/listcode.js';
 import { regionName } from './lib/regions.js';
 import { getList, saveList, getRegion, setRegion, loadCatalogue } from './store.js';
 import { joinAnd, lowerFirst, howText } from './lib/text.js';
@@ -31,6 +31,11 @@ async function start() {
   if (!typed) return;
 
   const r = decodeCode(typed);
+  if (!r.ok && r.error === 'version') {
+    // A good code from a newer website (LIST-FORMAT section 7): Do, once updated, can read it.
+    showNewer(normaliseCode(typed));
+    return;
+  }
   if (!r.ok) {
     showError(typed);
     return;
@@ -86,6 +91,20 @@ async function start() {
     if (r.region && !getRegion().chosen) setRegion(r.region);
     window.location.assign('/my-list/#send');
   });
+}
+
+function showNewer(raw) {
+  $('[data-landing-form]').hidden = true;
+  $('[data-landing-list]').hidden = false;
+  $('[data-landing-title]').textContent = 'This list needs a newer version of Do';
+  $('[data-landing-meta]').textContent = 'It was made by a newer version of this website. Update Do from Google Play, then open the list or type the code.';
+  $('[data-newer]').hidden = true;
+  $('[data-landing-items]').replaceChildren();
+  const links = listLinks(raw);
+  $('[data-play-link]').href = links.play;
+  $('[data-app-link]').href = links.app;
+  $('[data-code]').textContent = formatCode(raw);
+  $('[data-edit-list]').hidden = true;
 }
 
 function showError(typed) {

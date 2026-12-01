@@ -48,7 +48,7 @@ export function clientCatalogue(model) {
     items: model.items.map((i) => ({
       id: i.id, ordinal: i.ordinal, title: i.title, category: i.category, areas: i.areas,
       topic: i.topic.id, topicName: i.topic.name, interval: i.interval, repeatFrom: i.repeatFrom,
-      needsDate: i.needsDate, suggestedMonth: i.suggestedMonth, health: i.health, priority: i.priority,
+      needsDate: i.needsDate, suggestedMonth: i.suggestedMonth, health: i.health, priority: i.priority, preTick: i.preTick, fileIndex: i.fileIndex,
       regions: i.regions, hiddenIn: i.hiddenIn, rulesVary: i.rulesVary, keywords: i.keywords,
       localRules: Object.fromEntries(Object.entries(i.localRules || {}).map(([k, r]) => [k, { interval: r.interval, why: r.why }])),
       url: model.topicMap.get(i.topic.id).items.length > 1 ? model.topicMap.get(i.topic.id).path + '#' + i.id : model.topicMap.get(i.topic.id).path,
@@ -101,7 +101,8 @@ export function build(out = path.join(WEB, 'dist')) {
   // SEO files.
   const urls = pages.filter((p) => p.sitemap).map((p) => `  <url><loc>${SITE.origin}${p.path}</loc></url>`);
   write(out, 'sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
-  write(out, 'robots.txt', `User-agent: *\nAllow: /\nDisallow: /l/\n\nSitemap: ${SITE.origin}/sitemap.xml\n`);
+  // /l/ stays crawlable so crawlers see its noindex (meta tag and X-Robots-Tag).
+  write(out, 'robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE.origin}/sitemap.xml\n`);
 
   const counts = pages.reduce((acc, p) => ((acc[p.kind || 'other'] = (acc[p.kind || 'other'] || 0) + 1), acc), {});
   return { out, pages: pages.length + 1, counts, items: model.items.length, topics: model.topics.length };

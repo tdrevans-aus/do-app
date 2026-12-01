@@ -61,11 +61,12 @@ export function rangeText(item) {
 
 /**
  * The question people search for: "How often should you test your smoke alarms?"
- * The title's first word is lower-cased, and a "the" straight after the verb becomes "your".
+ * The title's first word is lower-cased, and in a short title a "the" straight after the
+ * verb becomes "your" ("test your smoke alarms", but "check the air pressure in each wheel").
  */
 export function questionFor(title) {
   const words = lowerFirst(title).split(' ');
-  if (words[1] === 'the') words[1] = 'your';
+  if (words[1] === 'the' && words.length <= 5) words[1] = 'your';
   return 'How often should you ' + words.join(' ') + '?';
 }
 
@@ -95,6 +96,15 @@ export function splitWhy(why) {
   const safety = [];
   all.forEach((s, i) => (i > 0 && SAFETY.test(s) ? safety : reason).push(s));
   return { reason: reason.join(' '), safety };
+}
+
+// Editorial notes in the catalogue that are for the team, not for readers.
+const INTERNAL_SOURCE = /starter notes|source check|\bspec\s*\d+|\bv1 why\b|\bTim\b|\bQA\b|\bTODO\b/i;
+
+/** A rule's source note if it can be shown to readers, or null when it is an internal note. */
+export function publicSource(note) {
+  if (!note || INTERNAL_SOURCE.test(note)) return null;
+  return note;
 }
 
 /** The number in words for small counts, as copy reads better ("Add both", "Add all 3"). */

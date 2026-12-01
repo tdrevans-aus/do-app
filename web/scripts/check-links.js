@@ -38,6 +38,10 @@ export function checkLinks(dist = path.join(WEB, 'dist')) {
     const pagePath = '/' + path.relative(dist, file).replace(/index\.html$/, '').split(path.sep).join('/');
     for (const m of html.matchAll(/\s(?:href|src)="([^"]*)"/g)) {
       const ref = m[1].replace(/&amp;/g, '&');
+      if (ref.trim() === "" || /\bundefined\b|^null$/.test(ref)) {
+        broken.push(`${pagePath}: "${ref}" (empty or undefined link)`);
+        continue;
+      }
       if (/^(https?:|mailto:|tel:|do:|data:)/.test(ref)) continue;
       checked++;
       const u = new URL(ref, 'https://site.invalid' + pagePath);

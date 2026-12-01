@@ -7,7 +7,7 @@ import { loadModel, buildModel, loadJson, CATALOGUE_PATH, ORDINALS_PATH, GUIDE_P
 import { renderSite, build, clientCatalogue } from '../src/build.js';
 import { checkLinks } from '../scripts/check-links.js';
 import { localise, visibleIn, guessRegion } from '../src/lib/regions.js';
-import { howText, rangeText, questionFor, splitWhy } from '../src/lib/text.js';
+import { howText, rangeText, questionFor, splitWhy, publicSource } from '../src/lib/text.js';
 
 const model = loadModel();
 const pages = renderSite(model);
@@ -107,11 +107,15 @@ test('no Australian-only words in the shared text of guide, list and suggest pag
 test('local rules are on the page, but only inside the local markers', () => {
   const p = byPath.get(GUIDE_PATH + 'safety-switches/');
   const local = [...p.html.matchAll(/<!--local-->([\s\S]*?)<!--\/local-->/g)].map((m) => m[1]).join(' ');
-  assert.ok(local.includes('NSW Government'));
   assert.ok(local.includes('New South Wales'));
   const data = topicData(p.html);
   assert.equal(data.items[0].localRules['AU-NSW'].interval.every, 6);
-  assert.equal(JSON.stringify(data).includes('starter notes'), false, 'source notes stay out of the panel data');
+  assert.equal(JSON.stringify(data).includes('starter notes'), false, 'internal source notes stay out of the panel data');
+  assert.equal(p.html.includes('starter notes'), false);
+  assert.equal(data.items[0].localRules.AU.hasSource, true);
+  assert.equal(data.items[0].localRules.AU.source, null);
+  const roof = topicData(byPath.get(GUIDE_PATH + 'roof-gutters/').html).items.find((i) => i.id === 'home-roof-check');
+  assert.match(roof.localRules.AU.source, /^WA Building and Energy/);
 });
 
 test('no em dashes in any page or script', () => {
@@ -127,14 +131,18 @@ test('SEO: one h1, question titles, descriptions, canonical URLs, Open Graph, JS
     const title = p.html.match(/<title>([^<]+)<\/title>/)[1];
     assert.ok(title.length > 5);
     const desc = decode(p.html.match(/<meta name="description" content="([^"]+)">/)[1]);
-    assert.ok(desc.length > 30 && desc.length <= 220, p.path + ' description');
+    assert.ok(desc.length > 30 && desc.length <= 160, p.path + ' description');
     assert.ok(p.html.includes(`<link rel="canonical" href="https://do.evansappstudio.co.uk${p.path}">`), p.path);
+    for (const m of p.html.matchAll(/\s(?:href|src)="([^"]*)"/g)) assert.ok(m[1] && !m[1].includes('undefined'), p.path + ' bad link ' + m[1]);
     assert.ok(p.html.includes('<meta property="og:title"'), p.path);
     for (const m of p.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(m[1]);
   }
   for (const p of topicPages) {
     const title = decode(p.html.match(/<title>([^<]+)<\/title>/)[1]);
-    assert.match(title, /^How often should you .+\?$/, p.path);
+    if (p.topic.items.length > 1) assert.equal(title, p.topic.name + ': what to do and how often', p.path);
+    else assert.match(title, /^How often should you .+\?$/, p.path);
+    const crumbs = p.html.match(/<nav class="crumbs"[\s\S]*?<\/nav>/)[0];
+    assert.ok(crumbs.includes(`href="${p.topic.area.path}"`), p.path + ' breadcrumb');
     const faq = [...p.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((d) => d['@type'] === 'FAQPage');
     assert.equal(faq.mainEntity.length, p.topic.items.length);
   }
@@ -163,6 +171,7 @@ test('sitemap and robots', () => {
     const sitemap = readFileSync(path.join(dir, 'sitemap.xml'), 'utf8');
     for (const t of model.topics) assert.ok(sitemap.includes(`<loc>https://do.evansappstudio.co.uk${t.path}</loc>`));
     assert.equal(sitemap.includes('/l/'), false);
+    assert.equal(readFileSync(path.join(dir, 'robots.txt'), 'utf8').includes('Disallow: /l/'), false, '/l/ crawlable so its noindex is seen');
     assert.match(readFileSync(path.join(dir, 'robots.txt'), 'utf8'), /Sitemap: https:\/\/do\.evansappstudio\.co\.uk\/sitemap\.xml/);
     // The built site has no broken internal links.
     const result = checkLinks(dir);
@@ -172,6 +181,8 @@ test('sitemap and robots', () => {
     const guide = path.join(dir, 'stuff-you-should-do/index.html');
     writeFileSync(guide, readFileSync(guide, 'utf8').replace('</main>', '<a href="/stuff-you-should-do/nope/">x</a><a href="/stuff-you-should-do/smoke-alarms/#nope">y</a></main>'));
     assert.equal(checkLinks(dir).broken.length, 2);
+    writeFileSync(guide, readFileSync(guide, 'utf8').replace('</main>', '<a href="">e</a><a href="/stuff-you-should-do/undefined/">u</a></main>'));
+    assert.equal(checkLinks(dir).broken.length, 4, 'empty and undefined links are broken');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -235,6 +246,11 @@ test('region overlay matches the app: state, then country, then shared', () => {
 test('wording helpers', () => {
   assert.equal(questionFor('Test the smoke alarms'), 'How often should you test your smoke alarms?');
   assert.equal(questionFor('Do your tax return'), 'How often should you do your tax return?');
+  assert.equal(questionFor('Check the air pressure in each wheel'), 'How often should you check the air pressure in each wheel?');
+  assert.equal(publicSource('ATO, preparing your tax return (starter notes)'), null);
+  assert.equal(publicSource('v1 why; needs a source check (Spec 15)'), null);
+  assert.equal(publicSource('Tim, 28 Nov 2026'), null);
+  assert.equal(publicSource('Electrical Safety Office Qld, roof spaces'), 'Electrical Safety Office Qld, roof spaces');
   assert.equal(howText(model.byId.get('car-rego-renewal')), 'Every year, on your due date');
   assert.equal(howText(model.byId.get('money-tax-return'), undefined, { withMonth: true }), 'Every year, in July');
   assert.equal(howText(model.byId.get('health-dentist')), 'Every 6 months, or as advised');

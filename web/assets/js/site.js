@@ -140,6 +140,22 @@ export function localNotes(data, code) {
   return notes;
 }
 
+/** Source lines for the region's rules: [text], one per place and note. */
+export function localSourceLines(data, code, health) {
+  const lines = [];
+  for (const item of data.items) {
+    const key = [stateOf(code), countryOf(code)].filter(Boolean).find((k) => item.localRules?.[k]?.hasSource);
+    if (!key) continue;
+    const place = key === 'AU' ? 'Australia' : regionName(key);
+    const source = item.localRules[key].source;
+    const text = source
+      ? '[' + (health ? 'Source' : 'Link') + ' to add for ' + place + ': ' + source + ']'
+      : '[Sources to be added for ' + place + ']';
+    if (!lines.includes(text)) lines.push(text);
+  }
+  return lines;
+}
+
 function bindTopicPanel() {
   const dataEl = document.getElementById('topic-data');
   const list = document.querySelector('[data-local-notes]');
@@ -158,6 +174,12 @@ function bindTopicPanel() {
       const visible = visibleIn(item, code);
       const how = document.querySelector('[data-how="' + item.id + '"]');
       if (how && visible) how.textContent = howText(item, loc.interval, { withMonth: !!countryOf(code) });
+    }
+    const sources = document.querySelector('[data-local-sources]');
+    if (sources) {
+      const lines = localSourceLines(data, code, sources.dataset.health === 'true');
+      sources.replaceChildren(...lines.map((t) => el('li', { text: t })));
+      sources.hidden = lines.length === 0;
     }
     const nag = document.querySelector('[data-nag-interval]');
     if (nag && data.items.length === 1) nag.textContent = intervalPhrase(localise(data.items[0], code).interval);

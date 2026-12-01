@@ -54,20 +54,37 @@ async function start() {
     return out;
   }
 
-  /** On first showing an area's suggestions, tick each topic's lead (one per topic). */
+  /**
+   * Which jobs start ticked, as the app's Picks.preTicked (Spec 15): one line per topic under
+   * its lead's area; only the leads of the first SHOWN_PER_AREA lines of each area; never a
+   * needsDate or low-confidence (preTick false) job; highest priority first; at most
+   * PRE_TICK_CAP in all, counting what is already on the list.
+   */
+  const SHOWN_PER_AREA = 4;
+  const PRE_TICK_CAP = 5;
+  const byPicks = (a, b) => (a.needsDate === b.needsDate ? 0 : a.needsDate ? 1 : -1) || b.priority - a.priority || a.fileIndex - b.fileIndex;
+  const byPriority = (a, b) => b.priority - a.priority || a.fileIndex - b.fileIndex;
+  function preTicked(areas, code, already) {
+    const areaOrder = catalogue.areas.map((a) => a.id);
+    const listed = catalogue.items.filter((i) => visibleIn(i, code) && i.areas.some((a) => areas.includes(a)));
+    const topics = new Map();
+    for (const i of listed) topics.set(i.topic, [...(topics.get(i.topic) || []), i]);
+    const leadsByArea = new Map();
+    for (const jobs of topics.values()) {
+      const lead = [...jobs].sort(byPicks)[0];
+      const area = areaOrder.find((a) => areas.includes(a) && lead.areas.includes(a));
+      leadsByArea.set(area, [...(leadsByArea.get(area) || []), lead]);
+    }
+    const shown = [...leadsByArea.values()].flatMap((leads) => leads.sort(byPicks).slice(0, SHOWN_PER_AREA));
+    const limit = Math.max(0, PRE_TICK_CAP - already.length);
+    return shown.filter((i) => i.preTick && !i.needsDate && !already.includes(i.id)).sort(byPriority).slice(0, limit).map((i) => i.id);
+  }
+
+  /** The first time new areas are picked, pre-tick (as the app's confirm screen does). */
   function pretick(list, code) {
     const fresh = list.areas.filter((a) => !list.seen.includes(a));
     if (!fresh.length) return;
-    const add = [];
-    for (const a of catalogue.areas) {
-      if (!fresh.includes(a.id)) continue;
-      for (const t of a.topics) {
-        const lead = t.items.map((id) => byId.get(id)).find((i) => visibleIn(i, code));
-        // As the app: never pre-tick a job that needs its own date.
-        if (lead && !lead.needsDate) add.push(lead.id);
-      }
-    }
-    list.items = [...list.items, ...add];
+    list.items = [...list.items, ...preTicked(list.areas, code, list.items)];
     list.seen = [...list.seen, ...fresh];
     saveList(list);
   }

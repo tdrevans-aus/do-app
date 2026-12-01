@@ -61,6 +61,11 @@ await check('region panel: Perth time zone shows WA; NSW choice shows 6 months a
   await page.reload();
   assert.equal(await page.locator('[data-region-select]').inputValue(), 'AU-NSW');
   assert.match(await page.locator('[data-region-source]').textContent(), /Your choice/);
+  // Sources: the region's notes only, internal ones as a neutral placeholder.
+  assert.equal(await page.locator('[data-local-sources]').textContent(), '[Sources to be added for New South Wales]');
+  await page.goto(base + '/stuff-you-should-do/roof-gutters/');
+  assert.match(await page.locator('[data-local-sources]').textContent(), /\[Link to add for Australia: WA Building and Energy/);
+  assert.equal(/starter notes/.test(await page.locator('main').innerText()), false);
 });
 
 await check('region panel: London gets the shared wording and the "no local rules" line', async (page) => {
@@ -106,7 +111,7 @@ await check('build my list: areas, pre-ticked topic leads, code and links that d
   await page.click('[data-area="car"]');
   await page.click('[data-go="picks"]');
   const ticked = await page.locator('[data-picks] input:checked').count();
-  assert.ok(ticked >= 5, 'leads ticked: ' + ticked);
+  assert.ok(ticked >= 1 && ticked <= 5, 'pre-ticked (Spec 15: at most 5): ' + ticked);
   await page.click('[data-step="picks"] [data-go="send"]');
   const code = await page.locator('[data-code]').textContent();
   assert.match(code, /^DO-[0-9A-Z]{4}(-[0-9A-Z]{1,4})+$/);

@@ -139,6 +139,8 @@ export function buildModel(catalogue, ordinalsFile) {
   });
 
   for (const t of topics) {
+    // The area page the topic belongs to (with its path), for breadcrumbs.
+    t.area = areas.find((a) => a.id === t.category);
     // Related: topics named by the jobs' related ids, then the strongest topics in the same area.
     const related = [];
     const add = (other) => {

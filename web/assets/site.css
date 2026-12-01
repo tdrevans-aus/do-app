@@ -302,3 +302,4 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .link-on-dark:hover { color: #FFFFFF; }
 .search input:focus-visible { outline: none; }
 .legal ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.jobcard .job-q { margin: 0; font-size: 14px; font-weight: 500; color: var(--muted); }
