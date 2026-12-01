@@ -77,7 +77,7 @@ class Spec15CatalogueTest {
         }
         newIds.forEach { assertEquals(it, 1, catalogue.item(it)!!.version) }
         // Unchanged jobs stay at version 1.
-        listOf("health-dentist", "car-tyre-pressure", "digital-phone-backup").forEach {
+        listOf("health-dentist", "pets-vet-check", "digital-phone-backup").forEach {
             assertEquals(it, 1, catalogue.item(it)!!.version)
         }
     }
@@ -110,7 +110,7 @@ class Spec15CatalogueTest {
         }
         // Neutral words in shared text.
         assertEquals("Renew the car registration", catalogue.item("car-rego-renewal")!!.title)
-        assertTrue(catalogue.item("home-safety-switch-test")!!.why.contains("safety switch (RCD)"))
+        assertTrue(catalogue.item("home-safety-switch-test")!!.why.contains("safety switch (RCD or GFCI)"))
     }
 
     // ---- AT-3: localRules keys are valid -------------------------------------------------------
@@ -443,6 +443,8 @@ class Spec15CatalogueTest {
             "council", "logbook", "australia", "australian", "your state", "state's",
             "new south wales", "victoria", "victorian", "queensland", "western australia", "south australia",
             "tasmania", "tasmanian", "northern territory", "australian capital territory",
+            // After QA: regional terms with a neutral word available.
+            "child health nurse", "trustee service", "tyre", "tyres",
         )
         val BANNED_EXACT = listOf("ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT")
 
@@ -460,18 +462,18 @@ class Spec15CatalogueTest {
             "home-smoke-alarm-test" to listOf("broom handle", "licensed electrician"),
             "home-smoke-alarm-expiry" to listOf("licensed electrician"),
             "home-safety-switch-test" to listOf("licensed electrician"),
-            "home-gutters-clean" to listOf("stable ladder", "don't go up alone", "book someone"),
+            "home-gutters-clean" to listOf("stable ladder", "don't go up alone", "power lines", "second storey", "book someone"),
             "home-roof-check" to listOf("From the ground", "switch the power off at the switchboard", "step only on the joists", "leave it to a professional", "Don't climb onto the roof", "book a roofer"),
             "home-aircon-filter-clean" to listOf("Switch it off first", "stable step ladder", "licensed technician"),
             "home-aircon-service" to listOf("licensed technician", "Don't open up the unit"),
-            "home-hot-water-check" to listOf("Keep clear of hot water", "licensed plumber or electrician"),
+            "home-hot-water-check" to listOf("keep clear of the hot water", "licensed plumber or electrician", "smell gas"),
             "home-dryer-vent-clean" to listOf("Unplug it first", "book a professional"),
             "home-termite-inspection" to listOf("licensed inspector"),
             "home-leak-check" to listOf("licensed plumber"),
-            "home-water-meter-test" to listOf("licensed plumber"),
-            "renter-report-problems" to listOf("landlord's job", "don't climb up"),
+            "home-water-meter-test" to listOf("licensed plumber", "irrigation", "toilets finish filling", "leak dial"),
+            "renter-report-problems" to listOf("usually your landlord's job", "don't climb up"),
             "car-fluids-check" to listOf("engine cold", "never open a hot radiator cap"),
-            "car-tyre-rotation" to listOf("tyre shop or mechanic"),
+            "car-tyre-rotation" to listOf("have a mechanic do the rotation"),
             "pets-flea-tick" to listOf("made for that animal", "poisonous to cats"),
         )
     }

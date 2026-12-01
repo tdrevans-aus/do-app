@@ -169,3 +169,20 @@ Tim's decisions: global first, local as an overlay; topics; new water leak, rent
 - `home-roof-check` "Check the roof from the ground" (was "Check the roof for damage"), `home-gutters-clean` "Get the gutters cleaned" (was "Clean out the gutters"): same jobs, safer wording.
 - The safety pass lines (licensed electrician, plumber, technician, inspector or roofer; stable ladder; broom handle; engine cold; dog treatments and cats): see Spec 15 Build notes for the list.
 - `health-skin-check` Australian overlay ("one of the highest rates of skin cancer in the world"), `car-rego-renewal` CTP overlay, `home-gutters-clean` bushfire overlay, `home-safety-switch-test` 3 months as the shared default outside Australia.
+
+### After QA (1 Dec 2026, Tim approved)
+- Roof: the roof space line now says to look from the hatch with a torch, switch the power off at the switchboard before going in, step only on the joists, and leave it to a professional if unsure.
+- Wording from QA: renter report ("usually your landlord's job"), gutters (power lines, second storey or steep roof), hot water (ease the relief valve lever only if the maker's guide says; gas emergency line), water meter test (irrigation off, toilets finished filling, leak dial), leak check ("overflow pipe"), safety switch "(RCD or GFCI)", smoke alarm expiry (replace any replaceable battery every year).
+- Neutral words: "doctor or nurse" (the AU overlay keeps "child health nurse"), "a lawyer or a will-writing service" (the AU overlay keeps "trustee service"), and no "tyre" in shared text ("Check the air pressure in each wheel", "Check the tread and rotate the wheels", topic "Wheels"). The converter's banned list now includes these terms.
+
+### Source-check list (before release)
+- The three new jobs (intervals and method); water meter test duration and method (Water Corporation WA leaks page; utility advice ranges from 15 minutes to overnight; apartments often have no own meter).
+- Roof and gutter wording; roof-space electrical advice (WA Building and Energy "Working in the roof space"; Electrical Safety Office Qld "Roof spaces").
+- Every safety line, including dog flea treatments and cats (QA spot-checked: true) and the hot water relief valve lever.
+- 3 months as the shared safety switch interval (QA: UK guidance is now 6 months, US advice for GFCIs monthly); check before any GB or US overlay.
+- Smoke alarm 10-year replacement (QA spot-checked: true) and yearly battery replacement.
+- Gutter responsibility in rentals for the renter report (Qld RTA "Drains and gutters", CBOS Tasmania, Victorian rental provider guidance).
+- AU overlays: skin cancer rate (Cancer Council), CTP (NSW buys it separately as a Green Slip, so "may" matters), bushfire gutters, trustee service.
+- Tax return dates (QA checked against the ATO: match).
+- "child health nurse" and "trustee service" as global terms (now moved to AU overlays).
+- Energy plan hidden in Tasmania and the NT (from Spec 11).

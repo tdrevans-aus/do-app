@@ -97,6 +97,13 @@ LOCAL_RULES = {
     "pets-council-registration": {
         "AU": {"why": "In Australia it's usually your local council, and rules vary by state.", "source": "v1 why"},
     },
+    # QA, 1 Dec 2026: "child health nurse" and "trustee service" are Australian terms, kept here.
+    "kids-health-check": {
+        "AU": {"why": "A child health nurse can help too.", "source": "v1 why"},
+    },
+    "money-will-review": {
+        "AU": {"why": "A trustee service can also help.", "source": "v1 why; " + SRC_CHECK},
+    },
     "health-skin-check": {
         "AU": {"why": "Australia has one of the highest rates of skin cancer in the world.",
                "source": "v1 why ('common in Australia'); " + SRC_CHECK},
@@ -147,7 +154,7 @@ TOPICS = {
     "contents-insurance": ("Contents insurance", ["renter-contents-insurance"]),
     "car-registration": ("Car registration", ["car-rego-renewal"]),
     "car-service": ("Car service", ["car-service"]),
-    "tyres": ("Tyres", ["car-tyre-pressure", "car-tyre-rotation"]),
+    "tyres": ("Wheels", ["car-tyre-pressure", "car-tyre-rotation"]),
     "car-checks": ("Quick car checks", ["car-fluids-check", "car-wiper-blades"]),
     "car-insurance": ("Car insurance", ["car-insurance-renewal"]),
     "kids-check-ups": ("Kids' check-ups", ["kids-health-check", "kids-immunisation-check"]),
@@ -186,6 +193,8 @@ VERSION_2 = {
     "kids-car-seat-check", "pets-flea-tick", "pets-microchip-details", "pets-council-registration",
     "health-skin-check", "health-gp-checkup", "health-flu-vaccine", "health-prescriptions-check",
     "money-tax-return", "money-drivers-licence", "money-super-check", "money-energy-plan-compare",
+    # After QA (1 Dec 2026): neutral words for "tyre" and "trustee service".
+    "car-tyre-pressure", "money-will-review",
 }
 NEW_IN_V2 = {"home-leak-check", "home-water-meter-test", "renter-report-problems"}
 
@@ -196,6 +205,8 @@ BANNED_WORDS = [
     "council", "logbook", "australia", "australian", "your state", "state's",
     "new south wales", "victoria", "victorian", "queensland", "western australia", "south australia",
     "tasmania", "tasmanian", "northern territory", "australian capital territory",
+    # After QA: regional terms with a neutral word available.
+    "child health nurse", "trustee service", "tyre", "tyres",
 ]
 BANNED_EXACT = ["ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT"]
 

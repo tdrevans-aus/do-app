@@ -24,7 +24,7 @@
     "id": "home-smoke-alarm-expiry",
     "category": "home",
     "title": "Check smoke alarm expiry dates",
-    "why": "Alarms lose sensitivity with age and are usually replaced after 10 years. Check the date on each one; mains-powered alarms need a licensed electrician to replace them.",
+    "why": "Alarms lose sensitivity with age and are usually replaced after 10 years. Check the date on each one and replace any replaceable battery every year; mains-powered alarms need a licensed electrician to replace them.",
     "interval": {
       "every": 1,
       "unit": "YEAR"
@@ -45,7 +45,7 @@
     "id": "home-safety-switch-test",
     "category": "home",
     "title": "Test the safety switches",
-    "why": "Pressing the test button on each safety switch (RCD) confirms it will cut the power in a fault. If one won't trip or won't reset, call a licensed electrician.",
+    "why": "Pressing the test button on each safety switch (RCD or GFCI) confirms it will cut the power in a fault. If one won't trip or won't reset, call a licensed electrician.",
     "interval": {
       "every": 3,
       "unit": "MONTH"
@@ -66,7 +66,7 @@
     "id": "home-gutters-clean",
     "category": "home",
     "title": "Get the gutters cleaned",
-    "why": "Blocked gutters can overflow into the roof and walls. If you do it yourself, use a stable ladder and don't go up alone, or book someone to do it.",
+    "why": "Blocked gutters can overflow into the roof and walls. If you do it yourself, use a stable ladder, don't go up alone and keep clear of power lines; book someone for a second storey or a steep roof.",
     "interval": {
       "every": 6,
       "unit": "MONTH"
@@ -129,7 +129,7 @@
     "id": "home-hot-water-check",
     "category": "home",
     "title": "Check the hot water system",
-    "why": "Look around the unit for leaks, rust or scorch marks, as the maker's guide says. Keep clear of hot water from the relief valve, and leave gas, electrical and valve repairs to a licensed plumber or electrician.",
+    "why": "Look around the unit for leaks, rust or scorch marks. If the maker's guide says to ease the relief valve lever, do it gently and keep clear of the hot water. Leave gas, electrical and valve repairs to a licensed plumber or electrician, and call your gas emergency line if you smell gas.",
     "interval": {
       "every": 1,
       "unit": "YEAR"
@@ -213,7 +213,7 @@
     "id": "home-leak-check",
     "category": "home",
     "title": "Check for leaks around the house",
-    "why": "Look under sinks, around toilets and taps, and at the hot water system's drain for drips, damp, stains or a musty smell. Call a licensed plumber to fix what you find.",
+    "why": "Look under sinks, around toilets and taps, and at the hot water system's overflow pipe for drips, damp, stains or a musty smell. Call a licensed plumber to fix what you find.",
     "interval": {
       "every": 6,
       "unit": "MONTH"
@@ -234,7 +234,7 @@
     "id": "home-water-meter-test",
     "category": "home",
     "title": "Do a water meter leak test",
-    "why": "Turn off every tap and water-using appliance, read the water meter, then read it again after an hour without using water. If it has moved, call a licensed plumber.",
+    "why": "Turn off every tap and water-using appliance, including irrigation, and let toilets finish filling. Read the water meter, then again after an hour without using water. If it has moved, or its small leak dial is turning, call a licensed plumber.",
     "interval": {
       "every": 6,
       "unit": "MONTH"
@@ -360,7 +360,7 @@
     "id": "renter-report-problems",
     "category": "renter",
     "title": "Report leaks, roof or gutter problems to your agent or landlord",
-    "why": "Fixing leaks, roofs and gutters is your landlord's job, and a written report gets it done and keeps a record. Report before the wet or cold season and whenever you spot a problem; don't climb up to check.",
+    "why": "Fixing leaks, roofs and gutters is usually your landlord's job, and a written report gets it done and keeps a record. Report before the wet or cold season and as soon as you spot a problem; don't climb up to check.",
     "interval": {
       "every": 1,
       "unit": "YEAR"
@@ -443,7 +443,7 @@
   {
     "id": "car-tyre-pressure",
     "category": "car",
-    "title": "Check the tyre pressures",
+    "title": "Check the air pressure in each wheel",
     "why": "Correct pressure helps braking, handling and fuel use. Check when cold, spare included.",
     "interval": {
       "every": 1,
@@ -464,8 +464,8 @@
   {
     "id": "car-tyre-rotation",
     "category": "car",
-    "title": "Check tread and rotate the tyres",
-    "why": "Rotating tyres helps them wear evenly, and the tread must stay above the legal minimum. Your manual says how often; have a tyre shop or mechanic do the rotation.",
+    "title": "Check the tread and rotate the wheels",
+    "why": "Rotating the wheels helps the tread wear evenly, and it must stay above the legal minimum. Your manual says how often; have a mechanic do the rotation.",
     "interval": {
       "every": 6,
       "unit": "MONTH"
@@ -549,7 +549,7 @@
     "id": "kids-health-check",
     "category": "kids",
     "title": "Book a health check for the kids",
-    "why": "Regular checks help spot issues early. Ask your doctor or child health nurse how often.",
+    "why": "Regular checks help spot issues early. Ask your doctor or nurse how often.",
     "interval": {
       "every": 1,
       "unit": "YEAR"
@@ -1116,7 +1116,7 @@
     "id": "money-will-review",
     "category": "money",
     "title": "Review your will",
-    "why": "Wills can need updating after big life changes. Talk to a lawyer or trustee service.",
+    "why": "Wills can need updating after big life changes. Talk to a lawyer or a will-writing service.",
     "interval": {
       "every": 3,
       "unit": "YEAR"

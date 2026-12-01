@@ -160,7 +160,7 @@ class Spec15RenderTest {
         compose.onNodeWithText("Check smoke alarm expiry dates").assertExists()
         val toggle = compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").getUnclippedBoundsInRoot()
         assertTrue(compose.onNodeWithText("Check smoke alarm expiry dates").getUnclippedBoundsInRoot().top > toggle.top)
-        compose.onNodeWithContentDescription("Add all in Tyres").performClick()
+        compose.onNodeWithContentDescription("Add all in Wheels").performClick()
         assertEquals(listOf(listOf("car-tyre-pressure", "car-tyre-rotation")), all)
     }
 
@@ -207,5 +207,40 @@ class Spec15RenderTest {
         assertEquals("a,b,c", queued("a,b", listOf("c")))
         assertEquals("a,b", queued("a,b", listOf("a")))
         assertEquals("c", queued("", listOf("c")))
+    }
+}
+
+/** After QA: the longest title wraps on a narrow phone rather than being cut off. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w320dp-h800dp")
+class Spec15NarrowRenderTest {
+    val compose = createComposeRule()
+
+    @get:Rule
+    val chain: org.junit.rules.RuleChain = org.junit.rules.RuleChain.outerRule(object : org.junit.rules.ExternalResource() {
+        override fun before() {
+            val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            org.robolectric.Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(
+                android.content.ComponentName(app, androidx.activity.ComponentActivity::class.java),
+            )
+        }
+    }).around(compose)
+
+    @Test
+    fun theRenterReportTitleWrapsOnStep4() {
+        val file = listOf(File("src/main/assets/catalogue/sysd.json"), File("app/src/main/assets/catalogue/sysd.json")).first { it.isFile }
+        val items = CatalogueFilter.forRegion(CatalogueParser.parse(file.readText()).catalogue, Region("AU-WA"))
+        val line = Topics.lines(items).first { it.topicId == "rental-repairs" }
+        val title = "Report leaks, roof or gutter problems to your agent or landlord"
+        assertEquals(title, line.lead.title)
+        compose.setContent {
+            DoLookTheme { PickTopicLine(line, mutableStateMapOf(), emptyMap(), open = false, onOpen = {}, onAskDates = {}) }
+        }
+        val node = compose.onNodeWithText(title)
+        node.assertExists()
+        val bounds = node.getUnclippedBoundsInRoot()
+        // On screen, and taller than one line: the title wraps instead of running off the edge.
+        assertTrue(bounds.right <= 320.dp)
+        assertTrue("title height ${(bounds.bottom - bounds.top)}", (bounds.bottom - bounds.top) >= 30.dp)
     }
 }
