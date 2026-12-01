@@ -1,0 +1,262 @@
+// QA browser checks in Chromium against the local server (scripts/serve.js, which sends
+// vercel.json's CSP). Not part of `npm test` (it needs a browser and a build).
+// Usage: npm run build && node --test test/qa-browser.e2e.js
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { execSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+import { createServer } from '../scripts/serve.js';
+import { encodeList, crc8, base32Encode } from '../src/lib/listcode.js';
+
+const require = createRequire(import.meta.url);
+const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const catalogue = JSON.parse(readFileSync(new URL('../../app/src/main/assets/catalogue/sysd.json', import.meta.url), 'utf8'));
+const byId = new Map(catalogue.items.map((i) => [i.id, i]));
+
+async function loadPlaywright() {
+  try {
+    return await import('playwright');
+  } catch {
+    const root = execSync('npm root -g').toString().trim();
+    return import(pathToFileURL(path.join(root, 'playwright', 'index.mjs')).href);
+  }
+}
+
+let browser;
+let server;
+let base;
+before(async () => {
+  const { chromium } = await loadPlaywright();
+  browser = await chromium.launch();
+  server = createServer();
+  await new Promise((r) => server.listen(0, r));
+  base = 'http://localhost:' + server.address().port;
+});
+after(async () => {
+  await browser.close();
+  server.close();
+});
+
+/** A fresh context; collects page errors, CSP violations and every request URL. */
+async function open(opts = {}) {
+  const context = await browser.newContext({ timezoneId: 'Australia/Perth', locale: 'en-AU', ...opts });
+  const page = await context.newPage();
+  const log = { errors: [], csp: [], requests: [] };
+  page.on('pageerror', (e) => log.errors.push(e.message));
+  page.on('console', (m) => { if (/Content Security Policy|Refused to/.test(m.text())) log.csp.push(m.text()); });
+  page.on('request', (r) => log.requests.push(r.url()));
+  return { context, page, log };
+}
+
+const AREAS = ['home', 'renting', 'car', 'kids', 'pets', 'health', 'money', 'digital'].map((a) => '/stuff-you-should-do/' + a + '/');
+const TOPICS = ['smoke-alarms', 'safety-switches', 'dentist', 'flu-vaccine', 'car-registration', 'medicines', 'bills', 'kids-check-ups', 'rental-repairs', 'tax']
+  .map((t) => '/stuff-you-should-do/' + t + '/');
+const OTHER = ['/', '/stuff-you-should-do/', '/stuff-you-should-do/?q=gutters', '/my-list/', '/l/0410A1CT', '/l/', '/l/0410A1CV', '/suggest/', '/privacy/', '/terms/', '/no-such-page/'];
+
+test('QA: Where you live picks the right rule from the time zone', async () => {
+  const cases = [
+    { tz: 'Australia/Perth', locale: 'en-AU', region: 'AU-WA', note: /^Western Australia: every 3 months\. Check your state's recommended interval\./ },
+    { tz: 'Australia/Sydney', locale: 'en-AU', region: 'AU', note: /^Australia: every 3 months\. Check your state's recommended interval\./ },
+    { tz: 'Australia/Melbourne', locale: 'en-AU', region: 'AU-VIC', note: /^Victoria: every 3 months\. Check your state's recommended interval\./ },
+    { tz: 'Europe/London', locale: 'en-GB', region: 'GB', note: /We don't have local rules for United Kingdom yet/ },
+    { tz: 'America/New_York', locale: 'en-US', region: 'US', note: /We don't have local rules for United States yet/ },
+    { tz: 'Pacific/Auckland', locale: 'en-NZ', region: 'NZ', note: /We don't have local rules for New Zealand yet/ },
+    { tz: 'Asia/Tokyo', locale: 'ja-JP', region: 'none', note: /We don't have local rules for where you are yet/ },
+  ];
+  for (const c of cases) {
+    const { context, page, log } = await open({ timezoneId: c.tz, locale: c.locale });
+    await page.goto(base + '/stuff-you-should-do/safety-switches/');
+    assert.equal(await page.locator('[data-region-select]').inputValue(), c.region, c.tz);
+    const notes = await page.locator('[data-local-notes]').textContent();
+    assert.match(notes, c.note, c.tz + ': ' + notes);
+    if (!c.region.startsWith('AU')) assert.equal(/state|NSW|Australia/.test(notes), false, c.tz + ' got Australian wording: ' + notes);
+    // NSW beats the country rule field by field.
+    await page.selectOption('[data-region-select]', 'AU-NSW');
+    assert.match(await page.locator('[data-local-notes]').textContent(), /New South Wales: every 6 months\. NSW guidance says at least every 6 months\./);
+    assert.deepEqual(log.errors, []);
+    await context.close();
+  }
+});
+
+test('QA: an Australia-only job and a hidden job read correctly by region', async () => {
+  const { context, page } = await open({ timezoneId: 'Australia/Perth' });
+  await page.goto(base + '/stuff-you-should-do/bills/');
+  assert.match(await page.locator('[data-local-notes]').textContent(), /Compare your energy plan: Do doesn't suggest this in Western Australia/);
+  await page.selectOption('[data-region-select]', 'GB');
+  assert.match(await page.locator('[data-local-notes]').textContent(), /Review your subscriptions: every 3 months\. This one is the same wherever you live\./);
+  await page.goto(base + '/stuff-you-should-do/tax/');
+  assert.match(await page.locator('[data-local-notes]').textContent(), /Do suggests this in Australia only for now/);
+  await context.close();
+});
+
+test('QA: no third-party requests and no CSP violations on any page type', async () => {
+  const { context, page, log } = await open();
+  for (const p of [...OTHER, ...AREAS, ...TOPICS]) {
+    await page.goto(base + p);
+    await page.waitForLoadState('networkidle');
+  }
+  // Exercise the scripts that build content at run time.
+  await page.goto(base + '/my-list/');
+  await page.click('[data-area="home"]');
+  await page.click('[data-go="picks"]');
+  await page.click('[data-step="picks"] [data-go="send"]');
+  await page.waitForLoadState('networkidle');
+  const foreign = log.requests.filter((u) => !u.startsWith(base) && !u.startsWith('data:'));
+  assert.deepEqual(foreign, []);
+  assert.deepEqual(log.csp, []);
+  assert.deepEqual(log.errors, []);
+  const storage = await page.evaluate(() => ({ cookies: document.cookie, session: sessionStorage.length, local: Object.keys(localStorage) }));
+  assert.deepEqual(storage.cookies, '');
+  assert.equal(storage.session, 0);
+  assert.deepEqual(storage.local.sort(), ['do.list.v1']);
+  // Fonts are the site's own and load under the CSP.
+  const fonts = log.requests.filter((u) => u.endsWith('.woff2'));
+  assert.ok(fonts.length > 0 && fonts.every((u) => u.startsWith(base + '/assets/fonts/')));
+  await context.close();
+});
+
+test('QA: /l/<code> handles good, trailing slash, typed, bad, retired and unknown codes', async () => {
+  const { context, page, log } = await open();
+  const items = () => page.locator('[data-landing-items] b').allTextContents();
+  for (const p of ['/l/0410A1CT', '/l/0410A1CT/', '/l/DO-0410-A1CT', '/l/do-o41o-alct', '/l/?c=0410A1CT']) {
+    await page.goto(base + p);
+    assert.deepEqual(await items(), ['Test the smoke alarms', 'Test the safety switches'], p);
+    assert.equal(await page.locator('[data-code]').textContent(), 'DO-0410-A1CT', p);
+    assert.equal(await page.locator('[data-play-link]').getAttribute('href'), 'https://play.google.com/store/apps/details?id=com.evansappstudio.doapp&referrer=sysd%3D0410A1CT');
+    assert.equal(await page.locator('[data-app-link]').getAttribute('href'), 'do://import?list=0410A1CT');
+  }
+  for (const p of ['/l/0410A1CV', '/l/HELLO', '/l/04', '/l/0410A1CU']) {
+    await page.goto(base + p);
+    assert.equal(await page.locator('[data-bad-code]').textContent(), "That code didn't work; check it and try again.", p);
+    assert.equal(await page.locator('[data-landing-list]').isVisible(), false, p);
+  }
+  // (d): only the retired ordinal, so nothing to show and no "newer" note.
+  await page.goto(base + '/l/045000000000000023V0');
+  assert.equal(await page.locator('[data-newer]').isVisible(), false);
+  assert.deepEqual(await items(), []);
+  // An unknown ordinal from a newer site.
+  await page.goto(base + '/l/' + encodeList({ ordinals: [2, 300] }));
+  assert.equal(await page.locator('[data-newer]').isVisible(), true);
+  assert.deepEqual(await items(), ['Test the safety switches']);
+  // An unknown region index reads as none.
+  const body = [1, 99, 0, 1];
+  await page.goto(base + '/l/' + base32Encode([...body, crc8(body)]));
+  assert.deepEqual(await items(), ['Test the smoke alarms']);
+  assert.deepEqual(log.errors, []);
+  await context.close();
+});
+
+test('QA: a future-version code (good CRC) says it needs a newer Do, as LIST-FORMAT section 7 requires. QA: fails until landing.js handles error "version"', async () => {
+  const { context, page } = await open();
+  const body = [2, 0, 0, 1];
+  await page.goto(base + '/l/' + base32Encode([...body, crc8(body)]));
+  const text = await page.locator('main').innerText();
+  assert.match(text, /newer version of Do/);
+  assert.equal(/That code didn't work/.test(text), false);
+  await context.close();
+});
+
+test('QA: pre-ticks follow Spec 15 (at most 5, leads only, never needsDate or preTick false). QA: fails until mylist.js pretick() honours preTick and the cap of 5', async () => {
+  const { context, page } = await open();
+  await page.goto(base + '/my-list/');
+  for (const a of ['home', 'car', 'kids', 'health']) await page.click('[data-area="' + a + '"]');
+  await page.click('[data-go="picks"]');
+  const ticked = await page.locator('[data-picks] input:checked').evaluateAll((els) => els.map((e) => e.id.replace(/^pick-/, '')));
+  const bad = ticked.filter((id) => byId.get(id).needsDate || !byId.get(id).preTick);
+  assert.deepEqual(bad, [], 'pre-ticked although preTick is false or needsDate');
+  assert.ok(ticked.length <= 5, ticked.length + ' pre-ticked: ' + ticked.join(', '));
+  await context.close();
+});
+
+test('QA: axe (WCAG 2.1 A and AA) finds nothing at 375 and 1280 on every area page and a sample of topic pages', async () => {
+  const { context, page } = await open({ bypassCSP: true }); // bypassCSP only so axe can be injected
+  const problems = [];
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const p of [...AREAS, ...TOPICS, ...OTHER]) {
+      await page.goto(base + p);
+      await page.waitForLoadState('networkidle');
+      if (p.startsWith('/stuff-you-should-do/') && AREAS.includes(p)) {
+        // Open every "+N more" so the hidden job lists are checked too.
+        for (const b of await page.locator('button[data-more]').all()) await b.click();
+      }
+      await page.addScriptTag({ content: axeSource });
+      const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })).violations.map((x) => x.id + ' x' + x.nodes.length));
+      if (v.length) problems.push(width + ' ' + p + ': ' + v.join(', '));
+    }
+  }
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('QA: dark colour scheme and forced reduced motion keep the light, contrast-checked page', async () => {
+  const { context, page } = await open({ colorScheme: 'dark', reducedMotion: 'reduce', bypassCSP: true });
+  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert.equal(bg, 'rgb(247, 248, 250)');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto');
+  assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+  await page.addScriptTag({ content: axeSource });
+  const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['color-contrast'] })).violations.length);
+  assert.equal(v, 0);
+  await context.close();
+});
+
+test('QA: no horizontal scroll at 320 px on any page', async () => {
+  const { context, page } = await open({ viewport: { width: 320, height: 700 } });
+  const wide = [];
+  for (const p of [...AREAS, ...TOPICS, ...OTHER]) {
+    await page.goto(base + p);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (over > 0) wide.push(p + ' +' + over + 'px');
+  }
+  // The send step with a long code and link.
+  await page.goto(base + '/my-list/');
+  for (const a of ['home', 'car', 'money', 'digital']) await page.click('[data-area="' + a + '"]');
+  await page.click('[data-go="picks"]');
+  await page.click('[data-step="picks"] [data-go="send"]');
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (over > 0) wide.push('/my-list/#send +' + over + 'px');
+  assert.deepEqual(wide, []);
+  await context.close();
+});
+
+test('QA: the list flow works from the keyboard alone, with a visible focus ring', async () => {
+  const { context, page } = await open();
+  await page.goto(base + '/my-list/');
+  const focused = () => page.evaluate(() => {
+    const e = document.activeElement;
+    const s = getComputedStyle(e);
+    return { tag: e.tagName, text: (e.textContent || '').trim(), area: e.dataset.area || '', id: e.id, outline: s.outlineStyle + ' ' + s.outlineWidth };
+  });
+  const tabTo = async (pred, max = 40) => {
+    for (let i = 0; i < max; i++) {
+      await page.keyboard.press('Tab');
+      const f = await focused();
+      if (pred(f)) return f;
+    }
+    throw new Error('never reached');
+  };
+  let f = await tabTo((x) => x.area === 'home');
+  assert.notEqual(f.outline.split(' ')[0], 'none', 'focus ring on area button');
+  await page.keyboard.press('Space');
+  assert.equal(await page.locator('[data-area="home"]').getAttribute('aria-pressed'), 'true');
+  await tabTo((x) => x.text === 'Show my suggestions');
+  await page.keyboard.press('Enter');
+  f = await focused();
+  assert.equal(f.id, 'picks-h', 'focus moves to the step heading');
+  f = await tabTo((x) => x.tag === 'INPUT');
+  assert.notEqual(f.outline.split(' ')[0], 'none', 'focus ring on checkbox');
+  const before = await page.locator('#' + f.id).isChecked();
+  await page.keyboard.press('Space');
+  assert.equal(await page.locator('#' + f.id).isChecked(), !before);
+  await tabTo((x) => /^See my list/.test(x.text));
+  await page.keyboard.press('Enter');
+  assert.equal((await focused()).id, 'send-h');
+  assert.match(await page.locator('[data-code]').textContent(), /^DO-/);
+  await tabTo((x) => /Already have Do/.test(x.text));
+  await context.close();
+});
