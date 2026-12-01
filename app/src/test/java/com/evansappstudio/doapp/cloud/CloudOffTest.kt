@@ -63,7 +63,8 @@ class CloudOffTest {
     // AT-12 (release defaults are blank; the container builds no cloud and the screen entry is hidden when off)
     @Test
     fun at12ReleaseIsBlankAndTheWiringChecksIt() {
-        val gradle = projectFile("build.gradle.kts").readText()
+        // Windows checkouts (core.autocrlf) give CRLF; the checks below look for \n.
+        val gradle = projectFile("build.gradle.kts").readText().replace("\r\n", "\n")
         for (name in listOf("cloudProjectId", "cloudApiKey", "cloudAppId", "cloudSiteUrl")) {
             assertTrue(name, gradle.contains("cloudProp(\"$name\", \"\")"))
         }
