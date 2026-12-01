@@ -8,6 +8,7 @@ Version 1, 1 Dec 2026 (AWST). Shared by the website (`web/`) and the app (Spec 1
 - **Append-only.** A new item gets the next unused number. An ordinal is never changed or reused, even if its item is removed or merged (keep the entry, add `"retired": true` in a separate `retired` list if needed).
 - `convert_sysd.py` reads it, fails if any catalogue item lacks an ordinal or two items share one, and writes each item's `ordinal` into the asset.
 - First assignment: today's items in their current asset order, then `renter-smoke-alarm-test` (merged in v1.1) reserved as retired.
+- File shape (as created 1 Dec 2026): `{ "format": 1, "note": "...", "ordinals": { "<item id>": <ordinal>, ... }, "retired": ["renter-smoke-alarm-test"] }`. The map is under `ordinals`; retired ids keep their entry there and are also listed in `retired`. Ordinals 0 to 59 are the asset's 60 items in file order; 60 is `renter-smoke-alarm-test` (retired).
 
 ## 2. Payload (bytes)
 
@@ -48,4 +49,21 @@ The code holds only item numbers, a region and area flags. No names, dates or re
 
 ## 7. Examples (both sides test these)
 
-Build the examples from `ordinals.json` once it exists and add them here with their exact codes: (a) empty list, region none; (b) ordinals 0 and 2, region `AU-WA`, areas home and car; (c) the highest ordinal alone, region `GB`. Include one code with a wrong CRC.
+Built from `docs/catalogue/ordinals.json` by the website encoder (`web/src/lib/listcode.js`) and pinned in `web/test/listcode.test.js`. Bytes in hex.
+
+| | List | Payload bytes | Code | Raw (links) |
+| --- | --- | --- | --- | --- |
+| (a) | Empty list, region none, no areas | `01 00 00 6b` | `DO-0400-0TR` | `04000TR` |
+| (b) | Ordinals 0 (`home-smoke-alarm-test`) and 2 (`home-safety-switch-test`), region `AU-WA`, areas home and car | `01 02 05 05 9a` | `DO-0410-A1CT` | `0410A1CT` |
+| (c) | Highest live ordinal alone, 59 (`digital-account-recovery`), region `GB`, no areas | `01 0a 00 00 00 00 00 00 00 00 08 be` | `DO-0450-0000-0000-0000-12Z0` | `045000000000000012Z0` |
+| (d) | Highest ordinal of all, 60 (`renter-smoke-alarm-test`, retired, so the reader ignores it), region `GB` | `01 0a 00 00 00 00 00 00 00 00 10 f6` | `DO-0450-0000-0000-0000-23V0` | `045000000000000023V0` |
+| Wrong CRC | (b) with its last character changed: CRC byte reads `9b`, computed `9a` | | `DO-0410-A1CV` | `0410A1CV` |
+
+Links for (b):
+- Play: `https://play.google.com/store/apps/details?id=com.evansappstudio.doapp&referrer=sysd%3D0410A1CT`
+- App: `do://import?list=0410A1CT`
+- Web: `https://do.evansappstudio.co.uk/l/0410A1CT`
+
+Typed forms that must read as (b): `do-0410-a1ct`, ` do 0410 a1ct `, `0410A1CT`, `DO-O41O-AICT` (O to 0, I to 1), `do-o410-alct` (L to 1).
+
+Check values: CRC-8 of the ASCII bytes `123456789` is `f4`. The website treats a version byte other than 1 (with a valid CRC) as "needs a newer version of Do", not as a CRC failure.
