@@ -94,7 +94,7 @@ QA adds:
 - `Spec15QaRenderTest` (Robolectric): Today card date dialog with the card kept (control); **head-start Add all loses the date (fails, bug 1)**; **revealed jobs above their toggle (fails, bug 4)**; topic button labels and disabled Add all.
 
 ## Re-test after fixes
-Head `7a3b25f` (fixes `f6b7265`, `ffbc0bb`, `f401743`, `e9c617c`, `4705941`, `7a3b25f`). Run window: Tue 1 Dec 2026, 23:10 to 23:55 AWST. No device.
+Head `7a3b25f` (fixes `f6b7265`, `ffbc0bb`, `f401743`, `e9c617c`, `4705941`, `7a3b25f`). Run window: Tue 1 Dec 2026, 23:10 to 23:20 AWST. No device.
 
 **Verdict: pass.** All four bugs are fixed in the app, not just in their tests, and the content fixes are safe. The one remaining point is wording, not a bug: the Tyres topic is now called "Wheels" (below). I added no new failing test.
 
@@ -150,9 +150,9 @@ It failed lint only in a test (`Spec15RenderTest`: `UnrememberedMutableState`), 
 
 **Wheels.** "Check the tread and rotate the wheels" is accurate: a rotation moves whole wheel-and-tyre sets, and "the tread" reads naturally. "Check the air pressure in each wheel" is understandable but technically off, because the air is in the tyre. "Wheels" as a topic name also suggests rims, alignment or wheel nuts.
 
-The underlying problem is that "tyre" against "tire" is a spelling difference, not a regional word like rego or GP. The shared text already uses Australian and British spelling throughout: "licence", "storey", "immunisation", and "Tick all" style copy. Banning "tyre" alone is inconsistent, and a US English resource or overlay could switch the spelling later. My recommendation:
+The underlying problem is that "tyre" against "tire" is a spelling difference, not a regional word like rego or GP. The shared text already uses Australian and British spelling throughout: "licence", "storey" and "immunisation". Banning "tyre" alone is inconsistent, and a US English resource or overlay could switch the spelling later. My recommendation:
 - Take "tyre" and "tyres" off the banned list and restore the topic "Tyres" with "Check the tyre pressures" and "Check the tread and rotate the tyres".
-- If Tim wants no "tyre" in shared text, the clearest alternatives are topic "Wheels and tyres"... which still has the word. So the fallback is to keep "Check the tread and rotate the wheels", and use "Check the air pressure in all four tyres" only once a spelling overlay exists. Otherwise keep "Check the air pressure in each wheel" and add "(the tyres)" in the AU overlay why.
+- If Tim wants no "tyre" in shared text: there is no fully neutral word. Keep the topic "Wheels" and "Check the tread and rotate the wheels", and change the pressure job to "Check the air pressure on each wheel, spare included", so it reads as a car check rather than a claim that wheels hold air.
 
 This is a wording call for Tim, not a bug. Keywords still match "tyre", "tyres" and "tire pressure".
 
