@@ -234,7 +234,7 @@ class Spec15NarrowRenderTest {
         val title = "Report leaks, roof or gutter problems to your agent or landlord"
         assertEquals(title, line.lead.title)
         compose.setContent {
-            DoLookTheme { PickTopicLine(line, mutableStateMapOf(), emptyMap(), open = false, onOpen = {}, onAskDates = {}) }
+            DoLookTheme { PickTopicLine(line, androidx.compose.runtime.remember { mutableStateMapOf() }, emptyMap(), open = false, onOpen = {}, onAskDates = {}) }
         }
         val node = compose.onNodeWithText(title)
         node.assertExists()

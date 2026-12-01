@@ -7,6 +7,7 @@ import com.evansappstudio.doapp.alarm.ReminderSource
 import com.evansappstudio.doapp.alarm.schedulerFixture
 import com.evansappstudio.doapp.backup.JsonValue
 import com.evansappstudio.doapp.backup.parseJson
+import com.evansappstudio.doapp.backup.toPortable
 import com.evansappstudio.doapp.data.RepeatFrom
 import com.evansappstudio.doapp.data.RepeatUnit
 import kotlinx.coroutines.runBlocking
@@ -353,25 +354,62 @@ class Spec15CatalogueTest {
 
     @Test
     fun at11ARemindersFromV1WordingKeepsItsTitleAndVersion() = runBlocking {
+        // Strengthened after QA: the reminder is made the real way, from a v1 (schema 1) item,
+        // then the v2 catalogue goes through every path that reads catalogue state.
         val fx = schedulerFixture()
+        fx.paid = true
         val actions = CatalogueActions(commands = { fx.commands }, dao = { fx.dao }, events = { fx.events })
-        val id = fx.commands.add(
-            Origin(Actor.USER, ReminderSource.CATALOGUE, sourceId = "home-roof-check"),
-            "Check the roof for damage",
-            fx.clockMillis + 86_400_000L,
-            5,
-            category = "home",
-            templateId = "home-roof-check",
-            templateVersion = 1,
-        )!!
+        val v1Roof = CatalogueParser.parse(
+            """{ "schema": 1, "catalogueVersion": 1, "items": [ { "id": "home-roof-check", "version": 1, "category": "home",
+              "title": "Check the roof for damage", "why": "Spotting a loose tile or rusted sheet early can prevent leaks and bigger repairs.",
+              "interval": { "every": 1, "unit": "YEAR" }, "repeatFrom": "COMPLETION", "suggestedMonth": null, "suggestedTime": "09:00",
+              "alertLevel": "NORMAL", "regions": ["*"], "stateVaries": false, "stateRules": {}, "hiddenIn": [], "needsDate": false,
+              "priority": 36, "related": [], "keywords": ["roof check"], "health": false, "link": null } ] }""",
+        ).catalogue.item("home-roof-check")!!
+        val zone = java.time.ZoneId.of("Australia/Perth")
+        val made = actions.add(FirstDue.plan(listOf(CatalogueFilter.localise(v1Roof, Region("AU-WA"))), fx.clockMillis, zone), nagMinutes = 5)
+        val id = made.ids.single()
         val before = fx.dao.getById(id)!!
-        // The v2 catalogue loads and is used: the row is untouched, and the item still reads as added.
+        assertEquals("Check the roof for damage", before.title)
+        assertEquals(1, before.templateVersion)
+
+        // The v2 catalogue, used for everything the app does with it.
         val v2 = bundled()
         assertEquals(2, v2.item("home-roof-check")!!.version)
-        assertTrue("home-roof-check" in actions.addedIds())
+        val items = CatalogueFilter.forRegion(v2, Region("AU-WA"))
+        val added = actions.addedIds()
+        assertTrue("home-roof-check" in added)
+        actions.doneItemIds()
+        Picks.topicGroups(items, emptySet(), added, ReminderCategory.ALL)
+        SuggestionPolicy.decide(SuggestionInput(java.time.LocalDate.parse("2026-12-02"), emptySet(), added, emptyList(), items, SuggestionState.DEFAULT))
+        KeywordMatch.related("roof check", items, added)
+        // Adding and removing other v2 jobs leaves it alone too.
+        val gutters = items.first { it.id == "home-gutters-clean" }
+        actions.add(FirstDue.plan(listOf(gutters), fx.clockMillis, zone), nagMinutes = 5)
+        actions.remove("home-gutters-clean")
         assertEquals(before, fx.dao.getById(id))
-        assertEquals("Check the roof for damage", fx.dao.getById(id)!!.title)
-        assertEquals(1, fx.dao.getById(id)!!.templateVersion)
+        // A backup round trip keeps the v1 words and version.
+        val doc = com.evansappstudio.doapp.backup.BackupCodec.encode(
+            com.evansappstudio.doapp.backup.BackupDocument(
+                1, com.evansappstudio.doapp.backup.BackupNames.APP_ID, "0.9", 10L,
+                com.evansappstudio.doapp.backup.PortableSettings(
+                    defaultNagMinutes = 5,
+                    snooze = com.evansappstudio.doapp.alarm.SnoozeDue.DEFAULTS,
+                    quickTimes = com.evansappstudio.doapp.alarm.QuickTimesSettings(com.evansappstudio.doapp.alarm.QuickTimes.FACTORY, com.evansappstudio.doapp.alarm.PostponeMode.AUTO),
+                    weekStart = com.evansappstudio.doapp.data.WeekStart.MONDAY,
+                    parseDates = true,
+                    defaultAlertLevel = com.evansappstudio.doapp.alarm.AlertLevel.STANDARD,
+                    repeatPromptMode = com.evansappstudio.doapp.data.RepeatPromptMode.PROMPT,
+                ),
+                fx.dao.all().filter { it.id == id }.map { it.toPortable() },
+            ),
+        )
+        val back = (com.evansappstudio.doapp.backup.BackupCodec.decode(doc) as com.evansappstudio.doapp.backup.BackupDecode.Ok).document.reminders.single()
+        assertEquals("Check the roof for damage", back.title)
+        assertEquals(1, back.templateVersion)
+        // Edit's box shows the current why for the region (the only place the v2 words reach it).
+        val shown = items.firstOrNull { it.id == before.templateId }?.why
+        assertTrue(shown!!.contains("switchboard"))
         // Nothing in the catalogue code edits a reminder: it only adds and deletes.
         val source = sourceFile("catalogue/CatalogueActions.kt") + sourceFile("catalogue/CatalogueService.kt")
         listOf(".edit(", ".update(", ".rename(", "setTitle").forEach { assertFalse(it, source.contains(it)) }

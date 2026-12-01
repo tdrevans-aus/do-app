@@ -45,7 +45,7 @@ Each marked for a source check in the starter notes.
 4. Gutters: `home-gutters-clean` becomes "Get the gutters cleaned" (same job, same id): use a stable ladder and don't go up alone, or book someone.
 5. **Safety pass:** every job involving ladders, heights, electricity, gas or chemicals says when to call a licensed professional and never encourages unsafe DIY. The Build notes list each item changed.
 - Ids stay stable where the job is the same; new ids only for new jobs; any id change is recorded (none planned). An item whose shared text, interval or regions changed gets `version` 2.
-- `schema` 2, `catalogueVersion` 2. The parser still reads schema 1 (a `stateRules` key is read as `localRules`).
+- `schema` 2, `catalogueVersion` 2. The parser still reads schema 1 (a `stateRules` key is read as `localRules`, and its why replaces the shared why there, as in Spec 11).
 
 ### D. Old installs
 A reminder made from an item keeps its own title, repeat and everything else. Nothing in a user's existing reminders changes when the catalogue does: no migration, no rewrite. The Catalogue tab still shows an item as added by `templateId`. Edit's "From Stuff You Should Do" box shows the item's current why for the user's region.
@@ -219,3 +219,30 @@ Also `headStartOffersTopicsAndSeasonalOneJobPerTopic`.
 - `car-rego-renewal`, `pets-council-registration`, `home-termite-inspection` and `money-health-insurance-review` stay Australia-only; they could open to `US` once there is a region for it. Flu and tax need a local month first.
 - "Using rules for outside Australia" and the Change list are still Australian chrome; untouched here.
 - No device was available: the phone checks in section 5 are untested on a phone.
+
+## Fixes after QA (1 Dec 2026)
+
+Against `specs/15-qa-report.md` (QA at `b0ad597`), with Tim's approval. All 16 QA tests pass, including the 4 that failed on purpose.
+
+1. **Bug 3 (Medium, safety): roof space.** `home-roof-check` now reads: "From the ground or with binoculars, look for loose or cracked tiles, rust or lifted sheets. Check the roof space for leaks from the hatch with a torch; if you go in, switch the power off at the switchboard first and step only on the joists, and if you're unsure, leave it to a professional. Don't climb onto the roof: book a roofer if anything looks wrong." Its AU overlay carries the source note only (WA Building and Energy, fatal shocks in roof spaces; Electrical Safety Office Qld, joists). `roofSpaceAdviceCarriesTheElectricalWarning` passes.
+2. **Bug 1 (Medium): date questions outlive the Today card.** New `DateQueue` (held in `SysdViewModel.dateQueue`) and `DateQueueHost` (in `ReminderApp`, outside the card). "Add all" queues the dates before adding the rest, so when the head start ends on the first add the questions are still asked, one at a time, and each picked date adds with the card's kind. The Catalogue tab uses the same queue. `TodayCard` and `CatalogueContent` take an optional `dateQueue`; without one they keep and show their own (as before, for screens and tests that host them alone). QA's `headStartAddAllStillAsksForTheDateAfterTheCardGoes` now wires the hoisted queue and host the way `ReminderApp` does; its scenario and assertions are unchanged.
+3. **Bug 5 (Low): rotation and step 4.** The queue lives in the view model, so a rotation keeps it on the tab and the card; open topics there are `rememberSaveable`. On step 4 a tap on one row adds to the "Tick all" queue (`queued`) instead of replacing it, and each date dialog is keyed by its job.
+4. **Bug 2 (Low): schema 1.** A rule read from a schema-1 `stateRules` key has `replacesWhy`, so its why stands alone (the Spec 11 meaning) and the shared sentence is never repeated.
+5. **Bug 4 (Low): TalkBack order.** On step 4, the Catalogue tab and the Today card a topic's other jobs now come after its "N more" / Hide and Tick all / Add all buttons. Topic names are headings.
+6. **Content (QA's wording where given):**
+   - `renter-report-problems`: "Fixing leaks, roofs and gutters is usually your landlord's job, and a written report gets it done and keeps a record. Report before the wet or cold season and as soon as you spot a problem; don't climb up to check." Title kept (Tim's); it wraps on a 320dp screen (`Spec15NarrowRenderTest`; titles have no line limit).
+   - `home-gutters-clean`: "... use a stable ladder, don't go up alone and keep clear of power lines; book someone for a second storey or a steep roof."
+   - `home-hot-water-check`: "Look around the unit for leaks, rust or scorch marks. If the maker's guide says to ease the relief valve lever, do it gently and keep clear of the hot water. Leave gas, electrical and valve repairs to a licensed plumber or electrician, and call your gas emergency line if you smell gas."
+   - `home-water-meter-test`: irrigation off, let toilets finish filling, read again after an hour, "or its small leak dial is turning".
+   - `home-leak-check`: "the hot water system's overflow pipe".
+   - `home-safety-switch-test`: "safety switch (RCD or GFCI)"; the 3-month shared default is on the source-check list.
+   - `home-smoke-alarm-expiry`: "replace any replaceable battery every year" (QA's optional line).
+   - `kids-health-check`: "Ask your doctor or nurse how often." (AU overlay: "A child health nurse can help too.")
+   - `money-will-review`: "Talk to a lawyer or a will-writing service." (AU overlay: "A trustee service can also help."). Now version 2.
+   - No "tyre" in shared text: `car-tyre-pressure` "Check the air pressure in each wheel" (now version 2), `car-tyre-rotation` "Check the tread and rotate the wheels", "have a mechanic do the rotation"; topic "Wheels" (id `tyres` unchanged). Ids unchanged.
+   - The banned list (converter and `Spec15CatalogueTest`) adds "child health nurse", "trustee service", "tyre", "tyres".
+   - The source-check list in `SYSD-STARTER-NOTES.md` now includes QA's additions (roof-space advice, gutter responsibility in rentals, water meter method, 10-year smoke alarm and yearly battery, tax dates, the two regional terms, the 3-month RCD default).
+7. **Tests strengthened.** AT-11 now makes the reminder the real way from a schema-1 v1 item, then runs the v2 catalogue through added and done lookups, picks, the suggestion policy, keyword matching, an add and remove of another job and a backup round trip, and checks the row, its v1 title and `templateVersion` 1 are unchanged and Edit's box gets the v2 why. AT-10 adds the Today card with two dates after the card goes (`at10TodayCardAddAllAsksEveryDateAfterTheCardGoes`), the step 4 queue rule, and the reading order on step 4 and the Today card. My own pins changed with the wording: the `SAFETY` phrases for roof, gutters, hot water, water meter, renter report and tyre rotation; "safety switch (RCD or GFCI)"; the unchanged-version example (`pets-vet-check` for `car-tyre-pressure`); "Add all in Wheels".
+8. **Not changed:** QA's info item 6 (`catalogueWhy` filters the region's items on each Edit read; cheap). "Check your state's rules." in the school forms and microchip overlays stays as Tim set it on 28 Nov.
+
+Suite after the fixes: 504 tests, 0 failures, 1 skipped (as before); `assembleDebug testDebugUnitTest lintDebug` in USE and SCHEDULE modes and `assembleRelease` all pass.
