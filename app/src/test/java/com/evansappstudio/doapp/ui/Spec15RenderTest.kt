@@ -248,6 +248,25 @@ class Spec15RenderTest {
         assertTrue(unlock.contains("onDispose { sysd.dateQueue.resume() }"))
         assertTrue(unlock.contains("if (unlock.active) sysd.dateQueue.resume()"))
         assertTrue(unlock.contains("sysd.dateQueue.keepFree()"))
+        // Claude's call for Gareth: Back (the button and system Back) drops them too, like Keep 5 for free.
+        val leave = unlock.substringAfter("val leaveUnlock").substringBefore("BackHandler")
+        assertTrue(leave.contains("sysd.dateQueue.keepFree()"))
+        assertTrue(unlock.contains("BackHandler { leaveUnlock() }"))
+        assertTrue(unlock.contains("onBack = leaveUnlock"))
+    }
+
+    @Test
+    fun at10BackOnThePaywallDropsTheWaitingDatesLikeKeepFree() {
+        val insurance = items.filter { it.topic.id == "insurance" }
+        val queue = DateQueue()
+        compose.setContent { DateQueueHost(queue) { _, _, _ -> } }
+        queue.ask(insurance, CardKind.HEAD_START)
+        // The add was refused at the free cap: the paywall opens (paused), then Back.
+        queue.pause()
+        queue.keepFree()
+        compose.waitForIdle()
+        assertTrue(queue.pending.isEmpty())
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
     }
 
     @Test

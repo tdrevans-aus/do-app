@@ -544,13 +544,19 @@ fun ReminderApp(
             LaunchedEffect(unlock.active) { if (unlock.active) sysd.dateQueue.resume() }
             // First run picks waiting on the paywall (kept in the view model across rotation).
             val waiting = sysd.pendingPlans
+            // Back never adds. From picks it returns to step 4 with the ticks as they were. Spec 15
+            // (Claude's call for Gareth): Back also drops the date questions waiting behind the
+            // paywall, like "Keep 5 for free", so picking a date never bounces back to the paywall.
+            val leaveUnlock: () -> Unit = {
+                sysd.pendingPlans = null
+                sysd.dateQueue.keepFree()
+                nav.back()
+            }
+            // System Back does the same as the Back button (registered after DoBackHandler, so it wins).
+            BackHandler { leaveUnlock() }
             UnlockScreen(
                 state = unlock,
-                onBack = {
-                    // Back never adds. From picks it returns to step 4 with the ticks as they were.
-                    sysd.pendingPlans = null
-                    nav.back()
-                },
+                onBack = leaveUnlock,
                 onBuy = { if (activity != null) container.startPurchase(activity) },
                 onRestore = { container.billing.restore() },
                 onManage = { openSubscriptionPage(context) },
