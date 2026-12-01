@@ -281,8 +281,47 @@ private fun TopicName(line: TopicLine, modifier: Modifier = Modifier) {
     }
 }
 
-/** Ids queued for a date, one dialog at a time (Spec 15 "Add all" and "Tick all"). */
+/** Ids queued for a date, one dialog at a time (Spec 15 "Tick all" on step 4). */
 private fun queueOf(text: String): List<String> = text.split(',').filter { it.isNotEmpty() }
+
+/** [ids] added to the end of a step 4 queue; a tap on one row never drops what "Tick all" queued. */
+internal fun queued(text: String, ids: List<String>): String = (queueOf(text) + ids).distinct().joinToString(",")
+
+/**
+ * Spec 15 (after QA): jobs waiting for their date, asked one at a time. The app keeps one
+ * in [SysdViewModel], so the questions outlive the Today card (which goes as soon as
+ * anything is added) and a rotation; [DateQueueHost] shows them, outside the card.
+ */
+class DateQueue {
+    /** A job waiting for its date, and the card it came from (null: the Catalogue tab). */
+    data class Ask(val item: LocalItem, val kind: CardKind?)
+
+    var pending by mutableStateOf(emptyList<Ask>())
+        private set
+
+    /** Adds [items] to the end; a job already waiting keeps its place. */
+    fun ask(items: List<LocalItem>, kind: CardKind? = null) {
+        val waiting = pending.map { it.item.id }.toSet()
+        pending = pending + items.filter { it.id !in waiting }.distinctBy { it.id }.map { Ask(it, kind) }
+    }
+
+    /** The first job was answered (picked or cancelled). */
+    fun answered() {
+        pending = pending.drop(1)
+    }
+}
+
+/** Shows [queue]'s first job's date question; [onPicked] gets the job and its date (not on cancel). */
+@Composable
+fun DateQueueHost(queue: DateQueue, onPicked: (LocalItem, LocalDate, CardKind?) -> Unit) {
+    val ask = queue.pending.firstOrNull() ?: return
+    androidx.compose.runtime.key(ask.item.id) {
+        NeedsDateDialog(null) { picked ->
+            queue.answered()
+            if (picked != null) onPicked(ask.item, picked, ask.kind)
+        }
+    }
+}
 
 @Composable
 private fun StepHeader(step: Int, title: String, body: String) {
@@ -473,7 +512,7 @@ private fun PicksContent(
                         dates = dates,
                         open = topicOpen[line.topicId] == true,
                         onOpen = { topicOpen[line.topicId] = it },
-                        onAskDates = { ids -> askQueue = ids.joinToString(",") },
+                        onAskDates = { ids -> askQueue = queued(askQueue, ids) },
                     )
                 }
                 if (list.size > Picks.SHOWN_PER_AREA) {
@@ -489,11 +528,13 @@ private fun PicksContent(
         }
     }
     askDateFor?.let { item ->
-        NeedsDateDialog(dates[item.id]) { picked ->
-            askQueue = queueOf(askQueue).drop(1).joinToString(",")
-            if (picked != null) {
-                dates[item.id] = picked
-                ticked[item.id] = true
+        androidx.compose.runtime.key(item.id) {
+            NeedsDateDialog(dates[item.id]) { picked ->
+                askQueue = queueOf(askQueue).filter { it != item.id }.joinToString(",")
+                if (picked != null) {
+                    dates[item.id] = picked
+                    ticked[item.id] = true
+                }
             }
         }
     }
@@ -612,7 +653,8 @@ fun CatalogueScreen(
     val items by viewModel.items.collectAsStateValue()
     val added by viewModel.added.collectAsStateValue()
     val region by viewModel.region.collectAsStateValue()
-    CatalogueContent(items, added, region, viewModel::setRegion, onAdd, onRemove, padding, onAddAll)
+    // The app hosts the view model's date queue (DateQueueHost in ReminderApp), so it survives a rotation.
+    CatalogueContent(items, added, region, viewModel::setRegion, onAdd, onRemove, padding, onAddAll, dateQueue = viewModel.dateQueue)
 }
 
 /** The Catalogue tab's content, without the view model (Spec 15 render tests use it directly). */
@@ -627,11 +669,13 @@ fun CatalogueContent(
     onRemove: (LocalItem) -> Unit,
     padding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(),
     onAddAll: (List<LocalItem>) -> Unit = { list -> list.forEach { onAdd(it, null) } },
+    /** Where date questions go. Null: kept and shown here (tests); the app passes the view model's. */
+    dateQueue: DateQueue? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var area by rememberSaveable { mutableStateOf<String?>(null) }
-    var askQueue by remember { mutableStateOf(emptyList<LocalItem>()) }
-    val topicOpen = remember { mutableStateMapOf<String, Boolean>() }
+    val queue = dateQueue ?: remember { DateQueue() }
+    val topicOpen = rememberSaveable(saver = topicSaver) { mutableStateMapOf() }
     val needle = KeywordMatch.normalise(query)
     // Spec 15: filter the jobs, then show one card per topic, areas in order.
     val shown = items
@@ -699,14 +743,14 @@ fun CatalogueContent(
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             TopicName(line)
                             CatalogueRow(line.lead, line.lead.id in added, onRemove) { item ->
-                                if (item.item.needsDate) askQueue = listOf(item) else onAdd(item, null)
+                                if (item.item.needsDate) queue.ask(listOf(item)) else onAdd(item, null)
                             }
                             if (line.others.isNotEmpty()) {
                                 val open = topicOpen[line.topicId] == true
                                 if (open) {
                                     line.others.forEach { other ->
                                         CatalogueRow(other, other.id in added, onRemove, modifier = Modifier.padding(start = 12.dp)) { item ->
-                                            if (item.item.needsDate) askQueue = listOf(item) else onAdd(item, null)
+                                            if (item.item.needsDate) queue.ask(listOf(item)) else onAdd(item, null)
                                         }
                                     }
                                 }
@@ -721,8 +765,8 @@ fun CatalogueContent(
                                     allEnabled = notAdded.isNotEmpty(),
                                     onAll = {
                                         val now = notAdded.filter { !it.item.needsDate }
+                                        queue.ask(notAdded.filter { it.item.needsDate })
                                         if (now.isNotEmpty()) onAddAll(now)
-                                        askQueue = notAdded.filter { it.item.needsDate }
                                     },
                                 )
                             }
@@ -733,12 +777,7 @@ fun CatalogueContent(
             }
         }
     }
-    askQueue.firstOrNull()?.let { item ->
-        NeedsDateDialog(null) { picked ->
-            askQueue = askQueue.drop(1)
-            if (picked != null) onAdd(item, picked)
-        }
-    }
+    if (dateQueue == null) DateQueueHost(queue) { item, date, _ -> onAdd(item, date) }
 }
 
 /** One job on the Catalogue tab: its words and Add, or Added (tap to remove). */
@@ -781,9 +820,14 @@ fun TodayCard(
     /** Spec 15: the other jobs in an item's topic, not added, for "N more" and "Add all". */
     others: (LocalItem) -> List<LocalItem> = { emptyList() },
     onAddAll: (List<LocalItem>) -> Unit = { list -> list.forEach { onAdd(it, null) } },
+    /**
+     * Where date questions go. The app passes the view model's and hosts it outside the
+     * card, which goes as soon as anything is added. Null: kept and shown here.
+     */
+    dateQueue: DateQueue? = null,
 ) {
-    var askQueue by remember { mutableStateOf(emptyList<LocalItem>()) }
-    val topicOpen = remember { mutableStateMapOf<String, Boolean>() }
+    val queue = dateQueue ?: remember { DateQueue() }
+    val topicOpen = rememberSaveable(saver = topicSaver) { mutableStateMapOf() }
     DoLookTheme {
         Surface(
             color = DoLook.Surface,
@@ -803,14 +847,14 @@ fun TodayCard(
                 Text(body, style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
                 // Spec 15: one line per topic; never two items of one topic on the card.
                 card.items.distinctBy { it.topic.id }.forEach { item ->
-                    CardRow(item) { if (it.item.needsDate) askQueue = listOf(it) else onAdd(it, null) }
+                    CardRow(item) { if (it.item.needsDate) queue.ask(listOf(it), card.kind) else onAdd(it, null) }
                     val mates = others(item)
                     if (mates.isNotEmpty()) {
                         val open = topicOpen[item.topic.id] == true
                         if (open) {
                             mates.forEach { other ->
                                 CardRow(other, modifier = Modifier.padding(start = 12.dp)) {
-                                    if (it.item.needsDate) askQueue = listOf(it) else onAdd(it, null)
+                                    if (it.item.needsDate) queue.ask(listOf(it), card.kind) else onAdd(it, null)
                                 }
                             }
                         }
@@ -825,8 +869,9 @@ fun TodayCard(
                             onAll = {
                                 val all = listOf(item) + mates
                                 val now = all.filter { !it.item.needsDate }
+                                // Queue the dates first: adding ends the head start, and the card with it.
+                                queue.ask(all.filter { it.item.needsDate }, card.kind)
                                 if (now.isNotEmpty()) onAddAll(now)
-                                askQueue = all.filter { it.item.needsDate }
                             },
                         )
                     }
@@ -850,13 +895,16 @@ fun TodayCard(
             }
         }
     }
-    askQueue.firstOrNull()?.let { item ->
-        NeedsDateDialog(null) { picked ->
-            askQueue = askQueue.drop(1)
-            if (picked != null) onAdd(item, picked)
-        }
-    }
+    if (dateQueue == null) DateQueueHost(queue) { item, date, _ -> onAdd(item, date) }
 }
+
+/** Open topics by id, kept across a rotation. */
+private val topicSaver = androidx.compose.runtime.saveable.Saver<
+    androidx.compose.runtime.snapshots.SnapshotStateMap<String, Boolean>, ArrayList<String>,
+    >(
+    save = { map -> ArrayList(map.filterValues { it }.keys) },
+    restore = { ids -> mutableStateMapOf<String, Boolean>().apply { ids.forEach { put(it, true) } } },
+)
 
 /** One job on the Today card, with an Add button that says what it adds. */
 @Composable

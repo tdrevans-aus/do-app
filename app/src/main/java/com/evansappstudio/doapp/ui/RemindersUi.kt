@@ -251,6 +251,10 @@ fun ReminderApp(
         sysd.addAll(items, kind) { blocked -> if (blocked) openUnlock() }
     }
 
+    // Spec 15 (after QA): date questions from the Catalogue tab and the Today card, asked here so
+    // they outlive the card (it goes once anything is added) and a rotation (the queue is in the view model).
+    DateQueueHost(sysd.dateQueue) { item, date, kind -> catalogueAdd(item, date, kind) }
+
     fun finishPicks(plans: List<PlannedAdd>) {
         sysd.finishOnboarding()
         sysd.addPlans(plans)
@@ -676,6 +680,7 @@ fun ReminderApp(
                                     onStop = sysd::stopSuggesting,
                                     others = { item -> sysd.topicMates(item, sysdAdded) },
                                     onAddAll = { items -> catalogueAddAll(items, shown.kind) },
+                                    dateQueue = sysd.dateQueue,
                                 )
                             }
                         },

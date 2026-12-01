@@ -260,6 +260,9 @@ class Spec15QaRenderTest {
         // is added (SuggestionPolicy rule 1), so TodayCard leaves composition with its askQueue.
         var card by mutableStateOf<SuggestionCard?>(petsHeadStart())
         val added = ArrayList<String>()
+        // After the fix the app keeps the queue in SysdViewModel and hosts it outside the card
+        // (ReminderApp's DateQueueHost); this wiring mirrors that.
+        val queue = com.evansappstudio.doapp.ui.DateQueue()
         compose.setContent {
             card?.let { shown ->
                 TodayCard(
@@ -268,8 +271,10 @@ class Spec15QaRenderTest {
                     onOpenCatalogue = {}, onNotNow = {}, onStop = {},
                     others = { item -> Topics.mates(item, items) },
                     onAddAll = { list -> added += list.map { it.id }; card = null },
+                    dateQueue = queue,
                 )
             }
+            com.evansappstudio.doapp.ui.DateQueueHost(queue) { i, _, _ -> added += i.id }
         }
         compose.onNodeWithContentDescription("Add all in Microchip and registration").performClick()
         compose.waitForIdle()

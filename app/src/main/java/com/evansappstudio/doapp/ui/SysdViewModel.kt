@@ -136,6 +136,9 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
     val pickDates = mutableStateMapOf<String, LocalDate>()
     val pickExpanded = mutableStateMapOf<String, Boolean>()
 
+    /** Spec 15 (after QA): jobs waiting for their date from the Catalogue tab and the Today card. */
+    val dateQueue = DateQueue()
+
     /** Spec 15: which topic lines on step 4 are open, by topic id. */
     val pickTopicOpen = mutableStateMapOf<String, Boolean>()
 

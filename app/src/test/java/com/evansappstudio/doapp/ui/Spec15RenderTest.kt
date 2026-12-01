@@ -21,6 +21,7 @@ import com.evansappstudio.doapp.catalogue.RegionSource
 import com.evansappstudio.doapp.catalogue.SuggestionCard
 import com.evansappstudio.doapp.catalogue.Topics
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -155,5 +156,50 @@ class Spec15RenderTest {
         compose.onNodeWithText("Check smoke alarm expiry dates").assertExists()
         compose.onNodeWithContentDescription("Add all in Tyres").performClick()
         assertEquals(listOf(listOf("car-tyre-pressure", "car-tyre-rotation")), all)
+    }
+
+    // After QA: the card goes once anything is added (as in the app), and every date is still asked
+    // for, one at a time, through the queue the app hosts outside the card.
+    @Test
+    fun at10TodayCardAddAllAsksEveryDateAfterTheCardGoes() {
+        val insurance = items.filter { it.topic.id == "insurance" }
+        val lead = Topics.lines(insurance).single().lead
+        var card by mutableStateOf<SuggestionCard?>(SuggestionCard(CardKind.HEAD_START, listOf(lead)))
+        val queue = DateQueue()
+        val now = ArrayList<String>()
+        val dated = ArrayList<Pair<String, CardKind?>>()
+        compose.setContent {
+            card?.let { shown ->
+                TodayCard(
+                    card = shown, doneTitle = null, onAdd = { _, _ -> card = null },
+                    onOpenCatalogue = {}, onNotNow = {}, onStop = {},
+                    others = { item -> Topics.mates(item, items) },
+                    onAddAll = { list -> now += list.map { it.id }; card = null },
+                    dateQueue = queue,
+                )
+            }
+            DateQueueHost(queue) { item, _, kind -> dated += item.id to kind; card = null }
+        }
+        compose.onNodeWithContentDescription("Add all in Insurance").performClick()
+        compose.waitForIdle()
+        // Both jobs need a date: nothing added yet, two questions waiting.
+        assertEquals(emptyList<String>(), now)
+        assertEquals(insurance.map { it.id }.toSet(), queue.pending.map { it.item.id }.toSet())
+        compose.onNodeWithText("OK").performClick()
+        compose.waitForIdle()
+        // The card has gone; the second question is still asked.
+        assertEquals(1, dated.size)
+        compose.onNodeWithText("OK").performClick()
+        compose.waitForIdle()
+        assertEquals(insurance.map { it.id }.toSet(), dated.map { it.first }.toSet())
+        assertTrue(dated.all { it.second == CardKind.HEAD_START })
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
+    }
+
+    @Test
+    fun at10ATapOnOneRowAddsToTheTickAllQueueAndNeverReplacesIt() {
+        assertEquals("a,b,c", queued("a,b", listOf("c")))
+        assertEquals("a,b", queued("a,b", listOf("a")))
+        assertEquals("c", queued("", listOf("c")))
     }
 }
