@@ -241,7 +241,11 @@ fun ReminderApp(
     DoBackHandler(nav)
     UndoDeleteSnackbar(snackbar, pendingUndo, onUndo = viewModel::restore, onDone = { pendingUndo = null })
 
-    fun openUnlock() = nav.go(Screens.UNLOCK)
+    fun openUnlock() {
+        // Paused before the screen opens, so no date question flashes over the paywall.
+        sysd.dateQueue.pause()
+        nav.go(Screens.UNLOCK)
+    }
 
     fun catalogueAdd(item: LocalItem, date: java.time.LocalDate?, kind: CardKind? = null) {
         sysd.addOne(item, date, kind) { blocked -> if (blocked) openUnlock() }
@@ -531,6 +535,13 @@ fun ReminderApp(
         }
         Screens.UNLOCK -> {
             val activity = context as? android.app.Activity
+            // Spec 15 (Tim, after the QA re-test): no date question over the paywall. Paused while
+            // this screen is open, back when it closes; buying resumes it at once.
+            DisposableEffect(Unit) {
+                sysd.dateQueue.pause()
+                onDispose { sysd.dateQueue.resume() }
+            }
+            LaunchedEffect(unlock.active) { if (unlock.active) sysd.dateQueue.resume() }
             // First run picks waiting on the paywall (kept in the view model across rotation).
             val waiting = sysd.pendingPlans
             UnlockScreen(
@@ -544,10 +555,15 @@ fun ReminderApp(
                 onRestore = { container.billing.restore() },
                 onManage = { openSubscriptionPage(context) },
                 onKeepFree = if (waiting == null) {
-                    null
+                    {
+                        // Nothing more fits, so the jobs still waiting for a date will not be added.
+                        sysd.dateQueue.keepFree()
+                        nav.back()
+                    }
                 } else {
                     {
                         sysd.pendingPlans = null
+                        sysd.dateQueue.keepFree()
                         finishPicks(waiting)
                     }
                 },

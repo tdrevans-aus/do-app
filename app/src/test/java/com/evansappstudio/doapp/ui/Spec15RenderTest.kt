@@ -202,6 +202,54 @@ class Spec15RenderTest {
         compose.onNodeWithText("Cancel").assertDoesNotExist()
     }
 
+    // Tim, after the QA re-test: the paywall pauses the date questions; "Keep 5 for free" drops
+    // them (those jobs will not be added); buying, or closing the paywall, brings them back.
+    @Test
+    fun at10ThePaywallPausesTheDateQuestions() {
+        val insurance = items.filter { it.topic.id == "insurance" }
+        val queue = DateQueue()
+        val dated = ArrayList<String>()
+        compose.setContent { DateQueueHost(queue) { item, _, _ -> dated += item.id } }
+        queue.ask(insurance, CardKind.HEAD_START)
+        compose.onNodeWithText("Cancel").assertExists()
+        // The free cap stops an add: the Unlock screen opens and the question goes away.
+        queue.pause()
+        compose.waitForIdle()
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
+        // Bought (or the paywall closed): the same question is back, then the next.
+        queue.resume()
+        compose.waitForIdle()
+        compose.onNodeWithText("OK").performClick()
+        compose.waitForIdle()
+        assertEquals(1, dated.size)
+        compose.onNodeWithText("Cancel").assertExists()
+        // "Keep 5 for free": the rest will not be added, so nothing more is asked.
+        queue.pause()
+        queue.keepFree()
+        compose.waitForIdle()
+        assertEquals(emptyList<DateQueue.Ask>(), queue.pending)
+        assertEquals(false, queue.paused)
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
+        assertEquals(1, dated.size)
+        // Keep 5 for free with nothing paused (first-run picks) leaves questions alone.
+        queue.ask(insurance)
+        queue.keepFree()
+        assertEquals(insurance.size, queue.pending.size)
+    }
+
+    @Test
+    fun at10TheAppPausesTheQueueWhileUnlockIsOpen() {
+        // Wiring guard: ReminderApp pauses on the way to Unlock, resumes on close or purchase,
+        // and drops the waiting questions on "Keep 5 for free".
+        val source = listOf(File("src/main/java/com/evansappstudio/doapp/ui/RemindersUi.kt"), File("app/src/main/java/com/evansappstudio/doapp/ui/RemindersUi.kt"))
+            .first { it.isFile }.readText()
+        val unlock = source.substringAfter("Screens.UNLOCK -> {").substringBefore("Screens.AREAS ->")
+        assertTrue(source.substringAfter("fun openUnlock()").substringBefore("}").contains("sysd.dateQueue.pause()"))
+        assertTrue(unlock.contains("onDispose { sysd.dateQueue.resume() }"))
+        assertTrue(unlock.contains("if (unlock.active) sysd.dateQueue.resume()"))
+        assertTrue(unlock.contains("sysd.dateQueue.keepFree()"))
+    }
+
     @Test
     fun at10ATapOnOneRowAddsToTheTickAllQueueAndNeverReplacesIt() {
         assertEquals("a,b,c", queued("a,b", listOf("c")))

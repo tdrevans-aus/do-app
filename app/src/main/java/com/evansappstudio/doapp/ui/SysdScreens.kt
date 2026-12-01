@@ -311,11 +311,34 @@ class DateQueue {
     fun answered() {
         pending = pending.drop(1)
     }
+
+    /** True while the Unlock screen is open: no date question shows over the paywall. */
+    var paused by mutableStateOf(false)
+        private set
+
+    fun pause() {
+        paused = true
+    }
+
+    /** Questions show again (the Unlock screen closed, or the person bought Do Unlimited). */
+    fun resume() {
+        paused = false
+    }
+
+    /**
+     * "Keep 5 for free" while questions wait: the free cap is full, so those jobs will not be
+     * added; their questions go.
+     */
+    fun keepFree() {
+        if (paused) pending = emptyList()
+        paused = false
+    }
 }
 
 /** Shows [queue]'s first job's date question; [onPicked] gets the job and its date (not on cancel). */
 @Composable
 fun DateQueueHost(queue: DateQueue, onPicked: (LocalItem, LocalDate, CardKind?) -> Unit) {
+    if (queue.paused) return
     val ask = queue.pending.firstOrNull() ?: return
     androidx.compose.runtime.key(ask.item.id) {
         NeedsDateDialog(null) { picked ->
