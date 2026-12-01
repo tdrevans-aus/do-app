@@ -67,7 +67,7 @@ export function playSlot({ href = SITE.playUrl, note = "(Google's badge goes her
   return html`<a class="play-slot" href="${href}" data-placeholder="google-play-badge"${raw(attrs)}><span class="p1">Get it on Google Play</span><span class="p2">${note}</span></a>`;
 }
 
-export function layout({ path, title, description, body, current = 'guide', footerKind = 'guide', scripts = ['site.js'], jsonLd = [], noindex = false, ogType = 'website' }) {
+export function layout({ path, title, description, body, current = null, footerKind = 'guide', scripts = ['site.js'], jsonLd = [], noindex = false, ogType = 'website' }) {
   const canonical = url(path);
   return `<!doctype html>
 <html lang="en-AU">
@@ -323,6 +323,7 @@ ${items.map((i) => html`<li class="job"><input type="checkbox" id="cb-${area.id}
     title: area.h1,
     description: clip(area.intro + ' A free guide from Do, the reminder app that nags until it is done.'),
     body,
+    current: 'guide',
     jsonLd: [breadcrumbLd(trail), {
       '@context': 'https://schema.org',
       '@type': 'ItemList',
@@ -500,6 +501,7 @@ ${aside}
     description: clip(description),
     body,
     ogType: 'article',
+    current: 'guide',
     jsonLd: [breadcrumbLd(trail), faqLd(topic)],
   });
 }

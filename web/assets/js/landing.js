@@ -43,8 +43,13 @@ async function start() {
     catalogue = { items: [], retired: [], areas: [] };
   }
   const byOrdinal = new Map(catalogue.items.map((i) => [i.ordinal, i]));
-  const known = r.ordinals.map((k) => byOrdinal.get(k)).filter(Boolean);
-  const unknown = r.ordinals.length - known.length;
+  // Same order as the list builder: by area, then topic line.
+  const order = [];
+  for (const a of catalogue.areas) for (const t of a.topics) for (const id of t.items) if (!order.includes(id)) order.push(id);
+  const known = r.ordinals.map((k) => byOrdinal.get(k)).filter(Boolean).sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id));
+  // Retired items are dropped quietly; numbers this site doesn't know come from a newer one.
+  const retired = new Set((catalogue.retired || []).map((id) => catalogue.ordinals?.[id]));
+  const unknown = r.ordinals.filter((k) => !byOrdinal.has(k) && !retired.has(k)).length;
   const areaNames = Object.fromEntries(catalogue.areas.map((a) => [a.id, a.name]));
 
   $('[data-landing-form]').hidden = true;

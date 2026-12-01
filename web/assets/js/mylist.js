@@ -150,7 +150,7 @@ async function start() {
     const web = $('[data-web-link]');
     web.href = '/l/' + raw;
     web.textContent = links.web;
-    page.dataset.code = raw;
+    page.dataset.listCode = raw;
   }
 
   async function copy(text) {
@@ -163,7 +163,7 @@ async function start() {
     }
   }
   $$('[data-copy]').forEach((b) => b.addEventListener('click', () => {
-    const raw = page.dataset.code;
+    const raw = page.dataset.listCode;
     copy(b.dataset.copy === 'code' ? formatCode(raw) : listLinks(raw).web);
   }));
   $('[data-clear]').addEventListener('click', () => {

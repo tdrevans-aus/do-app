@@ -13,6 +13,7 @@
     "check-links": "node scripts/check-links.js",
     "serve": "node scripts/serve.js",
     "screenshots": "node scripts/screenshots.js",
+    "e2e": "node scripts/e2e.js",
     "verify": "npm run build && npm test && npm run check-links"
   },
   "devDependencies": {

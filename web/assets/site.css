@@ -246,7 +246,7 @@ a.card:hover .card-title { color: var(--accent); }
 .send .tiny { color: var(--on-dark); font-size: 13px; }
 .code-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid #374151; }
 .code-row span { font-size: 14px; color: var(--on-dark); }
-.code { font-family: var(--display); font-size: 22px; font-weight: 700; letter-spacing: 0.08em; color: #FFFFFF; overflow-wrap: anywhere; }
+.code { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 22px; font-weight: 700; letter-spacing: 0.06em; color: #FFFFFF; overflow-wrap: anywhere; }
 .notice { padding: 14px 16px; border-radius: 14px; background: var(--amber-bg); color: var(--amber-ink); font-size: 15px; margin: 0; }
 .notice-error { background: #FDECEA; color: #8A1F0E; }
 .code-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
