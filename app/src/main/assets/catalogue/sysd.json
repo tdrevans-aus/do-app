@@ -401,7 +401,7 @@
     },
     {
       "id": "home-roof-check",
-      "version": 2,
+      "version": 3,
       "category": "home",
       "areas": [
         "home"
@@ -411,7 +411,7 @@
         "name": "Roof and gutters"
       },
       "title": "Check the roof from the ground",
-      "why": "From the ground or with binoculars, look for loose or cracked tiles, rust or lifted sheets. Check the roof space for leaks from the hatch with a torch; if you go in, switch the power off at the switchboard first and step only on the joists, and if you're unsure, leave it to a professional. Don't climb onto the roof: book a roofer if anything looks wrong.",
+      "why": "From the ground, look for damaged tiles or sheets (binoculars help); don't climb onto the roof. Check the roof space from the hatch with a light. Before going in, switch off at the main switch (fuse box); step only on joists. If unsure, leave it to a professional.",
       "interval": {
         "every": 1,
         "unit": "YEAR"
@@ -426,6 +426,7 @@
       "rulesVary": false,
       "localRules": {
         "AU": {
+          "why": "Use a torch, and turn the power off at the switchboard before going in.",
           "source": "WA Building and Energy, working in the roof space (fatal electric shocks in roof spaces); Electrical Safety Office Qld, roof spaces (step only on the joists)"
         }
       },
@@ -880,16 +881,16 @@
     },
     {
       "id": "car-tyre-pressure",
-      "version": 2,
+      "version": 3,
       "category": "car",
       "areas": [
         "car"
       ],
       "topic": {
         "id": "tyres",
-        "name": "Wheels"
+        "name": "Tyres"
       },
-      "title": "Check the air pressure in each wheel",
+      "title": "Check the tyre pressures",
       "why": "Correct pressure helps braking, handling and fuel use. Check when cold, spare included.",
       "interval": {
         "every": 1,
@@ -922,17 +923,17 @@
     },
     {
       "id": "car-tyre-rotation",
-      "version": 2,
+      "version": 3,
       "category": "car",
       "areas": [
         "car"
       ],
       "topic": {
         "id": "tyres",
-        "name": "Wheels"
+        "name": "Tyres"
       },
-      "title": "Check the tread and rotate the wheels",
-      "why": "Rotating the wheels helps the tread wear evenly, and it must stay above the legal minimum. Your manual says how often; have a mechanic do the rotation.",
+      "title": "Check the tread and rotate the tyres",
+      "why": "Rotating the tyres helps them wear evenly, and the tread must stay above the legal minimum. Your manual says how often; have a tyre shop or mechanic do the rotation.",
       "interval": {
         "every": 6,
         "unit": "MONTH"

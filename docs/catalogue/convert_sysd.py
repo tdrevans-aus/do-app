@@ -68,7 +68,8 @@ LOCAL_RULES = {
     },
     # QA, 1 Dec 2026 (Tim approved): the roof space has live wiring. Source only, no extra words.
     "home-roof-check": {
-        "AU": {"source": "WA Building and Energy, working in the roof space (fatal electric shocks in roof spaces); "
+        "AU": {"why": "Use a torch, and turn the power off at the switchboard before going in.",
+               "source": "WA Building and Energy, working in the roof space (fatal electric shocks in roof spaces); "
                          "Electrical Safety Office Qld, roof spaces (step only on the joists)"},
     },
     "home-gutters-clean": {
@@ -154,7 +155,7 @@ TOPICS = {
     "contents-insurance": ("Contents insurance", ["renter-contents-insurance"]),
     "car-registration": ("Car registration", ["car-rego-renewal"]),
     "car-service": ("Car service", ["car-service"]),
-    "tyres": ("Wheels", ["car-tyre-pressure", "car-tyre-rotation"]),
+    "tyres": ("Tyres", ["car-tyre-pressure", "car-tyre-rotation"]),
     "car-checks": ("Quick car checks", ["car-fluids-check", "car-wiper-blades"]),
     "car-insurance": ("Car insurance", ["car-insurance-renewal"]),
     "kids-check-ups": ("Kids' check-ups", ["kids-health-check", "kids-immunisation-check"]),
@@ -196,6 +197,9 @@ VERSION_2 = {
     # After QA (1 Dec 2026): neutral words for "tyre" and "trustee service".
     "car-tyre-pressure", "money-will-review",
 }
+# Tim, 1 Dec 2026 (after the QA re-test): items whose content changed again from the
+# version 2 asset (tyre titles restored, roof why tightened with neutral words).
+VERSION_3 = {"car-tyre-pressure", "car-tyre-rotation", "home-roof-check"}
 NEW_IN_V2 = {"home-leak-check", "home-water-meter-test", "renter-report-problems"}
 
 # Spec 15: shared words must be true anywhere. These never appear in a shared title or
@@ -205,8 +209,9 @@ BANNED_WORDS = [
     "council", "logbook", "australia", "australian", "your state", "state's",
     "new south wales", "victoria", "victorian", "queensland", "western australia", "south australia",
     "tasmania", "tasmanian", "northern territory", "australian capital territory",
-    # After QA: regional terms with a neutral word available.
-    "child health nurse", "trustee service", "tyre", "tyres",
+    # After QA: regional terms with a neutral word available. ("tyre" is a spelling, like licence
+    # and storey, so it is allowed: Tim, 1 Dec 2026.)
+    "child health nurse", "trustee service",
 ]
 BANNED_EXACT = ["ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT"]
 
@@ -441,7 +446,7 @@ def convert(starter):
         for code in rules:
             if code not in REGION_CODES:
                 sys.exit(f"bad region code {item_id} {code}")
-    for item_id in VERSION_2 | NEW_IN_V2:
+    for item_id in VERSION_2 | VERSION_3 | NEW_IN_V2:
         if item_id not in known:
             sys.exit(f"unknown version entry {item_id}")
     items = []
@@ -453,7 +458,7 @@ def convert(starter):
         topic_id = topic_of[item_id]
         items.append({
             "id": item_id,
-            "version": 2 if item_id in VERSION_2 else 1,
+            "version": 3 if item_id in VERSION_3 else 2 if item_id in VERSION_2 else 1,
             "category": item["category"],
             "areas": AREAS.get(item_id, [item["category"]]),
             "topic": {"id": topic_id, "name": TOPICS[topic_id][0]},

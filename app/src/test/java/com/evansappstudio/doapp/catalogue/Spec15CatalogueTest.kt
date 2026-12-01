@@ -72,7 +72,8 @@ class Spec15CatalogueTest {
 
     @Test
     fun at1ChangedItemsAreVersion2AndNewItemsVersion1() {
-        val v2 = catalogue.items.filter { it.version == 2 }.map { it.id }.toSet()
+        // Version 2 or later (Tim, 1 Dec 2026: three items changed again after the QA re-test, now version 3).
+        val v2 = catalogue.items.filter { it.version >= 2 }.map { it.id }.toSet()
         listOf("home-roof-check", "home-gutters-clean", "home-safety-switch-test", "money-super-check").forEach {
             assertTrue(it, it in v2)
         }
@@ -230,6 +231,10 @@ class Spec15CatalogueTest {
         assertEquals(listOf("home-smoke-alarm-expiry"), smoke.others.map { it.id })
         assertEquals("home-aircon-filter-clean", lines.first { it.topicId == "air-con" }.lead.id)
         assertEquals("car-tyre-pressure", lines.first { it.topicId == "tyres" }.lead.id)
+        assertEquals("Tyres", lines.first { it.topicId == "tyres" }.name)
+        assertEquals("Check the tyre pressures", catalogue.item("car-tyre-pressure")!!.title)
+        assertEquals("Check the tread and rotate the tyres", catalogue.item("car-tyre-rotation")!!.title)
+        assertTrue(catalogue.item("car-tyre-pressure")!!.why.contains("spare included"))
         // A single-job topic is one line with nothing to expand.
         assertTrue(lines.first { it.topicId == "safety-switches" }.others.isEmpty())
         // The lead is the first in the picks order: a job that can be pre-ticked before one that needs a date.
@@ -325,7 +330,13 @@ class Spec15CatalogueTest {
 
         val roof = catalogue.item("home-roof-check")!!
         assertEquals("Check the roof from the ground", roof.title)
-        listOf("binoculars", "tiles", "rust", "roof space", "Don't climb onto the roof", "roofer", "switchboard", "joists").forEach { assertTrue(it, roof.why.contains(it)) }
+        listOf("From the ground", "binoculars", "tiles", "roof space", "hatch with a light", "main switch (fuse box)", "joists", "leave it to a professional").forEach { assertTrue(it, roof.why.contains(it)) }
+        assertTrue(roof.why.contains("don't climb onto the roof"))
+        // Tim, 1 Dec 2026: neutral words in the shared why, the Australian ones in the overlay; about 260 characters.
+        assertFalse(roof.why.contains("torch") || roof.why.contains("switchboard"))
+        val auRoof = CatalogueFilter.localise(roof, Region("AU-WA")).localWhy!!
+        assertTrue(auRoof, auRoof.contains("torch") && auRoof.contains("switchboard"))
+        assertTrue("roof why is ${roof.why.length} characters", roof.why.length <= 270)
         val gutters = catalogue.item("home-gutters-clean")!!
         assertEquals("Get the gutters cleaned", gutters.title)
         listOf("stable ladder", "don't go up alone", "book someone").forEach { assertTrue(it, gutters.why.contains(it)) }
@@ -346,7 +357,9 @@ class Spec15CatalogueTest {
         assertEquals(emptyList<String>(), missing)
         // Nothing in the catalogue tells anyone to get on the roof.
         catalogue.items.forEach { item ->
-            assertFalse(item.id, item.why.contains("climb onto the roof to", ignoreCase = true) || item.why.contains("get on the roof", ignoreCase = true))
+            // Only the warning itself may mention climbing onto a roof.
+            val rest = item.why.replace("don't climb onto the roof", "", ignoreCase = true)
+            assertFalse(item.id, Regex("climb (up )?onto|get on the roof|go up on the roof|walk on the roof", RegexOption.IGNORE_CASE).containsMatchIn(rest))
         }
     }
 
@@ -375,7 +388,7 @@ class Spec15CatalogueTest {
 
         // The v2 catalogue, used for everything the app does with it.
         val v2 = bundled()
-        assertEquals(2, v2.item("home-roof-check")!!.version)
+        assertTrue(v2.item("home-roof-check")!!.version >= 2)
         val items = CatalogueFilter.forRegion(v2, Region("AU-WA"))
         val added = actions.addedIds()
         assertTrue("home-roof-check" in added)
@@ -482,7 +495,8 @@ class Spec15CatalogueTest {
             "new south wales", "victoria", "victorian", "queensland", "western australia", "south australia",
             "tasmania", "tasmanian", "northern territory", "australian capital territory",
             // After QA: regional terms with a neutral word available.
-            "child health nurse", "trustee service", "tyre", "tyres",
+            // "tyre" is a spelling difference, like licence and storey, so it is allowed (Tim, 1 Dec 2026).
+            "child health nurse", "trustee service",
         )
         val BANNED_EXACT = listOf("ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT")
 
@@ -501,7 +515,12 @@ class Spec15CatalogueTest {
             "home-smoke-alarm-expiry" to listOf("licensed electrician"),
             "home-safety-switch-test" to listOf("licensed electrician"),
             "home-gutters-clean" to listOf("stable ladder", "don't go up alone", "power lines", "second storey", "book someone"),
-            "home-roof-check" to listOf("From the ground", "switch the power off at the switchboard", "step only on the joists", "leave it to a professional", "Don't climb onto the roof", "book a roofer"),
+            // Every roof safety point (Tim, 1 Dec 2026): look from the ground, don't climb onto the roof, the
+            // roof space from the hatch, power off at the main switch before going in, joists only, a professional if unsure.
+            "home-roof-check" to listOf(
+                "From the ground", "don't climb onto the roof", "roof space from the hatch",
+                "Before going in, switch off at the main switch", "step only on joists", "If unsure, leave it to a professional",
+            ),
             "home-aircon-filter-clean" to listOf("Switch it off first", "stable step ladder", "licensed technician"),
             "home-aircon-service" to listOf("licensed technician", "Don't open up the unit"),
             "home-hot-water-check" to listOf("keep clear of the hot water", "licensed plumber or electrician", "smell gas"),
@@ -511,7 +530,7 @@ class Spec15CatalogueTest {
             "home-water-meter-test" to listOf("licensed plumber", "irrigation", "toilets finish filling", "leak dial"),
             "renter-report-problems" to listOf("usually your landlord's job", "don't climb up"),
             "car-fluids-check" to listOf("engine cold", "never open a hot radiator cap"),
-            "car-tyre-rotation" to listOf("have a mechanic do the rotation"),
+            "car-tyre-rotation" to listOf("tyre shop or mechanic do the rotation"),
             "pets-flea-tick" to listOf("made for that animal", "poisonous to cats"),
         )
     }

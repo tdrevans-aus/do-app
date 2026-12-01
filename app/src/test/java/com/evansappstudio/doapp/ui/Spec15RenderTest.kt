@@ -160,7 +160,7 @@ class Spec15RenderTest {
         compose.onNodeWithText("Check smoke alarm expiry dates").assertExists()
         val toggle = compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").getUnclippedBoundsInRoot()
         assertTrue(compose.onNodeWithText("Check smoke alarm expiry dates").getUnclippedBoundsInRoot().top > toggle.top)
-        compose.onNodeWithContentDescription("Add all in Wheels").performClick()
+        compose.onNodeWithContentDescription("Add all in Tyres").performClick()
         assertEquals(listOf(listOf("car-tyre-pressure", "car-tyre-rotation")), all)
     }
 
