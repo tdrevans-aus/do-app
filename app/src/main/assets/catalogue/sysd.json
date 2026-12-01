@@ -49,7 +49,8 @@
         "smoke alarm rental"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 0
     },
     {
       "id": "home-smoke-alarm-expiry",
@@ -94,7 +95,8 @@
         "replace smoke alarm"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 1
     },
     {
       "id": "home-safety-switch-test",
@@ -148,7 +150,8 @@
         "circuit breaker"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 2
     },
     {
       "id": "home-gutters-clean",
@@ -193,7 +196,8 @@
         "gutters"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 3
     },
     {
       "id": "home-aircon-filter-clean",
@@ -234,7 +238,8 @@
         "air conditioner filter"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 4
     },
     {
       "id": "home-aircon-service",
@@ -275,7 +280,8 @@
         "air conditioner service"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 5
     },
     {
       "id": "home-hot-water-check",
@@ -315,7 +321,8 @@
         "hot water system"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 6
     },
     {
       "id": "home-termite-inspection",
@@ -356,7 +363,8 @@
         "pest inspection"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 7
     },
     {
       "id": "home-dryer-vent-clean",
@@ -397,7 +405,8 @@
         "dryer lint"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 8
     },
     {
       "id": "home-roof-check",
@@ -443,7 +452,8 @@
         "roof leak"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 9
     },
     {
       "id": "home-leak-check",
@@ -486,7 +496,8 @@
         "leak check"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 10
     },
     {
       "id": "home-water-meter-test",
@@ -527,7 +538,8 @@
         "leak test"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 11
     },
     {
       "id": "renter-inspection-prep",
@@ -574,7 +586,8 @@
         "house inspection"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 12
     },
     {
       "id": "renter-lease-end-check",
@@ -621,7 +634,8 @@
         "lease renewal"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 13
     },
     {
       "id": "renter-contents-insurance",
@@ -660,7 +674,8 @@
         "contents insurance"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 14
     },
     {
       "id": "renter-repairs-list",
@@ -701,7 +716,8 @@
         "property manager"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 15
     },
     {
       "id": "renter-report-problems",
@@ -743,7 +759,8 @@
         "landlord repairs"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 16
     },
     {
       "id": "renter-condition-photos",
@@ -788,7 +805,8 @@
         "rental photos"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 17
     },
     {
       "id": "car-rego-renewal",
@@ -835,7 +853,8 @@
         "car registration"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 18
     },
     {
       "id": "car-service",
@@ -877,7 +896,8 @@
         "logbook service"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 19
     },
     {
       "id": "car-tyre-pressure",
@@ -919,7 +939,8 @@
         "tire pressure"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 20
     },
     {
       "id": "car-tyre-rotation",
@@ -960,7 +981,8 @@
         "tyre tread"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 21
     },
     {
       "id": "car-wiper-blades",
@@ -1000,7 +1022,8 @@
         "wiper blades"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 22
     },
     {
       "id": "car-fluids-check",
@@ -1043,7 +1066,8 @@
         "washer fluid"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 23
     },
     {
       "id": "car-insurance-renewal",
@@ -1082,7 +1106,8 @@
         "car insurance"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 24
     },
     {
       "id": "kids-health-check",
@@ -1128,7 +1153,8 @@
         "child health check"
       ],
       "health": true,
-      "link": null
+      "link": null,
+      "ordinal": 25
     },
     {
       "id": "kids-dentist",
@@ -1168,7 +1194,8 @@
         "kids dental"
       ],
       "health": true,
-      "link": null
+      "link": null,
+      "ordinal": 26
     },
     {
       "id": "kids-immunisation-check",
@@ -1209,7 +1236,8 @@
         "kids vaccinations"
       ],
       "health": true,
-      "link": null
+      "link": null,
+      "ordinal": 27
     },
     {
       "id": "kids-school-forms",
@@ -1255,7 +1283,8 @@
         "enrolment forms"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 28
     },
     {
       "id": "kids-emergency-contacts",
@@ -1294,7 +1323,8 @@
         "emergency contacts"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 29
     },
     {
       "id": "kids-car-seat-check",
@@ -1334,7 +1364,8 @@
         "booster seat"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 30
     },
     {
       "id": "kids-clothes-shoes-sizes",
@@ -1375,7 +1406,8 @@
         "clothes sizes"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 31
     },
     {
       "id": "pets-worming",
@@ -1417,7 +1449,8 @@
         "worming tablet"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 32
     },
     {
       "id": "pets-flea-tick",
@@ -1459,7 +1492,8 @@
         "fleas"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 33
     },
     {
       "id": "pets-vaccinations",
@@ -1500,7 +1534,8 @@
         "cat vaccination"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 34
     },
     {
       "id": "pets-vet-check",
@@ -1542,7 +1577,8 @@
         "the vet"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 35
     },
     {
       "id": "pets-microchip-details",
@@ -1586,7 +1622,8 @@
         "microchip"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 36
     },
     {
       "id": "pets-council-registration",
@@ -1632,7 +1669,8 @@
         "cat registration"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 37
     },
     {
       "id": "health-dentist",
@@ -1672,7 +1710,8 @@
         "dental"
       ],
       "health": true,
-      "link": null
+      "link": null,
+      "ordinal": 38
     },
     {
       "id": "health-skin-check",
@@ -1716,7 +1755,8 @@
         "skin check"
       ],
       "health": true,
-      "link": null
+      "link": null,
+      "ordinal": 39
     },
     {
       "id": "health-eye-test",
@@ -1757,7 +1797,8 @@
         "new glasses"
       ],
       "health": true,
-      "link": null
+      "link": null,
+      "ordinal": 40
     },
     {
       "id": "health-gp-checkup",
@@ -1800,7 +1841,8 @@
         "health check-up"
       ],
       "health": true,
-      "link": null
+      "link": null,
+      "ordinal": 41
     },
     {
       "id": "health-flu-vaccine",
@@ -1840,7 +1882,8 @@
         "flu vaccine"
       ],
       "health": true,
-      "link": null
+      "link": null,
+      "ordinal": 42
     },
     {
       "id": "health-prescriptions-check",
@@ -1881,7 +1924,8 @@
         "repeat script"
       ],
       "health": true,
-      "link": null
+      "link": null,
+      "ordinal": 43
     },
     {
       "id": "health-first-aid-kit",
@@ -1921,7 +1965,8 @@
         "first aid kit"
       ],
       "health": true,
-      "link": null
+      "link": null,
+      "ordinal": 44
     },
     {
       "id": "money-tax-return",
@@ -1967,7 +2012,8 @@
         "ato"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 45
     },
     {
       "id": "money-insurance-renewals",
@@ -2008,7 +2054,8 @@
         "insurance renewals"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 46
     },
     {
       "id": "money-health-insurance-review",
@@ -2048,7 +2095,8 @@
         "private health"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 47
     },
     {
       "id": "money-drivers-licence",
@@ -2094,7 +2142,8 @@
         "licence renewal"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 48
     },
     {
       "id": "money-passport-expiry",
@@ -2133,7 +2182,8 @@
         "passport"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 49
     },
     {
       "id": "money-subscriptions-review",
@@ -2174,7 +2224,8 @@
         "cancel subscription"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 50
     },
     {
       "id": "money-super-check",
@@ -2222,7 +2273,8 @@
         "pension fund"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 51
     },
     {
       "id": "money-will-review",
@@ -2269,7 +2321,8 @@
         "update the will"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 52
     },
     {
       "id": "money-energy-plan-compare",
@@ -2320,7 +2373,8 @@
         "power bill"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 53
     },
     {
       "id": "digital-password-check",
@@ -2361,7 +2415,8 @@
         "change passwords"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 54
     },
     {
       "id": "digital-phone-backup",
@@ -2401,7 +2456,8 @@
         "back up phone"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 55
     },
     {
       "id": "digital-computer-backup",
@@ -2442,7 +2498,8 @@
         "laptop backup"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 56
     },
     {
       "id": "digital-update-devices",
@@ -2482,7 +2539,8 @@
         "update devices"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 57
     },
     {
       "id": "digital-app-permissions",
@@ -2521,7 +2579,8 @@
         "app permissions"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 58
     },
     {
       "id": "digital-account-recovery",
@@ -2562,7 +2621,11 @@
         "2fa"
       ],
       "health": false,
-      "link": null
+      "link": null,
+      "ordinal": 59
     }
+  ],
+  "retiredOrdinals": [
+    60
   ]
 }

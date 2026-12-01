@@ -76,16 +76,24 @@ data class CatalogueItem(
     val preTick: Boolean = true,
     /** Spec 15: the job's topic. A job with none is a topic of its own. */
     val topic: CatalogueTopic = CatalogueTopic(id, title),
+    /** Spec 16: the item's stable number, shared with the website's list codes. Null in older files. */
+    val ordinal: Int? = null,
 )
 
 data class Catalogue(
     val schema: Int,
     val catalogueVersion: Int,
     val items: List<CatalogueItem>,
+    /** Spec 16: ordinals of items that were removed or merged; a list code naming one is ignored quietly. */
+    val retiredOrdinals: Set<Int> = emptySet(),
 ) {
     private val byId: Map<String, CatalogueItem> = items.associateBy { it.id }
+    private val byOrdinal: Map<Int, CatalogueItem> = items.mapNotNull { item -> item.ordinal?.let { it to item } }.toMap()
 
     fun item(id: String?): CatalogueItem? = if (id == null) null else byId[id]
+
+    /** Spec 16: the item with stable number [ordinal] (docs/web/LIST-FORMAT.md section 1). */
+    fun byOrdinal(ordinal: Int): CatalogueItem? = byOrdinal[ordinal]
 
     companion object {
         val EMPTY = Catalogue(schema = 0, catalogueVersion = 0, items = emptyList())
@@ -128,6 +136,8 @@ object CatalogueParser {
             when {
                 result.isFailure -> skipped += "item $index: ${result.exceptionOrNull()?.message}"
                 kept.containsKey(result.getOrThrow().id) -> skipped += "item $index: duplicate id ${result.getOrThrow().id}"
+                result.getOrThrow().ordinal != null && kept.values.any { it.ordinal == result.getOrThrow().ordinal } ->
+                    skipped += "item $index: duplicate ordinal ${result.getOrThrow().ordinal}"
                 else -> kept[result.getOrThrow().id] = result.getOrThrow()
             }
         }
@@ -141,7 +151,9 @@ object CatalogueParser {
             }
             item.copy(related = related, topic = CatalogueTopic(item.topic.id, topicNames.getValue(item.topic.id)))
         }
-        return CatalogueParse(Catalogue(schema, version, items), skipped)
+        val retired = (root.fields["retiredOrdinals"] as? JsonValue.Arr)?.items.orEmpty()
+            .mapNotNull { intOf(it)?.takeIf { n -> n >= 0 } }.toSet()
+        return CatalogueParse(Catalogue(schema, version, items, retired), skipped)
     }
 
     private fun item(value: JsonValue, schema: Int): Result<CatalogueItem> = runCatching {
@@ -199,6 +211,10 @@ object CatalogueParser {
             areas = areas(f["areas"], category),
             preTick = (f["preTick"] as? JsonValue.Bool)?.value ?: true,
             topic = topic(f["topic"]) ?: CatalogueTopic(id, title),
+            ordinal = when (val raw = f["ordinal"]) {
+                null, JsonValue.Null -> null
+                else -> intOf(raw)?.takeIf { it >= 0 } ?: bad("bad ordinal")
+            },
         )
     }
 

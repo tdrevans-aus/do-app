@@ -21,6 +21,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "docs" / "catalogue" / "sysd-starter.json"
 TARGET = ROOT / "app" / "src" / "main" / "assets" / "catalogue" / "sysd.json"
+# Spec 16: stable item numbers shared with the website (docs/web/LIST-FORMAT.md section 1).
+ORDINALS = ROOT / "docs" / "catalogue" / "ordinals.json"
 
 # Spec 15: schema 2 (localRules, topic, rulesVary); catalogue version 2.
 SCHEMA = 2
@@ -485,11 +487,49 @@ def convert(starter):
     return {"schema": SCHEMA, "catalogueVersion": CATALOGUE_VERSION, "items": items}
 
 
-def main():
+def add_ordinals(catalogue, table):
+    """Spec 16: writes each item's ordinal and the retired ordinals into the asset.
+
+    Fails if an item has no ordinal, two ids share one, an ordinal is not a whole number
+    of 0 or more, or a retired id has no ordinal. Ordinals are append-only (LIST-FORMAT
+    section 1): never change or reuse one; a new item takes the next unused number.
+    """
+    ordinals = table.get("ordinals")
+    if table.get("format") != 1 or not isinstance(ordinals, dict):
+        sys.exit("ordinals.json: expected format 1 with an ordinals map")
+    seen = {}
+    for item_id, number in ordinals.items():
+        if not isinstance(number, int) or isinstance(number, bool) or number < 0:
+            sys.exit(f"ordinals.json: bad ordinal for {item_id}: {number!r}")
+        if number in seen:
+            sys.exit(f"ordinals.json: {item_id} and {seen[number]} share ordinal {number}")
+        seen[number] = item_id
+    retired = table.get("retired", [])
+    for item_id in retired:
+        if item_id not in ordinals:
+            sys.exit(f"ordinals.json: retired {item_id} has no ordinal")
+    for item in catalogue["items"]:
+        if item["id"] not in ordinals:
+            sys.exit(f"ordinals.json: {item['id']} has no ordinal")
+        if item["id"] in retired:
+            sys.exit(f"ordinals.json: {item['id']} is retired but still in the catalogue")
+        item["ordinal"] = ordinals[item["id"]]
+    catalogue["retiredOrdinals"] = sorted(ordinals[item_id] for item_id in retired)
+    return catalogue
+
+
+def main(argv=None):
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ordinals", default=str(ORDINALS), help="ordinals.json to read (tests use a copy)")
+    parser.add_argument("--out", default=str(TARGET), help="where to write the asset (tests use a temporary file)")
+    args = parser.parse_args(argv)
     starter = json.loads(SOURCE.read_text(encoding="utf-8"))
     catalogue = convert(starter)
-    TARGET.parent.mkdir(parents=True, exist_ok=True)
-    TARGET.write_text(json.dumps(catalogue, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    catalogue = add_ordinals(catalogue, json.loads(pathlib.Path(args.ordinals).read_text(encoding="utf-8")))
+    target = pathlib.Path(args.out)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(catalogue, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     items = catalogue["items"]
     print(f"{len(items)} items, {len({i['topic']['id'] for i in items})} topics")
     top = sorted(items, key=lambda i: -i["priority"])[:15]

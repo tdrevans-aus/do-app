@@ -106,6 +106,8 @@ class CorePurityTest {
             "catalogue/Region.kt",
             "catalogue/Picks.kt",
             "catalogue/SuggestionPolicy.kt",
+            // Spec 16: the list code shared with the website.
+            "catalogue/ListCode.kt",
             "backup/BackupJson.kt",
             // Spec 12 capture logic.
             "capture/ShareText.kt",
