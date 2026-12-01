@@ -411,7 +411,7 @@ private fun PicksContent(
                     val counter = when {
                         freeLeft == null -> pluralStringResource(R.plurals.sysd_selected, count, count)
                         freeLeft >= 0 -> pluralStringResource(R.plurals.sysd_free_left, freeLeft, freeLeft)
-                        else -> pluralStringResource(R.plurals.sysd_over_free, -freeLeft, -freeLeft)
+                        else -> pluralStringResource(R.plurals.sysd_over_free, -freeLeft, -freeLeft, cap ?: 0)
                     }
                     Text(
                         text = counter,
@@ -467,57 +467,14 @@ private fun PicksContent(
                 val open = expanded[area] == true
                 val shown = if (open) list else list.take(Picks.SHOWN_PER_AREA)
                 items(shown, key = { "topic-${it.topicId}" }) { line ->
-                    fun toggle(item: LocalItem) {
-                        val on = ticked[item.id] == true
-                        if (on) {
-                            ticked[item.id] = false
-                        } else if (item.item.needsDate && dates[item.id] == null) {
-                            askQueue = item.id
-                        } else {
-                            ticked[item.id] = true
-                        }
-                    }
-                    Column {
-                        TopicName(line, modifier = Modifier.padding(start = 20.dp, top = 6.dp))
-                        PickRow(
-                            item = line.lead,
-                            ticked = ticked[line.lead.id] == true,
-                            date = dates[line.lead.id],
-                            onToggle = { toggle(line.lead) },
-                            onChangeDate = { askQueue = line.lead.id },
-                        )
-                        if (line.others.isNotEmpty()) {
-                            val topicIsOpen = topicOpen[line.topicId] == true
-                            if (topicIsOpen) {
-                                line.others.forEach { other ->
-                                    PickRow(
-                                        item = other,
-                                        ticked = ticked[other.id] == true,
-                                        date = dates[other.id],
-                                        onToggle = { toggle(other) },
-                                        onChangeDate = { askQueue = other.id },
-                                        modifier = Modifier.padding(start = 24.dp),
-                                    )
-                                }
-                            }
-                            TopicActions(
-                                name = line.name,
-                                more = line.others.size,
-                                open = topicIsOpen,
-                                onToggle = { topicOpen[line.topicId] = !topicIsOpen },
-                                allLabel = stringResource(R.string.sysd_tick_all),
-                                allSaid = stringResource(R.string.sysd_tick_all_named, line.name),
-                                allEnabled = line.items.any { ticked[it.id] != true },
-                                onAll = {
-                                    val waiting = line.items.filter { ticked[it.id] != true }
-                                    waiting.filter { !it.item.needsDate || dates[it.id] != null }.forEach { ticked[it.id] = true }
-                                    askQueue = waiting.filter { it.item.needsDate && dates[it.id] == null }.joinToString(",") { it.id }
-                                    topicOpen[line.topicId] = true
-                                },
-                                modifier = Modifier.padding(start = 56.dp),
-                            )
-                        }
-                    }
+                    PickTopicLine(
+                        line = line,
+                        ticked = ticked,
+                        dates = dates,
+                        open = topicOpen[line.topicId] == true,
+                        onOpen = { topicOpen[line.topicId] = it },
+                        onAskDates = { ids -> askQueue = ids.joinToString(",") },
+                    )
                 }
                 if (list.size > Picks.SHOWN_PER_AREA) {
                     item(key = "more-$area") {
@@ -538,6 +495,69 @@ private fun PicksContent(
                 dates[item.id] = picked
                 ticked[item.id] = true
             }
+        }
+    }
+}
+
+/**
+ * Spec 15: one topic on step 4. The lead's row; when the topic has more jobs, "N more"
+ * opens them (each with its own tick) and "Tick all" ticks every job in the topic. A job
+ * that needs a date is ticked once its date is picked ([onAskDates], one at a time).
+ */
+@Composable
+fun PickTopicLine(
+    line: TopicLine,
+    ticked: MutableMap<String, Boolean>,
+    dates: Map<String, LocalDate>,
+    open: Boolean,
+    onOpen: (Boolean) -> Unit,
+    onAskDates: (List<String>) -> Unit,
+) {
+    fun toggle(item: LocalItem) {
+        when {
+            ticked[item.id] == true -> ticked[item.id] = false
+            item.item.needsDate && dates[item.id] == null -> onAskDates(listOf(item.id))
+            else -> ticked[item.id] = true
+        }
+    }
+    Column {
+        TopicName(line, modifier = Modifier.padding(start = 20.dp, top = 6.dp))
+        PickRow(
+            item = line.lead,
+            ticked = ticked[line.lead.id] == true,
+            date = dates[line.lead.id],
+            onToggle = { toggle(line.lead) },
+            onChangeDate = { onAskDates(listOf(line.lead.id)) },
+        )
+        if (line.others.isNotEmpty()) {
+            if (open) {
+                line.others.forEach { other ->
+                    PickRow(
+                        item = other,
+                        ticked = ticked[other.id] == true,
+                        date = dates[other.id],
+                        onToggle = { toggle(other) },
+                        onChangeDate = { onAskDates(listOf(other.id)) },
+                        modifier = Modifier.padding(start = 24.dp),
+                    )
+                }
+            }
+            TopicActions(
+                name = line.name,
+                more = line.others.size,
+                open = open,
+                onToggle = { onOpen(!open) },
+                allLabel = stringResource(R.string.sysd_tick_all),
+                allSaid = stringResource(R.string.sysd_tick_all_named, line.name),
+                allEnabled = line.items.any { ticked[it.id] != true },
+                onAll = {
+                    val waiting = line.items.filter { ticked[it.id] != true }
+                    waiting.filter { !it.item.needsDate || dates[it.id] != null }.forEach { ticked[it.id] = true }
+                    onAskDates(waiting.filter { it.item.needsDate && dates[it.id] == null }.map { it.id })
+                    onOpen(true)
+                },
+                modifier = Modifier.padding(start = 56.dp),
+            )
         }
     }
 }
@@ -592,6 +612,22 @@ fun CatalogueScreen(
     val items by viewModel.items.collectAsStateValue()
     val added by viewModel.added.collectAsStateValue()
     val region by viewModel.region.collectAsStateValue()
+    CatalogueContent(items, added, region, viewModel::setRegion, onAdd, onRemove, padding, onAddAll)
+}
+
+/** The Catalogue tab's content, without the view model (Spec 15 render tests use it directly). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CatalogueContent(
+    items: List<LocalItem>,
+    added: Set<String>,
+    region: RegionSetting,
+    onRegion: (Region?) -> Unit,
+    onAdd: (LocalItem, LocalDate?) -> Unit,
+    onRemove: (LocalItem) -> Unit,
+    padding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(),
+    onAddAll: (List<LocalItem>) -> Unit = { list -> list.forEach { onAdd(it, null) } },
+) {
     var query by rememberSaveable { mutableStateOf("") }
     var area by rememberSaveable { mutableStateOf<String?>(null) }
     var askQueue by remember { mutableStateOf(emptyList<LocalItem>()) }
@@ -619,7 +655,7 @@ fun CatalogueScreen(
                     ) {
                         Text(stringResource(R.string.sysd_catalogue_title), style = MaterialTheme.typography.headlineSmall)
                         Text(stringResource(R.string.sysd_name), style = MaterialTheme.typography.bodyMedium, color = DoLook.Secondary)
-                        RegionLine(region, onChange = viewModel::setRegion)
+                        RegionLine(region, onChange = onRegion)
                         OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },

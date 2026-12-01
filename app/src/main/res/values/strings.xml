@@ -151,8 +151,8 @@
         <item quantity="other">%1$d free left, counting your first reminder</item>
     </plurals>
     <plurals name="sysd_over_free">
-        <item quantity="one">%1$d more than the free 5</item>
-        <item quantity="other">%1$d more than the free 5</item>
+        <item quantity="one">%1$d more than the free %2$d</item>
+        <item quantity="other">%1$d more than the free %2$d</item>
     </plurals>
     <plurals name="sysd_selected">
         <item quantity="one">%1$d selected</item>
