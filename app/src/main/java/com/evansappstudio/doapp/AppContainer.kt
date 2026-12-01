@@ -168,6 +168,12 @@ class AppContainer(context: Context) {
                     byId = { id -> reminderDao().getById(id) },
                     byUuid = { uuid -> reminderDao().getByUuid(uuid) },
                     askBeforeRingThrough = { store.askBeforeRingThrough() },
+                    missingOnPhone = { level -> com.evansappstudio.doapp.ui.missingGrantNames(appContext, level) },
+                    onNeedsPermission = { row, _ ->
+                        val level = com.evansappstudio.doapp.alarm.AlertLevel.fromName(row.requestedAlertLevel)
+                            ?: com.evansappstudio.doapp.alarm.AlertLevel.STANDARD
+                        notifications.showPermissionNeeded(row.title, level)
+                    },
                 )
             },
             mirror = { port ->

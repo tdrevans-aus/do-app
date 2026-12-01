@@ -36,7 +36,8 @@ internal object CloudJson {
         }
     }
 
-    fun reminder(r: WireReminder): JsonValue = obj(
+    fun reminder(r: WireReminder): JsonValue {
+        val fields = mutableListOf(
         "uuid" to str(r.uuid),
         "title" to str(r.title),
         "dueAt" to JsonValue.Num(r.dueAt),
@@ -47,7 +48,11 @@ internal object CloudJson {
         "repeat" to (r.repeat?.let(::str) ?: JsonValue.Null),
         "version" to JsonValue.Num(r.version.toLong()),
         "updatedAt" to JsonValue.Num(r.updatedAt),
-    )
+        )
+        // Sent only when something is missing, so older servers and fixtures see no change.
+        if (r.needsOnPhone.isNotEmpty()) fields += "needsOnPhone" to JsonValue.Arr(r.needsOnPhone.map(::str))
+        return obj(*fields.toTypedArray())
+    }
 
     fun mirror(batch: MirrorBatch): JsonValue = obj(
         "agentId" to str(batch.agentId),
@@ -125,6 +130,8 @@ internal object CloudJson {
             repeat = string(value, "repeat"),
             version = (long(value, "version") ?: return null).toInt(),
             updatedAt = long(value, "updatedAt") ?: return null,
+            needsOnPhone = (value.at("needsOnPhone") as? JsonValue.Arr)?.items
+                ?.mapNotNull { (it as? JsonValue.Str)?.value }.orEmpty(),
         )
     }
 

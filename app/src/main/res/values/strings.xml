@@ -343,6 +343,8 @@
     <string name="row_nagging">Nagging every %1$d min</string>
     <string name="row_done_named">Mark %1$s done</string>
     <string name="row_delete_named">Delete %1$s</string>
+    <string name="permission_needed_title">Your assistant set “%1$s” to %2$s</string>
+    <string name="permission_needed_body">Tap to allow it on this phone, or it rings more quietly.</string>
     <string name="row_done_at">Done %1$s</string>
     <string name="first_reminder_title">Your first reminder</string>
     <string name="first_reminder_body">Type it the way you would say it. Do will nag until it is done.</string>

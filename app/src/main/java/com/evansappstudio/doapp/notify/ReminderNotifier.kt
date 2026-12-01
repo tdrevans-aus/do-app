@@ -268,6 +268,42 @@ class ReminderNotifier(
         manager.notify(ReminderIds.SUMMARY_NOTIFICATION_ID, notification)
     }
 
+    /**
+     * An assistant set [title] to [level] but the phone still lacks something it needs to ring
+     * that way. Tapping opens Do's health check, where each missing permission has a button.
+     */
+    fun showPermissionNeeded(title: String, level: AlertLevel) {
+        val context = notificationContext()
+        val manager = manager(context) ?: return
+        ensureChannels(context, manager)
+        val levelName = context.getString(
+            when (level) {
+                AlertLevel.PROMINENT -> R.string.level_alarm
+                AlertLevel.CRITICAL -> R.string.level_loud
+                AlertLevel.STANDARD -> R.string.level_normal
+            },
+        )
+        val open = PendingIntent.getActivity(
+            context,
+            ReminderIds.PERMISSION_NOTIFICATION_ID,
+            Intent(Intent.ACTION_VIEW, Uri.parse(com.evansappstudio.doapp.capture.DeepLinks.HEALTH))
+                .setClass(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_reminder)
+            .setContentTitle(context.getString(R.string.permission_needed_title, title, levelName))
+            .setContentText(context.getString(R.string.permission_needed_body))
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(true)
+            .setContentIntent(open)
+            .build()
+        manager.notify(ReminderIds.PERMISSION_NOTIFICATION_ID, notification)
+    }
+
     private fun cancelSummary() {
         manager(notificationContext())?.cancel(ReminderIds.SUMMARY_NOTIFICATION_ID)
     }

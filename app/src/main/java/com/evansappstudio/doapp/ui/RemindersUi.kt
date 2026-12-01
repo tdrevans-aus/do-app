@@ -389,6 +389,7 @@ fun ReminderApp(
         when (request) {
             is LaunchRequest.Add -> openAdd(request.entry, request.text)
             LaunchRequest.Today -> nav.selectTab(DoTab.TODAY)
+            LaunchRequest.Health -> nav.go(Screens.HEALTH)
         }
         onLaunchRequestConsumed()
     }

@@ -14,7 +14,9 @@ export const TOOLS = [
       "Add a reminder to Do on the person's phone. Put what and when in text, in plain words, for example " +
       '"call Mum tomorrow 6pm"; Do reads the time from it. Give due_at instead to set an exact time. ' +
       "Returns done with the reminder, held_for_approval (made at Normal until the person allows Loud or Alarm), " +
-      "queued (the phone is offline; check get_events), or an error such as limit_reached.",
+      "queued (the phone is offline; check get_events), or an error such as limit_reached. " +
+      "If the reminder's needs_on_phone is not empty, tell the person to open Do on their phone and tap Allow, " +
+      "or it will ring more quietly than asked.",
     inputSchema: {
       type: "object",
       properties: {

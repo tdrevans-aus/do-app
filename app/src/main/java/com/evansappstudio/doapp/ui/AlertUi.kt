@@ -109,6 +109,15 @@ private fun isGranted(context: Context, grant: AlertGrant): Boolean = when (gran
     AlertGrant.DND -> AlertPermissions.hasDndAccess(context)
 }
 
+/** CONTRACT.md's `needsOnPhone` names for what [level] still lacks on this phone. */
+fun missingGrantNames(context: Context, level: AlertLevel): List<String> =
+    neededGrants(level).filterNot { isGranted(context, it) }.map {
+        when (it) {
+            AlertGrant.FULL_SCREEN -> "full_screen"
+            AlertGrant.DND -> "dnd"
+        }
+    }
+
 /** The next missing grant for [level] that has not been asked for yet in this run, or null. */
 fun nextGrant(level: AlertLevel, asked: Set<AlertGrant>, granted: (AlertGrant) -> Boolean): AlertGrant? =
     neededGrants(level).firstOrNull { it !in asked && !granted(it) }

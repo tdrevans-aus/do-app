@@ -1,6 +1,7 @@
 package com.evansappstudio.doapp.cloud
 
 import com.evansappstudio.doapp.alarm.Actor
+import com.evansappstudio.doapp.alarm.AlertLevel
 import com.evansappstudio.doapp.alarm.Approval
 import com.evansappstudio.doapp.alarm.ApprovalDecision
 import com.evansappstudio.doapp.alarm.Origin
@@ -31,6 +32,10 @@ class CloudInbox(
     private val byId: suspend (Long) -> Reminder?,
     private val byUuid: suspend (String) -> Reminder?,
     private val askBeforeRingThrough: () -> Boolean,
+    /** Wire names ("full_screen", "dnd") the phone still lacks for [AlertLevel]. Empty when all is allowed. */
+    private val missingOnPhone: (AlertLevel) -> List<String> = { emptyList() },
+    /** Told when an assistant's Loud or Alarm reminder will ring weaker until the person allows something. */
+    private val onNeedsPermission: (Reminder, List<String>) -> Unit = { _, _ -> },
 ) {
     suspend fun apply(request: InboxRequest): RequestResult {
         // QA L5: only a Do Cloud assistant id (ag_ plus 16 hex) may act. Never an on-phone
@@ -59,7 +64,10 @@ class CloudInbox(
             commands.resolveApproval(RULE_ORIGIN, row.id, ApprovalDecision.ALLOW)
             row = byId(made.id) ?: row
         }
-        return RequestResult.Done(wire(row))
+        val needs = needsFor(row)
+        // A held request waits for the person, who allows permissions when they approve it in Do.
+        if (needs.isNotEmpty() && row.approval != Approval.PENDING.name) onNeedsPermission(row, needs)
+        return RequestResult.Done(wire(row, needs))
     }
 
     private suspend fun complete(agentId: String, args: InboxArgs.Complete): RequestResult {
@@ -72,6 +80,13 @@ class CloudInbox(
         }
         agent().completeReminder(agentId, row.id)
         return RequestResult.Done(wire(byId(row.id) ?: row.copy(isDone = true)))
+    }
+
+    /** What [row] needs on the phone to ring at the level it is (or, while held, was asked to be). */
+    private fun needsFor(row: Reminder): List<String> {
+        if (row.isDone || row.deletedAt != null || row.approval == Approval.DECLINED.name) return emptyList()
+        val target = AlertLevel.fromName(row.requestedAlertLevel) ?: AlertLevel.fromName(row.alertLevel) ?: return emptyList()
+        return missingOnPhone(target)
     }
 
     companion object {
@@ -94,7 +109,7 @@ class CloudInbox(
         }
 
         /** A reminder as CONTRACT.md's `<Reminder>`. */
-        fun wire(row: Reminder): WireReminder = WireReminder(
+        fun wire(row: Reminder, needsOnPhone: List<String> = emptyList()): WireReminder = WireReminder(
             uuid = row.uuid,
             title = cutText(row.title, WireReminder.MAX_TITLE),
             dueAt = row.dueAt,
@@ -109,6 +124,7 @@ class CloudInbox(
             repeat = row.repeatRule()?.token()?.let { cutText(it, WireReminder.MAX_REPEAT) },
             version = row.version,
             updatedAt = row.updatedAt,
+            needsOnPhone = needsOnPhone,
         )
     }
 }

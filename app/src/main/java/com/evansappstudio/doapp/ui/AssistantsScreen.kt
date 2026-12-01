@@ -82,6 +82,8 @@ fun AssistantsScreen(
 ) {
     var confirm by remember { mutableStateOf<CloudAgent?>(null) }
     val names = ui.agents.associate { it.agentId to it.clientName }
+    // Allowing a held Loud or Alarm request is the moment the person is here to grant permissions.
+    val askPermissions = rememberPermissionChain()
     DoLookTheme {
         Scaffold(
             containerColor = DoLook.Ground,
@@ -117,7 +119,12 @@ fun AssistantsScreen(
                     }
                 }
                 items(held, key = { "held-${it.id}" }) { reminder ->
-                    ApprovalCard(reminder, names[reminder.sourceId], onDecision)
+                    ApprovalCard(reminder, names[reminder.sourceId]) { id, decision ->
+                        onDecision(id, decision)
+                        if (decision == ApprovalDecision.ALLOW) {
+                            AlertLevel.fromName(reminder.requestedAlertLevel)?.let(askPermissions)
+                        }
+                    }
                 }
                 item {
                     Card {

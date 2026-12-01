@@ -17,6 +17,8 @@ export interface MirrorReminder {
   repeat: string | null;
   version: number;
   updatedAt: number;
+  /** What the person still has to allow on the phone for this to ring as asked. */
+  needsOnPhone: string[];
 }
 
 const LEVEL_NAMES: Record<string, string> = {
@@ -42,6 +44,15 @@ export function approvalName(raw: unknown): string {
 
 export const UUID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 
+const PHONE_NEEDS = new Set(["full_screen", "dnd"]);
+
+/** Known permission names only, each once, in a stable order. Anything else is dropped. */
+export function needsOnPhone(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set(raw.filter((v): v is string => typeof v === "string" && PHONE_NEEDS.has(v)));
+  return [...PHONE_NEEDS].filter((v) => seen.has(v));
+}
+
 /** Reads a reminder sent by the phone. Null when it is not usable. */
 export function parsePhoneReminder(raw: unknown): MirrorReminder | null {
   if (!isRecord(raw)) return null;
@@ -62,6 +73,7 @@ export function parsePhoneReminder(raw: unknown): MirrorReminder | null {
     repeat,
     version: typeof version === "number" && Number.isFinite(version) ? Math.trunc(version) : 1,
     updatedAt: typeof updatedAt === "number" && Number.isFinite(updatedAt) ? Math.trunc(updatedAt) : 0,
+    needsOnPhone: needsOnPhone(raw.needsOnPhone),
   };
 }
 
@@ -82,6 +94,8 @@ export function reminderView(r: MirrorReminder): Record<string, unknown> {
     approval: r.approval,
     repeat: r.repeat,
     updated_at: iso(r.updatedAt),
+    // e.g. ["full_screen", "dnd"]: tell the person to open Do and tap Allow, or it rings more quietly.
+    needs_on_phone: r.needsOnPhone,
   };
 }
 
@@ -97,5 +111,6 @@ export function mirrorFrom(data: FirebaseFirestore.DocumentData): MirrorReminder
     repeat: data.repeat ?? null,
     version: data.version ?? 1,
     updatedAt: data.updatedAt ?? 0,
+    needsOnPhone: needsOnPhone(data.needsOnPhone),
   };
 }

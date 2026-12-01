@@ -48,6 +48,8 @@ class DeepLinksTest {
     @Test
     fun at5OtherLinksAreRefused() {
         assertEquals(DeepLink.Today, DeepLinks.parse("do://today"))
+        assertEquals(DeepLink.Health, DeepLinks.parse("do://health"))
+        assertEquals(LaunchRequest.Health, LaunchRequests.from(null, "do://health", null, null))
         assertEquals(DeepLink.Add("Hi"), DeepLinks.parse("DO://ADD?text=Hi"))
         assertNull(DeepLinks.parse(null))
         assertNull(DeepLinks.parse(""))

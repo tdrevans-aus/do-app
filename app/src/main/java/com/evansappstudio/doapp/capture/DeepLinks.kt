@@ -11,16 +11,21 @@ sealed interface DeepLink {
 
     /** Open the reminder list (the "Today" shortcut until the Today tab exists). */
     data object Today : DeepLink
+
+    /** Open the health check (the "allow on your phone" notification for assistant reminders). */
+    data object Health : DeepLink
 }
 
 object DeepLinks {
     const val SCHEME = "do"
     const val HOST_ADD = "add"
     const val HOST_TODAY = "today"
+    const val HOST_HEALTH = "health"
     const val PARAM_TEXT = "text"
 
     const val ADD = "$SCHEME://$HOST_ADD"
     const val TODAY = "$SCHEME://$HOST_TODAY"
+    const val HEALTH = "$SCHEME://$HOST_HEALTH"
 
     private val SHAPE = Regex("""^([A-Za-z][A-Za-z0-9+.\-]*)://([^/?#]*)([^?#]*)(?:\?([^#]*))?(?:#.*)?$""")
 
@@ -37,6 +42,7 @@ object DeepLinks {
         return when (host.lowercase()) {
             HOST_ADD -> DeepLink.Add(ShareText.clean(param(query, PARAM_TEXT)))
             HOST_TODAY -> DeepLink.Today
+            HOST_HEALTH -> DeepLink.Health
             else -> null
         }
     }

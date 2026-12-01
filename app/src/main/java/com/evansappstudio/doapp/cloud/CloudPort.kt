@@ -210,6 +210,8 @@ data class WireReminder(
     val repeat: String?,
     val version: Int,
     val updatedAt: Long,
+    /** What the person still has to allow on the phone for this to ring as asked ("full_screen", "dnd"). */
+    val needsOnPhone: List<String> = emptyList(),
 ) {
     companion object {
         const val ACTIVE = "active"
