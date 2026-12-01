@@ -26,7 +26,10 @@ function write(key, value) {
 
 const uniq = (a) => [...new Set(a)];
 
-/** { items: [ids], areas: [area ids], seen: [area ids already suggested] } */
+/**
+ * { items: [ids], areas: [area ids], seen: [area ids already suggested],
+ *   unticked: [ids the visitor took off, so suggestions never tick them again] }
+ */
 export function getList() {
   try {
     const v = JSON.parse(read(LIST_KEY) || 'null') || {};
@@ -34,14 +37,17 @@ export function getList() {
       items: Array.isArray(v.items) ? v.items.filter((x) => typeof x === 'string') : [],
       areas: Array.isArray(v.areas) ? v.areas.filter((x) => typeof x === 'string') : [],
       seen: Array.isArray(v.seen) ? v.seen.filter((x) => typeof x === 'string') : [],
+      unticked: Array.isArray(v.unticked) ? v.unticked.filter((x) => typeof x === 'string') : [],
     };
   } catch {
-    return { items: [], areas: [], seen: [] };
+    return { items: [], areas: [], seen: [], unticked: [] };
   }
 }
 
 export function saveList(list) {
-  write(LIST_KEY, JSON.stringify({ items: uniq(list.items), areas: uniq(list.areas), seen: uniq(list.seen || []) }));
+  write(LIST_KEY, JSON.stringify({
+    items: uniq(list.items), areas: uniq(list.areas), seen: uniq(list.seen || []), unticked: uniq(list.unticked || []),
+  }));
   window.dispatchEvent(new CustomEvent('do:list'));
 }
 
@@ -52,12 +58,14 @@ export function hasItem(id) {
 export function addItems(ids) {
   const list = getList();
   list.items = uniq([...list.items, ...ids]);
+  list.unticked = list.unticked.filter((x) => !ids.includes(x));
   saveList(list);
 }
 
 export function removeItems(ids) {
   const list = getList();
   list.items = list.items.filter((x) => !ids.includes(x));
+  list.unticked = uniq([...list.unticked, ...ids]);
   saveList(list);
 }
 

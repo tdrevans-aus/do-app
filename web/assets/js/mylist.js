@@ -58,13 +58,15 @@ async function start() {
    * Which jobs start ticked, as the app's Picks.preTicked (Spec 15): one line per topic under
    * its lead's area; only the leads of the first SHOWN_PER_AREA lines of each area; never a
    * needsDate or low-confidence (preTick false) job; highest priority first; at most
-   * PRE_TICK_CAP in all, counting what is already on the list.
+   * PRE_TICK_CAP in all, counting what is already on the list. Lines are ranked over all
+   * chosen areas (as the app), but only lines listed under a [fresh] area are ticked, and
+   * never a job the visitor unticked before.
    */
   const SHOWN_PER_AREA = 4;
   const PRE_TICK_CAP = 5;
   const byPicks = (a, b) => (a.needsDate === b.needsDate ? 0 : a.needsDate ? 1 : -1) || b.priority - a.priority || a.fileIndex - b.fileIndex;
   const byPriority = (a, b) => b.priority - a.priority || a.fileIndex - b.fileIndex;
-  function preTicked(areas, code, already) {
+  function preTicked(areas, code, already, fresh = areas, unticked = []) {
     const areaOrder = catalogue.areas.map((a) => a.id);
     const listed = catalogue.items.filter((i) => visibleIn(i, code) && i.areas.some((a) => areas.includes(a)));
     const topics = new Map();
@@ -75,16 +77,20 @@ async function start() {
       const area = areaOrder.find((a) => areas.includes(a) && lead.areas.includes(a));
       leadsByArea.set(area, [...(leadsByArea.get(area) || []), lead]);
     }
-    const shown = [...leadsByArea.values()].flatMap((leads) => leads.sort(byPicks).slice(0, SHOWN_PER_AREA));
+    const shown = [...leadsByArea.entries()]
+      .filter(([area]) => fresh.includes(area))
+      .flatMap(([, leads]) => leads.sort(byPicks).slice(0, SHOWN_PER_AREA));
     const limit = Math.max(0, PRE_TICK_CAP - already.length);
-    return shown.filter((i) => i.preTick && !i.needsDate && !already.includes(i.id)).sort(byPriority).slice(0, limit).map((i) => i.id);
+    return shown
+      .filter((i) => i.preTick && !i.needsDate && !already.includes(i.id) && !unticked.includes(i.id))
+      .sort(byPriority).slice(0, limit).map((i) => i.id);
   }
 
   /** The first time new areas are picked, pre-tick (as the app's confirm screen does). */
   function pretick(list, code) {
     const fresh = list.areas.filter((a) => !list.seen.includes(a));
     if (!fresh.length) return;
-    list.items = [...list.items, ...preTicked(list.areas, code, list.items)];
+    list.items = [...list.items, ...preTicked(list.areas, code, list.items, fresh, list.unticked)];
     list.seen = [...list.seen, ...fresh];
     saveList(list);
   }

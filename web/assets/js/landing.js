@@ -86,6 +86,7 @@ async function start() {
     const list = getList();
     list.items = [...list.items, ...known.map((i) => i.id)];
     list.areas = [...list.areas, ...r.areas];
+    list.unticked = list.unticked.filter((id) => !known.some((i) => i.id === id));
     saveList(list);
     // Offer the code's region only when this browser has no choice yet.
     if (r.region && !getRegion().chosen) setRegion(r.region);

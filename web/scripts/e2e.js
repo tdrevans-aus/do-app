@@ -125,6 +125,20 @@ await check('build my list: areas, pre-ticked topic leads, code and links that d
   assert.match(await page.locator('[data-landing-meta]').textContent(), /Western Australia/);
 });
 
+await check('build my list: an unticked suggestion stays unticked after adding another area', async (page) => {
+  await page.goto(base + '/my-list/');
+  await page.click('[data-area="home"]');
+  await page.click('[data-go="picks"]');
+  const box = page.locator('#pick-home-smoke-alarm-test');
+  assert.equal(await box.isChecked(), true);
+  await box.uncheck();
+  await page.click('[data-step="picks"] [data-go="areas"]');
+  await page.click('[data-area="car"]');
+  await page.click('[data-go="picks"]');
+  assert.equal(await page.locator('#pick-home-smoke-alarm-test').isChecked(), false);
+  assert.ok(await page.locator('[data-picks] input:checked').count() <= 5);
+});
+
 await check('landing: section 7 (b), a typed lower-case code, a wrong CRC, an unknown ordinal', async (page) => {
   await page.goto(base + '/l/0410A1CT');
   assert.deepEqual(await page.locator('[data-landing-items] b').allTextContents(), ['Test the smoke alarms', 'Test the safety switches']);
