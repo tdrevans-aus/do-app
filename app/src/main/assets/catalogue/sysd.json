@@ -411,7 +411,7 @@
         "name": "Roof and gutters"
       },
       "title": "Check the roof from the ground",
-      "why": "From the ground or with binoculars, look for loose or cracked tiles, rust or lifted sheets, and check the roof space for leaks if you can reach it safely. Don't climb up: book a roofer if anything looks wrong.",
+      "why": "From the ground or with binoculars, look for loose or cracked tiles, rust or lifted sheets. Check the roof space for leaks from the hatch with a torch; if you go in, switch the power off at the switchboard first and step only on the joists, and if you're unsure, leave it to a professional. Don't climb onto the roof: book a roofer if anything looks wrong.",
       "interval": {
         "every": 1,
         "unit": "YEAR"
@@ -424,7 +424,11 @@
         "*"
       ],
       "rulesVary": false,
-      "localRules": {},
+      "localRules": {
+        "AU": {
+          "source": "WA Building and Energy, working in the roof space (fatal electric shocks in roof spaces); Electrical Safety Office Qld, roof spaces (step only on the joists)"
+        }
+      },
       "hiddenIn": [],
       "needsDate": false,
       "priority": 36,

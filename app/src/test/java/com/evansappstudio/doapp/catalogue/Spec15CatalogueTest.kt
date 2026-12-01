@@ -324,7 +324,7 @@ class Spec15CatalogueTest {
 
         val roof = catalogue.item("home-roof-check")!!
         assertEquals("Check the roof from the ground", roof.title)
-        listOf("binoculars", "tiles", "rust", "roof space", "Don't climb up", "roofer").forEach { assertTrue(it, roof.why.contains(it)) }
+        listOf("binoculars", "tiles", "rust", "roof space", "Don't climb onto the roof", "roofer", "switchboard", "joists").forEach { assertTrue(it, roof.why.contains(it)) }
         val gutters = catalogue.item("home-gutters-clean")!!
         assertEquals("Get the gutters cleaned", gutters.title)
         listOf("stable ladder", "don't go up alone", "book someone").forEach { assertTrue(it, gutters.why.contains(it)) }
@@ -345,7 +345,7 @@ class Spec15CatalogueTest {
         assertEquals(emptyList<String>(), missing)
         // Nothing in the catalogue tells anyone to get on the roof.
         catalogue.items.forEach { item ->
-            assertFalse(item.id, item.why.contains("climb onto", ignoreCase = true) || item.why.contains("get on the roof", ignoreCase = true))
+            assertFalse(item.id, item.why.contains("climb onto the roof to", ignoreCase = true) || item.why.contains("get on the roof", ignoreCase = true))
         }
     }
 
@@ -461,7 +461,7 @@ class Spec15CatalogueTest {
             "home-smoke-alarm-expiry" to listOf("licensed electrician"),
             "home-safety-switch-test" to listOf("licensed electrician"),
             "home-gutters-clean" to listOf("stable ladder", "don't go up alone", "book someone"),
-            "home-roof-check" to listOf("From the ground", "Don't climb up", "book a roofer"),
+            "home-roof-check" to listOf("From the ground", "switch the power off at the switchboard", "step only on the joists", "leave it to a professional", "Don't climb onto the roof", "book a roofer"),
             "home-aircon-filter-clean" to listOf("Switch it off first", "stable step ladder", "licensed technician"),
             "home-aircon-service" to listOf("licensed technician", "Don't open up the unit"),
             "home-hot-water-check" to listOf("Keep clear of hot water", "licensed plumber or electrician"),

@@ -66,6 +66,11 @@ LOCAL_RULES = {
                    "why": "NSW guidance says at least every 6 months.",
                    "source": "NSW Government, safety switches protect you (starter notes)"},
     },
+    # QA, 1 Dec 2026 (Tim approved): the roof space has live wiring. Source only, no extra words.
+    "home-roof-check": {
+        "AU": {"source": "WA Building and Energy, working in the roof space (fatal electric shocks in roof spaces); "
+                         "Electrical Safety Office Qld, roof spaces (step only on the joists)"},
+    },
     "home-gutters-clean": {
         "AU": {"why": "Clear gutters also leave less dry fuel for embers in bushfire season.",
                "source": "v1 why; " + SRC_CHECK},
