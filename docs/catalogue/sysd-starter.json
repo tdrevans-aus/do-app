@@ -3,19 +3,11 @@
     "id": "home-smoke-alarm-test",
     "category": "home",
     "title": "Test the smoke alarms",
-    "why": "A working alarm gives you early warning of a fire. Press the test button with a broom handle rather than climbing on a chair, and call a licensed electrician if a mains-powered alarm fails.",
-    "interval": {
-      "every": 1,
-      "unit": "MONTH"
-    },
+    "why": "A working alarm gives you early warning of a fire. Press the test button with a broom handle rather than climbing on a chair, and call a licensed electrician if a hardwired (mains-powered) alarm fails.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": true,
     "health": false,
     "link": null,
     "confidence": "high"
@@ -23,20 +15,12 @@
   {
     "id": "home-smoke-alarm-expiry",
     "category": "home",
-    "title": "Check smoke alarm expiry dates",
-    "why": "Alarms lose sensitivity with age and are usually replaced after 10 years. Check the date on each one and replace any replaceable battery every year; mains-powered alarms need a licensed electrician to replace them.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "title": "Check smoke alarm expiration dates",
+    "why": "Alarms lose sensitivity with age and are usually replaced after 10 years. Check the date on each one and replace any replaceable battery every year; hardwired (mains-powered) alarms need a licensed electrician to replace them.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": true,
     "health": false,
     "link": null,
     "confidence": "high"
@@ -44,20 +28,12 @@
   {
     "id": "home-safety-switch-test",
     "category": "home",
-    "title": "Test the safety switches",
-    "why": "Pressing the test button on each safety switch (RCD or GFCI) confirms it will cut the power in a fault. If one won't trip or won't reset, call a licensed electrician.",
-    "interval": {
-      "every": 3,
-      "unit": "MONTH"
-    },
+    "title": "Test the GFCI outlets and safety switches",
+    "why": "Pressing the test button on each GFCI outlet or safety switch (RCD) confirms it will cut the power in a fault. If one won't trip or won't reset, call a licensed electrician.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": true,
     "health": false,
     "link": null,
     "confidence": "high"
@@ -66,19 +42,11 @@
     "id": "home-gutters-clean",
     "category": "home",
     "title": "Get the gutters cleaned",
-    "why": "Blocked gutters can overflow into the roof and walls. If you do it yourself, use a stable ladder, don't go up alone and keep clear of power lines; book someone for a second storey or a steep roof.",
-    "interval": {
-      "every": 6,
-      "unit": "MONTH"
-    },
+    "why": "Blocked gutters can overflow into the roof and walls. If you do it yourself, use a stable ladder, don't go up alone and keep clear of power lines; hire a professional for a second story or a steep roof.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -86,20 +54,12 @@
   {
     "id": "home-aircon-filter-clean",
     "category": "home",
-    "title": "Clean the air-con filters",
-    "why": "Clean filters help the unit run well; your manual says how often. Switch it off first, use a stable step ladder, and leave anything beyond the filters to a licensed technician.",
-    "interval": {
-      "every": 3,
-      "unit": "MONTH"
-    },
+    "title": "Clean or replace the air conditioner filters",
+    "why": "Clean filters help the system run well; your manual says how often. Switch it off first, use a stable step ladder, and leave anything beyond the filters to a licensed technician.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -107,20 +67,12 @@
   {
     "id": "home-aircon-service",
     "category": "home",
-    "title": "Book an air-con service",
+    "title": "Book an air conditioner service",
     "why": "A regular service by a licensed technician can catch faults early and keep the system running safely. Don't open up the unit yourself.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -128,20 +80,12 @@
   {
     "id": "home-hot-water-check",
     "category": "home",
-    "title": "Check the hot water system",
-    "why": "Look around the unit for leaks, rust or scorch marks. If the maker's guide says to ease the relief valve lever, do it gently and keep clear of the hot water. Leave gas, electrical and valve repairs to a licensed plumber or electrician, and call your gas emergency line if you smell gas.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "title": "Check the water heater",
+    "why": "Look around the unit for leaks, rust or scorch marks. If the manufacturer's instructions say to test the relief valve lever, lift it gently and keep clear of the hot water. Leave gas, electrical and valve repairs to a licensed plumber or electrician, and call your gas company's emergency line if you smell gas.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "low"
@@ -150,19 +94,11 @@
     "id": "home-termite-inspection",
     "category": "home",
     "title": "Book a termite inspection",
-    "why": "Termite damage can go unseen for a long time, and a yearly inspection is the common advice where termites are a risk. Book a licensed inspector rather than disturbing or spraying them yourself.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "why": "Termite damage can go unseen for a long time, and a yearly inspection is the common advice if termites are a risk where you live. Book a licensed inspector rather than disturbing or spraying them yourself.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "AU"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "high"
@@ -172,18 +108,10 @@
     "category": "home",
     "title": "Clean the dryer vent and duct",
     "why": "Lint build-up is a fire risk and makes the dryer work harder. Unplug it first, and book a professional for a gas dryer or a duct inside a wall or ceiling. Clear the lint filter every load too.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "low"
@@ -192,19 +120,11 @@
     "id": "home-roof-check",
     "category": "home",
     "title": "Check the roof from the ground",
-    "why": "From the ground, look for damaged tiles or sheets (binoculars help); don't climb onto the roof. Check the roof space from the hatch with a light. Before going in, switch off at the main switch (fuse box); step only on joists. If unsure, leave it to a professional.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "why": "From the ground, look for damaged shingles, tiles or sheets (binoculars help); don't climb onto the roof. Check the attic from the hatch with a flashlight. Before going in, switch off the power at the main breaker (fuse box); step only on the joists. If unsure, leave it to a professional.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "low"
@@ -213,19 +133,11 @@
     "id": "home-leak-check",
     "category": "home",
     "title": "Check for leaks around the house",
-    "why": "Look under sinks, around toilets and taps, and at the hot water system's overflow pipe for drips, damp, stains or a musty smell. Call a licensed plumber to fix what you find.",
-    "interval": {
-      "every": 6,
-      "unit": "MONTH"
-    },
+    "why": "Look under sinks, around toilets and faucets, and at the water heater's overflow pipe for drips, damp, stains or a musty smell. Call a licensed plumber to fix what you find.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -234,19 +146,11 @@
     "id": "home-water-meter-test",
     "category": "home",
     "title": "Do a water meter leak test",
-    "why": "Turn off every tap and water-using appliance, including irrigation, and let toilets finish filling. Read the water meter, then again after an hour without using water. If it has moved, or its small leak dial is turning, call a licensed plumber.",
-    "interval": {
-      "every": 6,
-      "unit": "MONTH"
-    },
+    "why": "Turn off every faucet and water-using appliance, including sprinklers, and let toilets finish filling. Read the water meter, then again after an hour without using water. If it has moved, or its small leak indicator is turning, call a licensed plumber.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -256,18 +160,10 @@
     "category": "renter",
     "title": "Get ready for the rental inspection",
     "why": "A tidy home and a list of issues makes inspections easier. How often they happen depends on your lease and local rules.",
-    "interval": {
-      "every": 3,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": true,
     "health": false,
     "link": null,
     "confidence": "low"
@@ -277,18 +173,10 @@
     "category": "renter",
     "title": "Check when your lease ends",
     "why": "Knowing the end date gives you time to renew, negotiate or plan a move. Notice rules vary, so check yours.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "DUE_DATE",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": true,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -296,20 +184,12 @@
   {
     "id": "renter-contents-insurance",
     "category": "renter",
-    "title": "Review your contents insurance",
-    "why": "Your landlord's insurance usually won't cover your belongings, so check your cover still fits.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "title": "Review your renters insurance",
+    "why": "Your landlord's insurance usually won't cover your belongings, so check your renters (contents) insurance still fits.",
     "repeatFrom": "DUE_DATE",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -319,18 +199,10 @@
     "category": "renter",
     "title": "Test the smoke alarms",
     "why": "Report a faulty alarm to your agent quickly. Who tests and replaces them varies by state.",
-    "interval": {
-      "every": 1,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "AU"
-    ],
-    "rulesVary": true,
     "health": false,
     "link": null,
     "confidence": "high"
@@ -338,20 +210,12 @@
   {
     "id": "renter-repairs-list",
     "category": "renter",
-    "title": "Send your repairs list to your agent or landlord",
+    "title": "Send your repairs list to your landlord or property manager",
     "why": "Reporting issues in writing keeps a record and gets small problems fixed before they grow.",
-    "interval": {
-      "every": 3,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "low"
@@ -359,20 +223,12 @@
   {
     "id": "renter-report-problems",
     "category": "renter",
-    "title": "Report leaks, roof or gutter problems to your agent or landlord",
+    "title": "Report leaks, roof or gutter problems to your landlord or property manager",
     "why": "Fixing leaks, roofs and gutters is usually your landlord's job, and a written report gets it done and keeps a record. Report before the wet or cold season and as soon as you spot a problem; don't climb up to check.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -381,19 +237,11 @@
     "id": "renter-condition-photos",
     "category": "renter",
     "title": "Take dated photos of the rental",
-    "why": "Photos of the condition can help if there is a dispute about your deposit later.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "why": "Photos of the condition can help if there is a dispute about your security deposit later.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "low"
@@ -403,18 +251,10 @@
     "category": "car",
     "title": "Renew the car registration",
     "why": "Driving an unregistered car can mean fines and can affect your insurance.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "DUE_DATE",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "CRITICAL",
-    "regions": [
-      "AU"
-    ],
-    "rulesVary": true,
     "health": false,
     "link": null,
     "confidence": "high"
@@ -423,19 +263,11 @@
     "id": "car-service",
     "category": "car",
     "title": "Book the car service",
-    "why": "Regular servicing keeps the car safe and may protect your warranty. Follow the maker's service schedule.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "why": "Regular servicing keeps the car safe and may protect your warranty. Follow the manufacturer's service schedule.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -443,20 +275,12 @@
   {
     "id": "car-tyre-pressure",
     "category": "car",
-    "title": "Check the tyre pressures",
-    "why": "Correct pressure helps braking, handling and fuel use. Check when cold, spare included.",
-    "interval": {
-      "every": 1,
-      "unit": "MONTH"
-    },
+    "title": "Check the tire pressures",
+    "why": "Correct pressure helps braking, handling and fuel economy. Check when the tires are cold, spare included.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "high"
@@ -464,20 +288,12 @@
   {
     "id": "car-tyre-rotation",
     "category": "car",
-    "title": "Check the tread and rotate the tyres",
-    "why": "Rotating the tyres helps them wear evenly, and the tread must stay above the legal minimum. Your manual says how often; have a tyre shop or mechanic do the rotation.",
-    "interval": {
-      "every": 6,
-      "unit": "MONTH"
-    },
+    "title": "Check the tread and rotate the tires",
+    "why": "Rotating the tires helps them wear evenly, and the tread must stay above the legal minimum. Your manual says how often; have a tire shop or mechanic do the rotation.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -486,19 +302,11 @@
     "id": "car-wiper-blades",
     "category": "car",
     "title": "Check the wiper blades",
-    "why": "Worn blades smear the windscreen and make it hard to see in rain.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "why": "Worn blades smear the windshield and make it hard to see in rain.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -508,18 +316,10 @@
     "category": "car",
     "title": "Check oil, coolant and washer fluid",
     "why": "Low fluids can damage the engine or leave you stranded. Check with the engine cold, never open a hot radiator cap, and keep coolant away from children and pets. Your manual shows how.",
-    "interval": {
-      "every": 1,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -529,18 +329,10 @@
     "category": "car",
     "title": "Review your car insurance",
     "why": "Renewal is a good time to compare cover and price before it rolls over.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "DUE_DATE",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -548,20 +340,12 @@
   {
     "id": "kids-health-check",
     "category": "kids",
-    "title": "Book a health check for the kids",
-    "why": "Regular checks help spot issues early. Ask your doctor or nurse how often.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "title": "Book a checkup for the kids",
+    "why": "Regular checkups help spot issues early. Ask your child's doctor how often.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "10:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": true,
     "link": null,
     "confidence": "low"
@@ -569,20 +353,12 @@
   {
     "id": "kids-dentist",
     "category": "kids",
-    "title": "Book the kids' dental check-up",
-    "why": "Regular check-ups catch problems early. Your dentist can advise how often.",
-    "interval": {
-      "every": 6,
-      "unit": "MONTH"
-    },
+    "title": "Book the kids' dental checkup",
+    "why": "Regular checkups catch problems early. Your dentist can advise how often.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "10:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": true,
     "link": null,
     "confidence": "medium"
@@ -590,20 +366,12 @@
   {
     "id": "kids-immunisation-check",
     "category": "kids",
-    "title": "Check the kids' immunisations",
+    "title": "Check the kids' vaccinations",
     "why": "Make sure they are up to date. Your doctor can check their record and the schedule.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "10:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": true,
     "link": null,
     "confidence": "low"
@@ -611,20 +379,12 @@
   {
     "id": "kids-school-forms",
     "category": "kids",
-    "title": "Sort out school and care forms",
+    "title": "Sort out school and childcare forms",
     "why": "New school years bring permission, medical and contact forms that are easy to miss.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "DUE_DATE",
     "suggestedMonth": 1,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "AU"
-    ],
-    "rulesVary": true,
     "health": false,
     "link": null,
     "confidence": "low"
@@ -633,19 +393,11 @@
     "id": "kids-emergency-contacts",
     "category": "kids",
     "title": "Update emergency contacts at school",
-    "why": "Schools and carers need current numbers and medical details if something happens.",
-    "interval": {
-      "every": 6,
-      "unit": "MONTH"
-    },
+    "why": "Schools and caregivers need current numbers and medical details if something happens.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "low"
@@ -655,18 +407,10 @@
     "category": "kids",
     "title": "Check the kids' car seats",
     "why": "Car seats should be checked often to make sure they are fitted and adjusted correctly.",
-    "interval": {
-      "every": 3,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "low"
@@ -676,18 +420,10 @@
     "category": "kids",
     "title": "Check shoe and clothing sizes",
     "why": "Kids grow fast, and shoes that are too small can be uncomfortable.",
-    "interval": {
-      "every": 6,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "low"
@@ -695,20 +431,12 @@
   {
     "id": "pets-worming",
     "category": "pets",
-    "title": "Worm the pets",
-    "why": "Regular worming protects your pet and your family. Ask your vet which product and how often.",
-    "interval": {
-      "every": 3,
-      "unit": "MONTH"
-    },
+    "title": "Deworm the pets",
+    "why": "Regular deworming protects your pet and your family. Ask your vet which product and how often.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "18:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -718,18 +446,10 @@
     "category": "pets",
     "title": "Give flea and tick treatment",
     "why": "Fleas and ticks can make pets very sick. How often depends on the product, so check the label, and only use a product made for that animal: some dog treatments are poisonous to cats.",
-    "interval": {
-      "every": 1,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "18:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -739,18 +459,10 @@
     "category": "pets",
     "title": "Check the pets' vaccinations",
     "why": "Vaccines protect against serious disease. Your vet will say when boosters are due.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "10:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -758,20 +470,12 @@
   {
     "id": "pets-vet-check",
     "category": "pets",
-    "title": "Book the yearly vet check",
-    "why": "A regular check-up can find problems before they become serious.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "title": "Book a vet checkup",
+    "why": "A regular checkup can find problems before they become serious.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "10:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "high"
@@ -781,18 +485,10 @@
     "category": "pets",
     "title": "Check microchip contact details",
     "why": "An up-to-date chip record is how a lost pet gets back to you.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": true,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -800,20 +496,12 @@
   {
     "id": "pets-council-registration",
     "category": "pets",
-    "title": "Renew pet registration",
-    "why": "Many places require cats and dogs to be registered, and rules and renewal dates vary.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "title": "Renew the pet license or registration",
+    "why": "Many places require cats and dogs to be licensed or registered, and rules and renewal dates vary.",
     "repeatFrom": "DUE_DATE",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "AU"
-    ],
-    "rulesVary": true,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -821,20 +509,12 @@
   {
     "id": "health-dentist",
     "category": "health",
-    "title": "Book a dental check-up",
-    "why": "Regular check-ups catch problems early. Your dentist can tell you how often you need one.",
-    "interval": {
-      "every": 6,
-      "unit": "MONTH"
-    },
+    "title": "Book a dental checkup",
+    "why": "Regular checkups catch problems early. Your dentist can tell you how often you need one.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "10:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": true,
     "link": null,
     "confidence": "high"
@@ -844,18 +524,10 @@
     "category": "health",
     "title": "Book a skin check",
     "why": "Skin cancer is common and easier to treat when found early. Ask your doctor how often you should have a check.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "10:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": true,
     "link": null,
     "confidence": "low"
@@ -863,20 +535,12 @@
   {
     "id": "health-eye-test",
     "category": "health",
-    "title": "Book an eye test",
-    "why": "Eye tests check your vision and eye health. Ask your optometrist how often.",
-    "interval": {
-      "every": 2,
-      "unit": "YEAR"
-    },
+    "title": "Book an eye exam",
+    "why": "Eye exams check your vision and eye health. Ask your eye doctor how often.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "10:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": true,
     "link": null,
     "confidence": "low"
@@ -884,20 +548,12 @@
   {
     "id": "health-gp-checkup",
     "category": "health",
-    "title": "Book a check-up with your doctor",
-    "why": "A regular check-up is a chance to review your health. Ask your doctor how often is right for you.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "title": "Book a checkup with your doctor",
+    "why": "A regular checkup is a chance to review your health. Ask your doctor how often is right for you.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "10:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": true,
     "link": null,
     "confidence": "medium"
@@ -907,18 +563,10 @@
     "category": "health",
     "title": "Get your flu vaccine",
     "why": "The vaccine is updated each year for new strains. Talk to your doctor or pharmacist.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "DUE_DATE",
     "suggestedMonth": 4,
     "suggestedTime": "10:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "AU"
-    ],
-    "rulesVary": false,
     "health": true,
     "link": null,
     "confidence": "high"
@@ -928,18 +576,10 @@
     "category": "health",
     "title": "Check your prescriptions and repeats",
     "why": "Checking early means you won't run out. Ask your doctor or pharmacist about your medicines.",
-    "interval": {
-      "every": 3,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": true,
     "link": null,
     "confidence": "low"
@@ -948,19 +588,11 @@
     "id": "health-first-aid-kit",
     "category": "health",
     "title": "Check the first aid kit and medicines",
-    "why": "Replace used items and take expired medicines to a pharmacy for safe disposal.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "why": "Replace used items and take expired medicines to a pharmacy or take-back site for safe disposal.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": true,
     "link": null,
     "confidence": "medium"
@@ -970,18 +602,10 @@
     "category": "money",
     "title": "Do your tax return",
     "why": "Filing on time avoids penalties, and starting early gives you time to gather what you need.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "DUE_DATE",
     "suggestedMonth": 7,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "AU"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "high"
@@ -991,18 +615,10 @@
     "category": "money",
     "title": "Review your insurance renewals",
     "why": "Renewal is the time to check your cover still fits and compare prices.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "DUE_DATE",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -1012,18 +628,10 @@
     "category": "money",
     "title": "Review your health insurance",
     "why": "Your needs and the policies on offer change, so check you have the cover you want.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "DUE_DATE",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "AU"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -1031,20 +639,12 @@
   {
     "id": "money-drivers-licence",
     "category": "money",
-    "title": "Check your driver's licence expiry",
-    "why": "Driving on an expired licence can mean fines. Renewal periods vary, so check yours.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "title": "Check your driver's license expiration date",
+    "why": "Driving on an expired license can mean fines. Renewal periods vary, so check yours.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": true,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -1052,20 +652,12 @@
   {
     "id": "money-passport-expiry",
     "category": "money",
-    "title": "Check your passport expiry",
+    "title": "Check your passport expiration date",
     "why": "Some countries need months left on your passport, and processing takes time.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -1075,18 +667,10 @@
     "category": "money",
     "title": "Review your subscriptions",
     "why": "Small recurring charges add up. Cancel the ones you no longer use.",
-    "interval": {
-      "every": 3,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -1095,19 +679,11 @@
     "id": "money-super-check",
     "category": "money",
     "title": "Check your retirement savings",
-    "why": "Checking your balance, fees and any insurance, and finding old accounts, can make a big difference.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
+    "why": "Checking the balance, fees and any insurance in your retirement savings (401(k), pension or super), and finding old accounts, can make a big difference.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -1117,18 +693,10 @@
     "category": "money",
     "title": "Review your will",
     "why": "Wills can need updating after big life changes. Talk to a lawyer or a will-writing service.",
-    "interval": {
-      "every": 3,
-      "unit": "YEAR"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "low"
@@ -1138,18 +706,10 @@
     "category": "money",
     "title": "Compare your energy plan",
     "why": "Comparing plans may save you money where you can choose your provider.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": true,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -1159,18 +719,10 @@
     "category": "digital",
     "title": "Check your passwords",
     "why": "Changing reused or leaked passwords protects your accounts. A password manager helps.",
-    "interval": {
-      "every": 6,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "low"
@@ -1180,18 +732,10 @@
     "category": "digital",
     "title": "Back up your phone",
     "why": "A recent backup means you won't lose photos and contacts if your phone is lost or broken.",
-    "interval": {
-      "every": 1,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "20:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -1201,18 +745,10 @@
     "category": "digital",
     "title": "Back up your computer",
     "why": "A recent backup protects your files from failure, theft and ransomware.",
-    "interval": {
-      "every": 1,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "20:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -1222,18 +758,10 @@
     "category": "digital",
     "title": "Update your devices",
     "why": "Updates fix security holes. Turning on automatic updates is even better.",
-    "interval": {
-      "every": 1,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "20:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "medium"
@@ -1243,18 +771,10 @@
     "category": "digital",
     "title": "Review app permissions",
     "why": "Apps can collect more than they need. Remove access to location, camera and contacts you don't want to share.",
-    "interval": {
-      "every": 6,
-      "unit": "MONTH"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "20:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "low"
@@ -1264,18 +784,10 @@
     "category": "digital",
     "title": "Check account recovery details",
     "why": "Up-to-date recovery email, phone and two-step codes help you get back into accounts.",
-    "interval": {
-      "every": 1,
-      "unit": "YEAR"
-    },
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "20:00",
     "alertLevel": "STANDARD",
-    "regions": [
-      "*"
-    ],
-    "rulesVary": false,
     "health": false,
     "link": null,
     "confidence": "low"
