@@ -15,7 +15,8 @@ const byPath = new Map(pages.map((p) => [p.path, p]));
 const topicPages = pages.filter((p) => p.kind && p.kind.startsWith('topic'));
 
 // The banned list from docs/catalogue/convert_sysd.py (Spec 15 AT-2 and its QA additions).
-const BANNED_WORDS = ['rego', 'medicare', 'centrelink', 'super', 'superannuation', 'bushfire', 'bond', 'lodge',
+// Spec 17: "super" is allowed in "(401(k), pension or super)", as in the converter.
+const BANNED_WORDS = ['rego', 'medicare', 'centrelink', 'superannuation', 'bushfire', 'bond', 'lodge',
   'council', 'logbook', 'australia', 'australian', 'your state', "state's", 'new south wales', 'victoria', 'victorian',
   'queensland', 'western australia', 'south australia', 'tasmania', 'tasmanian', 'northern territory',
   'australian capital territory', 'child health nurse', 'trustee service', 'tyre', 'tyres'];
@@ -104,18 +105,19 @@ test('no Australian-only words in the shared text of guide, list and suggest pag
   }
 });
 
-test('local rules are on the page, but only inside the local markers', () => {
+test('Spec 17: no local rules in the catalogue, the pages or the panel data', () => {
+  // Spec 17 removed localRules, rulesVary and region availability from the catalogue. The
+  // region panel itself is removed by the website's Spec 17 work; until then it has no rules.
   const p = byPath.get(GUIDE_PATH + 'safety-switches/');
-  const local = [...p.html.matchAll(/<!--local-->([\s\S]*?)<!--\/local-->/g)].map((m) => m[1]).join(' ');
-  assert.ok(local.includes('New South Wales'));
   const data = topicData(p.html);
-  assert.equal(data.items[0].localRules['AU-NSW'].interval.every, 6);
+  for (const item of data.items) assert.deepEqual(item.localRules, {}, item.id);
+  assert.equal(p.html.includes('New South Wales guidance'), false);
   assert.equal(JSON.stringify(data).includes('starter notes'), false, 'internal source notes stay out of the panel data');
-  assert.equal(p.html.includes('starter notes'), false);
-  assert.equal(data.items[0].localRules.AU.hasSource, true);
-  assert.equal(data.items[0].localRules.AU.source, null);
-  const roof = topicData(byPath.get(GUIDE_PATH + 'roof-gutters/').html).items.find((i) => i.id === 'home-roof-check');
-  assert.match(roof.localRules.AU.source, /^WA Building and Energy/);
+  for (const item of model.items) {
+    assert.equal(item.localRules, undefined, item.id);
+    assert.equal(item.rulesVary, undefined, item.id);
+    assert.equal(item.regions, undefined, item.id);
+  }
 });
 
 test('no em dashes in any page or script', () => {
@@ -151,8 +153,9 @@ test('SEO: one h1, question titles, descriptions, canonical URLs, Open Graph, JS
 
 test('single-job and multi-job layouts', () => {
   const single = byPath.get(GUIDE_PATH + 'safety-switches/').html;
-  assert.ok(single.includes('How often should you test your safety switches?</h1>'));
-  assert.ok(single.includes('<p class="answer-big">Every 3 to 6 months</p>'));
+  // Spec 17: US English title, and one default (no local range).
+  assert.ok(single.includes('How often should you test the GFCI outlets and safety switches?</h1>'));
+  assert.ok(single.includes('<p class="answer-big">Every 3 months</p>'));
   assert.ok(single.includes('Why it matters'));
   assert.ok(single.includes('Doing it safely'));
   assert.ok(single.includes('call a licensed electrician'));
@@ -223,19 +226,15 @@ test('no hard-coded counts in guide copy: every count shown matches the data', (
   assert.equal(/\b(60|40|57)\b (items|jobs|topics)/.test(src), false);
 });
 
-test('region overlay matches the app: state, then country, then shared', () => {
+test('Spec 17: with no local rules, every item shows everywhere with its shared words', () => {
+  // Was "region overlay matches the app". The rules are gone (Spec 17), so the overlay is a no-op.
   const sw = model.byId.get('home-safety-switch-test');
-  assert.deepEqual(localise(sw, 'AU-NSW').interval, { every: 6, unit: 'MONTH' });
-  assert.ok(localise(sw, 'AU-NSW').why.startsWith(sw.why + ' NSW guidance'));
-  assert.deepEqual(localise(sw, 'AU').interval, { every: 3, unit: 'MONTH' });
-  assert.ok(localise(sw, 'AU-WA').localWhy.includes('recommended interval'));
-  assert.equal(localise(sw, 'GB').why, sw.why);
-  assert.equal(localise(sw, 'none').hasRule, false);
-  const energy = model.byId.get('money-energy-plan-compare');
-  assert.equal(visibleIn(energy, 'AU-WA'), false);
-  assert.equal(visibleIn(energy, 'AU-NSW'), true);
-  assert.equal(visibleIn(model.byId.get('car-rego-renewal'), 'GB'), false);
-  assert.equal(visibleIn(model.byId.get('car-rego-renewal'), 'AU-VIC'), true);
+  for (const code of ['AU-NSW', 'AU', 'AU-WA', 'GB', 'US', 'none']) {
+    assert.deepEqual(localise(sw, code).interval, { every: 3, unit: 'MONTH' }, code);
+    assert.equal(localise(sw, code).why, sw.why, code);
+    assert.equal(localise(sw, code).hasRule, false, code);
+  }
+  for (const item of model.items) for (const code of ['AU-WA', 'AU-NSW', 'GB', 'US', 'none']) assert.equal(visibleIn(item, code), true, item.id + ' ' + code);
   assert.equal(guessRegion('Australia/Perth', ['en-AU']), 'AU-WA');
   assert.equal(guessRegion('Australia/Sydney', ['en-AU']), 'AU');
   assert.equal(guessRegion('Europe/London', ['en-GB']), 'GB');
@@ -254,7 +253,8 @@ test('wording helpers', () => {
   assert.equal(howText(model.byId.get('car-rego-renewal')), 'Every year, on your due date');
   assert.equal(howText(model.byId.get('money-tax-return'), undefined, { withMonth: true }), 'Every year, in July');
   assert.equal(howText(model.byId.get('health-dentist')), 'Every 6 months, or as advised');
-  assert.equal(rangeText(model.byId.get('home-safety-switch-test')), 'Every 3 to 6 months');
+  // Spec 17: no local rules, so no range.
+  assert.equal(rangeText(model.byId.get('home-safety-switch-test')), 'Every 3 months');
   const { reason, safety } = splitWhy(model.byId.get('home-smoke-alarm-test').why);
   assert.equal(reason, 'A working alarm gives you early warning of a fire.');
   assert.equal(safety.length, 1);

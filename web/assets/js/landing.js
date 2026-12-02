@@ -1,8 +1,7 @@
 // /l/<code>: shows a shared list with the two buttons and the typed code.
 // Vercel rewrites /l/<anything> to this page; ?c=<code> works too.
 import { decodeCode, formatCode, listLinks, normaliseCode, BAD_CODE_MESSAGE } from './lib/listcode.js';
-import { regionName } from './lib/regions.js';
-import { getList, saveList, getRegion, setRegion, loadCatalogue } from './store.js';
+import { getList, saveList, loadCatalogue } from './store.js';
 import { joinAnd, lowerFirst, howText } from './lib/text.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -62,7 +61,6 @@ async function start() {
   const n = known.length;
   $('[data-landing-title]').textContent = n ? n + (n === 1 ? ' thing' : ' things') + ' to remember' : 'An empty list';
   const meta = [];
-  if (r.region) meta.push('Set up for ' + regionName(r.region) + '.');
   if (r.areas.length) meta.push('Looks after: ' + joinAnd(r.areas.map((a) => lowerFirst(areaNames[a] || a))) + '.');
   $('[data-landing-meta]').textContent = meta.join(' ') || 'Open it in Do to add these reminders.';
   $('[data-newer]').hidden = unknown === 0;
@@ -88,8 +86,6 @@ async function start() {
     list.areas = [...list.areas, ...r.areas];
     list.unticked = list.unticked.filter((id) => !known.some((i) => i.id === id));
     saveList(list);
-    // Offer the code's region only when this browser has no choice yet.
-    if (r.region && !getRegion().chosen) setRegion(r.region);
     window.location.assign('/my-list/#send');
   });
 }

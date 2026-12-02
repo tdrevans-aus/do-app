@@ -91,7 +91,9 @@ export function visibleIn(item, code) {
   const hidden = item.hiddenIn || [];
   if (state && hidden.includes(state)) return false;
   if (country && hidden.includes(country)) return false;
-  if (item.regions.includes('*')) return true;
+  // Spec 17: catalogue schema 3 has no regions, so every item shows everywhere. The region
+  // picker and this module go with the website's Spec 17 work.
+  if (!item.regions || item.regions.includes('*')) return true;
   if (!country) return false;
   return item.regions.includes(country) || (state != null && item.regions.includes(state));
 }

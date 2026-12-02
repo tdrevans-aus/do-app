@@ -51,29 +51,30 @@ await check('topic page: add button updates the header count and survives a relo
   assert.equal(await count(page), '0');
 });
 
-await check('region panel: Perth time zone shows WA; NSW choice shows 6 months and is remembered', async (page) => {
+// Spec 17: the catalogue has no local rules, so the region panel (removed by the website's
+// Spec 17 work) shows the one default everywhere and no local sources.
+await check('region panel: no local rules; every place shows the default, and a choice is remembered', async (page) => {
   await page.goto(base + '/stuff-you-should-do/safety-switches/');
   assert.equal(await page.locator('[data-region-select]').inputValue(), 'AU-WA');
-  assert.match(await page.locator('[data-local-notes]').textContent(), /Western Australia: every 3 months/);
+  assert.match(await page.locator('[data-local-notes]').textContent(), /Western Australia: every 3 months\. This one is the same wherever you live/);
   await page.selectOption('[data-region-select]', 'AU-NSW');
-  assert.match(await page.locator('[data-local-notes]').textContent(), /New South Wales: every 6 months\. NSW guidance/);
-  assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 6 months');
+  assert.match(await page.locator('[data-local-notes]').textContent(), /New South Wales: every 3 months\./);
+  assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 3 months');
   await page.reload();
   assert.equal(await page.locator('[data-region-select]').inputValue(), 'AU-NSW');
   assert.match(await page.locator('[data-region-source]').textContent(), /Your choice/);
-  // Sources: the region's notes only, internal ones as a neutral placeholder.
-  assert.equal(await page.locator('[data-local-sources]').textContent(), '[Sources to be added for New South Wales]');
+  assert.equal(await page.locator('[data-local-sources]').isVisible(), false);
   await page.goto(base + '/stuff-you-should-do/roof-gutters/');
-  assert.match(await page.locator('[data-local-sources]').textContent(), /\[Link to add for Australia: WA Building and Energy/);
+  assert.equal(await page.locator('[data-local-sources]').isVisible(), false);
   assert.equal(/starter notes/.test(await page.locator('main').innerText()), false);
 });
 
-await check('region panel: London gets the shared wording and the "no local rules" line', async (page) => {
+await check('region panel: London gets the same default, and nothing is hidden by place', async (page) => {
   await page.goto(base + '/stuff-you-should-do/safety-switches/');
   assert.equal(await page.locator('[data-region-select]').inputValue(), 'GB');
-  assert.match(await page.locator('[data-local-notes]').textContent(), /We don't have local rules for United Kingdom yet/);
+  assert.match(await page.locator('[data-local-notes]').textContent(), /United Kingdom: every 3 months\./);
   await page.goto(base + '/stuff-you-should-do/car-registration/');
-  assert.match(await page.locator('[data-local-notes]').textContent(), /Do suggests this in Australia only for now/);
+  assert.doesNotMatch(await page.locator('[data-local-notes]').textContent(), /only for now/);
 }, { tz: 'Europe/London' });
 
 await check('area page: "+1 more" expands, ticks and "Add all" share the list', async (page) => {
@@ -93,9 +94,10 @@ await check('area page: "+1 more" expands, ticks and "Add all" share the list', 
   assert.equal(await count(page), '0');
 });
 
-await check('guide search: keywords match ("rego"), nothing found offers a suggestion', async (page) => {
+await check('guide search: keywords match ("dmv"), nothing found offers a suggestion', async (page) => {
   await page.goto(base + '/stuff-you-should-do/');
-  await page.fill('[data-search]', 'rego');
+  // Spec 17: "rego" is no longer a keyword; the US words are.
+  await page.fill('[data-search]', 'dmv');
   assert.match(await page.locator('[data-result-list]').textContent(), /Renew the car registration/);
   await page.fill('[data-search]', 'zzzz');
   assert.match(await page.locator('[data-result-line]').textContent(), /Nothing found\. Suggest it\?/);
@@ -122,7 +124,10 @@ await check('build my list: areas, pre-ticked topic leads, code and links that d
   const titles = await page.locator('[data-chosen] b').allTextContents();
   await page.goto(base + '/l/' + raw);
   assert.deepEqual(await page.locator('[data-landing-items] b').allTextContents(), titles);
-  assert.match(await page.locator('[data-landing-meta]').textContent(), /Western Australia/);
+  // Spec 17: the code carries no region, so the landing page names none.
+  const meta = await page.locator('[data-landing-meta]').textContent();
+  assert.doesNotMatch(meta, /Set up for|Western Australia/);
+  assert.match(meta, /Looks after: a home I own and a car/);
 });
 
 await check('build my list: an unticked suggestion stays unticked after adding another area', async (page) => {
@@ -139,17 +144,21 @@ await check('build my list: an unticked suggestion stays unticked after adding a
   assert.ok(await page.locator('[data-picks] input:checked').count() <= 5);
 });
 
-await check('landing: section 7 (b), a typed lower-case code, a wrong CRC, an unknown ordinal', async (page) => {
-  await page.goto(base + '/l/0410A18N');
-  assert.deepEqual(await page.locator('[data-landing-items] b').allTextContents(), ['Test the smoke alarms', 'Test the safety switches']);
-  assert.equal(await page.locator('[data-code]').textContent(), 'DO-0410-A18N');
-  await page.goto(base + '/l/?c=do-0410-a18n');
-  assert.equal(await page.locator('[data-code]').textContent(), 'DO-0410-A18N');
-  await page.goto(base + '/l/0410A18P');
+await check('landing: section 7 (b), a typed lower-case code, a wrong CRC, a version 1 code, an unknown ordinal', async (page) => {
+  // Spec 17: list code version 2 examples; titles in US English.
+  await page.goto(base + '/l/082G21BD');
+  assert.deepEqual(await page.locator('[data-landing-items] b').allTextContents(), ['Test the smoke alarms', 'Test the GFCI outlets and safety switches']);
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
+  await page.goto(base + '/l/?c=do-082g-21bd');
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
+  await page.goto(base + '/l/082G21BZ');
   assert.equal(await page.locator('[data-bad-code]').textContent(), "That code didn't work; check it and try again.");
-  await page.fill('[data-code-input]', 'DO-0410-A18N');
+  // A version 1 code (its section 7 (b)) is a bad code now, not "needs a newer version".
+  await page.goto(base + '/l/0410A18N');
+  assert.equal(await page.locator('[data-bad-code]').textContent(), "That code didn't work; check it and try again.");
+  await page.fill('[data-code-input]', 'DO-082G-21BD');
   await page.click('[data-code-form] button');
-  await page.waitForURL(/\/l\/0410A18N\/?$/);
+  await page.waitForURL(/\/l\/082G21BD\/?$/);
   // Ordinal 200 is unknown to this site.
   const { encodeList } = await import('../src/lib/listcode.js');
   await page.goto(base + '/l/' + encodeList({ ordinals: [0, 200] }));

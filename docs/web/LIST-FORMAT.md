@@ -120,7 +120,7 @@ Links for (b):
 - App: `do://import?list=082G21BD`
 - Web: `https://do.evansappstudio.co.uk/l/082G21BD`
 
-Typed forms that must read as (b): `do-082g-21bd`, ` do 082g 21bd `, `082G21BD`, `DO-O82G-21BD` (O to 0), `082g2lbd` (L to 1), `082G2IBD` (I to 1), `DO_082G_21BD`, and `﻿do 082g　21bd` (byte order mark, no-break space, ideographic space).
+Typed forms that must read as (b): `do-082g-21bd`, ` do 082g 21bd `, `082G21BD`, `DO-O82G-21BD` (O to 0), `082g2lbd` (L to 1), `082G2IBD` (I to 1), `DO_082G_21BD`, and `\uFEFFdo\u00A0082g\u300021bd` (byte order mark, no-break space, ideographic space).
 
 Check values:
 - Plain CRC-8 (poly 0x07, init 0, no reflection, no final xor) of the ASCII bytes `123456789` is `f4`.

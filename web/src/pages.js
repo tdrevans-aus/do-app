@@ -142,7 +142,8 @@ export function homePage(model) {
     { chip: 'Your AI assistant', cls: 'chip-blue', title: 'Let your assistant set it', body: 'Connect ChatGPT, Claude or Gemini. They add reminders; Do makes sure you actually hear about them.' },
   ];
   // The most important jobs that apply everywhere, one per topic.
-  const popular = model.topics.filter((t) => t.lead.regions.includes('*')).slice(0, 6);
+  // Spec 17: no region availability any more, so every topic can be popular.
+  const popular = model.topics.slice(0, 6);
   const body = html`<main id="main">
 <section class="wrap hero">
 <div class="hero-copy">
@@ -593,7 +594,7 @@ ${playSlot({ note: '(badge goes here; links with this list)', attrs: ' data-play
 <section class="stack gap-16" data-landing-form aria-labelledby="enter-h">
 <h1 id="enter-h" class="display h-flow" data-form-title>Open a list</h1>
 <p class="notice notice-error" data-bad-code hidden role="alert"></p>
-<p class="body-copy">Type a code from Do or from this website, for example DO-0410-A18N.</p>
+<p class="body-copy">Type a code from Do or from this website, for example DO-082G-21BD.</p>
 <form class="code-form" action="/l/" method="get" data-code-form>
 <label>Code <input class="text-input" name="c" autocomplete="off" autocapitalize="characters" spellcheck="false" data-code-input></label>
 <button type="submit" class="btn btn-dark btn-lg">Open list</button>
@@ -671,7 +672,7 @@ export function privacyPage() {
 <h2>What this website does</h2>
 <ul>
 <li>Your list, the areas you pick and where you live are kept in your browser (local storage). They are never sent to us or anyone else.</li>
-<li>A list code or link holds only item numbers, a region and the areas you picked. No names, dates or reminders.</li>
+<li>A list code or link holds only item numbers, how often for any you changed, and the areas you picked. No names, dates or reminders.</li>
 <li>No cookies, ads, trackers or analytics. Fonts are served from this site.</li>
 <li>The suggestion form doesn't send anything yet.</li>
 <li>[Hosting: the host's standard server logs, for example IP address and pages requested. Tim to confirm with Vercel's terms.]</li>

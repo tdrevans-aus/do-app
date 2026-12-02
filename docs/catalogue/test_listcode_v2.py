@@ -73,7 +73,7 @@ class Examples(unittest.TestCase):
 
     def test_typed_forms_read_as_b(self):
         for typed in ["do-082g-21bd", " do 082g 21bd ", "082G21BD", "DO-O82G-21BD", "DO_082G_21BD",
-                      "﻿do 082g　21bd", "do\t082g\n21bd", "DO​082G21BD"]:
+                      "\ufeffdo\u00a0082g\u300021bd", "do\t082g\n21bd", "DO\u200b082G21BD"]:
             self.assertEqual("082G21BD", L.decode(typed)["raw"], repr(typed))
         # I and L read as 1.
         self.assertEqual("082G21BD", L.decode("082G2IBD")["raw"])

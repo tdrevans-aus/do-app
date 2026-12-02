@@ -52,7 +52,7 @@ export function loadJson(file) {
 /** Throws with every problem found, so a bad catalogue never builds. */
 export function checkCatalogue(catalogue, ordinalsFile) {
   const problems = [];
-  if (catalogue.schema !== 2) problems.push('Catalogue schema is ' + catalogue.schema + ', expected 2');
+  if (catalogue.schema !== 3) problems.push('Catalogue schema is ' + catalogue.schema + ', expected 3');
   const ordinals = ordinalsFile.ordinals || {};
   const seenIds = new Set();
   const seenOrdinals = new Map();

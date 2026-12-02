@@ -37,9 +37,9 @@ MAX_FREQUENCY_INDEX = 127
 # besides "-" and "_".
 IGNORED = set(
     [chr(c) for c in range(0x09, 0x0E)]
-    + [" ", " ", " "]
+    + [" ", "\u00a0", "\u1680"]
     + [chr(c) for c in range(0x2000, 0x200C)]
-    + [" ", " ", " ", " ", "　", "﻿", "-", "_"]
+    + ["\u2028", "\u2029", "\u202f", "\u205f", "\u3000", "\ufeff", "-", "_"]
 )
 
 # Why a code would not read. Every one of these shows "That code didn't work; check it and

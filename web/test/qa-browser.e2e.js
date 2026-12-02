@@ -1,3 +1,7 @@
+// Spec 17 (2 Dec 2026): updated by the foundation build agent. Only codes or framing changed
+// (list code version 2: new section 7 codes, version 1 refused as bad, 154-character limit),
+// plus the expectations that named local rules or region hiding, which Spec 17 removed from
+// the catalogue (the region panel itself goes with the website's Spec 17 work).
 // Revised 2 Dec 2026 by the website build agent for the LIST-FORMAT revision of that date
 // (CRC over a length byte, recomputed section 7 codes); the checks themselves are unchanged.
 // QA browser checks in Chromium against the local server (scripts/serve.js, which sends
@@ -56,17 +60,18 @@ async function open(opts = {}) {
 const AREAS = ['home', 'renting', 'car', 'kids', 'pets', 'health', 'money', 'digital'].map((a) => '/stuff-you-should-do/' + a + '/');
 const TOPICS = ['smoke-alarms', 'safety-switches', 'dentist', 'flu-vaccine', 'car-registration', 'medicines', 'bills', 'kids-check-ups', 'rental-repairs', 'tax']
   .map((t) => '/stuff-you-should-do/' + t + '/');
-const OTHER = ['/', '/stuff-you-should-do/', '/stuff-you-should-do/?q=gutters', '/my-list/', '/l/0410A18N', '/l/', '/l/0410A18P', '/suggest/', '/privacy/', '/terms/', '/no-such-page/'];
+const OTHER = ['/', '/stuff-you-should-do/', '/stuff-you-should-do/?q=gutters', '/my-list/', '/l/082G21BD', '/l/', '/l/082G21BZ', '/suggest/', '/privacy/', '/terms/', '/no-such-page/'];
 
 test('QA: Where you live picks the right rule from the time zone', async () => {
   const cases = [
-    { tz: 'Australia/Perth', locale: 'en-AU', region: 'AU-WA', note: /^Western Australia: every 3 months\. Check your state's recommended interval\./ },
-    { tz: 'Australia/Sydney', locale: 'en-AU', region: 'AU', note: /^Australia: every 3 months\. Check your state's recommended interval\./ },
-    { tz: 'Australia/Melbourne', locale: 'en-AU', region: 'AU-VIC', note: /^Victoria: every 3 months\. Check your state's recommended interval\./ },
-    { tz: 'Europe/London', locale: 'en-GB', region: 'GB', note: /We don't have local rules for United Kingdom yet/ },
-    { tz: 'America/New_York', locale: 'en-US', region: 'US', note: /We don't have local rules for United States yet/ },
-    { tz: 'Pacific/Auckland', locale: 'en-NZ', region: 'NZ', note: /We don't have local rules for New Zealand yet/ },
-    { tz: 'Asia/Tokyo', locale: 'ja-JP', region: 'none', note: /We don't have local rules for where you are yet/ },
+    // Spec 17: no local rules, so every place gets the one default.
+    { tz: 'Australia/Perth', locale: 'en-AU', region: 'AU-WA', note: /^Western Australia: every 3 months\. This one is the same wherever you live\./ },
+    { tz: 'Australia/Sydney', locale: 'en-AU', region: 'AU', note: /^Australia: every 3 months\. This one is the same wherever you live\./ },
+    { tz: 'Australia/Melbourne', locale: 'en-AU', region: 'AU-VIC', note: /^Victoria: every 3 months\. This one is the same wherever you live\./ },
+    { tz: 'Europe/London', locale: 'en-GB', region: 'GB', note: /^United Kingdom: every 3 months\. This one is the same wherever you live\./ },
+    { tz: 'America/New_York', locale: 'en-US', region: 'US', note: /^United States: every 3 months\. This one is the same wherever you live\./ },
+    { tz: 'Pacific/Auckland', locale: 'en-NZ', region: 'NZ', note: /^New Zealand: every 3 months\. This one is the same wherever you live\./ },
+    { tz: 'Asia/Tokyo', locale: 'ja-JP', region: 'none', note: /: every 3 months\. This one is the same wherever you live\./ },
   ];
   for (const c of cases) {
     const { context, page, log } = await open({ timezoneId: c.tz, locale: c.locale });
@@ -75,22 +80,23 @@ test('QA: Where you live picks the right rule from the time zone', async () => {
     const notes = await page.locator('[data-local-notes]').textContent();
     assert.match(notes, c.note, c.tz + ': ' + notes);
     if (!c.region.startsWith('AU')) assert.equal(/state|NSW|Australia/.test(notes), false, c.tz + ' got Australian wording: ' + notes);
-    // NSW beats the country rule field by field.
+    // Spec 17: no NSW rule any more; NSW gets the default too.
     await page.selectOption('[data-region-select]', 'AU-NSW');
-    assert.match(await page.locator('[data-local-notes]').textContent(), /New South Wales: every 6 months\. NSW guidance says at least every 6 months\./);
+    assert.match(await page.locator('[data-local-notes]').textContent(), /New South Wales: every 3 months\. This one is the same wherever you live\./);
     assert.deepEqual(log.errors, []);
     await context.close();
   }
 });
 
 test('QA: an Australia-only job and a hidden job read correctly by region', async () => {
+  // Spec 17: nothing is Australia-only or hidden by place any more; every job shows everywhere.
   const { context, page } = await open({ timezoneId: 'Australia/Perth' });
   await page.goto(base + '/stuff-you-should-do/bills/');
-  assert.match(await page.locator('[data-local-notes]').textContent(), /Compare your energy plan: Do doesn't suggest this in Western Australia/);
+  assert.match(await page.locator('[data-local-notes]').textContent(), /Compare your energy plan: every year\./);
   await page.selectOption('[data-region-select]', 'GB');
   assert.match(await page.locator('[data-local-notes]').textContent(), /Review your subscriptions: every 3 months\. This one is the same wherever you live\./);
   await page.goto(base + '/stuff-you-should-do/tax/');
-  assert.match(await page.locator('[data-local-notes]').textContent(), /Do suggests this in Australia only for now/);
+  assert.doesNotMatch(await page.locator('[data-local-notes]').textContent(), /only for now|doesn't suggest/);
   await context.close();
 });
 
@@ -123,29 +129,29 @@ test('QA: no third-party requests and no CSP violations on any page type', async
 test('QA: /l/<code> handles good, trailing slash, typed, bad, retired and unknown codes', async () => {
   const { context, page, log } = await open();
   const items = () => page.locator('[data-landing-items] b').allTextContents();
-  for (const p of ['/l/0410A18N', '/l/0410A18N/', '/l/DO-0410-A18N', '/l/do-o41o-al8n', '/l/?c=0410A18N']) {
+  for (const p of ['/l/082G21BD', '/l/082G21BD/', '/l/DO-082G-21BD', '/l/do-o82g-2lbd', '/l/?c=082G21BD']) {
     await page.goto(base + p);
-    assert.deepEqual(await items(), ['Test the smoke alarms', 'Test the safety switches'], p);
-    assert.equal(await page.locator('[data-code]').textContent(), 'DO-0410-A18N', p);
-    assert.equal(await page.locator('[data-play-link]').getAttribute('href'), 'https://play.google.com/store/apps/details?id=com.evansappstudio.doapp&referrer=sysd%3D0410A18N');
-    assert.equal(await page.locator('[data-app-link]').getAttribute('href'), 'do://import?list=0410A18N');
+    assert.deepEqual(await items(), ['Test the smoke alarms', 'Test the GFCI outlets and safety switches'], p);
+    assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD', p);
+    assert.equal(await page.locator('[data-play-link]').getAttribute('href'), 'https://play.google.com/store/apps/details?id=com.evansappstudio.doapp&referrer=sysd%3D082G21BD');
+    assert.equal(await page.locator('[data-app-link]').getAttribute('href'), 'do://import?list=082G21BD');
   }
-  for (const p of ['/l/0410A18P', '/l/HELLO', '/l/04', '/l/0410A18U']) {
+  // Spec 17: a version 1 code ('/l/0410A18N') is a bad code now.
+  for (const p of ['/l/082G21BZ', '/l/HELLO', '/l/08', '/l/082G21BU', '/l/0410A18N']) {
     await page.goto(base + p);
     assert.equal(await page.locator('[data-bad-code]').textContent(), "That code didn't work; check it and try again.", p);
     assert.equal(await page.locator('[data-landing-list]').isVisible(), false, p);
   }
-  // (d): only the retired ordinal, so nothing to show and no "newer" note.
-  await page.goto(base + '/l/045000000000000023VG');
+  // (e): only the retired ordinal (with a choice), so nothing to show and no "newer" note.
+  await page.goto(base + '/l/0800G0000000000020F09B8');
   assert.equal(await page.locator('[data-newer]').isVisible(), false);
   assert.deepEqual(await items(), []);
   // An unknown ordinal from a newer site.
   await page.goto(base + '/l/' + encodeList({ ordinals: [2, 300] }));
   assert.equal(await page.locator('[data-newer]').isVisible(), true);
-  assert.deepEqual(await items(), ['Test the safety switches']);
-  // An unknown region index reads as none.
-  const body = [1, 99, 0, 1];
-  await page.goto(base + '/l/' + base32Encode([...body, listCrc(body)]));
+  assert.deepEqual(await items(), ['Test the GFCI outlets and safety switches']);
+  // Spec 17 (was: an unknown region index reads as none): an unknown frequency index still reads.
+  await page.goto(base + '/l/' + encodeList({ ordinals: [0], choices: { 0: 127 } }));
   assert.deepEqual(await items(), ['Test the smoke alarms']);
   assert.deepEqual(log.errors, []);
   await context.close();
@@ -153,7 +159,8 @@ test('QA: /l/<code> handles good, trailing slash, typed, bad, retired and unknow
 
 test('QA: a future-version code (good CRC) says it needs a newer Do, as LIST-FORMAT section 7 requires. QA: fails until landing.js handles error "version"', async () => {
   const { context, page } = await open();
-  const body = [2, 0, 0, 1];
+  // Spec 17: version 2 is current, so the future version is 3.
+  const body = [3, 0, 0, 1];
   await page.goto(base + '/l/' + base32Encode([...body, listCrc(body)]));
   const text = await page.locator('main').innerText();
   assert.match(text, /newer version of Do/);
@@ -379,7 +386,7 @@ test('QA re-test 2: removing a job on a topic page keeps it unticked later; addi
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')));
   assert.ok(stored.unticked.includes('home-smoke-alarm-test'));
   // Opening a shared list that has it puts it back and forgets the untick.
-  await page.goto(base + '/l/0410A18N');
+  await page.goto(base + '/l/082G21BD');
   await page.click('[data-edit-list]');
   await page.waitForURL(/\/my-list\//);
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')));
@@ -388,14 +395,14 @@ test('QA re-test 2: removing a job on a topic page keeps it unticked later; addi
   await context.close();
 });
 
-test('QA re-test 2: codes the site makes for big lists stay within 103 characters and read back', async () => {
+test('QA re-test 2: codes the site makes for big lists stay within 154 characters and read back', async () => {
   const { context, page } = await open();
   await page.goto(base + '/my-list/');
   await page.evaluate((ids) => localStorage.setItem('do.list.v1', JSON.stringify({ items: ids, areas: ['home', 'renter', 'car', 'kids', 'pets', 'health', 'money', 'digital'], seen: ['home', 'renter', 'car', 'kids', 'pets', 'health', 'money', 'digital'], unticked: [] })), catalogue.items.map((i) => i.id));
   await page.goto(base + '/my-list/#send');
   const code = await page.locator('[data-code]').textContent();
   const raw = code.replace(/^DO-/, '').replace(/-/g, '');
-  assert.ok(raw.length <= 103);
+  assert.ok(raw.length <= 154);
   await page.goto(base + '/l/' + raw);
   assert.equal((await page.locator('[data-landing-items] b').allTextContents()).length, catalogue.items.length);
   // A link with an appended "0" is refused (the bug Spec 16 QA found).

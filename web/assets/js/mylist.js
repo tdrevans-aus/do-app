@@ -161,8 +161,8 @@ async function start() {
       li.append(b, ', ' + lowerFirst(how(item, code)));
       return li;
     }));
+    // Spec 17: list code version 2 carries no region. Frequency choices come with the My list work.
     const raw = encodeList({
-      region: cleanRegion(code),
       areas: list.areas,
       ordinals: ids.map((id) => byId.get(id).ordinal).filter((k) => Number.isInteger(k)),
     });
