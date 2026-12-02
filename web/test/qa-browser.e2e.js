@@ -398,3 +398,188 @@ test('QA re-test 2: codes the site makes for big lists stay within 154 character
   assert.equal(await page.locator('[data-bad-code]').isVisible(), true);
   await context.close();
 });
+
+/* ---------- Spec 17 QA (2 Dec 2026, against 0b4658f): choices, Share, step pills ---------- */
+
+const SMOKE = 'home-smoke-alarm-test';
+const SWITCH = 'home-safety-switch-test';
+async function seedList(page, list) {
+  await page.goto(base + '/my-list/?seed=' + Math.random());
+  await page.evaluate((l) => localStorage.setItem('do.list.v1', JSON.stringify({ seen: l.areas, unticked: [], choices: {}, ...l })), list);
+}
+
+test('QA Spec 17: a choice gives exactly section 7 (c); the default gives (b); it survives a reload and shows on /l/', async () => {
+  const { context, page, log } = await open();
+  await seedList(page, { items: [SMOKE, SWITCH], areas: ['home', 'car'] });
+  await page.goto(base + '/my-list/#send');
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
+  await page.selectOption('select[data-choice="' + SMOKE + '"]', '3months');
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-2180-0JWG');
+  assert.match(await page.locator('[data-recommend="' + SMOKE + '"]').textContent(), /monthly/);
+  await page.reload();
+  assert.equal(await page.locator('select[data-choice="' + SMOKE + '"]').inputValue(), '3months');
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-2180-0JWG');
+  // A more-often choice never shows the note; the default clears the choice from storage and the code.
+  await page.selectOption('select[data-choice="' + SMOKE + '"]', 'month');
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
+  assert.equal(await page.locator('[data-recommend="' + SMOKE + '"]').isVisible(), false);
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), {});
+  await page.goto(base + '/l/082G21800JWG');
+  assert.match(await page.locator('[data-landing-items]').innerText(), /Test the smoke alarms[\s\S]*every 3 months/i);
+  assert.deepEqual(log.errors, []);
+  await context.close();
+});
+
+test('QA Spec 17: /l/ falls back to the default for a choice the item does not offer, an unknown index, and a retired item', async () => {
+  const { context, page } = await open();
+  const freq = JSON.parse(readFileSync(new URL('../../docs/catalogue/frequencies.json', import.meta.url), 'utf8')).frequencies;
+  const week = freq.find((f) => f.key === 'week').index;
+  assert.equal(byId.get(SMOKE).choices.includes('week'), false);
+  for (const index of [week, 12, 127]) {
+    await page.goto(base + '/l/' + encodeList({ ordinals: [0], choices: { 0: index } }));
+    const text = await page.locator('[data-landing-items]').innerText();
+    assert.match(text, /Test the smoke alarms, every month/i, 'index ' + index + ': ' + text);
+  }
+  await page.goto(base + '/l/' + encodeList({ ordinals: [0, 60], choices: { 60: 4 } }));
+  assert.deepEqual(await page.locator('[data-landing-items] b').allTextContents(), ['Test the smoke alarms']);
+  assert.equal(await page.locator('[data-newer]').isVisible(), false);
+  await context.close();
+});
+
+test('QA Spec 17: a stored choice that is not one of the job\'s choices is ignored, not sent', async () => {
+  const { context, page, log } = await open();
+  await seedList(page, { items: [SMOKE, SWITCH], areas: ['home', 'car'], choices: { [SMOKE]: 'week', [SWITCH]: 'nonsense' } });
+  await page.goto(base + '/my-list/#send');
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
+  assert.equal(await page.locator('select[data-choice="' + SMOKE + '"]').inputValue(), 'month');
+  assert.deepEqual(log.errors, []);
+  await context.close();
+});
+
+test('QA Spec 17: a choice survives taking the job off and putting it back. QA: fails until unticking keeps the job\'s choice (store.js saveList drops choices for jobs not on the list)', async () => {
+  const { context, page } = await open();
+  await seedList(page, { items: [SMOKE, SWITCH], areas: ['home'] });
+  await page.goto(base + '/my-list/#send');
+  await page.selectOption('select[data-choice="' + SMOKE + '"]', '6months');
+  await page.click('[data-step="send"] [data-go="picks"]');
+  await page.uncheck('#pick-' + SMOKE);
+  await page.check('#pick-' + SMOKE);
+  await page.click('[data-step="picks"] [data-go="send"]');
+  assert.equal(await page.locator('select[data-choice="' + SMOKE + '"]').inputValue(), '6months');
+  await context.close();
+});
+
+test('QA Spec 17: a list too long for one code says so and offers no code, Share or links', async () => {
+  const { context, page } = await open();
+  const items = catalogue.items.map((i) => i.id);
+  const choices = Object.fromEntries(catalogue.items.map((i) => [i.id, i.choices.find((k) => k !== i.every)]).filter(([, k]) => k));
+  await seedList(page, { items, areas: ['home'], choices });
+  await page.goto(base + '/my-list/#send');
+  assert.equal(await page.locator('[data-too-long]').isVisible(), true);
+  assert.equal(await page.locator('[data-share]').isVisible(), false);
+  assert.equal(await page.locator('[data-send-box]').isVisible(), false);
+  await context.close();
+});
+
+test('QA Spec 17: Share uses navigator.share with the /l/ link; cancelling copies nothing; a refusal falls back to copying', async () => {
+  const { context, page } = await open();
+  await context.addInitScript(() => {
+    window.__shared = [];
+    window.__mode = 'ok';
+    navigator.share = async (d) => {
+      window.__shared.push(d);
+      if (window.__mode === 'abort') throw new DOMException('closed', 'AbortError');
+      if (window.__mode === 'deny') throw new DOMException('no', 'NotAllowedError');
+    };
+    navigator.clipboard.writeText = async (t) => { window.__copied = t; };
+  });
+  await seedList(page, { items: [SMOKE, SWITCH], areas: ['home', 'car'] });
+  await page.goto(base + '/my-list/#send');
+  await page.click('[data-share]');
+  const shared = await page.evaluate(() => window.__shared);
+  assert.equal(shared.length, 1);
+  assert.equal(shared[0].url, 'https://do.evansappstudio.co.uk/l/082G21BD');
+  assert.ok(shared[0].title && shared[0].text.includes('DO-082G-21BD'));
+  await page.evaluate(() => { window.__mode = 'abort'; });
+  await page.click('[data-share]');
+  assert.equal(await page.evaluate(() => window.__copied), undefined);
+  await page.evaluate(() => { window.__mode = 'deny'; });
+  await page.click('[data-share]');
+  await page.waitForFunction(() => window.__copied);
+  assert.equal(await page.evaluate(() => window.__copied), 'https://do.evansappstudio.co.uk/l/082G21BD');
+  assert.equal(await page.locator('[data-copied]').textContent(), 'Link copied');
+  // The share icon is inline SVG, hidden from screen readers; the button is named "Share".
+  assert.equal(await page.locator('[data-share] svg').getAttribute('aria-hidden'), 'true');
+  assert.equal((await page.locator('[data-share]').innerText()).trim(), 'Share');
+  await context.close();
+});
+
+test('QA Spec 17: without Web Share, Share copies the real link to the clipboard (on /my-list/ and /l/)', async () => {
+  const { context, page } = await open({ permissions: ['clipboard-read', 'clipboard-write'] });
+  await context.addInitScript(() => { delete Navigator.prototype.share; delete Navigator.prototype.canShare; });
+  await seedList(page, { items: [SMOKE], areas: [] });
+  await page.goto(base + '/my-list/#send');
+  assert.equal(await page.evaluate(() => typeof navigator.share), 'undefined');
+  const raw = encodeList({ ordinals: [0] });
+  await page.click('[data-share]');
+  await page.waitForFunction(() => document.querySelector('[data-copied]').textContent === 'Link copied');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'https://do.evansappstudio.co.uk/l/' + raw);
+  await page.click('[data-copy="code"]');
+  await page.waitForFunction(() => document.querySelector('[data-copied]').textContent !== 'Link copied');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'DO-' + raw.match(/.{1,4}/g).join('-'));
+  await page.goto(base + '/l/082G21BD');
+  await page.click('[data-share]');
+  await page.waitForFunction(() => /copied/i.test(document.querySelector('main').innerText));
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'https://do.evansappstudio.co.uk/l/082G21BD');
+  await context.close();
+});
+
+test('QA Spec 17: step pills are buttons in a named nav, disabled until reached, aria-current on the current step, and work from the keyboard', async () => {
+  const { context, page } = await open();
+  await page.goto(base + '/my-list/');
+  const pills = page.locator('[data-step-link]');
+  const state = () => pills.evaluateAll((bs) => bs.map((b) => (b.disabled ? 'off' : 'on') + (b.getAttribute('aria-current') === 'step' ? '*' : '')));
+  assert.equal(await page.locator('nav[aria-label] [data-step-link]').count(), 3);
+  assert.deepEqual(await state(), ['on*', 'off', 'off']);
+  await page.click('[data-area="home"]');
+  await page.click('[data-step="areas"] [data-go="picks"]');
+  assert.deepEqual(await state(), ['on', 'on*', 'off']);
+  await page.click('[data-step="picks"] [data-go="send"]');
+  assert.deepEqual(await state(), ['on', 'on', 'on*']);
+  // Keyboard: focus pill 1, Enter goes back to step 1 and focuses its heading; pill 3 is still reachable.
+  await page.locator('[data-step-link="areas"]').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'areas-h');
+  assert.deepEqual(await state(), ['on*', 'on', 'on']);
+  await page.locator('[data-step-link="send"]').focus();
+  await page.keyboard.press('Space');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'send-h');
+  // Browser Back still works with the pills.
+  await page.goBack();
+  assert.equal(await page.locator('[data-step="areas"]').isVisible(), true);
+  await context.close();
+});
+
+test('QA Spec 17: axe finds nothing on each My list step (with choices and notes) and on /l/ with choices, at 375 and 1280; no sideways scroll at 320', async () => {
+  const { context, page } = await open({ bypassCSP: true });
+  const problems = [];
+  for (const width of [320, 375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await seedList(page, { items: [SMOKE, SWITCH, 'car-tyre-pressure', 'money-drivers-licence'], areas: ['home', 'car', 'money'], choices: { [SMOKE]: 'year' } });
+    for (const hash of ['#areas', '#picks', '#send']) {
+      await page.goto(base + '/my-list/?w=' + width + hash);
+      await page.waitForLoadState('networkidle');
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (over > 0) problems.push(width + ' ' + hash + ' overflow ' + over);
+      if (width === 320) continue;
+      await page.addScriptTag({ content: axeSource });
+      const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })).violations.map((x) => x.id));
+      if (v.length) problems.push(width + ' ' + hash + ': ' + v.join(','));
+    }
+    await page.goto(base + '/l/082G21800JWG');
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (over > 0) problems.push(width + ' /l/ overflow ' + over);
+  }
+  assert.deepEqual(problems, []);
+  await context.close();
+});

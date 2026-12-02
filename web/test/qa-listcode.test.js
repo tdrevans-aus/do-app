@@ -280,3 +280,100 @@ test('QA re-test: Unicode spaces are ignored when reading a code', () => {
     assert.equal(qaRead('DO' + sp + '082G' + sp + '21BD').ok, true, JSON.stringify(sp));
   }
 });
+
+/* ---------- Spec 17 QA (2 Dec 2026, against 0b4658f) ---------- */
+
+test('QA Spec 17: the site codec agrees with docs/catalogue/listcode_v2.py on encode and on decode, for 40,000 codes (valid, damaged, Unicode)', async (t) => {
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync, writeFileSync: write, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const path = await import('node:path');
+  try { execFileSync('python3', ['--version']); } catch { t.skip('python3 not available'); return; }
+  const EXTRA = ['-', '_', ' ', '\t', ' ', '​', '‌', '\u0085', '᠎', ' ', '﻿', '　', 'I', 'L', 'O', 'U', 'i', 'l', 'o', 'ı', 'ſ', 'ß', 'ﬁ', 'D', 'd', 'Ǆ', '\u001C', '\u000B', '⁠', '.'];
+  let seed = 4242;
+  const rnd = (n) => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n);
+  const lists = [];
+  const codes = [];
+  for (let i = 0; i < 3000; i++) {
+    const ordinals = [...new Set(Array.from({ length: rnd(20) }, () => (rnd(10) === 0 ? rnd(480) : rnd(64))))].sort((a, b) => a - b);
+    const choices = {};
+    for (const k of ordinals) if (rnd(3) === 0) choices[k] = rnd(10) === 0 ? rnd(128) : rnd(12);
+    const areas = AREAS.filter(() => rnd(3) === 0);
+    let raw = null;
+    try { raw = encodeList({ areas, ordinals, choices }); } catch { raw = null; }
+    lists.push({ areas, ordinals, choices, raw });
+    if (!raw) continue;
+    const pos = rnd(raw.length);
+    codes.push(raw, raw.slice(0, pos) + ALPHABET[rnd(32)] + raw.slice(pos + 1), raw + ALPHABET[rnd(32)] + ALPHABET[rnd(32)], raw.slice(0, -1),
+      raw.slice(0, pos) + EXTRA[rnd(EXTRA.length)] + raw.slice(pos), 'do' + EXTRA[rnd(EXTRA.length)] + raw.toLowerCase());
+  }
+  for (let i = 0; i < 20000; i++) {
+    let s = rnd(2) ? '08' : '';
+    for (let k = rnd(12); k > 0; k--) s += rnd(4) ? ALPHABET[rnd(32)] : EXTRA[rnd(EXTRA.length)];
+    codes.push(s);
+  }
+  const site = codes.map((c) => { const r = decodeCode(c); return r.ok ? { ok: true, areas: r.areas, ordinals: r.ordinals, choices: r.choices, raw: r.raw } : { ok: false, error: r.error }; });
+  const dir = mkdtempSync(path.join(tmpdir(), 'qa17-'));
+  try {
+    write(path.join(dir, 'cases.json'), JSON.stringify({ lists, codes }));
+    const ref = new URL('../../docs/catalogue/', import.meta.url).pathname;
+    const py = [
+      'import json, sys', 'sys.path.insert(0, sys.argv[1])', 'import listcode_v2 as L',
+      'd = json.load(open(sys.argv[2]))', 'enc = []',
+      'for l in d["lists"]:',
+      '    try: enc.append(L.base32_encode(L.encode_payload(l["areas"], l["ordinals"], {int(k): v for k, v in l["choices"].items()})))',
+      '    except ValueError: enc.append(None)',
+      'dec = []',
+      'for c in d["codes"]:',
+      '    try:',
+      '        r = L.decode(c); dec.append({"ok": True, "areas": r["areas"], "ordinals": r["ordinals"], "choices": {str(k): v for k, v in r["choices"].items()}, "raw": r["raw"]})',
+      '    except L.ListCodeError as e: dec.append({"ok": False, "error": e.error})',
+      'print(json.dumps({"enc": enc, "dec": dec}))',
+    ].join('\n');
+    const out = JSON.parse(execFileSync('python3', ['-I', '-c', py, ref, path.join(dir, 'cases.json')], { maxBuffer: 1 << 28 }).toString());
+    const encDiff = lists.filter((l, i) => l.raw !== out.enc[i]);
+    assert.deepEqual(encDiff, []);
+    const decDiff = codes.map((c, i) => [c, site[i], out.dec[i]]).filter(([, a, b]) => JSON.stringify(a) !== JSON.stringify(b));
+    assert.deepEqual(decDiff.slice(0, 5), []);
+    assert.ok(site.filter((s) => s.ok).length > 3000);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('QA Spec 17: the encoder refuses what section 7 says it must, and choice edge cases', () => {
+  const full = Array.from({ length: 16 }, (_, i) => 464 + i);
+  assert.throws(() => encodeList({ ordinals: [480] }));
+  assert.throws(() => encodeList({ ordinals: [0], choices: { 0: 128 } }));
+  assert.throws(() => encodeList({ ordinals: [0], choices: { 0: -1 } }));
+  assert.throws(() => encodeList({ ordinals: [0], choices: { 0: 1.5 } }));
+  assert.throws(() => encodeList({ ordinals: [0], choices: { 0: '4' } }));
+  assert.throws(() => encodeList({ ordinals: [0], choices: { 2: 4 } }));
+  assert.throws(() => encodeList({ ordinals: [...full, 463], choices: Object.fromEntries([...full, 463].map((k) => [k, 1])) }), '17 choices with the full bitmap');
+  assert.equal(encodeList({ ordinals: full, choices: Object.fromEntries(full.map((k) => [k, 1])) }).length, 154);
+  // Index 0 and 127 are both carried; choices come out sorted whatever order they were given in.
+  const r = decodeCode(encodeList({ ordinals: [5, 0, 59], choices: { 59: 127, 0: 0 } }));
+  assert.deepEqual(r.choices, { 0: 0, 59: 127 });
+  assert.deepEqual(r.ordinals, [0, 5, 59]);
+  // With today's 60 items there is room for 42 choices, as section 2 says.
+  const all = Array.from({ length: 60 }, (_, k) => k);
+  assert.ok(encodeList({ ordinals: all, choices: Object.fromEntries(all.slice(0, 42).map((k) => [k, 2])) }));
+  assert.throws(() => encodeList({ ordinals: all, choices: Object.fromEntries(all.slice(0, 43).map((k) => [k, 2])) }));
+});
+
+test('QA Spec 17: frequencies.json is the section 1 table, and every item\'s every and choices fit it', () => {
+  const freq = JSON.parse(readFileSync(new URL('../../docs/catalogue/frequencies.json', import.meta.url), 'utf8')).frequencies;
+  assert.deepEqual(freq.map((f) => [f.index, f.key]), ['week', '2weeks', 'month', '2months', '3months', '4months', '6months', 'year', '2years', '3years', '5years', '10years'].map((k, i) => [i, k]));
+  const months = (f) => f.every * { WEEK: 7 / 30.4, MONTH: 1, YEAR: 12 }[f.unit];
+  for (let i = 1; i < freq.length; i++) assert.ok(months(freq[i]) > months(freq[i - 1]), freq[i].key);
+  const cat = JSON.parse(readFileSync(new URL('../../app/src/main/assets/catalogue/sysd.json', import.meta.url), 'utf8'));
+  const idx = Object.fromEntries(freq.map((f) => [f.key, f.index]));
+  for (const item of cat.items) {
+    assert.ok(item.choices.length >= 3 && item.choices.length <= 5, item.id);
+    assert.ok(item.choices.includes(item.every), item.id);
+    for (const k of item.choices) assert.ok(k in idx, item.id + ' ' + k);
+    for (let i = 1; i < item.choices.length; i++) assert.ok(idx[item.choices[i]] > idx[item.choices[i - 1]], item.id + ' choices run most to least often');
+    const f = freq[idx[item.every]];
+    assert.deepEqual(item.interval, { every: f.every, unit: f.unit }, item.id + ' interval matches every');
+  }
+});
