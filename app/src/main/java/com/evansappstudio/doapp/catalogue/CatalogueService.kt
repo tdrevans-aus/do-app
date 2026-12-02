@@ -38,8 +38,11 @@ class CatalogueService(
 
     fun setRegion(region: Region?) = settings.setSysdRegion(region)
 
-    /** Catalogue items for the region in force, localised. */
-    fun items(): List<LocalItem> = CatalogueFilter.forRegion(catalogue, region().region)
+    /**
+     * Every catalogue item, with its shared words. Spec 17: no region; the stored region
+     * setting is no longer used here (the region line and setting are UI to follow).
+     */
+    fun items(): List<LocalItem> = catalogue.items.map { CatalogueFilter.localise(it, Region.OUTSIDE) }
 
     fun areas(): Set<String> = settings.sysdAreas()
 

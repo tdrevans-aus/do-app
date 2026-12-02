@@ -18,7 +18,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** Spec 15: catalogue v2 (global first, local overlays, topics, new content, safety pass). */
+/**
+ * Spec 15: catalogue v2 (global first, local overlays, topics, new content, safety pass).
+ * Spec 17: updated for catalogue schema 3. The overlay tests now pin that there are no local
+ * rules; the wording tests pin the US English text; the safety words are Spec 15's, in US English.
+ */
 class Spec15CatalogueTest {
     private val catalogue: Catalogue by lazy { bundled() }
     private val wa: List<LocalItem> by lazy { CatalogueFilter.forRegion(catalogue, Region("AU-WA")) }
@@ -50,8 +54,9 @@ class Spec15CatalogueTest {
     fun at1AssetIsSchema2WithStableIdsAndATopicOnEveryItem() {
         val parse = CatalogueParser.parse(bundledText())
         assertEquals(emptyList<String>(), parse.skipped)
-        assertEquals(2, parse.catalogue.schema)
-        assertEquals(2, parse.catalogue.catalogueVersion)
+        // Spec 17: schema 3.
+        assertEquals(3, parse.catalogue.schema)
+        assertEquals(3, parse.catalogue.catalogueVersion)
         val ids = parse.catalogue.items.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
         assertTrue("a v1 id went missing: ${v1Ids - ids.toSet()}", ids.containsAll(v1Ids))
@@ -77,9 +82,12 @@ class Spec15CatalogueTest {
         listOf("home-roof-check", "home-gutters-clean", "home-safety-switch-test", "money-super-check").forEach {
             assertTrue(it, it in v2)
         }
-        newIds.forEach { assertEquals(it, 1, catalogue.item(it)!!.version) }
+        // Spec 17: jobs whose words changed in the US English pass went up one version.
+        listOf("home-leak-check", "home-water-meter-test", "renter-report-problems", "health-dentist", "pets-vet-check").forEach {
+            assertEquals(it, 2, catalogue.item(it)!!.version)
+        }
         // Unchanged jobs stay at version 1.
-        listOf("health-dentist", "pets-vet-check", "digital-phone-backup").forEach {
+        listOf("digital-phone-backup", "digital-update-devices", "money-subscriptions-review").forEach {
             assertEquals(it, 1, catalogue.item(it)!!.version)
         }
     }
@@ -96,23 +104,19 @@ class Spec15CatalogueTest {
         assertEquals(listOf("rego"), banned("Renew the rego"))
         assertEquals(listOf("your state"), banned("Check your state rules"))
         assertEquals(listOf("WA"), banned("Using WA rules"))
-        assertEquals(listOf("GP"), banned("Book a GP check-up"))
+        assertEquals(listOf("GP"), banned("Book a GP checkup"))
         assertTrue(banned("Was it a wasp? Actually no, a sage plant.").isEmpty())
     }
 
     @Test
     fun at2AustralianWordsLiveOnlyInTheOverlay() {
-        // Every v1 "check your state" line survives, in the Australian overlay.
-        val withState = catalogue.items.filter { it.rulesVary }
-        assertTrue(withState.isNotEmpty())
-        withState.forEach { item ->
-            assertFalse(item.id, item.why.contains("state", ignoreCase = true))
-            val au = CatalogueFilter.localise(item, Region("AU-WA")).why
-            assertTrue("${item.id}: $au", au.contains("state", ignoreCase = true))
-        }
+        // Spec 17: there is no Australian overlay any more; no item has local rules, and the
+        // words work anywhere ("check your local ..." lives in each topic's sources line).
+        assertTrue(catalogue.items.none { it.rulesVary || it.localRules.isNotEmpty() })
+        catalogue.items.forEach { item -> assertEquals(item.id, item.why, CatalogueFilter.localise(item, Region("AU-WA")).why) }
         // Neutral words in shared text.
         assertEquals("Renew the car registration", catalogue.item("car-rego-renewal")!!.title)
-        assertTrue(catalogue.item("home-safety-switch-test")!!.why.contains("safety switch (RCD or GFCI)"))
+        assertTrue(catalogue.item("home-safety-switch-test")!!.why.contains("GFCI outlet or safety switch (RCD)"))
     }
 
     // ---- AT-3: localRules keys are valid -------------------------------------------------------
@@ -149,18 +153,15 @@ class Spec15CatalogueTest {
 
     @Test
     fun at4SafetySwitchOverlayByRegion() {
+        // Spec 17: no overlay; NSW, Sydney and WA get the shared default and words, like anywhere else.
         val safety = catalogue.item("home-safety-switch-test")!!
-        val nsw = CatalogueFilter.localise(safety, Region("AU-NSW"))
-        assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), nsw.interval)
-        assertEquals(safety.why + " NSW guidance says at least every 6 months.", nsw.why)
-        assertEquals("NSW guidance says at least every 6 months.", nsw.localWhy)
-        assertTrue(nsw.source!!.contains("NSW"))
-        // Sydney before the tap: the Australian rule only.
-        val au = CatalogueFilter.localise(safety, Region("AU"))
-        assertEquals(CatalogueInterval(3, RepeatUnit.MONTH), au.interval)
-        assertEquals(safety.why + " Check your state's recommended interval.", au.why)
-        // Another state with no rule of its own: the country's.
-        assertEquals(au.why, CatalogueFilter.localise(safety, Region("AU-WA")).why)
+        for (region in listOf(Region("AU-NSW"), Region("AU"), Region("AU-WA"))) {
+            val local = CatalogueFilter.localise(safety, region)
+            assertEquals(CatalogueInterval(3, RepeatUnit.MONTH), local.interval)
+            assertEquals(safety.why, local.why)
+            assertNull(local.localWhy)
+            assertNull(local.source)
+        }
         // Outside Australia: the shared words only.
         val outside = CatalogueFilter.localise(safety, Region.OUTSIDE)
         assertEquals(safety.why, outside.why)
@@ -189,24 +190,14 @@ class Spec15CatalogueTest {
 
     @Test
     fun at4EverySpec11AustralianRuleIsStillThere() {
-        assertEquals(listOf("AU-WA", "AU-TAS", "AU-NT"), catalogue.item("money-energy-plan-compare")!!.hiddenIn)
-        listOf(
-            "home-smoke-alarm-test", "home-smoke-alarm-expiry", "home-safety-switch-test", "renter-inspection-prep",
-            "renter-lease-end-check", "car-rego-renewal", "kids-school-forms", "pets-microchip-details",
-            "pets-council-registration", "money-drivers-licence", "money-energy-plan-compare",
-        ).forEach { id ->
-            val au = CatalogueFilter.localise(catalogue.item(id)!!, Region("AU-WA"))
-            assertTrue("$id: ${au.why}", au.localWhy!!.contains("state"))
-        }
-        // The tax return keeps its Australian dates as an overlay, and stays in Australia.
+        // Spec 17 (Tim, 2 Dec 2026) retired the Australian rules: none is left, nothing is hidden
+        // or limited by place, and the tax return shows everywhere with words that work anywhere.
+        assertTrue(catalogue.items.all { it.localRules.isEmpty() && it.hiddenIn.isEmpty() && it.regions == listOf("*") })
         val tax = catalogue.item("money-tax-return")!!
-        assertEquals(listOf("AU"), tax.regions)
         assertEquals(7, tax.suggestedMonth)
-        assertTrue(CatalogueFilter.localise(tax, Region("AU-WA")).why.contains("31 October"))
-        // Jobs true anywhere now show outside Australia; month-bound ones do not.
+        assertFalse(CatalogueFilter.localise(tax, Region("AU-WA")).why.contains("31 October"))
         val outside = CatalogueFilter.forRegion(catalogue, Region.OUTSIDE).map { it.id }.toSet()
-        assertTrue(outside.containsAll(setOf("home-smoke-alarm-test", "home-safety-switch-test", "money-super-check")))
-        assertFalse(outside.any { it in setOf("money-tax-return", "health-flu-vaccine", "kids-school-forms", "car-rego-renewal") })
+        assertEquals(catalogue.items.map { it.id }.toSet(), outside)
     }
 
     // ---- AT-5: topics --------------------------------------------------------------------------
@@ -219,8 +210,9 @@ class Spec15CatalogueTest {
             assertEquals(topic, 1, items.map { it.topic.name }.distinct().size)
         }
         assertEquals(setOf("home-smoke-alarm-test", "home-smoke-alarm-expiry"), byTopic.getValue("smoke-alarms").map { it.id }.toSet())
-        assertEquals(setOf("home-aircon-filter-clean", "home-aircon-service"), byTopic.getValue("air-con").map { it.id }.toSet())
-        assertEquals(setOf("car-tyre-pressure", "car-tyre-rotation"), byTopic.getValue("tyres").map { it.id }.toSet())
+        // Spec 17: topic ids and names in US English.
+        assertEquals(setOf("home-aircon-filter-clean", "home-aircon-service"), byTopic.getValue("air-conditioning").map { it.id }.toSet())
+        assertEquals(setOf("car-tyre-pressure", "car-tyre-rotation"), byTopic.getValue("tires").map { it.id }.toSet())
         assertEquals(setOf("home-leak-check", "home-water-meter-test"), byTopic.getValue("water-leaks").map { it.id }.toSet())
         assertEquals("Water leaks", byTopic.getValue("water-leaks").first().topic.name)
         val lines = Topics.lines(wa)
@@ -229,11 +221,11 @@ class Spec15CatalogueTest {
         val smoke = lines.first { it.topicId == "smoke-alarms" }
         assertEquals("home-smoke-alarm-test", smoke.lead.id)
         assertEquals(listOf("home-smoke-alarm-expiry"), smoke.others.map { it.id })
-        assertEquals("home-aircon-filter-clean", lines.first { it.topicId == "air-con" }.lead.id)
-        assertEquals("car-tyre-pressure", lines.first { it.topicId == "tyres" }.lead.id)
-        assertEquals("Tyres", lines.first { it.topicId == "tyres" }.name)
-        assertEquals("Check the tyre pressures", catalogue.item("car-tyre-pressure")!!.title)
-        assertEquals("Check the tread and rotate the tyres", catalogue.item("car-tyre-rotation")!!.title)
+        assertEquals("home-aircon-filter-clean", lines.first { it.topicId == "air-conditioning" }.lead.id)
+        assertEquals("car-tyre-pressure", lines.first { it.topicId == "tires" }.lead.id)
+        assertEquals("Tires", lines.first { it.topicId == "tires" }.name)
+        assertEquals("Check the tire pressures", catalogue.item("car-tyre-pressure")!!.title)
+        assertEquals("Check the tread and rotate the tires", catalogue.item("car-tyre-rotation")!!.title)
         assertTrue(catalogue.item("car-tyre-pressure")!!.why.contains("spare included"))
         // A single-job topic is one line with nothing to expand.
         assertTrue(lines.first { it.topicId == "safety-switches" }.others.isEmpty())
@@ -311,16 +303,16 @@ class Spec15CatalogueTest {
         assertEquals(RepeatFrom.COMPLETION, leak.repeatFrom)
         assertEquals(listOf("home"), leak.areas)
         assertEquals(listOf("*"), leak.regions)
-        listOf("sinks", "toilets", "taps", "hot water", "damp", "stains", "musty").forEach { assertTrue(it, leak.why.contains(it)) }
+        listOf("sinks", "toilets", "faucets", "water heater", "damp", "stains", "musty").forEach { assertTrue(it, leak.why.contains(it)) }
 
         val meter = catalogue.item("home-water-meter-test")!!
         assertEquals("Do a water meter leak test", meter.title)
         assertEquals("water-leaks", meter.topic.id)
         assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), meter.interval)
-        listOf("tap", "meter", "an hour").forEach { assertTrue(it, meter.why.contains(it)) }
+        listOf("faucet", "meter", "an hour").forEach { assertTrue(it, meter.why.contains(it)) }
 
         val report = catalogue.item("renter-report-problems")!!
-        assertEquals("Report leaks, roof or gutter problems to your agent or landlord", report.title)
+        assertEquals("Report leaks, roof or gutter problems to your landlord or property manager", report.title)
         assertEquals("renter", report.category)
         assertEquals(CatalogueInterval(1, RepeatUnit.YEAR), report.interval)
         assertEquals(RepeatFrom.COMPLETION, report.repeatFrom)
@@ -330,16 +322,15 @@ class Spec15CatalogueTest {
 
         val roof = catalogue.item("home-roof-check")!!
         assertEquals("Check the roof from the ground", roof.title)
-        listOf("From the ground", "binoculars", "tiles", "roof space", "hatch with a light", "main switch (fuse box)", "joists", "leave it to a professional").forEach { assertTrue(it, roof.why.contains(it)) }
+        listOf("From the ground", "binoculars", "shingles", "attic", "hatch with a flashlight", "main breaker (fuse box)", "joists", "leave it to a professional").forEach { assertTrue(it, roof.why.contains(it)) }
         assertTrue(roof.why.contains("don't climb onto the roof"))
-        // Tim, 1 Dec 2026: neutral words in the shared why, the Australian ones in the overlay; about 260 characters.
-        assertFalse(roof.why.contains("torch") || roof.why.contains("switchboard"))
-        val auRoof = CatalogueFilter.localise(roof, Region("AU-WA")).localWhy!!
-        assertTrue(auRoof, auRoof.contains("torch") && auRoof.contains("switchboard"))
+        // Spec 17: US English in the shared why, and no Australian overlay; still at most 270 characters.
+        assertFalse(roof.why.contains("torch") || roof.why.contains("switchboard") || roof.why.contains("roof space"))
+        assertNull(CatalogueFilter.localise(roof, Region("AU-WA")).localWhy)
         assertTrue("roof why is ${roof.why.length} characters", roof.why.length <= 270)
         val gutters = catalogue.item("home-gutters-clean")!!
         assertEquals("Get the gutters cleaned", gutters.title)
-        listOf("stable ladder", "don't go up alone", "book someone").forEach { assertTrue(it, gutters.why.contains(it)) }
+        listOf("stable ladder", "don't go up alone", "hire a professional").forEach { assertTrue(it, gutters.why.contains(it)) }
         assertEquals(gutters.topic, roof.topic)
         // New jobs show everywhere, and in step 4 for Home and for Renting.
         newIds.forEach { id -> assertTrue(id, CatalogueFilter.forRegion(catalogue, Region.OUTSIDE).any { it.id == id }) }
@@ -420,9 +411,9 @@ class Spec15CatalogueTest {
         val back = (com.evansappstudio.doapp.backup.BackupCodec.decode(doc) as com.evansappstudio.doapp.backup.BackupDecode.Ok).document.reminders.single()
         assertEquals("Check the roof for damage", back.title)
         assertEquals(1, back.templateVersion)
-        // Edit's box shows the current why for the region (the only place the v2 words reach it).
+        // Edit's box shows the current why (the only place the new words reach it). Spec 17: US English.
         val shown = items.firstOrNull { it.id == before.templateId }?.why
-        assertTrue(shown!!.contains("switchboard"))
+        assertTrue(shown!!.contains("main breaker"))
         // Nothing in the catalogue code edits a reminder: it only adds and deletes.
         val source = sourceFile("catalogue/CatalogueActions.kt") + sourceFile("catalogue/CatalogueService.kt")
         listOf(".edit(", ".update(", ".rename(", "setTitle").forEach { assertFalse(it, source.contains(it)) }
@@ -490,13 +481,17 @@ class Spec15CatalogueTest {
     companion object {
         /** Words that frame a job as Australian. Whole words; the short forms are case-sensitive. */
         val BANNED_WORDS = listOf(
-            "rego", "medicare", "centrelink", "super", "superannuation", "bushfire", "bond", "lodge",
+            // Spec 17: "super" is allowed in "(401(k), pension or super)", as in the converter.
+            "rego", "medicare", "centrelink", "superannuation", "bushfire", "bond", "lodge",
             "council", "logbook", "australia", "australian", "your state", "state's",
             "new south wales", "victoria", "victorian", "queensland", "western australia", "south australia",
             "tasmania", "tasmanian", "northern territory", "australian capital territory",
             // After QA: regional terms with a neutral word available.
             // "tyre" is a spelling difference, like licence and storey, so it is allowed (Tim, 1 Dec 2026).
             "child health nurse", "trustee service",
+            // Spec 17: customer-facing text is US English (Tim, 2 Dec 2026), so these are banned too.
+            "tyre", "tyres", "colour", "colours", "licence", "licences", "storey", "storeys", "windscreen", "torch",
+            "immunisation", "immunisations", "enrolment", "organise", "organised", "air-con", "aircon", "check-up", "check-ups",
         )
         val BANNED_EXACT = listOf("ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT")
 
@@ -514,12 +509,13 @@ class Spec15CatalogueTest {
             "home-smoke-alarm-test" to listOf("broom handle", "licensed electrician"),
             "home-smoke-alarm-expiry" to listOf("licensed electrician"),
             "home-safety-switch-test" to listOf("licensed electrician"),
-            "home-gutters-clean" to listOf("stable ladder", "don't go up alone", "power lines", "second storey", "book someone"),
+            // Spec 17: the same safety points in US English.
+            "home-gutters-clean" to listOf("stable ladder", "don't go up alone", "power lines", "second story", "hire a professional"),
             // Every roof safety point (Tim, 1 Dec 2026): look from the ground, don't climb onto the roof, the
             // roof space from the hatch, power off at the main switch before going in, joists only, a professional if unsure.
             "home-roof-check" to listOf(
-                "From the ground", "don't climb onto the roof", "roof space from the hatch",
-                "Before going in, switch off at the main switch", "step only on joists", "If unsure, leave it to a professional",
+                "From the ground", "don't climb onto the roof", "attic from the hatch",
+                "Before going in, turn off the main breaker", "step only on joists", "If unsure, leave it to a professional",
             ),
             "home-aircon-filter-clean" to listOf("Switch it off first", "stable step ladder", "licensed technician"),
             "home-aircon-service" to listOf("licensed technician", "Don't open up the unit"),
@@ -527,10 +523,10 @@ class Spec15CatalogueTest {
             "home-dryer-vent-clean" to listOf("Unplug it first", "book a professional"),
             "home-termite-inspection" to listOf("licensed inspector"),
             "home-leak-check" to listOf("licensed plumber"),
-            "home-water-meter-test" to listOf("licensed plumber", "irrigation", "toilets finish filling", "leak dial"),
+            "home-water-meter-test" to listOf("licensed plumber", "sprinklers", "toilets finish filling", "leak indicator"),
             "renter-report-problems" to listOf("usually your landlord's job", "don't climb up"),
             "car-fluids-check" to listOf("engine cold", "never open a hot radiator cap"),
-            "car-tyre-rotation" to listOf("tyre shop or mechanic do the rotation"),
+            "car-tyre-rotation" to listOf("tire shop or mechanic do the rotation"),
             "pets-flea-tick" to listOf("made for that animal", "poisonous to cats"),
         )
     }

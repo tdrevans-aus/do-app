@@ -42,6 +42,20 @@ data class LocalRule(
 /** Spec 15: the topic a job belongs to. The app shows one line per topic. */
 data class CatalogueTopic(val id: String, val name: String)
 
+/** Spec 17: one example source link for a topic (US first). */
+data class CatalogueSource(val label: String, val url: String)
+
+/**
+ * Spec 17 section A3: a topic's example sources and its "Advice varies by place; check your
+ * local ..." line. Read from the schema 3 file's `topics` list.
+ */
+data class TopicSources(
+    val id: String,
+    val name: String,
+    val sources: List<CatalogueSource>,
+    val note: String,
+)
+
 data class CatalogueItem(
     val id: String,
     val version: Int,
@@ -56,8 +70,8 @@ data class CatalogueItem(
     /** Minutes after midnight, local time. */
     val suggestedMinute: Int,
     val alert: CatalogueAlert,
-    /** "*", a country ("AU") or a state ("AU-WA"). */
-    val regions: List<String>,
+    /** "*", a country ("AU") or a state ("AU-WA"). Spec 17: always "*" in schema 3 (no regions). */
+    val regions: List<String> = listOf("*"),
     /** Rules differ by place: shows the "Rules vary by place" tag. (Spec 11's `stateVaries`.) */
     val rulesVary: Boolean = false,
     /** Spec 15: overlays by region code. The most specific one wins, field by field. */
@@ -78,6 +92,15 @@ data class CatalogueItem(
     val topic: CatalogueTopic = CatalogueTopic(id, title),
     /** Spec 16: the item's stable number, shared with the website's list codes. Null in older files. */
     val ordinal: Int? = null,
+    /**
+     * Spec 17: the default frequency, a key from [Frequencies]; [interval] spells it out. Null
+     * only in older files whose interval is not in the table.
+     */
+    val every: String? = Frequencies.keyFor(interval),
+    /** Spec 17: 3 to 5 frequency keys, most often first, [every] among them. Empty in older files. */
+    val choices: List<String> = listOfNotNull(every),
+    /** Spec 17: one short line for safety jobs, shown when someone picks other than [every]. */
+    val recommendNote: String? = null,
 )
 
 data class Catalogue(
@@ -86,6 +109,8 @@ data class Catalogue(
     val items: List<CatalogueItem>,
     /** Spec 16: ordinals of items that were removed or merged; a list code naming one is ignored quietly. */
     val retiredOrdinals: Set<Int> = emptySet(),
+    /** Spec 17: each topic's example sources, by topic id. Empty in older files. */
+    val topicSources: Map<String, TopicSources> = emptyMap(),
 ) {
     private val byId: Map<String, CatalogueItem> = items.associateBy { it.id }
     private val byOrdinal: Map<Int, CatalogueItem> = items.mapNotNull { item -> item.ordinal?.let { it to item } }.toMap()
@@ -107,8 +132,12 @@ data class CatalogueParse(
 )
 
 object CatalogueParser {
-    /** Spec 15 is schema 2. Schema 1 (Spec 11) still reads: its `stateRules` are read as `localRules`. */
-    const val SUPPORTED_SCHEMA = 2
+    /**
+     * Spec 17 is schema 3: `every`, `choices`, `recommendNote` and topic `sources`; no local
+     * rules or regions. Schema 2 (Spec 15) and 1 (Spec 11) still read: schema 1's `stateRules`
+     * are read as `localRules`.
+     */
+    const val SUPPORTED_SCHEMA = 3
     val READABLE_SCHEMAS: IntRange = 1..SUPPORTED_SCHEMA
 
     /**
@@ -153,7 +182,30 @@ object CatalogueParser {
         }
         val retired = (root.fields["retiredOrdinals"] as? JsonValue.Arr)?.items.orEmpty()
             .mapNotNull { intOf(it)?.takeIf { n -> n >= 0 } }.toSet()
-        return CatalogueParse(Catalogue(schema, version, items, retired), skipped)
+        val sources = LinkedHashMap<String, TopicSources>()
+        (root.fields["topics"] as? JsonValue.Arr)?.items.orEmpty().forEachIndexed { index, value ->
+            val result = runCatching { topicSources(value) }
+            when {
+                result.isFailure -> skipped += "topic $index: ${result.exceptionOrNull()?.message}"
+                else -> sources.putIfAbsent(result.getOrThrow().id, result.getOrThrow())
+            }
+        }
+        return CatalogueParse(Catalogue(schema, version, items, retired, sources), skipped)
+    }
+
+    /** Spec 17: `{ "id", "name", "sources": [{ "label", "url" }], "sourcesNote" }`. */
+    private fun topicSources(value: JsonValue): TopicSources {
+        val obj = value as? JsonValue.Obj ?: bad("not an object")
+        val id = str(obj.fields["id"])?.trim() ?: bad("no id")
+        require(ID.matches(id)) { "bad topic id $id" }
+        val name = str(obj.fields["name"])?.trim()?.takeIf { it.isNotEmpty() } ?: bad("no name")
+        val links = (obj.fields["sources"] as? JsonValue.Arr)?.items.orEmpty().mapNotNull { link ->
+            val fields = (link as? JsonValue.Obj)?.fields ?: return@mapNotNull null
+            val label = str(fields["label"])?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val url = str(fields["url"])?.trim()?.takeIf { it.startsWith("https://") } ?: return@mapNotNull null
+            CatalogueSource(label, url)
+        }
+        return TopicSources(id, name, links, str(obj.fields["sourcesNote"])?.trim().orEmpty())
     }
 
     private fun item(value: JsonValue, schema: Int): Result<CatalogueItem> = runCatching {
@@ -164,7 +216,24 @@ object CatalogueParser {
         val category = ReminderCategory.normalize(str(f["category"])) ?: bad("bad category")
         val title = str(f["title"])?.trim()?.takeIf { it.isNotEmpty() } ?: bad("no title")
         val why = str(f["why"])?.trim().orEmpty()
-        val interval = interval(f["interval"]) ?: bad("bad interval")
+        // Spec 17: schema 3 names the default frequency (`every`) and its `choices`; `interval`
+        // spells `every` out and must agree. Older schemas have only `interval`.
+        val every = when (val raw = f["every"]) {
+            null, JsonValue.Null -> null
+            else -> Frequencies.byKey(str(raw))?.key ?: bad("bad every")
+        }
+        if (schema >= 3 && every == null) bad("no every")
+        val interval = when {
+            every != null -> Frequencies.byKey(every)!!.interval.also { fromKey ->
+                f["interval"]?.let { require(interval(it) == fromKey) { "interval does not match every" } }
+            }
+            else -> interval(f["interval"]) ?: bad("bad interval")
+        }
+        val choices = when (val raw = f["choices"]) {
+            null, JsonValue.Null -> if (schema >= 3) bad("no choices") else listOfNotNull(Frequencies.keyFor(interval))
+            else -> (strings(raw) ?: bad("bad choices")).map { Frequencies.byKey(it)?.key ?: bad("bad choice $it") }.distinct()
+        }
+        if (every != null) require(every in choices) { "every is not among choices" }
         val from = RepeatFrom.fromName(str(f["repeatFrom"])) ?: bad("bad repeatFrom")
         val month = when (val raw = f["suggestedMonth"]) {
             null, JsonValue.Null -> null
@@ -175,14 +244,16 @@ object CatalogueParser {
             null, JsonValue.Null -> CatalogueAlert.NORMAL
             else -> CatalogueAlert.fromName(str(raw)) ?: bad("bad alertLevel")
         }
-        val regions = strings(f["regions"]) ?: bad("bad regions")
+        // Spec 17: schema 3 has no regions; every item shows everywhere.
+        val regions = if (schema >= 3) listOf("*") else strings(f["regions"]) ?: bad("bad regions")
         require(regions.isNotEmpty()) { "no regions" }
-        val rules = when (val raw = f["localRules"] ?: f["stateRules"]) {
+        // Spec 17: schema 3 has no local rules or hiding by place; they are ignored if present.
+        val rules = when (val raw = if (schema >= 3) null else f["localRules"] ?: f["stateRules"]) {
             null, JsonValue.Null -> emptyMap()
             is JsonValue.Obj -> raw.fields.mapValues { (code, rule) -> localRule(code, rule, replacesWhy = schema < 2) }
             else -> bad("bad localRules")
         }
-        val hiddenIn = strings(f["hiddenIn"]).orEmpty()
+        val hiddenIn = if (schema >= 3) emptyList() else strings(f["hiddenIn"]).orEmpty()
         hiddenIn.forEach { require(REGION.matches(it)) { "bad hiddenIn $it" } }
         val priority = when (val raw = f["priority"]) {
             null, JsonValue.Null -> 50
@@ -200,7 +271,7 @@ object CatalogueParser {
             suggestedMinute = minute,
             alert = alert,
             regions = regions,
-            rulesVary = bool(f["rulesVary"] ?: f["stateVaries"]),
+            rulesVary = schema < 3 && bool(f["rulesVary"] ?: f["stateVaries"]),
             localRules = rules,
             hiddenIn = hiddenIn,
             needsDate = bool(f["needsDate"]),
@@ -215,6 +286,9 @@ object CatalogueParser {
                 null, JsonValue.Null -> null
                 else -> intOf(raw)?.takeIf { it >= 0 } ?: bad("bad ordinal")
             },
+            every = every ?: Frequencies.keyFor(interval),
+            choices = choices,
+            recommendNote = str(f["recommendNote"])?.trim()?.takeIf { it.isNotEmpty() },
         )
     }
 

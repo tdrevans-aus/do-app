@@ -20,10 +20,13 @@ import java.io.File
 import java.time.ZoneId
 import kotlin.random.Random
 
-/** Spec 16: the list code shared with the website (docs/web/LIST-FORMAT.md) and its import. */
+/**
+ * Spec 16: the list code shared with the website (docs/web/LIST-FORMAT.md) and its import.
+ * Spec 17: updated to list code version 2 (only codes, framing and the region parts changed;
+ * ListCodeV2Test pins the full section 7 table).
+ */
 class Spec16ListImportTest {
     private val catalogue: Catalogue by lazy { bundled() }
-    private val wa = Region("AU-WA")
 
     private fun hex(bytes: ByteArray) = bytes.joinToString(" ") { "%02x".format(it.toInt() and 0xff) }
 
@@ -83,90 +86,89 @@ class Spec16ListImportTest {
     @Test
     fun at2TheSection7ExamplesDecodeExactly() {
         assertEquals(0xf4, ListCode.crc8("123456789".toByteArray(Charsets.US_ASCII)))
-        data class Example(val code: String, val raw: String, val bytes: String, val region: String?, val areas: List<String>, val ordinals: List<Int>)
+        data class Example(val code: String, val raw: String, val bytes: String, val areas: List<String>, val ordinals: List<Int>, val choices: Map<Int, Int>)
         val examples = listOf(
-            Example("DO-0400-0TR", "04000TR", "01 00 00 6b", null, emptyList(), emptyList()),
-            Example("DO-0410-A1CT", "0410A1CT", "01 02 05 05 9a", "AU-WA", listOf("home", "car"), listOf(0, 2)),
-            Example("DO-0450-0000-0000-0000-12Z0", "045000000000000012Z0", "01 0a 00 00 00 00 00 00 00 00 08 be", "GB", emptyList(), listOf(59)),
-            Example("DO-0450-0000-0000-0000-23V0", "045000000000000023V0", "01 0a 00 00 00 00 00 00 00 00 10 f6", "GB", emptyList(), listOf(60)),
+            Example("DO-0800-1V0", "08001V0", "02 00 00 ec", emptyList(), emptyList(), emptyMap()),
+            Example("DO-082G-21BD", "082G21BD", "02 05 01 05 6d", listOf("home", "car"), listOf(0, 2), emptyMap()),
+            Example("DO-082G-2180-0JWG", "082G21800JWG", "02 05 01 05 00 04 b9", listOf("home", "car"), listOf(0, 2), mapOf(0 to 4)),
+            Example("DO-0800-G000-0000-0000-10ER-HK0", "0800G0000000000010ERHK0", "02 00 08 00 00 00 00 00 00 00 08 1d 88 cc", emptyList(), listOf(59), mapOf(59 to 8)),
+            Example("DO-0800-G000-0000-0000-20F0-9B8", "0800G0000000000020F09B8", "02 00 08 00 00 00 00 00 00 00 10 1e 04 ad", emptyList(), listOf(60), mapOf(60 to 4)),
         )
         for (e in examples) {
-            val bytes = ListCode.encodePayload(e.region, e.areas, e.ordinals)
+            val bytes = ListCode.encodePayload(e.areas, e.ordinals, e.choices)
             assertEquals(e.code, e.bytes, hex(bytes))
-            assertEquals(e.code, e.raw, ListCode.encode(e.region, e.areas, e.ordinals))
+            assertEquals(e.code, e.raw, ListCode.encode(e.areas, e.ordinals, e.choices))
             assertEquals(e.code, ListCode.format(e.raw))
             val read = ok(e.code)
             assertEquals(e.raw, read.raw)
-            assertEquals(e.region, read.payload.region)
             assertEquals(e.areas, read.payload.areas)
             assertEquals(e.ordinals, read.payload.ordinals)
-            assertEquals(1, read.payload.version)
+            assertEquals(e.choices, read.payload.choices)
+            assertEquals(2, read.payload.version)
         }
-        assertEquals(2, ok("DO-0410-A1CT").payload.regionIndex)
     }
 
     @Test
     fun at2WrongCrcAndBadInputFail() {
-        assertEquals(ListCodeResult.Error(ListCodeError.CRC), ListCode.decode("DO-0410-A1CV"))
-        assertEquals(ListCodeResult.Error(ListCodeError.CRC), ListCode.decode("0410A1CV"))
+        assertEquals(ListCodeResult.Error(ListCodeError.CRC), ListCode.decode("DO-082G-21BZ"))
+        assertEquals(ListCodeResult.Error(ListCodeError.CRC), ListCode.decode("082G21BZ"))
         assertEquals(ListCodeResult.Error(ListCodeError.EMPTY), ListCode.decode("  - "))
         assertEquals(ListCodeResult.Error(ListCodeError.EMPTY), ListCode.decode(null))
-        assertEquals(ListCodeResult.Error(ListCodeError.CHARS), ListCode.decode("0410A1C*"))
-        assertEquals(ListCodeResult.Error(ListCodeError.CHARS), ListCode.decode("0410A1CU"))
-        assertEquals(ListCodeResult.Error(ListCodeError.SHORT), ListCode.decode("0400"))
+        assertEquals(ListCodeResult.Error(ListCodeError.CHARS), ListCode.decode("082G21B*"))
+        assertEquals(ListCodeResult.Error(ListCodeError.CHARS), ListCode.decode("082G21BU"))
+        assertEquals(ListCodeResult.Error(ListCodeError.SHORT), ListCode.decode("0800"))
+        // Spec 17: a version 1 code is a bad code, not "needs a newer Do".
+        assertEquals(ListCodeResult.Error(ListCodeError.OLD, 1), ListCode.decode("DO-0410-A18N"))
     }
 
     @Test
     fun at2TypedFormsReadAsExampleB() {
-        listOf("do-0410-a1ct", " do 0410 a1ct ", "0410A1CT", "DO-O41O-AICT", "do-o410-alct", "DO_0410_A1CT").forEach { typed ->
+        listOf("do-082g-21bd", " do 082g 21bd ", "082G21BD", "DO-O82G-21BD", "082g2lbd", "082G2IBD", "DO_082G_21BD").forEach { typed ->
             val read = ok(typed)
-            assertEquals(typed, "0410A1CT", read.raw)
+            assertEquals(typed, "082G21BD", read.raw)
             assertEquals(typed, listOf(0, 2), read.payload.ordinals)
         }
     }
 
     @Test
     fun at2AnUnknownVersionIsRefusedAsNeedingANewerDo() {
-        val body = byteArrayOf(2, 2, 5, 5)
-        val code = ListCode.base32Encode(body + ListCode.crc8(body).toByte())
-        assertEquals(ListCodeResult.Error(ListCodeError.VERSION, 2), ListCode.decode(code))
+        val body = byteArrayOf(3, 5, 1, 5)
+        val code = ListCode.base32Encode(body + ListCode.listCrc(body).toByte())
+        assertEquals(ListCodeResult.Error(ListCodeError.VERSION, 3), ListCode.decode(code))
     }
 
     @Test
     fun at2RandomListsRoundTrip() {
         val random = Random(16)
         repeat(500) {
-            val region = ListCode.REGION_INDEX.random(random)
             val areas = ListCode.AREA_BITS.filter { random.nextBoolean() }
             val ordinals = (0 until 120).filter { random.nextInt(6) == 0 }
-            val code = ListCode.format(ListCode.encode(region, areas, ordinals))
+            val choices = ordinals.filter { random.nextInt(4) == 0 }.associateWith { random.nextInt(128) }
+            val code = ListCode.format(ListCode.encode(areas, ordinals, choices))
             val read = ok(code.lowercase())
-            assertEquals(region, read.payload.region)
             assertEquals(areas, read.payload.areas)
             assertEquals(ordinals, read.payload.ordinals)
+            assertEquals(choices, read.payload.choices)
         }
     }
 
-    // ---- AT-3: unknown, retired and region-unavailable items -------------------------------------
+    // ---- AT-3: unknown and retired items (Spec 17: nothing is unavailable by place) -------------------
 
     @Test
-    fun at3UnknownRetiredAndUnavailableAreReportedAndSkipped() {
+    fun at3UnknownAndRetiredAreReportedAndSkipped() {
         val tax = catalogue.item("money-tax-return")!!.ordinal!!
-        val payload = ListPayload(1, 0, null, emptyList(), listOf(0, 2, tax, 60, 61, 200))
-        val outside = ListImports.resolve(payload, catalogue, Region.OUTSIDE, added = setOf("home-smoke-alarm-test"))
-        assertEquals(listOf("home-smoke-alarm-test", "home-safety-switch-test"), outside.items.map { it.id })
-        assertEquals(setOf("home-smoke-alarm-test"), outside.alreadyAdded)
-        assertEquals(listOf("home-safety-switch-test"), outside.toAdd.map { it.id })
-        assertEquals(listOf(61, 200), outside.unknownOrdinals)
-        assertEquals(listOf(60), outside.retired)
-        assertEquals(listOf("money-tax-return"), outside.unavailable)
-        // In Western Australia the tax return applies, with the Australian wording.
-        val inWa = ListImports.resolve(payload, catalogue, wa, emptySet())
-        assertTrue(inWa.items.any { it.id == "money-tax-return" })
-        assertTrue(inWa.items.first { it.id == "money-tax-return" }.why.contains("31 October"))
-        // Example (d): the retired ordinal alone gives nothing to add and no "newer Do" note.
-        val d = ListImports.resolve(ok("DO-0450-0000-0000-0000-23V0").payload, catalogue, Region.OUTSIDE, emptySet())
-        assertTrue(d.items.isEmpty() && d.unknownOrdinals.isEmpty())
+        val payload = ListPayload(2, emptyList(), listOf(0, 2, tax, 60, 61, 200))
+        val read = ListImports.resolve(payload, catalogue, added = setOf("home-smoke-alarm-test"))
+        assertEquals(listOf("home-smoke-alarm-test", "home-safety-switch-test", "money-tax-return"), read.items.map { it.id })
+        assertEquals(setOf("home-smoke-alarm-test"), read.alreadyAdded)
+        assertEquals(listOf("home-safety-switch-test", "money-tax-return"), read.toAdd.map { it.id })
+        assertEquals(listOf(61, 200), read.unknownOrdinals)
+        assertEquals(listOf(60), read.retired)
+        // Spec 17: the shared wording, with no local line.
+        assertEquals(catalogue.item("money-tax-return")!!.why, read.items.first { it.id == "money-tax-return" }.why)
+        // Example (e): the retired ordinal alone (with a choice) gives nothing to add and no "newer Do" note.
+        val e = ListImports.resolve(ok("DO-0800-G000-0000-0000-20F0-9B8").payload, catalogue, emptySet())
+        assertTrue(e.items.isEmpty() && e.unknownOrdinals.isEmpty() && e.frequencies.isEmpty())
     }
 
     // ---- AT-4: the install referrer ------------------------------------------------------------
@@ -183,8 +185,8 @@ class Spec16ListImportTest {
     fun at4TheReferrerStartsOneImportOnly() = runBlocking {
         val store = MemoryStore()
         var reads = 0
-        val check = InstallReferrerImport(store) { reads++; ReferrerRead.Ok("utm_source=site&sysd=0410A1CT") }
-        assertEquals("0410A1CT", check.check())
+        val check = InstallReferrerImport(store) { reads++; ReferrerRead.Ok("utm_source=site&sysd=082G21BD") }
+        assertEquals("082G21BD", check.check())
         assertNull(check.check())
         assertNull(check.check())
         assertEquals(1, reads)
@@ -192,7 +194,7 @@ class Spec16ListImportTest {
 
     @Test
     fun at4OtherReferrersAndFailuresAreIgnored() = runBlocking {
-        for (referrer in listOf(null, "", "utm_source=google-play&utm_medium=organic", "sysd=", "notsysd=0410A1CT")) {
+        for (referrer in listOf(null, "", "utm_source=google-play&utm_medium=organic", "sysd=", "notsysd=082G21BD")) {
             val store = MemoryStore()
             assertNull(referrer, InstallReferrerImport(store) { ReferrerRead.Ok(referrer) }.check())
             assertEquals(InstallReferrerImport.DONE, store.state)
@@ -209,18 +211,18 @@ class Spec16ListImportTest {
         // A later answer still counts while tries remain.
         val late = MemoryStore()
         var n = 0
-        val lateCheck = InstallReferrerImport(late) { if (n++ == 0) ReferrerRead.TryLater else ReferrerRead.Ok("sysd=0410A1CT") }
+        val lateCheck = InstallReferrerImport(late) { if (n++ == 0) ReferrerRead.TryLater else ReferrerRead.Ok("sysd=082G21BD") }
         assertNull(lateCheck.check())
-        assertEquals("0410A1CT", lateCheck.check())
+        assertEquals("082G21BD", lateCheck.check())
         assertNull(lateCheck.check())
     }
 
     @Test
     fun at4ReferrerStringsInTheFormsPlayGives() {
-        assertEquals("0410A1CT", ListLinks.codeFromReferrer("sysd=0410A1CT"))
-        assertEquals("0410A1CT", ListLinks.codeFromReferrer("sysd%3D0410A1CT"))
-        assertEquals("0410A1CT", ListLinks.codeFromReferrer("utm_source%3Dweb%26sysd%3D0410A1CT"))
-        assertEquals("0410A1CT", ListLinks.codeFromReferrer("utm_campaign=x&sysd=0410A1CT&utm_medium=y"))
+        assertEquals("082G21BD", ListLinks.codeFromReferrer("sysd=082G21BD"))
+        assertEquals("082G21BD", ListLinks.codeFromReferrer("sysd%3D082G21BD"))
+        assertEquals("082G21BD", ListLinks.codeFromReferrer("utm_source%3Dweb%26sysd%3D082G21BD"))
+        assertEquals("082G21BD", ListLinks.codeFromReferrer("utm_campaign=x&sysd=082G21BD&utm_medium=y"))
         assertNull(ListLinks.codeFromReferrer("utm_source=google-play"))
     }
 
@@ -228,27 +230,25 @@ class Spec16ListImportTest {
 
     @Test
     fun at5ImportLinksParse() {
-        assertEquals(DeepLink.Import("0410A1CT"), DeepLinks.parse("do://import?list=0410A1CT"))
-        assertEquals(DeepLink.Import("0410A1CT"), DeepLinks.parse("DO://Import/?list=0410A1CT"))
+        assertEquals(DeepLink.Import("082G21BD"), DeepLinks.parse("do://import?list=082G21BD"))
+        assertEquals(DeepLink.Import("082G21BD"), DeepLinks.parse("DO://Import/?list=082G21BD"))
         assertEquals(DeepLink.Import(null), DeepLinks.parse("do://import"))
-        assertEquals(LaunchRequest.Import("0410A1CT"), LaunchRequests.from("android.intent.action.VIEW", "do://import?list=0410A1CT", null, null))
+        assertEquals(LaunchRequest.Import("082G21BD"), LaunchRequests.from("android.intent.action.VIEW", "do://import?list=082G21BD", null, null))
         // A bad code still opens the screen; it then shows the error (Spec16RenderTest).
-        assertEquals(LaunchRequest.Import("0410A1CV"), LaunchRequests.from("android.intent.action.VIEW", "do://import?list=0410A1CV", null, null))
-        assertEquals(ListCodeResult.Error(ListCodeError.CRC), ListCode.decode("0410A1CV"))
+        assertEquals(LaunchRequest.Import("082G21BZ"), LaunchRequests.from("android.intent.action.VIEW", "do://import?list=082G21BZ", null, null))
+        assertEquals(ListCodeResult.Error(ListCodeError.CRC), ListCode.decode("082G21BZ"))
         val manifest = repoFile("app/src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("<data android:host=\"import\" />"))
     }
 
     // ---- AT-6: the confirm screen's start -----------------------------------------------------------
 
-    private val waSetting = RegionSetting(wa, RegionSource.AUTO, needsChoice = false)
-
-    private fun everything(): ListPayload = ListPayload(1, 2, "AU-WA", emptyList(), catalogue.items.map { it.ordinal!! })
+    private fun everything(): ListPayload = ListPayload(2, emptyList(), catalogue.items.map { it.ordinal!! })
 
     @Test
     fun at6PreTickWithinTheFreeSlotsOnePerTopicAndAddedItemsMarked() {
         for (active in 0..6) {
-            val start = ImportStarts.start(everything(), catalogue, waSetting, setOf("home"), setOf("home-smoke-alarm-test"), active, unlocked = false, cap = 5)
+            val start = ImportStarts.start(everything(), catalogue, setOf("home"), setOf("home-smoke-alarm-test"), active, unlocked = false, cap = 5)
             assertTrue("active=$active ${start.preTicked}", active + start.preTicked.size <= maxOf(5, active))
             val topics = start.preTicked.map { id -> catalogue.item(id)!!.topic.id }
             assertEquals(topics.size, topics.toSet().size)
@@ -259,9 +259,9 @@ class Spec16ListImportTest {
             assertEquals(setOf("home-smoke-alarm-test"), start.import.alreadyAdded)
             assertFalse(start.groups.any { (_, lines) -> lines.any { l -> l.items.any { it.id == "home-smoke-alarm-test" } } })
         }
-        assertEquals(5, ImportStarts.start(everything(), catalogue, waSetting, emptySet(), emptySet(), 9, unlocked = true, cap = 5).preTicked.size)
+        assertEquals(5, ImportStarts.start(everything(), catalogue, emptySet(), emptySet(), 9, unlocked = true, cap = 5).preTicked.size)
         // Never two lines for one topic.
-        val topics = ImportStarts.start(everything(), catalogue, waSetting, emptySet(), emptySet(), 0, false, 5)
+        val topics = ImportStarts.start(everything(), catalogue, emptySet(), emptySet(), 0, false, 5)
             .groups.flatMap { (_, lines) -> lines.map { it.topicId } }
         assertEquals(topics.size, topics.toSet().size)
     }
@@ -271,7 +271,7 @@ class Spec16ListImportTest {
         val fx = schedulerFixture()
         fx.paid = true
         val actions = CatalogueActions(commands = { fx.commands }, dao = { fx.dao }, events = { fx.events })
-        val start = ImportStarts.start(ok("DO-0410-A1CT").payload, catalogue, waSetting, emptySet(), emptySet(), 0, false, 5)
+        val start = ImportStarts.start(ok("DO-082G-21BD").payload, catalogue, emptySet(), emptySet(), 0, false, 5)
         // Working out the screen adds nothing.
         assertTrue(fx.dao.all().isEmpty())
         val chosen = start.groups.flatMap { (_, lines) -> lines.flatMap { it.items } }.filter { it.id in start.preTicked }
@@ -287,30 +287,20 @@ class Spec16ListImportTest {
         assertEquals(2, fx.dao.all().size)
     }
 
-    // ---- AT-7: region and areas offered only when unset ----------------------------------------------
+    // ---- AT-7: areas offered only when unset (Spec 17: no region in the code, none offered) ----------
 
     @Test
-    fun at7RegionAndAreasAreOfferedOnlyWhenUnset() {
-        val b = ok("DO-0410-A1CT").payload
-        // Outside Australia by time zone, nothing chosen: both offered.
-        val unset = RegionSetting(Region.OUTSIDE, RegionSource.AUTO, needsChoice = false)
-        assertEquals(ListImportOffer(Region("AU-WA"), setOf("home", "car")), ListImports.offer(b, unset, emptySet()))
-        // Sydney before its tap counts as unset.
-        assertEquals(Region("AU-WA"), ListImports.offer(b, RegionSetting(Region("AU"), RegionSource.AUTO, true), emptySet()).region)
-        // A state from the time zone, or any choice by hand, is never overwritten.
-        assertNull(ListImports.offer(b, waSetting, emptySet()).region)
-        assertNull(ListImports.offer(b, RegionSetting(Region("AU-VIC"), RegionSource.AUTO, false), emptySet()).region)
-        assertNull(ListImports.offer(b, RegionSetting(Region.OUTSIDE, RegionSource.USER, false), emptySet()).region)
-        assertNull(ListImports.offer(b, unset, setOf("pets")).areas)
-        // A region this build cannot use (GB) is not offered; no areas in the code, none offered.
-        val c = ok("DO-0450-0000-0000-0000-12Z0").payload
-        assertEquals(ListImportOffer(null, null), ListImports.offer(c, unset, emptySet()))
-        // Switching the offer off shows the list for the person's own region.
-        val on = ImportStarts.start(b, catalogue, unset, emptySet(), emptySet(), 0, false, 5, useRegionOffer = true)
-        val off = ImportStarts.start(b, catalogue, unset, emptySet(), emptySet(), 0, false, 5, useRegionOffer = false)
-        assertEquals(Region("AU-WA"), on.region)
-        assertEquals(Region.OUTSIDE, off.region)
-        assertTrue(on.import.items.first().why.length > off.import.items.first().why.length)
+    fun at7AreasAreOfferedOnlyWhenUnsetAndNoRegionIsOffered() {
+        val b = ok("DO-082G-21BD").payload
+        assertEquals(ListImportOffer(null, setOf("home", "car")), ListImports.offer(b, emptySet()))
+        assertNull(ListImports.offer(b, setOf("pets")).areas)
+        // No areas in the code, none offered.
+        val d = ok("DO-0800-G000-0000-0000-10ER-HK0").payload
+        assertEquals(ListImportOffer(null, null), ListImports.offer(d, emptySet()))
+        // The shared words, whatever region the phone had.
+        val start = ImportStarts.start(b, catalogue, emptySet(), emptySet(), 0, false, 5)
+        assertNull(start.offer.region)
+        start.import.items.forEach { assertEquals(it.item.why, it.why) }
     }
 
     @Test

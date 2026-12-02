@@ -45,7 +45,7 @@ class ReminderViewModel(
 
     /**
      * Spec 14: the item's why, for a reminder that came from Stuff You Should Do. Spec 15:
-     * the current catalogue's why for the user's region (shared why plus any local line).
+     * the current catalogue's why. Spec 17: no region; the shared why only.
      * Only this box reads the catalogue; the reminder itself is never changed.
      */
     fun catalogueWhy(reminder: Reminder): String? {

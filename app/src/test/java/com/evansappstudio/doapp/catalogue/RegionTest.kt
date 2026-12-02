@@ -73,33 +73,31 @@ class RegionTest {
         assertNull(RegionResolver.parse("AU-XX"))
     }
 
-    // AT-3 (WA: hiddenIn WA excluded, WA rules apply)
+    // AT-3, Spec 17: the bundled catalogue has no local rules or hiding, so WA and NSW see every
+    // item with its shared words (was: WA hides items and applies WA rules).
     @Test
     fun at3WaHidesItemsAndAppliesWaRules() {
         val catalogue = bundled()
         val wa = CatalogueFilter.forRegion(catalogue, Region("AU-WA"))
         val ids = wa.map { it.id }
-        assertFalse(ids.contains("money-energy-plan-compare"))
+        assertTrue(ids.contains("money-energy-plan-compare"))
         assertTrue(ids.contains("home-smoke-alarm-test"))
         assertEquals(CatalogueInterval(3, RepeatUnit.MONTH), wa.first { it.id == "home-safety-switch-test" }.interval)
-        assertEquals(catalogue.items.size - 1, wa.size)
+        assertEquals(catalogue.items.size, wa.size)
 
         val nsw = CatalogueFilter.forRegion(catalogue, Region("AU-NSW"))
-        assertTrue(nsw.any { it.id == "money-energy-plan-compare" })
         val safety = nsw.first { it.id == "home-safety-switch-test" }
-        assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), safety.interval)
-        assertTrue(safety.why.contains("NSW"))
-        // Spec 15: the NSW line is added after the shared why.
-        assertTrue(safety.why.startsWith(safety.item.why))
+        assertEquals(CatalogueInterval(3, RepeatUnit.MONTH), safety.interval)
+        assertEquals(safety.item.why, safety.why)
     }
 
-    // AT-3 (Tim, 28 Nov 2026: energy plan comparison hidden in WA, Tasmania and the NT only)
+    // AT-3, Spec 17: nothing is hidden by place (was: energy plan comparison hidden in WA, Tasmania and the NT).
     @Test
     fun at3EnergyPlanHiddenInWaTasAndNt() {
         val catalogue = bundled()
         RegionResolver.STATES.forEach { state ->
             val shown = CatalogueFilter.forRegion(catalogue, Region(state)).any { it.id == "money-energy-plan-compare" }
-            assertEquals(state, state !in setOf("AU-WA", "AU-TAS", "AU-NT"), shown)
+            assertTrue(state, shown)
         }
         assertTrue(CatalogueFilter.forRegion(catalogue, Region("AU")).any { it.id == "money-energy-plan-compare" })
     }
@@ -127,14 +125,13 @@ class RegionTest {
         assertFalse(CatalogueFilter.visible(stateOnly, Region("AU")))
     }
 
-    // AT-3 (outside Australia only "*" items show)
+    // AT-3 (outside Australia only "*" items show). Spec 17: every bundled item is "*", so all show.
     @Test
     fun at3OutsideAustraliaShowsOnlyEverywhereItems() {
         val catalogue = bundled()
         val outside = CatalogueFilter.forRegion(catalogue, Region.OUTSIDE)
-        assertTrue(outside.isNotEmpty())
         assertTrue(outside.all { "*" in it.item.regions })
-        assertEquals(catalogue.items.count { "*" in it.regions }, outside.size)
-        assertFalse(outside.any { it.id == "money-tax-return" })
+        assertEquals(catalogue.items.size, outside.size)
+        assertTrue(outside.any { it.id == "money-tax-return" })
     }
 }

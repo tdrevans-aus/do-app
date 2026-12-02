@@ -37,6 +37,10 @@ import java.time.ZoneId
 /**
  * Spec 11 QA (independent of the build agent's tests). Tests marked
  * "QA: fails until ..." expose a bug and are expected to fail on 43e2d9b.
+ *
+ * Spec 17 (2 Dec 2026), foundation build agent: only the catalogue's schema and version numbers
+ * and the region expectations changed (the catalogue has no local rules or hiding by place now);
+ * the checks are otherwise QA's.
  */
 class Spec11QaTest {
     private val perth = ZoneId.of("Australia/Perth")
@@ -65,8 +69,8 @@ class Spec11QaTest {
     fun assetParsesCleanlyWithEveryStarterItem() {
         val parse = CatalogueParser.parse(bundledText())
         assertEquals(emptyList<String>(), parse.skipped)
-        assertEquals(2, parse.catalogue.schema)
-        assertEquals(2, parse.catalogue.catalogueVersion)
+        assertEquals(3, parse.catalogue.schema)
+        assertEquals(3, parse.catalogue.catalogueVersion)
         val ids = parse.catalogue.items.map { it.id }
         // Tim, 28 Nov 2026: renter-smoke-alarm-test merged into home-smoke-alarm-test (57 items). Spec 15: three new jobs (60).
         assertEquals(60, ids.size)
@@ -215,10 +219,11 @@ class Spec11QaTest {
         val au = CatalogueFilter.forRegion(catalogue, Region("AU"))
         assertEquals(60, au.size)
         assertEquals(3, au.first { it.id == "home-safety-switch-test" }.interval.every)
+        // Spec 17: no NSW rule and no hiding in WA any more.
         val nsw = CatalogueFilter.forRegion(catalogue, Region("AU-NSW"))
-        assertEquals(6, nsw.first { it.id == "home-safety-switch-test" }.interval.every)
-        assertEquals(59, wa.size)
-        assertFalse(wa.any { it.id == "money-energy-plan-compare" })
+        assertEquals(3, nsw.first { it.id == "home-safety-switch-test" }.interval.every)
+        assertEquals(60, wa.size)
+        assertTrue(wa.any { it.id == "money-energy-plan-compare" })
         assertTrue(CatalogueFilter.forRegion(catalogue, Region.OUTSIDE).all { "*" in it.item.regions })
     }
 

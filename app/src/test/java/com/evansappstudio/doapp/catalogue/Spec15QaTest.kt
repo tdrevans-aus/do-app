@@ -28,6 +28,10 @@ import java.time.LocalDate
 /**
  * Spec 15 QA (Claude test agent, 1 Dec 2026 AWST). Gaps in the build's tests and the bugs
  * QA found. A test marked "QA: fails until ..." fails on b0ad597 on purpose.
+ *
+ * Spec 17 (2 Dec 2026), foundation build agent: only wording and region expectations changed
+ * (US English titles and topic names, "attic" for "roof space", and no Australia-only jobs);
+ * the checks are otherwise QA's. Also covers Spec15QaRenderTest below.
  */
 class Spec15QaTest {
     private val catalogue: Catalogue by lazy { bundled() }
@@ -129,7 +133,8 @@ class Spec15QaTest {
         // WA Building and Energy and Electrical Safety Office Qld: live wiring in roof spaces has
         // killed people; switch off at the switchboard before going in, step only on the joists.
         val why = catalogue.item("home-roof-check")!!.why
-        assertTrue(why, why.contains("roof space"))
+        // Spec 17: US English, "attic" for the roof space.
+        assertTrue(why, why.contains("attic"))
         assertTrue(
             "roof space line has no electrical warning: $why",
             Regex("hatch|switch (the power )?off|power off|turn off the power", RegexOption.IGNORE_CASE).containsMatchIn(why),
@@ -167,12 +172,12 @@ class Spec15QaTest {
 
     @Test
     fun insuranceTopicLeadFollowsTheRegion() {
-        // Health insurance is Australia-only, so outside Australia the general renewal leads.
+        // Spec 17: health insurance is no longer Australia-only, so the same lead shows everywhere.
         val au = Topics.lines(CatalogueFilter.forRegion(catalogue, Region("AU-WA"))).first { it.topicId == "insurance" }
         assertEquals("money-health-insurance-review", au.lead.id)
         val outside = Topics.lines(CatalogueFilter.forRegion(catalogue, Region.OUTSIDE)).first { it.topicId == "insurance" }
-        assertEquals("money-insurance-renewals", outside.lead.id)
-        assertTrue(outside.others.isEmpty())
+        assertEquals("money-health-insurance-review", outside.lead.id)
+        assertEquals(listOf("money-insurance-renewals"), outside.others.map { it.id })
     }
 
     @Test
@@ -244,7 +249,7 @@ class Spec15QaRenderTest {
     private val items: List<LocalItem> by lazy { CatalogueFilter.forRegion(bundled(), Region("AU-WA")) }
     private val wa = RegionSetting(Region("AU-WA"), RegionSource.AUTO, needsChoice = false)
 
-    /** The Pets-only head start in WA: its third line is Microchip and registration (registration needs a date). */
+    /** The Pets-only head start in WA: its third line is Microchip and pet license (registration needs a date). */
     private fun petsHeadStart(): SuggestionCard {
         val state = SuggestionPolicy.skipped(SuggestionState.DEFAULT, LocalDate.of(2027, 3, 1))
         val card = SuggestionPolicy.decide(SuggestionInput(LocalDate.of(2027, 3, 2), setOf("pets"), emptySet(), emptyList(), items, state)).card!!
@@ -264,7 +269,7 @@ class Spec15QaRenderTest {
                 onAddAll = { list -> added += list.map { it.id } },
             )
         }
-        compose.onNodeWithContentDescription("Add all in Microchip and registration").performClick()
+        compose.onNodeWithContentDescription("Add all in Microchip and pet license").performClick()
         compose.waitForIdle()
         assertEquals(listOf("pets-microchip-details"), added)
         compose.onNodeWithText("Cancel").assertExists()
@@ -293,7 +298,7 @@ class Spec15QaRenderTest {
             }
             com.evansappstudio.doapp.ui.DateQueueHost(queue) { i, _, _ -> added += i.id }
         }
-        compose.onNodeWithContentDescription("Add all in Microchip and registration").performClick()
+        compose.onNodeWithContentDescription("Add all in Microchip and pet license").performClick()
         compose.waitForIdle()
         assertEquals(listOf("pets-microchip-details"), added)
         // The registration renewal's date must still be asked for.
@@ -310,7 +315,7 @@ class Spec15QaRenderTest {
         }
         compose.onNodeWithContentDescription("Show 1 more job in Smoke alarms").performClick()
         val toggle = compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").getUnclippedBoundsInRoot()
-        val revealed = compose.onNodeWithText("Check smoke alarm expiry dates").getUnclippedBoundsInRoot()
+        val revealed = compose.onNodeWithText("Check smoke alarm expiration dates").getUnclippedBoundsInRoot()
         assertTrue("revealed job at ${revealed.top} sits above its toggle at ${toggle.top}", revealed.top > toggle.top)
     }
 
@@ -321,8 +326,8 @@ class Spec15QaRenderTest {
                 CatalogueContent(items = items, added = setOf("home-smoke-alarm-test", "home-smoke-alarm-expiry"), region = wa, onRegion = {}, onAdd = { _, _ -> }, onRemove = {})
             }
         }
-        compose.onNodeWithContentDescription("Show 1 more job in Air-con").assertExists()
-        compose.onNodeWithContentDescription("Add all in Air-con").assertExists()
+        compose.onNodeWithContentDescription("Show 1 more job in Air conditioning").assertExists()
+        compose.onNodeWithContentDescription("Add all in Air conditioning").assertExists()
         // A topic with everything added cannot "Add all" again.
         compose.onNodeWithContentDescription("Add all in Smoke alarms").assertIsNotEnabled()
     }

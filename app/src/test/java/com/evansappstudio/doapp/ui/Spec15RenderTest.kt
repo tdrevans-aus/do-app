@@ -31,7 +31,10 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.time.LocalDate
 
-/** Spec 15 AT-10: one line per topic with its lead, "N more" expands, "Add all" / "Tick all". */
+/**
+ * Spec 15 AT-10: one line per topic with its lead, "N more" expands, "Add all" / "Tick all".
+ * Spec 17: titles and topic names pinned in their new US English wording.
+ */
 @RunWith(RobolectricTestRunner::class)
 // A tall screen, so every line under test is on screen and takes the click.
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -75,16 +78,16 @@ class Spec15RenderTest {
         }
         compose.onNodeWithText("Smoke alarms").assertExists()
         compose.onNodeWithText("Test the smoke alarms").assertExists()
-        compose.onNodeWithText("Check smoke alarm expiry dates").assertDoesNotExist()
+        compose.onNodeWithText("Check smoke alarm expiration dates").assertDoesNotExist()
         compose.onNodeWithContentDescription("Show 1 more job in Smoke alarms").assertHeightIsAtLeast(48.dp).performClick()
-        compose.onNodeWithText("Check smoke alarm expiry dates").assertExists()
+        compose.onNodeWithText("Check smoke alarm expiration dates").assertExists()
         compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").assertExists()
         compose.onNodeWithContentDescription("Add all in Smoke alarms").assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(listOf(listOf("home-smoke-alarm-test", "home-smoke-alarm-expiry")), all)
         assertEquals(emptyList<String>(), one)
         // A single-job topic is one line: no topic name, nothing to expand.
-        compose.onNodeWithText("Safety switches").assertDoesNotExist()
-        compose.onNodeWithText("Test the safety switches").assertExists()
+        compose.onNodeWithText("GFCI and safety switches").assertDoesNotExist()
+        compose.onNodeWithText("Test the GFCI outlets and safety switches").assertExists()
     }
 
     @Test
@@ -94,10 +97,10 @@ class Spec15RenderTest {
                 CatalogueContent(items = items, added = emptySet(), region = wa, onRegion = {}, onAdd = { _, _ -> }, onRemove = {})
             }
         }
-        compose.onNodeWithText("Search").performTextInput("air-con")
-        compose.onNodeWithText("Clean the air-con filters").assertExists()
-        compose.onNodeWithContentDescription("Show 1 more job in Air-con").performClick()
-        compose.onNodeWithText("Book an air-con service").assertExists()
+        compose.onNodeWithText("Search").performTextInput("air conditioner")
+        compose.onNodeWithText("Clean or replace the air conditioner filters").assertExists()
+        compose.onNodeWithContentDescription("Show 1 more job in Air conditioning").performClick()
+        compose.onNodeWithText("Book an air conditioner service").assertExists()
         compose.onNodeWithText("Test the smoke alarms").assertDoesNotExist()
     }
 
@@ -113,14 +116,14 @@ class Spec15RenderTest {
         }
         compose.onNodeWithText("Test the smoke alarms").performClick()
         assertEquals(mapOf("home-smoke-alarm-test" to true), ticked.toMap())
-        compose.onNodeWithText("Check smoke alarm expiry dates").assertDoesNotExist()
+        compose.onNodeWithText("Check smoke alarm expiration dates").assertDoesNotExist()
         compose.onNodeWithContentDescription("Tick all in Smoke alarms").performClick()
         compose.waitForIdle()
         assertEquals(mapOf("home-smoke-alarm-test" to true, "home-smoke-alarm-expiry" to true), ticked.toMap())
-        compose.onNodeWithText("Check smoke alarm expiry dates").assertExists()
+        compose.onNodeWithText("Check smoke alarm expiration dates").assertExists()
         // After QA: the revealed job follows the button that revealed it.
         val toggle = compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").getUnclippedBoundsInRoot()
-        assertTrue(compose.onNodeWithText("Check smoke alarm expiry dates").getUnclippedBoundsInRoot().top > toggle.top)
+        assertTrue(compose.onNodeWithText("Check smoke alarm expiration dates").getUnclippedBoundsInRoot().top > toggle.top)
     }
 
     @Test
@@ -133,7 +136,7 @@ class Spec15RenderTest {
                 PickTopicLine(line, ticked, emptyMap<String, LocalDate>(), open = false, onOpen = {}, onAskDates = { asked += it })
             }
         }
-        compose.onNodeWithContentDescription("Tick all in Microchip and registration").performClick()
+        compose.onNodeWithContentDescription("Tick all in Microchip and pet license").performClick()
         assertEquals(mapOf("pets-microchip-details" to true), ticked.toMap())
         assertEquals(listOf(listOf("pets-council-registration")), asked)
     }
@@ -155,12 +158,12 @@ class Spec15RenderTest {
                 onAddAll = { list -> all += list.map { it.id } },
             )
         }
-        compose.onNodeWithText("Check smoke alarm expiry dates").assertDoesNotExist()
+        compose.onNodeWithText("Check smoke alarm expiration dates").assertDoesNotExist()
         compose.onNodeWithContentDescription("Show 1 more job in Smoke alarms").performClick()
-        compose.onNodeWithText("Check smoke alarm expiry dates").assertExists()
+        compose.onNodeWithText("Check smoke alarm expiration dates").assertExists()
         val toggle = compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").getUnclippedBoundsInRoot()
-        assertTrue(compose.onNodeWithText("Check smoke alarm expiry dates").getUnclippedBoundsInRoot().top > toggle.top)
-        compose.onNodeWithContentDescription("Add all in Tyres").performClick()
+        assertTrue(compose.onNodeWithText("Check smoke alarm expiration dates").getUnclippedBoundsInRoot().top > toggle.top)
+        compose.onNodeWithContentDescription("Add all in Tires").performClick()
         assertEquals(listOf(listOf("car-tyre-pressure", "car-tyre-rotation")), all)
     }
 
@@ -298,7 +301,7 @@ class Spec15NarrowRenderTest {
         val file = listOf(File("src/main/assets/catalogue/sysd.json"), File("app/src/main/assets/catalogue/sysd.json")).first { it.isFile }
         val items = CatalogueFilter.forRegion(CatalogueParser.parse(file.readText()).catalogue, Region("AU-WA"))
         val line = Topics.lines(items).first { it.topicId == "rental-repairs" }
-        val title = "Report leaks, roof or gutter problems to your agent or landlord"
+        val title = "Report leaks, roof or gutter problems to your landlord or property manager"
         assertEquals(title, line.lead.title)
         compose.setContent {
             DoLookTheme { PickTopicLine(line, androidx.compose.runtime.remember { mutableStateMapOf() }, emptyMap(), open = false, onOpen = {}, onAskDates = {}) }

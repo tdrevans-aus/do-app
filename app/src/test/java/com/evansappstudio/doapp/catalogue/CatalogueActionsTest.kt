@@ -49,12 +49,12 @@ class CatalogueActionsTest {
         assertEquals("home-safety-switch-test", row.sourceId)
         assertEquals("home", row.category)
         assertEquals("home-safety-switch-test", row.templateId)
-        assertEquals(2, row.templateVersion) // Spec 15: the safety switch item is version 2
-        assertEquals("Test the safety switches", row.title)
+        assertEquals(3, row.templateVersion) // Spec 17: the safety switch item is version 3 (US English)
+        assertEquals("Test the GFCI outlets and safety switches", row.title)
         assertEquals(5, row.nagMinutes)
         assertEquals("STANDARD", row.alertLevel)
-        // NSW rule: every 6 months, from completion.
-        assertEquals(RepeatRule.of(6, RepeatUnit.MONTH, RepeatFrom.COMPLETION), row.repeatRule())
+        // Spec 17: no NSW rule any more; the one default, every 3 months, from completion.
+        assertEquals(RepeatRule.of(3, RepeatUnit.MONTH, RepeatFrom.COMPLETION), row.repeatRule())
         assertEquals(plans[0].dueAt, row.dueAt)
         val created = fx.events.forUuid(row.uuid).single()
         assertEquals(EventType.CREATED.name, created.type)

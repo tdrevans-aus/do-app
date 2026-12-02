@@ -24,9 +24,6 @@ import com.evansappstudio.doapp.catalogue.ListCodeError
 import com.evansappstudio.doapp.catalogue.ListCodeResult
 import com.evansappstudio.doapp.catalogue.ListPayload
 import com.evansappstudio.doapp.catalogue.LocalItem
-import com.evansappstudio.doapp.catalogue.Region
-import com.evansappstudio.doapp.catalogue.RegionSetting
-import com.evansappstudio.doapp.catalogue.RegionSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -41,7 +38,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** Spec 16 ATs 5, 6, 7 and 9 on screen (Robolectric). */
+/** Spec 16 ATs 5, 6, 7 and 9 on screen (Robolectric). Spec 17: list code version 2 (no region offer), US English titles. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp")
 class Spec16RenderTest {
@@ -61,8 +58,9 @@ class Spec16RenderTest {
         CatalogueParser.parse(file.readText()).catalogue
     }
 
-    private fun ready(payload: ListPayload, current: RegionSetting, added: Set<String> = emptySet(), active: Int = 0): ImportUi.Ready =
-        ImportUi.Ready("raw", payload, ImportStarts.start(payload, catalogue, current, emptySet(), added, active, false, 5), true, true)
+    // Spec 17: list code version 2 carries no region, so the import has none to offer.
+    private fun ready(payload: ListPayload, added: Set<String> = emptySet(), active: Int = 0): ImportUi.Ready =
+        ImportUi.Ready("raw", payload, ImportStarts.start(payload, catalogue, emptySet(), added, active, false, 5), true, true)
 
     // AT-5: a bad code shows the error; a typed code goes to the decoder.
     @Test
@@ -71,7 +69,7 @@ class Spec16RenderTest {
         compose.setContent {
             DoLookTheme {
                 ImportContent(
-                    state = ImportUi.Enter(ListCodeError.CRC, "0410A1CV"),
+                    state = ImportUi.Enter(ListCodeError.CRC, "082G21BZ"),
                     ticked = remember { mutableStateMapOf() }, dates = remember { mutableStateMapOf() }, topicOpen = remember { mutableStateMapOf() },
                     onSubmit = { submitted += it }, onUseRegion = {}, onUseAreas = {}, onAdd = { _, _ -> }, onClose = {},
                 )
@@ -80,7 +78,7 @@ class Spec16RenderTest {
         compose.onNodeWithText("Enter a code from the website").assertExists()
         compose.onNodeWithText("That code didn't work; check it and try again.").assertExists()
         compose.onNodeWithText("Continue").performClick()
-        assertEquals(listOf("0410A1CV"), submitted)
+        assertEquals(listOf("082G21BZ"), submitted)
         assertTrue(ListCode.decode(submitted.single()) is ListCodeResult.Error)
     }
 
@@ -101,9 +99,8 @@ class Spec16RenderTest {
     // AT-6 and AT-7: the confirm screen.
     @Test
     fun at6TheConfirmScreenPreTicksMarksAddedAndAddsOnlyOnConfirm() {
-        val payload = ListPayload(1, 2, "AU-WA", listOf("home", "car"), listOf(0, 1, 2, 61))
-        val unset = RegionSetting(Region.OUTSIDE, RegionSource.AUTO, needsChoice = false)
-        val state = ready(payload, unset, added = setOf("home-safety-switch-test"))
+        val payload = ListPayload(2, listOf("home", "car"), listOf(0, 1, 2, 61))
+        val state = ready(payload, added = setOf("home-safety-switch-test"))
         val ticked = mutableStateMapOf<String, Boolean>().apply { state.start.preTicked.forEach { put(it, true) } }
         val adds = ArrayList<List<String>>()
         var closed = 0
@@ -119,13 +116,14 @@ class Spec16RenderTest {
         }
         compose.onNodeWithText("Your list from the website").assertExists()
         compose.onNodeWithText("Some items need a newer version of Do.").assertExists()
-        compose.onNodeWithText("Use Western Australia rules?").assertExists()
+        // Spec 17: no region in the code, so no "Use ... rules?" offer.
+        compose.onNodeWithText("Use Western Australia rules?").assertDoesNotExist()
         compose.onNodeWithText("Save the areas you picked on the website?").assertExists()
         compose.onNodeWithText("Already added").assertExists()
-        compose.onNodeWithText("✓ Test the safety switches").assertExists()
+        compose.onNodeWithText("✓ Test the GFCI outlets and safety switches").assertExists()
         // One line per topic: the smoke alarm test leads, its expiry check is behind "1 more".
         compose.onNodeWithText("Test the smoke alarms").assertExists()
-        compose.onNodeWithText("Check smoke alarm expiry dates").assertDoesNotExist()
+        compose.onNodeWithText("Check smoke alarm expiration dates").assertDoesNotExist()
         assertEquals(setOf("home-smoke-alarm-test"), state.start.preTicked)
         // Nothing is added until Add; Not now adds nothing.
         assertTrue(adds.isEmpty())
@@ -138,9 +136,8 @@ class Spec16RenderTest {
 
     @Test
     fun at7NoOfferWhenTheRegionAndAreasAreSet() {
-        val payload = ListPayload(1, 2, "AU-WA", listOf("home"), listOf(0))
-        val set = RegionSetting(Region("AU-VIC"), RegionSource.USER, needsChoice = false)
-        val state = ImportUi.Ready("raw", payload, ImportStarts.start(payload, catalogue, set, setOf("pets"), emptySet(), 0, false, 5), true, true)
+        val payload = ListPayload(2, listOf("home"), listOf(0))
+        val state = ImportUi.Ready("raw", payload, ImportStarts.start(payload, catalogue, setOf("pets"), emptySet(), 0, false, 5), true, true)
         compose.setContent {
             DoLookTheme {
                 ImportContent(

@@ -65,6 +65,8 @@ data class PicksStart(
 class SysdViewModel(private val container: AppContainer) : ViewModel() {
     private val service get() = container.catalogue
 
+    // Spec 17: UI to follow. The region line, setting and "Using ... rules" go; the catalogue
+    // no longer uses the region (CatalogueService.items).
     private val regionState = MutableStateFlow(service.region())
     val region: StateFlow<RegionSetting> = regionState.asStateFlow()
 
@@ -287,7 +289,7 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
         when (val result = ListCode.decode(typed)) {
             is ListCodeResult.Error -> importStateFlow.value = ImportUi.Enter(result.error, typed)
             is ListCodeResult.Ok -> viewModelScope.launch {
-                val ready = ImportUi.Ready(result.raw, result.payload, prepare(result.payload, useRegionOffer = true), useRegionOffer = true, useAreasOffer = true)
+                val ready = ImportUi.Ready(result.raw, result.payload, prepare(result.payload), useRegionOffer = true, useAreasOffer = true)
                 importTicks.clear()
                 importDates.clear()
                 importTopicOpen.clear()
@@ -297,12 +299,10 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    /** The offered region switch: the list is shown for the region that would apply. */
+    /** The offered region switch. Spec 17: codes carry no region, so it is never shown. UI to follow. */
     fun setUseRegionOffer(on: Boolean) {
         val ready = importStateFlow.value as? ImportUi.Ready ?: return
-        viewModelScope.launch {
-            importStateFlow.value = ready.copy(start = prepare(ready.payload, on), useRegionOffer = on)
-        }
+        importStateFlow.value = ready.copy(useRegionOffer = on)
     }
 
     fun setUseAreasOffer(on: Boolean) {
@@ -310,16 +310,16 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
         importStateFlow.value = ready.copy(useAreasOffer = on)
     }
 
-    private suspend fun prepare(payload: ListPayload, useRegionOffer: Boolean): ImportStart = ImportStarts.start(
+    // Spec 17: no region in the code or the list; the frequency choices are in
+    // start.import.frequencies (applying them on confirm is UI to follow).
+    private suspend fun prepare(payload: ListPayload): ImportStart = ImportStarts.start(
         payload = payload,
         catalogue = service.catalogue,
-        current = service.region(),
         currentAreas = service.areas(),
         added = service.actions.addedIds(),
         activeCount = container.reminderDao().activeCount(),
         unlocked = unlocked(),
         cap = FreeTier.ACTIVE_REMINDER_CAP,
-        useRegionOffer = useRegionOffer,
     )
 
     /**
@@ -330,6 +330,7 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
     fun finishImport(plans: List<PlannedAdd>, onResult: (blocked: Boolean) -> Unit = {}) {
         val ready = importStateFlow.value as? ImportUi.Ready
         if (ready != null) {
+            // Spec 17: UI to follow (offer.region is always null now).
             ready.start.offer.region?.takeIf { ready.useRegionOffer }?.let { setRegion(it) }
             ready.start.offer.areas?.takeIf { ready.useAreasOffer }?.let { setAreas(it) }
         }

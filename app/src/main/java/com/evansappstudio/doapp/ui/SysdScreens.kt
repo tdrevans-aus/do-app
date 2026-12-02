@@ -126,6 +126,8 @@ internal fun stateName(code: String, short: Boolean): String = stringResource(
     },
 )
 
+// Spec 17: UI to follow. The region line and its "Using ... rules" text are removed by the app's
+// Spec 17 UI work; the catalogue no longer has local rules, so the choice changes nothing.
 /** "Using WA rules. Change", or "NSW or ACT? Choose". */
 @Composable
 fun RegionLine(setting: RegionSetting, onChange: (Region?) -> Unit, modifier: Modifier = Modifier) {

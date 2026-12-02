@@ -197,6 +197,7 @@ private fun ConfirmList(
                     if (start.import.unknownOrdinals.isNotEmpty()) {
                         Text(stringResource(R.string.import_some_newer), style = MaterialTheme.typography.bodyMedium, color = DoLook.Secondary)
                     }
+                    // Spec 17: UI to follow. Codes carry no region, so offer.region is always null.
                     start.offer.region?.let { region ->
                         OfferRow(stringResource(R.string.import_use_region, stateName(region.code.orEmpty(), short = false)), state.useRegionOffer, onUseRegion)
                     }

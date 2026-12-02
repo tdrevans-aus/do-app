@@ -108,6 +108,8 @@ class CorePurityTest {
             "catalogue/SuggestionPolicy.kt",
             // Spec 16: the list code shared with the website.
             "catalogue/ListCode.kt",
+            // Spec 17: the shared frequency table.
+            "catalogue/Frequencies.kt",
             "backup/BackupJson.kt",
             // Spec 12 capture logic.
             "capture/ShareText.kt",
