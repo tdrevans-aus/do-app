@@ -91,3 +91,48 @@ Phone (Mark with Tim): pick smoke alarms on the website, choose every 3 months, 
 4. US English is the default text for the app and website; Australian English stays for internal docs.
 5. Areas stay; only location goes.
 6. Catalogue status is a flag on the reminder, lost only by renaming the title.
+
+## Build notes: app (Claude build agent, 2 Dec 2026)
+
+Branch `do/spec-17-app`, from `do/spec-17-no-location` at `84fc4c6` (the foundation: catalogue schema 3, list code version 2 and the frequency table, with no UI). Sections B and E. Nothing under `web/` or `docs/web/` was touched.
+
+### What was built
+- **No region (B1).** `catalogue/Region.kt` and `RegionTest` are gone; `catalogue/LocalItem.kt` holds `LocalItem` (shared words and default interval, plus `withFrequency`) and `CatalogueFilter.localise` and `all`, with no region and no time zone. Gone: the "Using ... rules" line and its strings, the region setting, `RegionResolver`, the import's "Use ... rules?" offer, `SysdViewModel.region`, `setRegion` and `useRegionOffer`, and the debug `SET_REGION` hook. The old settings keys (`sysd_region`, `sysd_region_source`) are left in prefs and never read; old backups with `sysdRegion` still load, and the keys are never written again. Older catalogue files (schemas 1 and 2) still parse, but their local rules and hiding are never applied.
+- **Frequency chips (B2, B4).** `FrequencyChoice` (pure, in `Frequencies.kt`): `current`, `lessOften` (by table index), `note`, `offers` and `apply`. `FrequencyChip` in `SysdScreens.kt` is an `AssistChip` ("Every month ▾", at least 48 dp, TalkBack "How often for <title>: Every month. Tap to change.", role Button) with a menu of the item's `choices` (the current one ticked and marked selected). The item's `recommendNote` shows under the chip only when the choice is less often than the default. It is on every picks row (first run step 4) and import row. Step 3 (areas) has no items, so no chips there. The choices live in `SysdViewModel.pickFrequencies` and `importFrequencies`, so they survive rotation. The import seeds them from `ImportStart.import.frequencies`, and `SysdViewModel.plan` applies them before `FirstDue.plan`. Adds still go through `CatalogueActions` and `ReminderCommands` with the catalogue origin. Nothing is saved before Add.
+- **Sources (A3 on the app).** On the Catalog tab, each topic card has a small "Sources" text button that opens the topic's links and its note. It stays open across rotation.
+- **US English (B5).** Customer-facing strings, notifications and the paywall: Catalog, canceled, optimize, Check and Uncheck (not tick), trash, Mom, "Battery optimization". Region strings, `sysd_free_left` and `sysd_over_free` are removed. Tests that pinned the old words now pin the new ones.
+- **Catalogue always free (E).**
+  - `Reminder.catalogueJob` (Room 5 to 6, `MIGRATION_5_6`, `schemas/6.json`). Backfill rule: a row is a catalogue job when `source = 'CATALOGUE'`. Renaming did not exist before this build, so no event log is needed.
+  - `ReminderDao.activeOwnCount()` (live, not done, not a catalogue job) is what `Scheduler.add` and `restore` check. Catalogue adds and restores are never blocked.
+  - `updateDetails` writes the flag. A title change on a catalogue job clears it. It is `BLOCKED_BY_CAP` (nothing saved) when a free user is at 5 own Dos.
+  - `Scheduler.restoreCatalogueJob` (Undo) puts back the title and the flag. Both are logged as `EDITED`, with detail `catalogue=own` or `catalogue=restored`, and History says "Renamed, now one of your own Dos" or "Back in Stuff You Should Do".
+  - Changing frequency, date, notes or alert level never touches the flag.
+  - Edit asks "Make it your own? This becomes one of your own Dos and counts towards your free 5." before saving a rename. Over the limit, the paywall opens with "Keep as it was" and "Unlock"; buying saves the waiting rename. After the rename, a snackbar offers Undo for 30 seconds.
+  - The free-slot pre-tick cap (`Picks.PRE_TICK_CAP` and friends), "Keep 5 for free" and every paywall in the catalogue flows are gone.
+  - The free indicator, the agent's `LimitReached` text, backups (`catalogueJob` in each reminder; an older file uses the migration rule) and `DoAlarmLog` all count own Dos only.
+  - The paywall and the Settings subscription card say "5 of your own Dos free. Stuff You Should Do is always free."
+  - Do Cloud: the server never counts reminders. Its fallback `limit_reached` text and the MCP instructions now say own Dos only, and `cloud/CONTRACT.md` says the same.
+- **Tests.**
+  - `Spec17AppTest`: AT-2 source search, AT-3 `FrequencyChoice` and saving through `CatalogueActions`, AT-4 import frequencies and fallbacks, AT-6 no "tyre", "colour" or "rego" in strings, the catalogue asset or notification code.
+  - `Spec17RenderTest`: Robolectric. The chip on import and picks, the note, 48 dp, the selected semantics, nothing added before Add, and the Sources line across a state restore.
+  - `CatalogueAlwaysFreeTest`: AT-7 with 40 catalogue jobs plus 5 own Dos, a rename, a frequency change, Undo, a late restore, backups, and a source check that every limit place agrees.
+  - `CatalogueJobMigrationTest`: the backfill, and schema 6 against the migration.
+  - Older tests updated: `CatalogueActionsTest` at6, Spec 11, 15 and 16 QA, `PicksTest`, `SysdBackupKeysTest`, `CaptureCommandsTest` at3, and the server's `at4-errors`.
+
+### Calls for Gareth
+1. Catalogue status is the flag, backfilled from `source = CATALOGUE`. Only a title change clears it. The debug-only `setTitle` hook keeps the flag.
+2. The rename uses the existing `EDITED` event with a `catalogue=` detail, not a new event type, so the Do Cloud event mirror is unchanged.
+3. Undo is a 30-second snackbar after the rename. "Keep as it was" saves nothing and goes home. Buying while a rename waits saves it.
+4. The confirm dialog shows for paid users too, since the job still stops being a catalogue job.
+5. The import pre-ticks every topic lead on the list, with no "show more" limit. Picks keeps Spec 15's first 4 lines per area.
+6. The recommend note shows only for a choice less often than the default, not for a more-often one.
+7. "Catalog" replaces "Catalogue" on screen. "towards" in the rename text is kept as the spec wrote it (US usage is often "toward").
+8. Dates still show as "2 Dec 2026" (day first). A US month-first order is a separate call.
+9. The paywall still says "Keep 5 for free" when an own Do hits the limit; it never appears from catalogue flows.
+
+### Checks
+- `./gradlew --max-workers=2 assembleDebug testDebugUnitTest lintDebug checkAlarmManifests`: passed (582 tests, 1 skipped, 0 failed; lint 0 errors).
+- The same with `-PexactAlarmMode=SCHEDULE`: passed (582 tests, 1 skipped, 0 failed).
+- `./gradlew --max-workers=2 assembleRelease`: passed.
+- Cloud (`npm ci`, `npm test` in `cloud/functions`, Firebase emulators): passed, 16 files, 87 tests, 1 skipped; AT-9 log check clean.
+- Phone check (Mark with Tim): NOT RUN (no phone).

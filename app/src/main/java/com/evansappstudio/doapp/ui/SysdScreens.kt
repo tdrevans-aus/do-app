@@ -658,9 +658,9 @@ private fun PickRow(
     date: LocalDate?,
     onToggle: () -> Unit,
     onChangeDate: () -> Unit,
+    modifier: Modifier = Modifier,
     frequency: String? = null,
     onFrequency: (String) -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier
