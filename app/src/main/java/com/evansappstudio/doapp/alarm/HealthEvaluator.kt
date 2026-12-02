@@ -181,15 +181,15 @@ object HealthEvaluator {
             item(
                 HealthIds.BATTERY,
                 HealthStatus.OK,
-                "Battery optimisation",
-                "Battery optimisation is off for Do.",
+                "Battery optimization",
+                "Battery optimization is off for Do.",
             )
         } else {
             item(
                 HealthIds.BATTERY,
                 HealthStatus.WARN,
-                "Battery optimisation",
-                "Battery optimisation is still on for Do. On some phones that can stop nags after a few hours.",
+                "Battery optimization",
+                "Battery optimization is still on for Do. On some phones that can stop nags after a few hours.",
                 HealthFix("Fix", HealthActionKind.BATTERY_LIST),
             )
         }

@@ -188,10 +188,15 @@ class Spec10QaTest {
 
     @Test
     fun copyIsAustralianEnglishWithNoEmDashes() {
+        // Spec 17 (2 Dec 2026): customer-facing copy is now US English, so this pins the US words.
+        // Only the text people see: comments and resource names may keep Australian spelling.
         val strings = resolve("app/src/main/res/values/strings.xml").readText()
-        for (us in listOf("catalog<", "catalog ", "canceled", "license ", "color")) {
-            assertFalse(us, strings.contains(us))
+            .replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
+            .replace(Regex("name=\"[^\"]*\""), "")
+        for (au in listOf("Catalogue<", "catalogue<", "catalogue ", "cancelled", "licence", "colour", "optimis")) {
+            assertFalse(au, strings.contains(au))
         }
+        assertTrue(strings.contains("unless canceled."))
         assertFalse(strings.contains('\u2014'))
     }
 

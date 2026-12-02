@@ -146,7 +146,7 @@ class Spec14RenderTest {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         assertEquals(DoTab.ALL, nav.tab)
 
-        compose.onNodeWithContentDescription("Catalogue").performClick()
+        compose.onNodeWithContentDescription("Catalog").performClick()
         compose.onNodeWithText("Catalogue content").assertExists()
         compose.onAllNodesWithText("Add").assertCountEquals(0)
 
@@ -204,7 +204,7 @@ class Spec14RenderTest {
         }
         for (heading in listOf("Overdue", "Later today", "Coming up")) compose.onNodeWithText(heading).assertExists()
         compose.onNodeWithText("You").assertExists()
-        compose.onNodeWithText("Catalogue").assertExists()
+        compose.onNodeWithText("Catalog").assertExists()
         compose.onNodeWithText("Assistant").assertExists()
         compose.onAllNodesWithText("Nagging every 5 min").assertCountEquals(1)
         compose.onAllNodesWithText("Old one").assertCountEquals(0)
