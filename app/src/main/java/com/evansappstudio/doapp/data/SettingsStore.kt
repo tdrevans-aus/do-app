@@ -15,10 +15,6 @@ import com.evansappstudio.doapp.alarm.SnoozeKind
 import com.evansappstudio.doapp.alarm.SnoozeOption
 import com.evansappstudio.doapp.alarm.ReminderCategory
 import com.evansappstudio.doapp.backup.PortableSettings
-import com.evansappstudio.doapp.catalogue.Region
-import com.evansappstudio.doapp.catalogue.RegionResolver
-import com.evansappstudio.doapp.catalogue.RegionSetting
-import com.evansappstudio.doapp.catalogue.RegionSource
 import com.evansappstudio.doapp.catalogue.SuggestionState
 import java.time.LocalDate
 
@@ -101,8 +97,6 @@ class SettingsStore(context: Context) {
         parseDates = parseDatesEnabled(),
         defaultAlertLevel = defaultAlertLevel(),
         repeatPromptMode = repeatPromptMode(),
-        sysdRegion = prefs.getString(KEY_SYSD_REGION, null),
-        sysdRegionSource = prefs.getString(KEY_SYSD_REGION_SOURCE, null),
         sysdAreas = sysdAreas().toList(),
     )
 
@@ -135,15 +129,8 @@ class SettingsStore(context: Context) {
         editor.putBoolean(KEY_PARSE_DATES, portable.parseDates)
         editor.putString(KEY_ALERT_DEFAULT, portable.defaultAlertLevel.name)
         editor.putString(KEY_REPEAT_PROMPT, portable.repeatPromptMode.name)
-        // Spec 11 optional keys: a file without them leaves the current values.
-        if (portable.sysdRegionSource != null) {
-            editor.putString(KEY_SYSD_REGION_SOURCE, portable.sysdRegionSource)
-            if (portable.sysdRegion != null) {
-                editor.putString(KEY_SYSD_REGION, portable.sysdRegion)
-            } else {
-                editor.remove(KEY_SYSD_REGION)
-            }
-        }
+        // Spec 11 optional key: a file without it leaves the current value. Spec 17: an older
+        // file's region keys are not read; no region is kept or used.
         portable.sysdAreas?.let { editor.putString(KEY_SYSD_AREAS, encodeAreas(it)) }
         editor.commit()
     }
@@ -252,26 +239,6 @@ class SettingsStore(context: Context) {
         prefs.edit().putString(KEY_QAT_POSTPONE, mode.name).commit()
     }
 
-    /** The catalogue region in force: a USER choice, or worked out from the time zone. */
-    fun sysdRegion(zoneId: String): RegionSetting = RegionSetting.effective(
-        prefs.getString(KEY_SYSD_REGION, null),
-        prefs.getString(KEY_SYSD_REGION_SOURCE, null),
-        zoneId,
-    )
-
-    /** A null [region] goes back to AUTO (from the time zone). */
-    @SuppressLint("ApplySharedPref")
-    fun setSysdRegion(region: Region?) {
-        val editor = prefs.edit()
-        if (region == null) {
-            editor.remove(KEY_SYSD_REGION).putString(KEY_SYSD_REGION_SOURCE, RegionSource.AUTO.name)
-        } else {
-            editor.putString(KEY_SYSD_REGION, RegionResolver.token(region))
-                .putString(KEY_SYSD_REGION_SOURCE, RegionSource.USER.name)
-        }
-        editor.commit()
-    }
-
     /** The onboarding profile: the life areas picked in first run step 3. */
     fun sysdAreas(): Set<String> = decodeAreas(prefs.getString(KEY_SYSD_AREAS, null))
 
@@ -353,8 +320,8 @@ class SettingsStore(context: Context) {
         const val ONBOARDING_STARTED = "STARTED"
         const val ONBOARDING_DONE = "DONE"
         const val ONBOARDING_SKIPPED = "SKIPPED"
-        private const val KEY_SYSD_REGION = "sysd_region"
-        private const val KEY_SYSD_REGION_SOURCE = "sysd_region_source"
+        // Spec 17: "sysd_region" and "sysd_region_source", written by Spec 11 to 16 builds, are
+        // left as they are in old preferences and never read again. Do not reuse those keys.
         private const val KEY_SYSD_AREAS = "sysd_areas"
         private const val KEY_SYSD_ONBOARDING = "sysd_onboarding"
         private const val KEY_SYSD_SUGGESTIONS = "sysd_suggestions"

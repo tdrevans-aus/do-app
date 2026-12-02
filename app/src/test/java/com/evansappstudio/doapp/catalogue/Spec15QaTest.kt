@@ -35,7 +35,8 @@ import java.time.LocalDate
  */
 class Spec15QaTest {
     private val catalogue: Catalogue by lazy { bundled() }
-    private val regions = listOf(Region("AU-WA"), Region("AU-NSW"), Region("AU"), Region("AU-TAS"), Region.OUTSIDE)
+    // Spec 17: no regions; the loops below run once, with every item.
+    private val regions = listOf("everywhere")
 
     // ---- Migration: schema 1 still reads ---------------------------------------------------------
 
@@ -59,17 +60,19 @@ class Spec15QaTest {
         assertEquals(setOf("AU-NSW"), item.localRules.keys)
         // No topic in schema 1: the job is a topic of its own.
         assertEquals("home-safety-switch-test", item.topic.id)
-        assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), CatalogueFilter.localise(item, Region("AU-NSW")).interval)
+        // Spec 17: the old NSW rule parses but is never applied; the shared interval stands.
+        assertEquals(CatalogueInterval(3, RepeatUnit.MONTH), CatalogueFilter.localise(item).interval)
     }
 
     // QA: fails until a schema-1 stateRules why is read as a replacement (Spec 11 meaning), not appended
     @Test
     fun schema1StateWhyIsNotDuplicatedWhenReadAsAnOverlay() {
         val item = CatalogueParser.parse(schema1).catalogue.item("home-safety-switch-test")!!
-        val why = CatalogueFilter.localise(item, Region("AU-NSW")).why
+        val why = CatalogueFilter.localise(item).why
         val times = Regex("Pressing the test button").findAll(why).count()
-        assertEquals("schema 1 NSW why reads: $why", 1, times)
-        assertFalse(why, why.contains("Check your state's recommended interval."))
+        assertEquals("schema 1 why reads: $why", 1, times)
+        // Spec 17: no overlay, so the shared why is the one shown.
+        assertEquals(item.why, why)
     }
 
     @Test
@@ -148,7 +151,7 @@ class Spec15QaTest {
         val sets = ReminderCategory.ALL.map { setOf(it) } + listOf(emptySet()) +
             ReminderCategory.ALL.flatMap { a -> ReminderCategory.ALL.filter { it > a }.map { setOf(a, it) } }
         for (region in regions) {
-            val items = CatalogueFilter.forRegion(catalogue, region)
+            val items = CatalogueFilter.all(catalogue)
             for (areas in sets) {
                 val groups = Picks.topicGroups(items, areas, emptySet(), ReminderCategory.ALL)
                 val topics = groups.flatMap { (_, lines) -> lines.map { it.topicId } }
@@ -158,14 +161,13 @@ class Spec15QaTest {
                 val expected = items.filter { Picks.displayArea(it.item, areas, ReminderCategory.ALL) != null }.map { it.id }
                 assertEquals("$region $areas", expected.toSet(), jobs.toSet())
                 assertEquals("$region $areas", jobs.size, jobs.toSet().size)
-                for ((active, unlocked) in listOf(0 to false, 3 to false, 5 to false, 0 to true)) {
-                    val ticked = Picks.preTicked(groups.flatMap { (_, l) -> l.flatMap { it.items } }, active, unlocked, 5, areas)
-                    val tickedTopics = ticked.map { id -> items.first { it.id == id }.topic.id }
-                    assertEquals("$region $areas", tickedTopics.size, tickedTopics.toSet().size)
-                    val leads = groups.flatMap { (_, l) -> l.take(Picks.SHOWN_PER_AREA).map { it.lead.id } }.toSet()
-                    assertTrue("$region $areas $ticked", leads.containsAll(ticked))
-                    ticked.forEach { id -> items.first { it.id == id }.item.let { assertTrue(id, it.preTick && !it.needsDate) } }
-                }
+                // Spec 17 section E: the pre-tick no longer depends on what is active or paid for.
+                val ticked = Picks.preTicked(groups.flatMap { (_, l) -> l.flatMap { it.items } }, areas)
+                val tickedTopics = ticked.map { id -> items.first { it.id == id }.topic.id }
+                assertEquals("$region $areas", tickedTopics.size, tickedTopics.toSet().size)
+                val leads = groups.flatMap { (_, l) -> l.take(Picks.SHOWN_PER_AREA).map { it.lead.id } }.toSet()
+                assertTrue("$region $areas $ticked", leads.containsAll(ticked))
+                ticked.forEach { id -> items.first { it.id == id }.item.let { assertTrue(id, it.preTick && !it.needsDate) } }
             }
         }
     }
@@ -173,9 +175,9 @@ class Spec15QaTest {
     @Test
     fun insuranceTopicLeadFollowsTheRegion() {
         // Spec 17: health insurance is no longer Australia-only, so the same lead shows everywhere.
-        val au = Topics.lines(CatalogueFilter.forRegion(catalogue, Region("AU-WA"))).first { it.topicId == "insurance" }
+        val au = Topics.lines(CatalogueFilter.all(catalogue)).first { it.topicId == "insurance" }
         assertEquals("money-health-insurance-review", au.lead.id)
-        val outside = Topics.lines(CatalogueFilter.forRegion(catalogue, Region.OUTSIDE)).first { it.topicId == "insurance" }
+        val outside = Topics.lines(CatalogueFilter.all(catalogue)).first { it.topicId == "insurance" }
         assertEquals("money-health-insurance-review", outside.lead.id)
         assertEquals(listOf("money-insurance-renewals"), outside.others.map { it.id })
     }
@@ -183,7 +185,7 @@ class Spec15QaTest {
     @Test
     fun todayCardsShowOneJobPerTopicEveryMonthAndArea() {
         for (region in regions) {
-            val items = CatalogueFilter.forRegion(catalogue, region)
+            val items = CatalogueFilter.all(catalogue)
             for (areas in ReminderCategory.ALL.map { setOf(it) } + listOf(emptySet())) {
                 for (month in 1..12) {
                     val today = LocalDate.of(2027, month, 10)
@@ -223,7 +225,7 @@ class Spec15QaTest {
     @Test
     fun aRenewalAddedFromAnotherTopicNeverBlocksTheHeadStartLeads() {
         // The head start stops once anything is added (Spec 11 rule 1).
-        val items = CatalogueFilter.forRegion(catalogue, Region("AU-WA"))
+        val items = CatalogueFilter.all(catalogue)
         val state = SuggestionPolicy.skipped(SuggestionState.DEFAULT, LocalDate.of(2027, 3, 1))
         val card = SuggestionPolicy.decide(SuggestionInput(LocalDate.of(2027, 3, 2), setOf("pets"), setOf("pets-vet-check"), emptyList(), items, state)).card
         assertEquals(null, card)
@@ -246,8 +248,7 @@ class Spec15QaRenderTest {
         }
     }).around(compose)
 
-    private val items: List<LocalItem> by lazy { CatalogueFilter.forRegion(bundled(), Region("AU-WA")) }
-    private val wa = RegionSetting(Region("AU-WA"), RegionSource.AUTO, needsChoice = false)
+    private val items: List<LocalItem> by lazy { CatalogueFilter.all(bundled()) }
 
     /** The Pets-only head start in WA: its third line is Microchip and pet license (registration needs a date). */
     private fun petsHeadStart(): SuggestionCard {
@@ -310,7 +311,7 @@ class Spec15QaRenderTest {
     fun revealedJobsFollowTheButtonThatRevealedThem() {
         compose.setContent {
             DoLookTheme {
-                CatalogueContent(items = items, added = emptySet(), region = wa, onRegion = {}, onAdd = { _, _ -> }, onRemove = {})
+                CatalogueContent(items = items, added = emptySet(), onAdd = { _, _ -> }, onRemove = {})
             }
         }
         compose.onNodeWithContentDescription("Show 1 more job in Smoke alarms").performClick()
@@ -323,7 +324,7 @@ class Spec15QaRenderTest {
     fun topicButtonsNameTheTopicAndTheirState() {
         compose.setContent {
             DoLookTheme {
-                CatalogueContent(items = items, added = setOf("home-smoke-alarm-test", "home-smoke-alarm-expiry"), region = wa, onRegion = {}, onAdd = { _, _ -> }, onRemove = {})
+                CatalogueContent(items = items, added = setOf("home-smoke-alarm-test", "home-smoke-alarm-expiry"), onAdd = { _, _ -> }, onRemove = {})
             }
         }
         compose.onNodeWithContentDescription("Show 1 more job in Air conditioning").assertExists()

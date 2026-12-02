@@ -57,3 +57,33 @@ object Frequencies {
         return if (key != null && key in item.choices) key else item.every
     }
 }
+
+/**
+ * Spec 17 section B2: the frequency chip on the picks, import and first run screens. Pure, so
+ * the JVM tests reach it. The screens keep the choices as item id to frequency key.
+ */
+object FrequencyChoice {
+    /** The key in force for [item]: [chosen] when it is one of the item's choices, else the default. */
+    fun current(item: CatalogueItem, chosen: String?): String? =
+        if (chosen != null && chosen in item.choices) chosen else item.every
+
+    /** True when [key] repeats less often than [item]'s default (the table runs most often first). */
+    fun lessOften(item: CatalogueItem, key: String?): Boolean {
+        val picked = Frequencies.byKey(key) ?: return false
+        val default = Frequencies.byKey(item.every) ?: return false
+        return picked.index > default.index
+    }
+
+    /** The item's recommendNote, shown only when a less-often choice than the default is picked. */
+    fun note(item: CatalogueItem, chosen: String?): String? =
+        item.recommendNote?.takeIf { lessOften(item, current(item, chosen)) }
+
+    /** True when the chip has something to offer (an older file's item has one choice or none). */
+    fun offers(item: CatalogueItem): Boolean = item.every != null && item.choices.size > 1
+
+    /** [items] each at its chosen frequency; an item with no valid choice keeps its default. */
+    fun apply(items: List<LocalItem>, chosen: Map<String, String>): List<LocalItem> = items.map { local ->
+        val key = current(local.item, chosen[local.id])
+        if (key == null || key == local.item.every) local else local.withFrequency(key)
+    }
+}

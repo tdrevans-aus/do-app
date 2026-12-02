@@ -60,7 +60,7 @@ class Spec16RenderTest {
 
     // Spec 17: list code version 2 carries no region, so the import has none to offer.
     private fun ready(payload: ListPayload, added: Set<String> = emptySet(), active: Int = 0): ImportUi.Ready =
-        ImportUi.Ready("raw", payload, ImportStarts.start(payload, catalogue, emptySet(), added, active, false, 5), true, true)
+        ImportUi.Ready("raw", payload, ImportStarts.start(payload, catalogue, emptySet(), added), true)
 
     // AT-5: a bad code shows the error; a typed code goes to the decoder.
     @Test
@@ -71,7 +71,7 @@ class Spec16RenderTest {
                 ImportContent(
                     state = ImportUi.Enter(ListCodeError.CRC, "082G21BZ"),
                     ticked = remember { mutableStateMapOf() }, dates = remember { mutableStateMapOf() }, topicOpen = remember { mutableStateMapOf() },
-                    onSubmit = { submitted += it }, onUseRegion = {}, onUseAreas = {}, onAdd = { _, _ -> }, onClose = {},
+                    onSubmit = { submitted += it }, onUseAreas = {}, onAdd = { }, onClose = {},
                 )
             }
         }
@@ -89,7 +89,7 @@ class Spec16RenderTest {
                 ImportContent(
                     state = ImportUi.Enter(ListCodeError.VERSION, "x"),
                     ticked = remember { mutableStateMapOf() }, dates = remember { mutableStateMapOf() }, topicOpen = remember { mutableStateMapOf() },
-                    onSubmit = {}, onUseRegion = {}, onUseAreas = {}, onAdd = { _, _ -> }, onClose = {},
+                    onSubmit = {}, onUseAreas = {}, onAdd = { }, onClose = {},
                 )
             }
         }
@@ -104,13 +104,12 @@ class Spec16RenderTest {
         val ticked = mutableStateMapOf<String, Boolean>().apply { state.start.preTicked.forEach { put(it, true) } }
         val adds = ArrayList<List<String>>()
         var closed = 0
-        val regionSwitch = ArrayList<Boolean>()
         compose.setContent {
             DoLookTheme {
                 ImportContent(
                     state = state, ticked = ticked, dates = remember { mutableStateMapOf<String, LocalDate>() }, topicOpen = remember { mutableStateMapOf() },
-                    onSubmit = {}, onUseRegion = { regionSwitch += it }, onUseAreas = {},
-                    onAdd = { chosen: List<LocalItem>, _ -> adds += chosen.map { it.id } }, onClose = { closed++ },
+                    onSubmit = {}, onUseAreas = {},
+                    onAdd = { chosen: List<LocalItem> -> adds += chosen.map { it.id } }, onClose = { closed++ },
                 )
             }
         }
@@ -137,12 +136,12 @@ class Spec16RenderTest {
     @Test
     fun at7NoOfferWhenTheRegionAndAreasAreSet() {
         val payload = ListPayload(2, listOf("home"), listOf(0))
-        val state = ImportUi.Ready("raw", payload, ImportStarts.start(payload, catalogue, setOf("pets"), emptySet(), 0, false, 5), true, true)
+        val state = ImportUi.Ready("raw", payload, ImportStarts.start(payload, catalogue, setOf("pets"), emptySet()), true)
         compose.setContent {
             DoLookTheme {
                 ImportContent(
                     state = state, ticked = remember { mutableStateMapOf() }, dates = remember { mutableStateMapOf() }, topicOpen = remember { mutableStateMapOf() },
-                    onSubmit = {}, onUseRegion = {}, onUseAreas = {}, onAdd = { _, _ -> }, onClose = {},
+                    onSubmit = {}, onUseAreas = {}, onAdd = { }, onClose = {},
                 )
             }
         }

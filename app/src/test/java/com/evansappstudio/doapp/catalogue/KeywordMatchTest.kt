@@ -6,7 +6,7 @@ import org.junit.Test
 
 /** Spec 11 section F rule 5: the "Related: ..." line while typing in Add. */
 class KeywordMatchTest {
-    private val wa: List<LocalItem> by lazy { CatalogueFilter.forRegion(bundled(), Region("AU-WA")) }
+    private val wa: List<LocalItem> by lazy { CatalogueFilter.all(bundled()) }
 
     // AT-9 ("car service" returns the related car items, at most two)
     @Test

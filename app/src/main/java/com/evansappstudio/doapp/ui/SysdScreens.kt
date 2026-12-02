@@ -19,7 +19,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -52,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -60,15 +64,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.StateFlow
 import com.evansappstudio.doapp.R
 import com.evansappstudio.doapp.alarm.ReminderCategory
-import com.evansappstudio.doapp.billing.FreeTier
 import com.evansappstudio.doapp.catalogue.CardKind
 import com.evansappstudio.doapp.catalogue.KeywordMatch
 import com.evansappstudio.doapp.catalogue.LocalItem
 import com.evansappstudio.doapp.catalogue.Picks
 import com.evansappstudio.doapp.catalogue.PlannedAdd
-import com.evansappstudio.doapp.catalogue.Region
-import com.evansappstudio.doapp.catalogue.RegionResolver
-import com.evansappstudio.doapp.catalogue.RegionSetting
+import com.evansappstudio.doapp.catalogue.Frequencies
+import com.evansappstudio.doapp.catalogue.Frequency
+import com.evansappstudio.doapp.catalogue.FrequencyChoice
+import com.evansappstudio.doapp.catalogue.TopicSources
 import com.evansappstudio.doapp.catalogue.SuggestionCard
 import com.evansappstudio.doapp.catalogue.TopicLine
 import com.evansappstudio.doapp.catalogue.Topics
@@ -111,81 +115,101 @@ fun intervalText(item: LocalItem): String {
     }
 }
 
+/** Spec 17: a row of the frequency table in words ("Every 3 months"), from the plurals. */
 @Composable
-internal fun stateName(code: String, short: Boolean): String = stringResource(
-    when (code) {
-        RegionResolver.NSW -> if (short) R.string.sysd_short_nsw else R.string.sysd_state_nsw
-        RegionResolver.VIC -> if (short) R.string.sysd_short_vic else R.string.sysd_state_vic
-        RegionResolver.QLD -> if (short) R.string.sysd_short_qld else R.string.sysd_state_qld
-        RegionResolver.WA -> if (short) R.string.sysd_short_wa else R.string.sysd_state_wa
-        RegionResolver.SA -> if (short) R.string.sysd_short_sa else R.string.sysd_state_sa
-        RegionResolver.TAS -> if (short) R.string.sysd_short_tas else R.string.sysd_state_tas
-        RegionResolver.ACT -> if (short) R.string.sysd_short_act else R.string.sysd_state_act
-        RegionResolver.NT -> if (short) R.string.sysd_short_nt else R.string.sysd_state_nt
-        else -> R.string.sysd_short_au
-    },
-)
+fun frequencyLabel(frequency: Frequency): String = everyText(frequency.every, frequency.unit)
 
-// Spec 17: UI to follow. The region line and its "Using ... rules" text are removed by the app's
-// Spec 17 UI work; the catalogue no longer has local rules, so the choice changes nothing.
-/** "Using WA rules. Change", or "NSW or ACT? Choose". */
 @Composable
-fun RegionLine(setting: RegionSetting, onChange: (Region?) -> Unit, modifier: Modifier = Modifier) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    val code = setting.region.code
-    val text = when {
-        setting.needsChoice -> stringResource(R.string.sysd_region_nsw_or_act)
-        code == null -> stringResource(R.string.sysd_region_outside)
-        else -> stringResource(R.string.sysd_region_line, stateName(code, short = true))
+private fun everyText(every: Int, unit: RepeatUnit): String = when (unit) {
+    RepeatUnit.DAY -> pluralStringResource(R.plurals.sysd_every_day, every, every)
+    RepeatUnit.WEEK -> pluralStringResource(R.plurals.sysd_every_week, every, every)
+    RepeatUnit.YEAR -> pluralStringResource(R.plurals.sysd_every_year, every, every)
+    else -> pluralStringResource(R.plurals.sysd_every_month, every, every)
+}
+
+/**
+ * Spec 17 section B2: the item's frequency as a tappable chip ("Every month"). Tapping it
+ * offers the item's choices; [onChoose] gets the key. The item's recommendNote shows under it
+ * when a less-often choice than the default is picked. The chosen keys live in the caller's
+ * map (the view model's, so a rotation keeps them); the open menu is saved too. An item with
+ * no choices (an older catalogue file) shows its interval as plain text.
+ */
+@Composable
+fun FrequencyChip(item: LocalItem, chosen: String?, onChoose: (String) -> Unit, modifier: Modifier = Modifier) {
+    val key = FrequencyChoice.current(item.item, chosen)
+    val frequency = Frequencies.byKey(key)
+    if (frequency == null || !FrequencyChoice.offers(item.item)) {
+        Text(intervalText(item), style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary, modifier = modifier)
+        return
     }
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(text = text, style = MaterialTheme.typography.bodyMedium, color = DoLook.Secondary, modifier = Modifier.weight(1f, fill = false))
-        TextButton(onClick = { open = true }, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
-            Text(stringResource(if (setting.needsChoice) R.string.sysd_region_choose else R.string.sysd_region_change))
-        }
-    }
-    if (open) {
-        val choices = if (setting.needsChoice) {
-            RegionResolver.NSW_OR_ACT + RegionResolver.STATES.filter { it !in RegionResolver.NSW_OR_ACT }
-        } else {
-            RegionResolver.STATES
-        }
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(stringResource(R.string.sysd_region_title)) },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text(stringResource(R.string.sysd_region_body), style = MaterialTheme.typography.bodySmall)
-                    choices.forEach { state ->
-                        RegionChoice(stateName(state, short = false), selected = state == code) {
+    var open by rememberSaveable(item.id) { mutableStateOf(false) }
+    val label = frequencyLabel(frequency)
+    val said = stringResource(R.string.sysd_how_often_named, label, item.title)
+    Column(modifier = modifier) {
+        Box {
+            AssistChip(
+                onClick = { open = true },
+                label = { Text(label + " \u25BE") },
+                modifier = Modifier
+                    .heightIn(min = DoLook.MinTouch)
+                    .semantics {
+                        contentDescription = said
+                        role = Role.Button
+                    },
+            )
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                item.item.choices.mapNotNull { Frequencies.byKey(it) }.forEach { choice ->
+                    val choiceLabel = frequencyLabel(choice)
+                    val isOn = choice.key == key
+                    DropdownMenuItem(
+                        text = { Text((if (isOn) "\u2713 " else "") + choiceLabel) },
+                        onClick = {
+                            onChoose(choice.key)
                             open = false
-                            onChange(Region(state))
-                        }
-                    }
-                    RegionChoice(stringResource(R.string.sysd_region_outside_option), selected = code == null) {
-                        open = false
-                        onChange(Region.OUTSIDE)
-                    }
-                    RegionChoice(stringResource(R.string.sysd_region_auto), selected = false) {
-                        open = false
-                        onChange(null)
-                    }
+                        },
+                        modifier = Modifier.heightIn(min = DoLook.MinTouch).semantics { selected = isOn },
+                    )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
+            }
+        }
+        FrequencyChoice.note(item.item, chosen)?.let { note ->
+            Text(note, style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
+        }
     }
 }
 
+/**
+ * Spec 17 section A3: a topic's example sources, kept modest: a small "Sources" button that
+ * opens the links and the "check your local ..." line. Nothing shows for a topic with none.
+ */
 @Composable
-private fun RegionChoice(label: String, selected: Boolean, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = DoLook.MinTouch)) {
-        Text(
-            text = (if (selected) "✓ " else "") + label,
-            modifier = Modifier.fillMaxWidth(),
-        )
+fun TopicSourcesLine(sources: TopicSources?, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    if (sources == null || (sources.sources.isEmpty() && sources.note.isEmpty())) return
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    val said = stringResource(if (open) R.string.sysd_sources_hide_named else R.string.sysd_sources_named, sources.name)
+    Column(modifier = modifier) {
+        TextButton(
+            onClick = onToggle,
+            modifier = Modifier.heightIn(min = DoLook.MinTouch).semantics { contentDescription = said },
+            colors = ButtonDefaults.textButtonColors(contentColor = DoLook.Secondary),
+        ) { Text(stringResource(R.string.sysd_sources), style = MaterialTheme.typography.bodySmall) }
+        if (open) {
+            sources.sources.forEach { link ->
+                TextButton(
+                    onClick = {
+                        try {
+                            uri.openUri(link.url)
+                        } catch (error: Exception) {
+                            // No browser: nothing happens.
+                        }
+                    },
+                    modifier = Modifier.heightIn(min = DoLook.MinTouch),
+                ) { Text(link.label, style = MaterialTheme.typography.bodySmall) }
+            }
+            if (sources.note.isNotEmpty()) {
+                Text(sources.note, style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary, modifier = Modifier.padding(horizontal = 12.dp))
+            }
+        }
     }
 }
 
@@ -227,16 +251,13 @@ fun NeedsDateDialog(initial: LocalDate?, onPicked: (LocalDate?) -> Unit) {
 private val dateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
 
 @Composable
-private fun ItemText(item: LocalItem, showWhy: Boolean, modifier: Modifier = Modifier) {
+private fun ItemText(item: LocalItem, showWhy: Boolean, modifier: Modifier = Modifier, showInterval: Boolean = true) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(item.title, style = MaterialTheme.typography.titleSmall, color = DoLook.Ink)
         if (showWhy && item.why.isNotEmpty()) {
             Text(item.why, style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
         }
-        Text(intervalText(item), style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
-        if (item.item.rulesVary) {
-            Tag(stringResource(R.string.sysd_rules_vary), DoLook.Secondary, DoLook.Ground)
-        }
+        if (showInterval) Text(intervalText(item), style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
     }
 }
 
@@ -328,8 +349,9 @@ class DateQueue {
     }
 
     /**
-     * "Keep 5 for free" while questions wait: the free cap is full, so those jobs will not be
-     * added; their questions go.
+     * Leaving the paywall from Back or its keep button while questions wait. Spec 17 section E:
+     * catalogue adds never open the paywall, so this only matters if it was open for another
+     * reason; the questions wait behind it and their jobs are no longer asked about.
      */
     fun keepFree() {
         if (paused) pending = emptyList()
@@ -428,36 +450,33 @@ fun AreasScreen(initial: Set<String>, onNext: (Set<String>) -> Unit, onSkip: () 
 @Composable
 fun PicksScreen(
     viewModel: SysdViewModel,
-    onAdd: (plans: List<PlannedAdd>, overCap: Boolean) -> Unit,
+    onAdd: (plans: List<PlannedAdd>) -> Unit,
     onSkip: () -> Unit,
 ) {
-    // The picks live in the view model, so rotation and a trip to the paywall keep them.
+    // The picks live in the view model, so rotation keeps them.
     LaunchedEffect(Unit) { viewModel.loadPicks() }
-    val region by viewModel.region.collectAsStateValue()
     val loaded = viewModel.picks.collectAsStateValue().value
     DoLookTheme {
         if (loaded == null) {
             Surface(color = DoLook.Ground, modifier = Modifier.fillMaxSize()) {}
         } else {
-            PicksContent(loaded, region, viewModel, onAdd, onSkip)
+            PicksContent(viewModel, onAdd, onSkip)
         }
     }
 }
 
 @Composable
 private fun PicksContent(
-    start: PicksStart,
-    region: RegionSetting,
     viewModel: SysdViewModel,
-    onAdd: (plans: List<PlannedAdd>, overCap: Boolean) -> Unit,
+    onAdd: (plans: List<PlannedAdd>) -> Unit,
     onSkip: () -> Unit,
 ) {
     val ticked = viewModel.pickTicks
     val dates = viewModel.pickDates
+    val frequencies = viewModel.pickFrequencies
     val expanded = viewModel.pickExpanded
     // The dates still to ask for, comma-separated ids, first one showing.
     var askQueue by rememberSaveable { mutableStateOf("") }
-    // A region change after loading re-groups the items; ticks stay by id.
     val items by viewModel.items.collectAsStateValue()
     val askDateFor = queueOf(askQueue).firstOrNull()?.let { id -> items.firstOrNull { it.id == id } }
     val areas by viewModel.areas.collectAsStateValue()
@@ -467,24 +486,17 @@ private fun PicksContent(
     val topicOpen = viewModel.pickTopicOpen
     val chosen = groups.flatMap { (_, lines) -> lines.flatMap { it.items } }.filter { ticked[it.id] == true }
     val count = chosen.size
-    val cap = FreeTier.ACTIVE_REMINDER_CAP
-    val freeLeft = Picks.freeLeft(start.activeCount, count, start.unlocked, cap)
-    val overCap = Picks.overCap(start.activeCount, count, start.unlocked, cap)
 
     Scaffold(
         containerColor = DoLook.Ground,
         bottomBar = {
             Surface(color = DoLook.Surface) {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val counter = when {
-                        freeLeft == null -> pluralStringResource(R.plurals.sysd_selected, count, count)
-                        freeLeft >= 0 -> pluralStringResource(R.plurals.sysd_free_left, freeLeft, freeLeft)
-                        else -> pluralStringResource(R.plurals.sysd_over_free, -freeLeft, -freeLeft, cap ?: 0)
-                    }
+                    // Spec 17 section E: catalogue jobs are always free, so no free-slot counter.
                     Text(
-                        text = counter,
+                        text = pluralStringResource(R.plurals.sysd_selected, count, count),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (overCap) DoLook.Alarm else DoLook.Secondary,
+                        color = DoLook.Secondary,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = onSkip, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
@@ -492,7 +504,7 @@ private fun PicksContent(
                         }
                         Spacer(Modifier.weight(1f))
                         Button(
-                            onClick = { onAdd(viewModel.plan(chosen, dates.toMap()), overCap) },
+                            onClick = { onAdd(viewModel.plan(chosen, dates.toMap(), frequencies.toMap())) },
                             enabled = count > 0,
                             modifier = Modifier.heightIn(min = DoLook.MinTouch),
                         ) {
@@ -516,7 +528,6 @@ private fun PicksContent(
             item {
                 Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp)) {
                     StepHeader(4, stringResource(R.string.sysd_picks_title), stringResource(R.string.sysd_picks_body))
-                    RegionLine(region, onChange = viewModel::setRegion)
                 }
             }
             if (groups.isEmpty()) {
@@ -542,6 +553,7 @@ private fun PicksContent(
                         open = topicOpen[line.topicId] == true,
                         onOpen = { topicOpen[line.topicId] = it },
                         onAskDates = { ids -> askQueue = queued(askQueue, ids) },
+                        frequencies = frequencies,
                     )
                 }
                 if (list.size > Picks.SHOWN_PER_AREA) {
@@ -582,6 +594,8 @@ fun PickTopicLine(
     open: Boolean,
     onOpen: (Boolean) -> Unit,
     onAskDates: (List<String>) -> Unit,
+    /** Spec 17: the frequency choices, item id to key (the view model's map). */
+    frequencies: MutableMap<String, String> = remember { mutableStateMapOf() },
 ) {
     fun toggle(item: LocalItem) {
         when {
@@ -598,6 +612,8 @@ fun PickTopicLine(
             date = dates[line.lead.id],
             onToggle = { toggle(line.lead) },
             onChangeDate = { onAskDates(listOf(line.lead.id)) },
+            frequency = frequencies[line.lead.id],
+            onFrequency = { frequencies[line.lead.id] = it },
         )
         if (line.others.isNotEmpty()) {
             // Revealed jobs follow the button that revealed them (TalkBack order).
@@ -625,6 +641,8 @@ fun PickTopicLine(
                         date = dates[other.id],
                         onToggle = { toggle(other) },
                         onChangeDate = { onAskDates(listOf(other.id)) },
+                        frequency = frequencies[other.id],
+                        onFrequency = { frequencies[other.id] = it },
                         modifier = Modifier.padding(start = 24.dp),
                     )
                 }
@@ -640,6 +658,8 @@ private fun PickRow(
     date: LocalDate?,
     onToggle: () -> Unit,
     onChangeDate: () -> Unit,
+    frequency: String? = null,
+    onFrequency: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -652,7 +672,9 @@ private fun PickRow(
     ) {
         Checkbox(checked = ticked, onCheckedChange = null, modifier = Modifier.padding(12.dp))
         Column(modifier = Modifier.weight(1f).padding(top = 8.dp)) {
-            ItemText(item, showWhy = false)
+            ItemText(item, showWhy = false, showInterval = false)
+            // Spec 17: how often, as a chip that offers the item's choices.
+            FrequencyChip(item, frequency, onFrequency)
             if (item.item.needsDate) {
                 if (date != null && ticked) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -684,9 +706,13 @@ fun CatalogueScreen(
 ) {
     val items by viewModel.items.collectAsStateValue()
     val added by viewModel.added.collectAsStateValue()
-    val region by viewModel.region.collectAsStateValue()
     // The app hosts the view model's date queue (DateQueueHost in ReminderApp), so it survives a rotation.
-    CatalogueContent(items, added, region, viewModel::setRegion, onAdd, onRemove, padding, onAddAll, dateQueue = viewModel.dateQueue, onEnterCode = onEnterCode)
+    CatalogueContent(
+        items, added, onAdd, onRemove, padding, onAddAll,
+        dateQueue = viewModel.dateQueue,
+        onEnterCode = onEnterCode,
+        sources = viewModel.topicSources(),
+    )
 }
 
 /** The Catalogue tab's content, without the view model (Spec 15 render tests use it directly). */
@@ -695,8 +721,6 @@ fun CatalogueScreen(
 fun CatalogueContent(
     items: List<LocalItem>,
     added: Set<String>,
-    region: RegionSetting,
-    onRegion: (Region?) -> Unit,
     onAdd: (LocalItem, LocalDate?) -> Unit,
     onRemove: (LocalItem) -> Unit,
     padding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(),
@@ -705,8 +729,11 @@ fun CatalogueContent(
     dateQueue: DateQueue? = null,
     /** Spec 16: "Enter a code from the website"; hidden when null. */
     onEnterCode: (() -> Unit)? = null,
+    /** Spec 17: each topic's example sources, by topic id. */
+    sources: Map<String, TopicSources> = emptyMap(),
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    val sourcesOpen = rememberSaveable(saver = topicSaver) { mutableStateMapOf() }
     var area by rememberSaveable { mutableStateOf<String?>(null) }
     val queue = dateQueue ?: remember { DateQueue() }
     val topicOpen = rememberSaveable(saver = topicSaver) { mutableStateMapOf() }
@@ -733,7 +760,6 @@ fun CatalogueContent(
                     ) {
                         Text(stringResource(R.string.sysd_catalogue_title), style = MaterialTheme.typography.headlineSmall)
                         Text(stringResource(R.string.sysd_name), style = MaterialTheme.typography.bodyMedium, color = DoLook.Secondary)
-                        RegionLine(region, onChange = onRegion)
                         if (onEnterCode != null) {
                             TextButton(onClick = onEnterCode, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
                                 Text(stringResource(R.string.import_enter_code))
@@ -809,6 +835,11 @@ fun CatalogueContent(
                                     }
                                 }
                             }
+                            TopicSourcesLine(
+                                sources = sources[line.topicId],
+                                open = sourcesOpen[line.topicId] == true,
+                                onToggle = { sourcesOpen[line.topicId] = sourcesOpen[line.topicId] != true },
+                            )
                         }
                     }
                 }

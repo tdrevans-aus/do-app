@@ -53,7 +53,7 @@ class Spec16RenderQaTest {
                 ImportContent(
                     state = null,
                     ticked = remember { mutableStateMapOf() }, dates = remember { mutableStateMapOf() }, topicOpen = remember { mutableStateMapOf() },
-                    onSubmit = {}, onUseRegion = {}, onUseAreas = {}, onAdd = { _, _ -> }, onClose = {},
+                    onSubmit = {}, onUseAreas = {}, onAdd = { }, onClose = {},
                 )
             }
         }

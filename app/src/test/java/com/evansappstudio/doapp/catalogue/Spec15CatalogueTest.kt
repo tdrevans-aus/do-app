@@ -25,7 +25,7 @@ import java.io.File
  */
 class Spec15CatalogueTest {
     private val catalogue: Catalogue by lazy { bundled() }
-    private val wa: List<LocalItem> by lazy { CatalogueFilter.forRegion(catalogue, Region("AU-WA")) }
+    private val wa: List<LocalItem> by lazy { CatalogueFilter.all(catalogue) }
     private val cap = 5
 
     /** Every id in catalogue v1 (Spec 11 after Tim's merge). None may disappear. */
@@ -113,7 +113,7 @@ class Spec15CatalogueTest {
         // Spec 17: there is no Australian overlay any more; no item has local rules, and the
         // words work anywhere ("check your local ..." lives in each topic's sources line).
         assertTrue(catalogue.items.none { it.rulesVary || it.localRules.isNotEmpty() })
-        catalogue.items.forEach { item -> assertEquals(item.id, item.why, CatalogueFilter.localise(item, Region("AU-WA")).why) }
+        catalogue.items.forEach { item -> assertEquals(item.id, item.why, CatalogueFilter.localise(item).why) }
         // Neutral words in shared text.
         assertEquals("Renew the car registration", catalogue.item("car-rego-renewal")!!.title)
         assertTrue(catalogue.item("home-safety-switch-test")!!.why.contains("GFCI outlet or safety switch (RCD)"))
@@ -123,15 +123,8 @@ class Spec15CatalogueTest {
 
     @Test
     fun at3EveryLocalRulesAndHiddenInKeyIsAKnownRegion() {
-        assertEquals(listOf("AU") + RegionResolver.STATES, RegionResolver.RULE_KEYS)
-        catalogue.items.forEach { item ->
-            (item.localRules.keys + item.hiddenIn).forEach { code ->
-                assertTrue("${item.id} $code", code in RegionResolver.RULE_KEYS)
-            }
-            item.localRules.values.forEach { rule ->
-                assertTrue(item.id, rule.interval != null || rule.why != null || rule.source != null)
-            }
-        }
+        // Spec 17: no region codes at all in the bundled catalogue.
+        catalogue.items.forEach { item -> assertTrue(item.id, item.localRules.isEmpty() && item.hiddenIn.isEmpty()) }
     }
 
     @Test
@@ -155,37 +148,27 @@ class Spec15CatalogueTest {
     fun at4SafetySwitchOverlayByRegion() {
         // Spec 17: no overlay; NSW, Sydney and WA get the shared default and words, like anywhere else.
         val safety = catalogue.item("home-safety-switch-test")!!
-        for (region in listOf(Region("AU-NSW"), Region("AU"), Region("AU-WA"))) {
-            val local = CatalogueFilter.localise(safety, region)
-            assertEquals(CatalogueInterval(3, RepeatUnit.MONTH), local.interval)
-            assertEquals(safety.why, local.why)
-            assertNull(local.localWhy)
-            assertNull(local.source)
-        }
-        // Outside Australia: the shared words only.
-        val outside = CatalogueFilter.localise(safety, Region.OUTSIDE)
-        assertEquals(safety.why, outside.why)
-        assertNull(outside.localWhy)
-        assertEquals(safety.interval, outside.interval)
-        assertTrue(CatalogueFilter.forRegion(catalogue, Region.OUTSIDE).all { it.why == it.item.why && it.localWhy == null })
+        val local = CatalogueFilter.localise(safety)
+        assertEquals(CatalogueInterval(3, RepeatUnit.MONTH), local.interval)
+        assertEquals(safety.why, local.why)
+        assertTrue(CatalogueFilter.all(catalogue).all { it.why == it.item.why && it.interval == it.item.interval })
     }
 
     @Test
     fun at4StateBeatsCountryFieldByField() {
+        // Spec 17: an older file's local rules still parse but are never applied (no region):
+        // the shared why and interval stand.
         val item = testItem("home-x", regions = listOf("*")).item.copy(
             localRules = mapOf(
                 "AU" to LocalRule(CatalogueInterval(2, RepeatUnit.MONTH), "AU line.", "AU source"),
                 "AU-QLD" to LocalRule(why = "QLD line."),
             ),
+            hiddenIn = listOf("AU"),
         )
-        val qld = CatalogueFilter.localise(item, Region("AU-QLD"))
-        assertEquals("Why home-x QLD line.", qld.why)
-        assertEquals(CatalogueInterval(2, RepeatUnit.MONTH), qld.interval)
-        assertEquals("AU source", qld.source)
-        assertEquals("Why home-x AU line.", CatalogueFilter.localise(item, Region("AU-VIC")).why)
-        // hiddenIn may name a country.
-        assertFalse(CatalogueFilter.visible(item.copy(hiddenIn = listOf("AU")), Region("AU-QLD")))
-        assertTrue(CatalogueFilter.visible(item.copy(hiddenIn = listOf("AU")), Region.OUTSIDE))
+        val local = CatalogueFilter.localise(item)
+        assertEquals("Why home-x", local.why)
+        assertEquals(item.interval, local.interval)
+        assertTrue(CatalogueFilter.all(Catalogue(2, 1, listOf(item))).any { it.id == "home-x" })
     }
 
     @Test
@@ -195,8 +178,8 @@ class Spec15CatalogueTest {
         assertTrue(catalogue.items.all { it.localRules.isEmpty() && it.hiddenIn.isEmpty() && it.regions == listOf("*") })
         val tax = catalogue.item("money-tax-return")!!
         assertEquals(7, tax.suggestedMonth)
-        assertFalse(CatalogueFilter.localise(tax, Region("AU-WA")).why.contains("31 October"))
-        val outside = CatalogueFilter.forRegion(catalogue, Region.OUTSIDE).map { it.id }.toSet()
+        assertFalse(CatalogueFilter.localise(tax).why.contains("31 October"))
+        val outside = CatalogueFilter.all(catalogue).map { it.id }.toSet()
         assertEquals(catalogue.items.map { it.id }.toSet(), outside)
     }
 
@@ -275,18 +258,15 @@ class Spec15CatalogueTest {
             val groups = Picks.topicGroups(wa, areas, emptySet(), ReminderCategory.ALL)
             val items = groups.flatMap { (_, lines) -> lines.flatMap { it.items } }
             val leads = groups.flatMap { (_, lines) -> lines.take(Picks.SHOWN_PER_AREA).map { it.lead.id } }.toSet()
-            for ((active, unlocked) in (0..6).map { it to false } + listOf(0 to true, 9 to true)) {
-                val ticked = Picks.preTicked(items, active, unlocked, cap, areas)
-                val topics = ticked.map { id -> items.first { it.id == id }.topic.id }
-                assertEquals("$areas $active", topics.size, topics.toSet().size)
-                assertTrue("$areas $active $ticked", leads.containsAll(ticked))
-                assertTrue(ticked.size <= Picks.PRE_TICK_CAP)
-                if (!unlocked) assertTrue("$areas $active", active + ticked.size <= maxOf(cap, active))
-            }
+            // Spec 17 section E: no free-slot limit and no limit of 5.
+            val ticked = Picks.preTicked(items, areas)
+            val topics = ticked.map { id -> items.first { it.id == id }.topic.id }
+            assertEquals("$areas", topics.size, topics.toSet().size)
+            assertTrue("$areas $ticked", leads.containsAll(ticked))
         }
         // Home alone, nothing active: five home topics, never both smoke alarm jobs or both air-con jobs.
         val home = Picks.topicGroups(wa, setOf("home"), emptySet(), ReminderCategory.ALL).flatMap { (_, l) -> l.flatMap { it.items } }
-        val ticked = Picks.preTicked(home, 0, unlocked = true, cap = cap, areas = setOf("home"))
+        val ticked = Picks.preTicked(home, areas = setOf("home"))
         assertTrue("home-smoke-alarm-test" in ticked)
         assertFalse("home-smoke-alarm-expiry" in ticked)
         assertFalse("home-aircon-filter-clean" in ticked && "home-aircon-service" in ticked)
@@ -326,14 +306,14 @@ class Spec15CatalogueTest {
         assertTrue(roof.why.contains("don't climb onto the roof"))
         // Spec 17: US English in the shared why, and no Australian overlay; still at most 270 characters.
         assertFalse(roof.why.contains("torch") || roof.why.contains("switchboard") || roof.why.contains("roof space"))
-        assertNull(CatalogueFilter.localise(roof, Region("AU-WA")).localWhy)
+        assertEquals(roof.why, CatalogueFilter.localise(roof).why)
         assertTrue("roof why is ${roof.why.length} characters", roof.why.length <= 270)
         val gutters = catalogue.item("home-gutters-clean")!!
         assertEquals("Get the gutters cleaned", gutters.title)
         listOf("stable ladder", "don't go up alone", "hire a professional").forEach { assertTrue(it, gutters.why.contains(it)) }
         assertEquals(gutters.topic, roof.topic)
         // New jobs show everywhere, and in step 4 for Home and for Renting.
-        newIds.forEach { id -> assertTrue(id, CatalogueFilter.forRegion(catalogue, Region.OUTSIDE).any { it.id == id }) }
+        newIds.forEach { id -> assertTrue(id, CatalogueFilter.all(catalogue).any { it.id == id }) }
     }
 
     // ---- AT-9: safety wording --------------------------------------------------------------------
@@ -371,7 +351,7 @@ class Spec15CatalogueTest {
               "priority": 36, "related": [], "keywords": ["roof check"], "health": false, "link": null } ] }""",
         ).catalogue.item("home-roof-check")!!
         val zone = java.time.ZoneId.of("Australia/Perth")
-        val made = actions.add(FirstDue.plan(listOf(CatalogueFilter.localise(v1Roof, Region("AU-WA"))), fx.clockMillis, zone), nagMinutes = 5)
+        val made = actions.add(FirstDue.plan(listOf(CatalogueFilter.localise(v1Roof)), fx.clockMillis, zone), nagMinutes = 5)
         val id = made.ids.single()
         val before = fx.dao.getById(id)!!
         assertEquals("Check the roof for damage", before.title)
@@ -380,7 +360,7 @@ class Spec15CatalogueTest {
         // The v2 catalogue, used for everything the app does with it.
         val v2 = bundled()
         assertTrue(v2.item("home-roof-check")!!.version >= 2)
-        val items = CatalogueFilter.forRegion(v2, Region("AU-WA"))
+        val items = CatalogueFilter.all(v2)
         val added = actions.addedIds()
         assertTrue("home-roof-check" in added)
         actions.doneItemIds()
@@ -438,7 +418,7 @@ class Spec15CatalogueTest {
 
     @Test
     fun at13CatalogueFilesStayPure() {
-        listOf("catalogue/Catalogue.kt", "catalogue/Region.kt", "catalogue/Picks.kt", "catalogue/SuggestionPolicy.kt").forEach { path ->
+        listOf("catalogue/Catalogue.kt", "catalogue/LocalItem.kt", "catalogue/Picks.kt", "catalogue/SuggestionPolicy.kt").forEach { path ->
             assertTrue(path, path in com.evansappstudio.doapp.core.CorePurityTest.CORE_FILES)
             assertFalse(path, sourceFile(path).contains("import android"))
         }

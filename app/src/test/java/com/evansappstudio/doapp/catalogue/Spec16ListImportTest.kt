@@ -281,9 +281,10 @@ class Spec16ListImportTest {
 
     @Test
     fun at6PreTickWithinTheFreeSlotsOnePerTopicAndAddedItemsMarked() {
-        for (active in 0..6) {
-            val start = ImportStarts.start(everything(), catalogue, setOf("home"), setOf("home-smoke-alarm-test"), active, unlocked = false, cap = 5)
-            assertTrue("active=$active ${start.preTicked}", active + start.preTicked.size <= maxOf(5, active))
+        // Spec 17 section E: catalogue jobs never count, so no free-slot limit and no limit of 5.
+        run {
+            val start = ImportStarts.start(everything(), catalogue, setOf("home"), setOf("home-smoke-alarm-test"))
+            assertTrue(start.preTicked.toString(), start.preTicked.size > 5)
             val topics = start.preTicked.map { id -> catalogue.item(id)!!.topic.id }
             assertEquals(topics.size, topics.toSet().size)
             val leads = start.groups.flatMap { (_, lines) -> lines.map { it.lead.id } }.toSet()
@@ -293,9 +294,12 @@ class Spec16ListImportTest {
             assertEquals(setOf("home-smoke-alarm-test"), start.import.alreadyAdded)
             assertFalse(start.groups.any { (_, lines) -> lines.any { l -> l.items.any { it.id == "home-smoke-alarm-test" } } })
         }
-        assertEquals(5, ImportStarts.start(everything(), catalogue, emptySet(), emptySet(), 9, unlocked = true, cap = 5).preTicked.size)
+        // Every topic's lead that may be pre-ticked is, on the confirm screen (no "Show more").
+        val all = ImportStarts.start(everything(), catalogue, emptySet(), emptySet())
+        val tickable = all.groups.flatMap { (_, lines) -> lines.map { it.lead } }.filter { it.item.preTick && !it.item.needsDate }
+        assertEquals(tickable.map { it.id }.toSet(), all.preTicked)
         // Never two lines for one topic.
-        val topics = ImportStarts.start(everything(), catalogue, emptySet(), emptySet(), 0, false, 5)
+        val topics = ImportStarts.start(everything(), catalogue, emptySet(), emptySet())
             .groups.flatMap { (_, lines) -> lines.map { it.topicId } }
         assertEquals(topics.size, topics.toSet().size)
     }
@@ -305,7 +309,7 @@ class Spec16ListImportTest {
         val fx = schedulerFixture()
         fx.paid = true
         val actions = CatalogueActions(commands = { fx.commands }, dao = { fx.dao }, events = { fx.events })
-        val start = ImportStarts.start(ok("DO-082G-21BD").payload, catalogue, emptySet(), emptySet(), 0, false, 5)
+        val start = ImportStarts.start(ok("DO-082G-21BD").payload, catalogue, emptySet(), emptySet())
         // Working out the screen adds nothing.
         assertTrue(fx.dao.all().isEmpty())
         val chosen = start.groups.flatMap { (_, lines) -> lines.flatMap { it.items } }.filter { it.id in start.preTicked }
@@ -326,26 +330,26 @@ class Spec16ListImportTest {
     @Test
     fun at7AreasAreOfferedOnlyWhenUnsetAndNoRegionIsOffered() {
         val b = ok("DO-082G-21BD").payload
-        assertEquals(ListImportOffer(null, setOf("home", "car")), ListImports.offer(b, emptySet()))
+        assertEquals(ListImportOffer(setOf("home", "car")), ListImports.offer(b, emptySet()))
         assertNull(ListImports.offer(b, setOf("pets")).areas)
         // No areas in the code, none offered.
         val d = ok("DO-0800-G000-0000-0000-10ER-HK0").payload
-        assertEquals(ListImportOffer(null, null), ListImports.offer(d, emptySet()))
-        // The shared words, whatever region the phone had.
-        val start = ImportStarts.start(b, catalogue, emptySet(), emptySet(), 0, false, 5)
-        assertNull(start.offer.region)
+        assertEquals(ListImportOffer(null), ListImports.offer(d, emptySet()))
+        // The shared words; there is no region.
+        val start = ImportStarts.start(b, catalogue, emptySet(), emptySet())
         start.import.items.forEach { assertEquals(it.item.why, it.why) }
     }
 
     @Test
     fun at7OffersAreSavedOnlyOnConfirm() {
-        // The view model saves the offered region and areas in finishImport only.
+        // The view model saves the offered areas in finishImport only. Spec 17: no region at all.
         val vm = sourceFile("ui/SysdViewModel.kt")
         val importPart = vm.substringAfter("// --- Spec 16: a list from the website")
         val finish = importPart.substringAfter("fun finishImport(").substringBefore("fun cancelImport(")
-        assertTrue(finish.contains("setRegion(it)") && finish.contains("setAreas(it)"))
+        assertTrue(finish.contains("setAreas(it)"))
+        assertFalse(vm.contains("setRegion("))
         val rest = importPart.replace(finish, "")
-        assertFalse(rest.contains("setRegion(") || rest.contains("setAreas("))
+        assertFalse(rest.contains("setAreas("))
         assertFalse(rest.contains("settings.setSysd"))
     }
 

@@ -55,9 +55,6 @@ object Picks {
     /** At most this many topic lines per area show before "Show more". */
     const val SHOWN_PER_AREA = 4
 
-    /** Pre-ticking never goes past this, even for an Unlimited user, so first run stays short. */
-    const val PRE_TICK_CAP = 5
-
     /** Highest priority first, file order breaking ties. */
     fun ordered(items: List<LocalItem>): List<LocalItem> =
         items.withIndex().sortedWith(compareByDescending<IndexedValue<LocalItem>> { it.value.item.priority }.thenBy { it.index })
@@ -126,53 +123,23 @@ object Picks {
         }
 
     /**
-     * Free slots left: the cap minus active reminders (which includes the first
-     * reminder), never below zero. Null cap means no cap.
-     */
-    fun freeSlots(activeCount: Int, cap: Int?): Int? {
-        if (cap == null || cap <= 0) return null
-        return (cap - activeCount).coerceAtLeast(0)
-    }
-
-    /**
-     * Which items start ticked: the highest-priority ones across [items], never a
-     * `needsDate` item, never a low-confidence item (`preTick` false), never more than
-     * the free slots left, at most one per topic (its lead, Spec 15), and only among the
-     * first [SHOWN_PER_AREA] topic lines of each area, so every ticked item is on screen
-     * before "Show more". An [unlocked] user gets the top [PRE_TICK_CAP] whatever is
-     * active, the same cap as a new free user.
+     * Which items start ticked (Spec 15's rule): never a `needsDate` item, never a
+     * low-confidence item (`preTick` false), at most one per topic (its lead), and only among
+     * the first [SHOWN_PER_AREA] topic lines of each area, so every ticked item is on screen
+     * before "Show more" ([shownPerArea]; null for a screen with no "Show more", such as the
+     * import confirm screen). Spec 17 section E: no limit of 5 and no free-slot limit, as
+     * catalogue jobs never count towards the free limit.
      */
     fun preTicked(
         items: List<LocalItem>,
-        activeCount: Int,
-        unlocked: Boolean,
-        cap: Int?,
         areas: Set<String> = emptySet(),
         areaOrder: List<String> = ReminderCategory.ALL,
+        shownPerArea: Int? = SHOWN_PER_AREA,
     ): Set<String> {
-        val limit = if (unlocked) {
-            PRE_TICK_CAP
-        } else {
-            minOf(PRE_TICK_CAP, freeSlots(activeCount, cap) ?: PRE_TICK_CAP)
-        }
-        if (limit <= 0) return emptySet()
         val visible = topicGroups(items, areas, emptySet(), areaOrder)
-            .flatMap { (_, lines) -> lines.take(SHOWN_PER_AREA).map { it.lead } }
+            .flatMap { (_, lines) -> (if (shownPerArea == null) lines else lines.take(shownPerArea)).map { it.lead } }
             .filter { !it.item.needsDate && it.item.preTick }
-        return ordered(visible).take(limit).map { it.id }.toSet()
-    }
-
-    /** The counter: free slots left after [ticked] more, or null when there is no cap. */
-    fun freeLeft(activeCount: Int, ticked: Int, unlocked: Boolean, cap: Int?): Int? {
-        if (unlocked) return null
-        val slots = freeSlots(activeCount, cap) ?: return null
-        return slots - ticked
-    }
-
-    /** True when adding [ticked] would pass the free cap for a free user (so the paywall opens first). */
-    fun overCap(activeCount: Int, ticked: Int, unlocked: Boolean, cap: Int?): Boolean {
-        if (unlocked || cap == null || cap <= 0) return false
-        return activeCount + ticked > cap
+        return ordered(visible).map { it.id }.toSet()
     }
 }
 
@@ -226,7 +193,7 @@ object FirstDue {
         return if (at > now) thisYear else thisYear.plusYears(1)
     }
 
-    /** The item's repeat (after state rules). Monthly from-due-date repeats keep the first due's day. */
+    /** The item's repeat (its interval, the chosen frequency when one was picked). Monthly from-due-date repeats keep the first due's day. */
     fun rule(local: LocalItem, firstDue: LocalDate): RepeatRule? {
         val interval = local.interval
         val from = local.item.repeatFrom

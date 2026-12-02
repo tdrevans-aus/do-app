@@ -36,10 +36,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.evansappstudio.doapp.R
-import com.evansappstudio.doapp.billing.FreeTier
 import com.evansappstudio.doapp.catalogue.ListCodeError
 import com.evansappstudio.doapp.catalogue.LocalItem
-import com.evansappstudio.doapp.catalogue.Picks
 import com.evansappstudio.doapp.catalogue.PlannedAdd
 import java.time.LocalDate
 
@@ -50,7 +48,7 @@ import java.time.LocalDate
 @Composable
 fun ImportScreen(
     viewModel: SysdViewModel,
-    onAdd: (plans: List<PlannedAdd>, overCap: Boolean) -> Unit,
+    onAdd: (plans: List<PlannedAdd>) -> Unit,
     onClose: () -> Unit,
 ) {
     val state = viewModel.importState.collectAsStateWithLifecycle().value
@@ -61,10 +59,10 @@ fun ImportScreen(
             dates = viewModel.importDates,
             topicOpen = viewModel.importTopicOpen,
             onSubmit = viewModel::submitCode,
-            onUseRegion = viewModel::setUseRegionOffer,
             onUseAreas = viewModel::setUseAreasOffer,
-            onAdd = { chosen, overCap -> onAdd(viewModel.plan(chosen, viewModel.importDates.toMap()), overCap) },
+            onAdd = { chosen -> onAdd(viewModel.plan(chosen, viewModel.importDates.toMap(), viewModel.importFrequencies.toMap())) },
             onClose = onClose,
+            frequencies = viewModel.importFrequencies,
         )
     }
 }
@@ -77,10 +75,11 @@ fun ImportContent(
     dates: MutableMap<String, LocalDate>,
     topicOpen: MutableMap<String, Boolean>,
     onSubmit: (String) -> Unit,
-    onUseRegion: (Boolean) -> Unit,
     onUseAreas: (Boolean) -> Unit,
-    onAdd: (chosen: List<LocalItem>, overCap: Boolean) -> Unit,
+    onAdd: (chosen: List<LocalItem>) -> Unit,
     onClose: () -> Unit,
+    /** Spec 17: the frequency choices, item id to key, seeded from the list code. */
+    frequencies: MutableMap<String, String> = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf() },
 ) {
     when (state) {
         // After the process was stopped the screen comes back before any list: the code field,
@@ -88,7 +87,7 @@ fun ImportContent(
         null -> EnterCode(ImportUi.Enter(null), onSubmit, onClose)
         ImportUi.NothingForFirstRun -> Surface(color = DoLook.Ground, modifier = Modifier.fillMaxSize()) {}
         is ImportUi.Enter -> EnterCode(state, onSubmit, onClose)
-        is ImportUi.Ready -> ConfirmList(state, ticked, dates, topicOpen, onUseRegion, onUseAreas, onAdd, onClose)
+        is ImportUi.Ready -> ConfirmList(state, ticked, dates, topicOpen, frequencies, onUseAreas, onAdd, onClose)
     }
 }
 
@@ -145,9 +144,9 @@ private fun ConfirmList(
     ticked: MutableMap<String, Boolean>,
     dates: MutableMap<String, LocalDate>,
     topicOpen: MutableMap<String, Boolean>,
-    onUseRegion: (Boolean) -> Unit,
+    frequencies: MutableMap<String, String>,
     onUseAreas: (Boolean) -> Unit,
-    onAdd: (chosen: List<LocalItem>, overCap: Boolean) -> Unit,
+    onAdd: (chosen: List<LocalItem>) -> Unit,
     onClose: () -> Unit,
 ) {
     val start = state.start
@@ -156,27 +155,20 @@ private fun ConfirmList(
     val askDateFor = queueOf(askQueue).firstOrNull()?.let { id -> all.firstOrNull { it.id == id } }
     val chosen = all.filter { ticked[it.id] == true }
     val count = chosen.size
-    val cap = FreeTier.ACTIVE_REMINDER_CAP
-    val freeLeft = Picks.freeLeft(start.activeCount, count, start.unlocked, cap)
-    val overCap = Picks.overCap(start.activeCount, count, start.unlocked, cap)
     val alreadyAdded = start.import.items.filter { it.id in start.import.alreadyAdded }
     Scaffold(
         containerColor = DoLook.Ground,
         bottomBar = {
             Surface(color = DoLook.Surface) {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val counter = when {
-                        freeLeft == null -> pluralStringResource(R.plurals.sysd_selected, count, count)
-                        freeLeft >= 0 -> pluralStringResource(R.plurals.sysd_free_left, freeLeft, freeLeft)
-                        else -> pluralStringResource(R.plurals.sysd_over_free, -freeLeft, -freeLeft, cap ?: 0)
-                    }
-                    Text(counter, style = MaterialTheme.typography.bodyMedium, color = if (overCap) DoLook.Alarm else DoLook.Secondary)
+                    // Spec 17 section E: catalogue jobs are always free, so no free-slot counter.
+                    Text(pluralStringResource(R.plurals.sysd_selected, count, count), style = MaterialTheme.typography.bodyMedium, color = DoLook.Secondary)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = onClose, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
                             Text(stringResource(R.string.import_not_now))
                         }
                         Spacer(Modifier.weight(1f))
-                        Button(onClick = { onAdd(chosen, overCap) }, enabled = count > 0, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
+                        Button(onClick = { onAdd(chosen) }, enabled = count > 0, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
                             Text(
                                 if (count == 0) {
                                     stringResource(R.string.sysd_nothing_ticked)
@@ -203,10 +195,6 @@ private fun ConfirmList(
                     if (start.import.unknownOrdinals.isNotEmpty()) {
                         Text(stringResource(R.string.import_some_newer), style = MaterialTheme.typography.bodyMedium, color = DoLook.Secondary)
                     }
-                    // Spec 17: UI to follow. Codes carry no region, so offer.region is always null.
-                    start.offer.region?.let { region ->
-                        OfferRow(stringResource(R.string.import_use_region, stateName(region.code.orEmpty(), short = false)), state.useRegionOffer, onUseRegion)
-                    }
                     start.offer.areas?.let {
                         OfferRow(stringResource(R.string.import_use_areas), state.useAreasOffer, onUseAreas)
                     }
@@ -231,6 +219,7 @@ private fun ConfirmList(
                         open = topicOpen[line.topicId] == true,
                         onOpen = { topicOpen[line.topicId] = it },
                         onAskDates = { ids -> askQueue = queued(askQueue, ids) },
+                        frequencies = frequencies,
                     )
                 }
             }

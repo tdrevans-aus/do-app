@@ -109,7 +109,7 @@ class CatalogueParserTest {
         // Spec 17: no "check your state's rules" overlay; the shared words everywhere, and no
         // item says rules vary by place (topic sources carry "check your local ..." instead).
         listOf("kids-school-forms", "pets-microchip-details").forEach { id ->
-            assertEquals(id, catalogue.item(id)!!.why, CatalogueFilter.localise(catalogue.item(id)!!, Region("AU-WA")).why)
+            assertEquals(id, catalogue.item(id)!!.why, CatalogueFilter.localise(catalogue.item(id)!!).why)
         }
         assertTrue(catalogue.items.none { it.rulesVary })
     }

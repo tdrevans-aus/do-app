@@ -272,10 +272,8 @@ data class ListImport(
     val toAdd: List<LocalItem> get() = items.filter { it.id !in alreadyAdded }
 }
 
-/** What the import offers to save as the person's own settings (never overwriting theirs). */
+/** What the import offers to save as the person's own settings (never overwriting theirs). Spec 17: no region. */
 data class ListImportOffer(
-    /** Spec 17: always null, as codes carry no region. The offer row goes with the app's Spec 17 UI work. */
-    val region: Region? = null,
     val areas: Set<String>?,
 )
 
@@ -294,7 +292,7 @@ object ListImports {
             }
         }
         // Spec 17: the shared words; there are no local rules any more.
-        val items = catalogue.items.filter { it.id in found }.map { CatalogueFilter.localise(it, Region.OUTSIDE) }
+        val items = catalogue.items.filter { it.id in found }.map { CatalogueFilter.localise(it) }
         val frequencies = items.mapNotNull { local ->
             Frequencies.choiceFor(local.item, local.item.ordinal?.let { payload.choices[it] })?.let { local.id to it }
         }.toMap()
@@ -315,10 +313,8 @@ data class ImportStart(
     val offer: ListImportOffer,
     /** Topic lines of the items that can still be added, by area (Spec 15). */
     val groups: List<Pair<String, List<TopicLine>>>,
-    /** Pre-ticked: within the free slots, at most one per topic (its lead), as Spec 15 picks. */
+    /** Pre-ticked: at most one per topic (its lead), as Spec 15 picks. Spec 17: no free-slot limit. */
     val preTicked: Set<String>,
-    val activeCount: Int = 0,
-    val unlocked: Boolean = false,
 )
 
 object ImportStarts {
@@ -328,15 +324,13 @@ object ImportStarts {
         catalogue: Catalogue,
         currentAreas: Set<String>,
         added: Set<String>,
-        activeCount: Int,
-        unlocked: Boolean,
-        cap: Int?,
     ): ImportStart {
         val offer = ListImports.offer(payload, currentAreas)
         val import = ListImports.resolve(payload, catalogue, added)
         val groups = Picks.topicGroups(import.toAdd, emptySet(), emptySet(), ReminderCategory.ALL)
-        val pre = Picks.preTicked(groups.flatMap { (_, lines) -> lines.flatMap { it.items } }, activeCount, unlocked, cap)
-        return ImportStart(import, offer, groups, pre, activeCount, unlocked)
+        // The confirm screen lists every line (no "Show more"), so every topic's lead can be ticked.
+        val pre = Picks.preTicked(groups.flatMap { (_, lines) -> lines.flatMap { it.items } }, shownPerArea = null)
+        return ImportStart(import, offer, groups, pre)
     }
 }
 

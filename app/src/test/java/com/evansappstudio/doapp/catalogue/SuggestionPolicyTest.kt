@@ -9,7 +9,7 @@ import java.time.LocalDate
 
 /** Spec 11 section F: when Stuff You Should Do is offered again. */
 class SuggestionPolicyTest {
-    private val wa: List<LocalItem> by lazy { CatalogueFilter.forRegion(bundled(), Region("AU-WA")) }
+    private val wa: List<LocalItem> by lazy { CatalogueFilter.all(bundled()) }
     private val skipDay = LocalDate.parse("2026-11-27")
 
     private fun input(

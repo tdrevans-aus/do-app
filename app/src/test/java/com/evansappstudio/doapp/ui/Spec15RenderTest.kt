@@ -16,9 +16,6 @@ import com.evansappstudio.doapp.catalogue.CardKind
 import com.evansappstudio.doapp.catalogue.CatalogueFilter
 import com.evansappstudio.doapp.catalogue.CatalogueParser
 import com.evansappstudio.doapp.catalogue.LocalItem
-import com.evansappstudio.doapp.catalogue.Region
-import com.evansappstudio.doapp.catalogue.RegionSetting
-import com.evansappstudio.doapp.catalogue.RegionSource
 import com.evansappstudio.doapp.catalogue.SuggestionCard
 import com.evansappstudio.doapp.catalogue.Topics
 import org.junit.Assert.assertEquals
@@ -54,10 +51,8 @@ class Spec15RenderTest {
 
     private val items: List<LocalItem> by lazy {
         val file = listOf(File("src/main/assets/catalogue/sysd.json"), File("app/src/main/assets/catalogue/sysd.json")).first { it.isFile }
-        CatalogueFilter.forRegion(CatalogueParser.parse(file.readText()).catalogue, Region("AU-WA"))
+        CatalogueFilter.all(CatalogueParser.parse(file.readText()).catalogue)
     }
-
-    private val wa = RegionSetting(Region("AU-WA"), RegionSource.AUTO, needsChoice = false)
 
     @Test
     fun at10CatalogueTabShowsTheLeadExpandsAndAddsAll() {
@@ -68,8 +63,6 @@ class Spec15RenderTest {
                 CatalogueContent(
                     items = items,
                     added = emptySet(),
-                    region = wa,
-                    onRegion = {},
                     onAdd = { item, _ -> one += item.id },
                     onRemove = {},
                     onAddAll = { list -> all += list.map { it.id } },
@@ -94,7 +87,7 @@ class Spec15RenderTest {
     fun at10CatalogueSearchGroupsWhatIsLeft() {
         compose.setContent {
             DoLookTheme {
-                CatalogueContent(items = items, added = emptySet(), region = wa, onRegion = {}, onAdd = { _, _ -> }, onRemove = {})
+                CatalogueContent(items = items, added = emptySet(), onAdd = { _, _ -> }, onRemove = {})
             }
         }
         compose.onNodeWithText("Search").performTextInput("air conditioner")
@@ -117,7 +110,7 @@ class Spec15RenderTest {
         compose.onNodeWithText("Test the smoke alarms").performClick()
         assertEquals(mapOf("home-smoke-alarm-test" to true), ticked.toMap())
         compose.onNodeWithText("Check smoke alarm expiration dates").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Tick all in Smoke alarms").performClick()
+        compose.onNodeWithContentDescription("Check all in Smoke alarms").performClick()
         compose.waitForIdle()
         assertEquals(mapOf("home-smoke-alarm-test" to true, "home-smoke-alarm-expiry" to true), ticked.toMap())
         compose.onNodeWithText("Check smoke alarm expiration dates").assertExists()
@@ -136,7 +129,7 @@ class Spec15RenderTest {
                 PickTopicLine(line, ticked, emptyMap<String, LocalDate>(), open = false, onOpen = {}, onAskDates = { asked += it })
             }
         }
-        compose.onNodeWithContentDescription("Tick all in Microchip and pet license").performClick()
+        compose.onNodeWithContentDescription("Check all in Microchip and pet license").performClick()
         assertEquals(mapOf("pets-microchip-details" to true), ticked.toMap())
         assertEquals(listOf(listOf("pets-council-registration")), asked)
     }
@@ -299,7 +292,7 @@ class Spec15NarrowRenderTest {
     @Test
     fun theRenterReportTitleWrapsOnStep4() {
         val file = listOf(File("src/main/assets/catalogue/sysd.json"), File("app/src/main/assets/catalogue/sysd.json")).first { it.isFile }
-        val items = CatalogueFilter.forRegion(CatalogueParser.parse(file.readText()).catalogue, Region("AU-WA"))
+        val items = CatalogueFilter.all(CatalogueParser.parse(file.readText()).catalogue)
         val line = Topics.lines(items).first { it.topicId == "rental-repairs" }
         val title = "Report leaks, roof or gutter problems to your landlord or property manager"
         assertEquals(title, line.lead.title)

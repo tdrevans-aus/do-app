@@ -6,7 +6,6 @@ import com.evansappstudio.doapp.DoApp
 import com.evansappstudio.doapp.UserUnlock
 import com.evansappstudio.doapp.alarm.DoAlarmLog
 import com.evansappstudio.doapp.alarm.ReminderCategory
-import com.evansappstudio.doapp.catalogue.RegionResolver
 import com.evansappstudio.doapp.catalogue.SuggestionState
 import com.evansappstudio.doapp.data.SettingsStore
 import kotlinx.coroutines.launch
@@ -19,7 +18,7 @@ import java.time.LocalDate
  *
  * adb shell am broadcast -n com.evansappstudio.doapp/.debug.DebugReceiver -a com.evansappstudio.doapp.debug.<ACTION> ...
  * - CATALOGUE_DUMP
- * - SET_REGION --es region AU-WA|AU-NSW|...|AU|none|auto
+ * (Spec 17: SET_REGION is gone; Do has no region.)
  * - SUGGESTION_DUMP
  * - SUGGESTION_RESET [--ez firstRun true]
  * - SET_PROFILE --es areas home,car|none
@@ -31,13 +30,11 @@ internal object SysdDebug {
         app.container.scope.launch {
             try {
                 val service = app.container.catalogue
-                val region = service.region()
                 val catalogue = service.catalogue
                 val added = service.actions.addedIds()
                 DoAlarmLog.catalogue(
                     "count=${catalogue.items.size} catalogueVersion=${catalogue.catalogueVersion} " +
-                        "skipped=${service.parse.skipped.size} region=${RegionResolver.token(region.region)} " +
-                        "source=${region.source} needsChoice=${region.needsChoice} visible=${service.items().size} " +
+                        "skipped=${service.parse.skipped.size} visible=${service.items().size} " +
                         "areas=${service.areas().joinToString(",").ifEmpty { "none" }} " +
                         "onboarding=${app.container.settings.sysdOnboarding()} added=${added.sorted().joinToString(",").ifEmpty { "none" }} " +
                         "topics=${catalogue.items.map { it.topic.id }.distinct().size} schema=${catalogue.schema}",
@@ -48,25 +45,6 @@ internal object SysdDebug {
                 pending.finish()
             }
         }
-    }
-
-    fun setRegion(context: Context, raw: String?) {
-        val app = unlockedApp(context, "catalogue") ?: return
-        val service = app.container.catalogue
-        when {
-            raw?.trim().equals("auto", ignoreCase = true) -> service.setRegion(null)
-            else -> {
-                val region = RegionResolver.parse(raw)
-                if (region == null) {
-                    DoAlarmLog.catalogue("bad region=$raw")
-                    return
-                }
-                service.setRegion(region)
-            }
-        }
-        app.container.backup.noteChange()
-        val now = service.region()
-        DoAlarmLog.catalogue("region=${RegionResolver.token(now.region)} source=${now.source} needsChoice=${now.needsChoice}")
     }
 
     fun suggestionDump(context: Context, pending: BroadcastReceiver.PendingResult) {
