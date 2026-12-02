@@ -1,8 +1,10 @@
 // /l/<code>: shows a shared list with the two buttons and the typed code.
 // Vercel rewrites /l/<anything> to this page; ?c=<code> works too.
-import { decodeCode, formatCode, listLinks, normaliseCode, BAD_CODE_MESSAGE } from './lib/listcode.js';
+// Spec 17: each job shows the frequency the code carries (choiceKey falls back to the default).
+import { decodeCode, formatCode, listLinks, normaliseCode, choiceKey, BAD_CODE_MESSAGE } from './lib/listcode.js';
 import { getList, saveList, loadCatalogue } from './store.js';
-import { joinAnd, lowerFirst, howText } from './lib/text.js';
+import { joinAnd, lowerFirst, howTextFor } from './lib/text.js';
+import { copyText, shareOrCopy } from './share.js';
 
 const $ = (sel) => document.querySelector(sel);
 const page = $('[data-landing]');
@@ -44,8 +46,12 @@ async function start() {
   try {
     catalogue = await loadCatalogue();
   } catch {
-    catalogue = { items: [], retired: [], areas: [] };
+    catalogue = { items: [], retired: [], areas: [], frequencies: [] };
   }
+  const frequencies = catalogue.frequencies || [];
+  const frequencyKeys = frequencies.map((f) => (f ? f.key : undefined));
+  /** The frequency key for an item on this list. */
+  const keyFor = (item) => choiceKey(item, r.choices[item.ordinal], frequencyKeys);
   const byOrdinal = new Map(catalogue.items.map((i) => [i.ordinal, i]));
   // Same order as the list builder: by area, then topic line.
   const order = [];
@@ -71,7 +77,11 @@ async function start() {
     a.textContent = item.title;
     const b = document.createElement('b');
     b.append(a);
-    li.append(b, ', ' + lowerFirst(howText(item)));
+    const how = document.createElement('span');
+    how.className = 'landing-how';
+    how.dataset.how = item.id;
+    how.textContent = lowerFirst(howTextFor(item, keyFor(item), frequencies));
+    li.append(b, ', ', how);
     return li;
   }));
   const links = listLinks(r.raw);
@@ -79,12 +89,24 @@ async function start() {
   $('[data-app-link]').href = links.app;
   $('[data-code]').textContent = formatCode(r.raw);
   document.title = 'A list for Do: ' + formatCode(r.raw);
+  const status = $('[data-copied]');
+  $('[data-copy="code"]').addEventListener('click', () => copyText(formatCode(r.raw), status, 'Code copied'));
+  $('[data-share]').addEventListener('click', () => shareOrCopy({
+    title: 'A Stuff You Should Do list',
+    text: n + (n === 1 ? ' thing' : ' things') + ' to remember, for the Do app. Open the link, or type ' + formatCode(r.raw) + ' in Do.',
+    url: links.web,
+  }, status));
 
   $('[data-edit-list]').addEventListener('click', () => {
     const list = getList();
     list.items = [...list.items, ...known.map((i) => i.id)];
     list.areas = [...list.areas, ...r.areas];
     list.unticked = list.unticked.filter((id) => !known.some((i) => i.id === id));
+    for (const item of known) {
+      const key = keyFor(item);
+      if (key === item.every) delete list.choices[item.id];
+      else list.choices[item.id] = key;
+    }
     saveList(list);
     window.location.assign('/my-list/#send');
   });
@@ -102,6 +124,9 @@ function showNewer(raw) {
   $('[data-app-link]').href = links.app;
   $('[data-code]').textContent = formatCode(raw);
   $('[data-edit-list]').hidden = true;
+  const status = $('[data-copied]');
+  $('[data-copy="code"]').addEventListener('click', () => copyText(formatCode(raw), status, 'Code copied'));
+  $('[data-share]').addEventListener('click', () => shareOrCopy({ title: 'A list for Do', text: 'A list for the Do app.', url: links.web }, status));
 }
 
 function showError(typed) {

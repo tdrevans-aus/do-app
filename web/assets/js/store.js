@@ -1,8 +1,7 @@
-// The list and the chosen region, kept in this browser only (localStorage). Never sent anywhere.
-import { guessRegion, cleanRegion } from './lib/regions.js';
+// The list, kept in this browser only (localStorage). Never sent anywhere. Spec 17: the site
+// never asks or works out where someone lives, so there is nothing else to keep.
 
 const LIST_KEY = 'do.list.v1';
-const REGION_KEY = 'do.region.v1';
 const memory = {};
 
 function read(key) {
@@ -28,27 +27,40 @@ const uniq = (a) => [...new Set(a)];
 
 /**
  * { items: [ids], areas: [area ids], seen: [area ids already suggested],
- *   unticked: [ids the visitor took off, so suggestions never tick them again] }
+ *   unticked: [ids the visitor took off, so suggestions never tick them again],
+ *   choices: { id: frequency key } for jobs whose "how often" is not their default }
  */
 export function getList() {
+  const empty = { items: [], areas: [], seen: [], unticked: [], choices: {} };
   try {
     const v = JSON.parse(read(LIST_KEY) || 'null') || {};
-    return {
-      items: Array.isArray(v.items) ? v.items.filter((x) => typeof x === 'string') : [],
-      areas: Array.isArray(v.areas) ? v.areas.filter((x) => typeof x === 'string') : [],
-      seen: Array.isArray(v.seen) ? v.seen.filter((x) => typeof x === 'string') : [],
-      unticked: Array.isArray(v.unticked) ? v.unticked.filter((x) => typeof x === 'string') : [],
-    };
+    const strings = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string') : []);
+    const choices = {};
+    if (v.choices && typeof v.choices === 'object' && !Array.isArray(v.choices)) {
+      for (const [id, key] of Object.entries(v.choices)) if (typeof key === 'string') choices[id] = key;
+    }
+    return { items: strings(v.items), areas: strings(v.areas), seen: strings(v.seen), unticked: strings(v.unticked), choices };
   } catch {
-    return { items: [], areas: [], seen: [], unticked: [] };
+    return empty;
   }
 }
 
 export function saveList(list) {
+  const items = uniq(list.items);
+  // Only jobs on the list keep a choice.
+  const choices = Object.fromEntries(Object.entries(list.choices || {}).filter(([id]) => items.includes(id)));
   write(LIST_KEY, JSON.stringify({
-    items: uniq(list.items), areas: uniq(list.areas), seen: uniq(list.seen || []), unticked: uniq(list.unticked || []),
+    items, areas: uniq(list.areas), seen: uniq(list.seen || []), unticked: uniq(list.unticked || []), choices,
   }));
   window.dispatchEvent(new CustomEvent('do:list'));
+}
+
+/** Sets how often for a job on the list; the default (or null) clears the choice. */
+export function setChoice(id, key, defaultKey) {
+  const list = getList();
+  if (!key || key === defaultKey) delete list.choices[id];
+  else list.choices[id] = key;
+  saveList(list);
 }
 
 export function hasItem(id) {
@@ -74,24 +86,6 @@ export function clearList() {
   window.dispatchEvent(new CustomEvent('do:list'));
 }
 
-/** { code, chosen }: a stored choice, or a guess from the time zone and languages. */
-export function getRegion() {
-  const stored = read(REGION_KEY);
-  if (stored && (stored === 'none' || cleanRegion(stored))) return { code: stored, chosen: true };
-  let zone = '';
-  try {
-    zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-  } catch {
-    zone = '';
-  }
-  return { code: guessRegion(zone, navigator.languages || [navigator.language]), chosen: false };
-}
-
-export function setRegion(code) {
-  write(REGION_KEY, code);
-  window.dispatchEvent(new CustomEvent('do:region'));
-}
-
 /** Calls fn when the list changes here or in another tab. */
 export function onListChange(fn) {
   window.addEventListener('do:list', fn);
@@ -100,18 +94,11 @@ export function onListChange(fn) {
   });
 }
 
-export function onRegionChange(fn) {
-  window.addEventListener('do:region', fn);
-  window.addEventListener('storage', (e) => {
-    if (e.key === REGION_KEY) fn();
-  });
-}
-
 let cataloguePromise;
 /** The catalogue as built for the browser (assets/catalogue.json). */
 export function loadCatalogue() {
   cataloguePromise ||= fetch('/assets/catalogue.json').then((r) => {
-    if (!r.ok) throw new Error('Catalogue ' + r.status);
+    if (!r.ok) throw new Error('Could not load the data: ' + r.status);
     return r.json();
   });
   return cataloguePromise;
