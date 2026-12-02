@@ -155,7 +155,8 @@ a.card:hover .card-title { color: var(--accent); }
 .page { padding-top: 48px; padding-bottom: 64px; display: flex; flex-direction: column; gap: 32px; }
 .page-tight { padding-top: 28px; gap: 24px; }
 .intro { display: flex; flex-direction: column; gap: 12px; max-width: 720px; }
-.search { flex: 1 1 360px; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; background: var(--card); border: 1px solid var(--line-2); border-radius: 14px; }
+.search-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.search { flex: 1 1 300px; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; background: var(--card); border: 1px solid var(--line-2); border-radius: 14px; }
 .search:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
 .search input { flex-grow: 1; min-width: 0; border: 0; outline: none; font-family: inherit; font-size: 16px; background: transparent; color: var(--ink); min-height: 48px; }
 .search input::placeholder { color: #6B7280; }
@@ -163,10 +164,10 @@ a.card:hover .card-title { color: var(--accent); }
 .result { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); text-decoration: none; color: var(--ink); }
 .result b { font-size: 16px; font-weight: 600; }
 .result span { font-size: 14px; color: var(--muted); }
-.seasonal { display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: 18px; background: var(--amber-bg); color: var(--amber-ink); }
-.seasonal h2 { margin: 0; font-family: var(--display); font-size: 22px; font-weight: 700; }
-.seasonal p { margin: 0; font-size: 16px; }
-.seasonal .btn { align-self: flex-start; }
+/* "Build my list" stands apart from search (Spec 17 F.1): its own section, its own style. */
+.build-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 24px; border-radius: 18px; background: var(--amber-bg); border: 1px solid var(--amber-line); color: var(--amber-ink); }
+.build-cta-text { flex: 999 1 320px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.build-cta .body-copy { color: var(--amber-ink); }
 .h-sub { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 700; }
 
 /* Breadcrumb */
@@ -186,7 +187,6 @@ a.card:hover .card-title { color: var(--accent); }
 .topic-lead { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
 .topic-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
 .more { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line-2); background: var(--card); font-family: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
-.tag-vary { font-size: 12px; font-weight: 600; color: var(--blue); background: var(--blue-bg); border-radius: 6px; padding: 3px 7px; }
 .jobs { list-style: none; margin: 0; padding: 0 16px 12px; display: flex; flex-direction: column; border-top: 1px solid var(--soft); }
 .job { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; border-bottom: 1px solid var(--soft); }
 .job:last-child { border-bottom: 0; }
@@ -203,14 +203,6 @@ a.card:hover .card-title { color: var(--accent); }
 .answer-big { margin: 0; font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1.2; }
 .answer-list { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-family: var(--display); font-size: 24px; font-weight: 700; line-height: 1.25; }
 .answer p.answer-note { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink-2); }
-.local { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 16px; background: var(--blue-bg); color: var(--blue-ink); }
-.local-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.local-title { font-size: 15px; font-weight: 600; margin: 0; }
-.local label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
-.local select, .field select { min-height: 44px; max-width: 100%; padding: 0 10px; border-radius: 10px; border: 1px solid var(--blue-line); background: #FFFFFF; font-family: inherit; font-size: 15px; color: var(--ink); }
-.local-notes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 16px; line-height: 1.5; }
-.local .tiny { color: var(--blue-ink); }
-.local a { color: var(--blue-ink); }
 .prose { display: flex; flex-direction: column; gap: 10px; }
 .safety { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
 .jobcard { display: flex; flex-direction: column; gap: 12px; padding: 22px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); scroll-margin-top: 16px; }
@@ -228,18 +220,25 @@ a.card:hover .card-title { color: var(--accent); }
 
 /* My list flow */
 .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.steps li { padding: 6px 12px; border-radius: 16px; font-size: 14px; font-weight: 600; background: var(--soft); color: var(--ink-2); }
-.steps li[aria-current="step"] { background: var(--ink); color: #FFFFFF; }
+.step-pill { min-height: 44px; padding: 0 14px; border-radius: 22px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: var(--card); color: var(--ink); border: 1px solid var(--line-2); text-decoration: underline; text-underline-offset: 3px; }
+.step-pill:hover { color: var(--accent); }
+.step-pill[aria-current="step"] { background: var(--ink); color: #FFFFFF; border-color: var(--ink); text-decoration: none; cursor: default; }
+.step-pill:disabled { background: var(--soft); color: var(--muted); border-color: var(--soft); text-decoration: none; cursor: not-allowed; }
 .area-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; }
 .area-btn { min-height: 64px; padding: 12px 16px; border-radius: 14px; text-align: left; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; background: var(--card); color: var(--ink); border: 2px solid #D5D8DE; }
 .area-btn[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
-.field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; color: var(--ink-2); }
-.field select { border-color: var(--line-2); }
 .picks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .pick { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
 .pick-area { font-size: 13px; font-weight: 600; color: var(--muted); }
 .chosen { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 17px; color: var(--ink-2); }
 .chosen b { color: var(--ink); font-weight: 600; }
+.chosen-choices { list-style: none; padding: 0; gap: 8px; }
+.chosen-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.chosen-item b { flex: 999 1 220px; min-width: 0; }
+.how-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; font-size: 14px; font-weight: 600; color: var(--muted); }
+.how-field select { min-height: 44px; min-width: 0; max-width: 100%; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #FFFFFF; font-family: inherit; font-size: 15px; color: var(--ink); }
+.recommend { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--blue-ink); }
+.share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .send { display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 18px; background: var(--ink); color: #FFFFFF; }
 .send h2 { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 700; }
 .send p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--on-dark); }

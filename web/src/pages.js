@@ -1,17 +1,14 @@
-// Page templates. Every page is plain HTML; site.js adds the list, search and region panel.
+// Page templates. Every page is plain HTML; site.js adds the list and search.
 
 import { html, raw, jsonScript } from './html.js';
 import { SITE } from './config.js';
 import { GUIDE_PATH } from './catalogue.js';
-import { REGIONS } from './lib/regions.js';
 import {
-  howText, rangeText, questionFor, phraseFor, joinAnd, splitWhy, lowerFirst, capitalise,
-  intervalPhrase, sentences, addAllLabel, publicSource,
+  howText, questionFor, joinAnd, splitWhy, lowerFirst, intervalPhrase, sentences, addAllLabel, choicesPhrase,
 } from './lib/text.js';
 
-// Markers around local (place-specific) content, so tests can check the shared text alone.
-const LOCAL = raw('<!--local-->');
-const END_LOCAL = raw('<!--/local-->');
+/** The standard share icon (three linked dots), drawn inline: no icon library. */
+export const SHARE_ICON = raw('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"></path></svg>');
 
 const SEARCH_ICON = raw('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4B5563" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>');
 
@@ -54,7 +51,7 @@ function footer(kind) {
 </footer>`;
   }
   return html`<footer class="wrap site-footer ruled">
-<span>General guidance only. Check the rules where you live and ask a professional where it matters.</span>
+<span>General guidance only. Advice varies by place, so check your local advice and ask a professional where it matters.</span>
 <a href="/suggest/">Suggest something</a>
 <a href="/privacy/">Privacy</a>
 <a href="/terms/">Terms</a>
@@ -70,7 +67,7 @@ export function playSlot({ href = SITE.playUrl, note = "(Google's badge goes her
 export function layout({ path, title, description, body, current = null, footerKind = 'guide', scripts = ['site.js'], jsonLd = [], noindex = false, ogType = 'website', canonicalUrl = true }) {
   const canonical = url(path);
   return `<!doctype html>
-<html lang="en-AU">
+<html lang="en-US">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -114,12 +111,6 @@ function breadcrumbLd(trail) {
   };
 }
 
-function regionOptions() {
-  const groups = [...new Set(REGIONS.map((r) => r.group))];
-  return groups.map((g) => html`<optgroup label="${g}">${REGIONS.filter((r) => r.group === g).map((r) =>
-    html`<option value="${r.code}">${r.name}</option>`)}</optgroup>`);
-}
-
 /** A list toggle button; site.js keeps its state and words in step with the list. */
 function addButton({ ids, style, name, extraClass = '' }) {
   const initial = {
@@ -154,7 +145,7 @@ export function homePage(model) {
 ${playSlot()}
 <a class="btn btn-outline btn-lg" href="${GUIDE_PATH}">Browse Stuff You Should Do</a>
 </div>
-<p class="small">Free for up to 5 active reminders at a time. iPhone coming later.</p>
+<p class="small">For Android phones. iPhone coming later.</p>
 </div>
 <div class="hero-phone">
 <div class="phone" role="img" aria-label="A Do nag on a phone lock screen: Pick up the prescription, nagging every 5 minutes until you mark it done.">
@@ -184,19 +175,19 @@ ${pillars.map((p) => html`<div class="pillar"><span class="chip ${p.cls}">${p.ch
 <div>
 <p class="eyebrow eyebrow-amber">Stuff You Should Do</p>
 <h2 id="sysd-h" class="display h-section">The things most people forget, and how often to do them</h2>
-<p class="body-copy">A free guide to looking after your home, car, health, money and more, with local rules where we have them.</p>
+<p class="body-copy">A free guide to looking after your home, car, health, money and more, with how often most people should do each job.</p>
 </div>
 <a class="btn btn-dark" href="${GUIDE_PATH}">See the whole guide</a>
 </div>
 <div class="cards">
-${popular.map((t) => html`<a class="card" href="${t.items.length > 1 ? t.path + '#' + t.lead.id : t.path}"><span class="card-kicker">${t.area.short}</span><span class="card-title">${t.lead.title}</span><span class="card-meta">${t.items.length > 1 ? howText(t.lead) : rangeText(t.lead)}</span></a>`)}
+${popular.map((t) => html`<a class="card" href="${t.items.length > 1 ? t.path + '#' + t.lead.id : t.path}"><span class="card-kicker">${t.area.short}</span><span class="card-title">${t.lead.title}</span><span class="card-meta">${howText(t.lead)}</span></a>`)}
 </div>
 </section>
 <section id="price" class="price dark" aria-labelledby="price-h">
 <div class="wrap section">
 <div class="price-copy">
-<h2 id="price-h" class="display h-section">5 active reminders free. Unlimited for A$3.99 your first year.</h2>
-<p>Free means up to 5 reminders on the go at once; finished ones don't count. Unlimited is A$3.99 for the first year, then A$9.99 a year. No ads, ever. AI assistants are free for everyone. If you stop paying, your reminders keep nagging.</p>
+<h2 id="price-h" class="display h-section" data-pricing-line>Stuff You Should Do is always free. Your own reminders: 5 free, or go Unlimited.</h2>
+<p>See Google Play for the Unlimited price where you are. No ads, ever. AI assistants are free for everyone. If you stop paying, your reminders keep nagging.</p>
 </div>
 ${playSlot()}
 </div>
@@ -236,36 +227,38 @@ export function guidePage(model) {
 <div class="intro">
 <p class="eyebrow eyebrow-amber">Stuff You Should Do</p>
 <h1 class="display h-guide">The things people forget, and how often to do them</h1>
-<p class="lede">Jobs for your home, car, health, money, kids, pets and digital life, with more added as we check them. Local rules are shown where we have them for where you live. Pick what applies and Do will remind you.</p>
+<p class="lede">Jobs for your home, car, health, money, kids, pets and digital life, with more added as we check them. Each one comes with a sensible default for how often, and you choose what suits you. Pick what applies and Do will remind you.</p>
 </div>
-<div class="row">
-<form class="search" role="search" action="${GUIDE_PATH}" method="get" data-search-form>
+<form class="search-row" role="search" action="${GUIDE_PATH}" method="get" data-search-form>
+<div class="search">
 ${SEARCH_ICON}
 <label for="q" class="sr-only">Search the guide</label>
 <input id="q" name="q" type="search" autocomplete="off" placeholder="Search, for example gutters or registration" data-search>
-</form>
-<a class="btn btn-accent btn-lg" href="/my-list/">Build my list in 30 seconds</a>
 </div>
+<button type="submit" class="btn btn-outline btn-lg" data-search-button>Search</button>
+</form>
 <div class="stack gap-8" data-results hidden>
 <p class="small" data-result-line role="status"></p>
 <ul class="results" data-result-list></ul>
 </div>
+<section class="build-cta" aria-labelledby="build-h" data-build-cta>
+<div class="build-cta-text">
+<h2 id="build-h" class="h-sub">Not sure where to start?</h2>
+<p class="body-copy">Tell us what you look after and we'll suggest the things people forget.</p>
+</div>
+<a class="btn btn-accent btn-lg" href="/my-list/" data-build-list>Build my list in 30 seconds</a>
+</section>
 <section class="stack gap-16" aria-labelledby="areas">
 <h2 id="areas" class="h-sub">Browse by what you look after</h2>
 <div class="cards">
 ${model.areas.map((a) => html`<a class="card" href="${a.path}"><span class="card-title">${a.name}</span><span class="card-meta">${areaExamples(a)}</span><span class="card-count">${a.jobCount} ${a.jobCount === 1 ? 'job' : 'jobs'}</span></a>`)}
 </div>
 </section>
-<section class="seasonal" aria-labelledby="seasonal-h" data-seasonal hidden>
-<h2 id="seasonal-h" data-seasonal-title>Coming up soon</h2>
-<p data-seasonal-text></p>
-<div data-seasonal-button></div>
-</section>
 </main>`;
   return layout({
     path: GUIDE_PATH,
     title: 'Stuff You Should Do: the things people forget, and how often to do them',
-    description: 'A free guide to looking after your home, car, health, money, kids, pets and digital life: what to do, how often, and local rules where we have them.',
+    description: 'A free guide to looking after your home, car, health, money, kids, pets and digital life: what to do and how often, with sources.',
     body,
     current: 'guide-index',
     jsonLd: [breadcrumbLd([GUIDE_CRUMB]), {
@@ -298,16 +291,14 @@ ${crumbs(trail)}
 ${area.topics.map(({ topic, items }) => {
     const multi = items.length > 1;
     const lead = items[0];
-    const varies = items.some((i) => i.rulesVary);
     const listId = 'jobs-' + topic.id;
     return html`<li class="topic">
 <div class="topic-head">
 <div class="topic-text">
 <h2><a href="${topic.path}">${topic.name}</a></h2>
 <p class="topic-lead">${topicLead(lead)}</p>
-${multi || varies ? html`<div class="topic-tools">
-${multi ? html`<button type="button" class="more" aria-expanded="false" aria-controls="${listId}" data-more="+${items.length - 1} more"><span data-text>+${items.length - 1} more</span><span class="sr-only"> in ${topic.name}</span></button>` : ''}
-${varies ? html`<span class="tag-vary">Local rules vary</span>` : ''}
+${multi ? html`<div class="topic-tools">
+<button type="button" class="more" aria-expanded="false" aria-controls="${listId}" data-more="+${items.length - 1} more"><span data-text>+${items.length - 1} more</span><span class="sr-only"> in ${topic.name}</span></button>
 </div>` : ''}
 </div>
 ${addButton({ ids: items.map((i) => i.id), style: 'topic', name: topic.name })}
@@ -341,44 +332,26 @@ function answerNote(item) {
   if (item.health) parts.push("This is a reminder, not medical advice: ask your doctor or health professional what's right for you.");
   else if (item.needsDate) parts.push('Go by your own due date, which is different for everyone.');
   else if (item.repeatFrom === 'COMPLETION') parts.push('Counted from the last time you did it.');
-  if (item.rulesVary) parts.push('Rules can differ where you live.');
   return parts.join(' ');
 }
 
+/** "In Do you can choose every month, every 3 months or every year." */
+function choicesLine(item, model) {
+  if (!item.choices || item.choices.length < 2) return '';
+  return 'In Do you can choose ' + choicesPhrase(item, model.frequencies) + '.';
+}
+
 /**
- * The data the region panel needs. A rule's source note is passed on only when it can be
- * shown to readers; internal notes become `source: null` ("[Sources to be added]").
+ * Sources (Spec 17): a few example links for the topic, US first, then the line saying advice
+ * varies by place. No per-place rule notes.
  */
-function panelData(items) {
-  return items.map((i) => ({
-    id: i.id, title: i.title, interval: i.interval, needsDate: i.needsDate, suggestedMonth: i.suggestedMonth,
-    health: i.health, regions: i.regions, hiddenIn: i.hiddenIn, rulesVary: i.rulesVary,
-    localRules: Object.fromEntries(Object.entries(i.localRules || {}).map(([k, r]) => [k, {
-      interval: r.interval, why: r.why, hasSource: !!r.source, source: publicSource(r.source),
-    }])),
-  }));
-}
-
-function localPanel(topic, multi) {
-  return html`${LOCAL}<section class="local" aria-labelledby="where-h" data-local-panel>
-<div class="local-top">
-<h2 class="local-title" id="where-h">Where you live</h2>
-<label>Showing<span class="sr-only"> rules for</span> <select data-region-select>${regionOptions()}</select></label>
-</div>
-<ul class="local-notes" data-local-notes aria-live="polite"><li>${multi ? 'Choose where you live to see the local rules we have for these jobs.' : 'Choose where you live to see any local rules for this job.'}</li></ul>
-<p class="tiny" data-region-source>Worked out from your browser's location settings. Change it any time.</p>
-</section>
-<script type="application/json" id="topic-data">${jsonScript({ topic: topic.id, multi, items: panelData(topic.items) })}</script>${END_LOCAL}`;
-}
-
 function sourcesSection(topic) {
-  const health = topic.health;
-  return html`<section class="prose" aria-labelledby="sources-h">
+  return html`<section class="prose" aria-labelledby="sources-h" data-sources>
 <h2 class="h2" id="sources-h">Sources</h2>
 <ul class="sources">
-${topic.items.map((i) => html`<li>${health ? '[Source to add' : '[Link to add'}: general guidance for "${i.title}"]</li>`)}
+${topic.sources.map((src) => html`<li><a href="${src.url}" rel="noopener noreferrer">${src.label}</a></li>`)}
 </ul>
-${LOCAL}<ul class="sources" data-local-sources data-health="${health ? 'true' : 'false'}" hidden></ul>${END_LOCAL}
+${topic.sourcesNote ? html`<p class="small" data-sources-note>${topic.sourcesNote}</p>` : ''}
 <p class="small">Last checked [DATE]. <a href="/suggest/?kind=fix&amp;topic=${topic.id}">Spot something wrong? Tell us.</a></p>
 </section>`;
 }
@@ -388,7 +361,7 @@ function relatedSection(topic, heading) {
   return html`<section class="prose gap-12" aria-labelledby="related-h">
 <h2 class="h2" id="related-h">${heading}</h2>
 <div class="cards cards-sm">
-${topic.related.map((t) => html`<a class="card card-sm" href="${t.path}"><span class="card-title">${t.items.length > 1 ? t.name : t.lead.title}</span><span class="card-meta">${t.items.length > 1 ? howText(t.lead) : rangeText(t.lead)}</span></a>`)}
+${topic.related.map((t) => html`<a class="card card-sm" href="${t.path}"><span class="card-title">${t.items.length > 1 ? t.name : t.lead.title}</span><span class="card-meta">${howText(t.lead)}</span></a>`)}
 </div>
 </section>`;
 }
@@ -406,7 +379,8 @@ function faqLd(topic) {
     mainEntity: topic.items.map((i) => ({
       '@type': 'Question',
       name: questionFor(i.title),
-      acceptedAnswer: { '@type': 'Answer', text: rangeText(i) + '. ' + i.why },
+      // The same words as the page: the default frequency, then the whole why.
+      acceptedAnswer: { '@type': 'Answer', text: howText(i) + '. ' + i.why },
     })),
   };
 }
@@ -424,14 +398,14 @@ export function topicPage(model, topic) {
   if (!multi) {
     const { reason, safety } = splitWhy(lead.why);
     title = questionFor(lead.title);
-    description = rangeText(lead) + '. ' + reason;
+    description = howText(lead) + '. ' + reason;
     main = html`<h1 class="display h-page" id="${lead.id}">${title}</h1>
 <div class="answer">
 <p class="answer-label">SHORT ANSWER</p>
-<p class="answer-big">${rangeText(lead)}</p>
-<p class="answer-note">${answerNote(lead)}</p>
+<p class="answer-big" data-how="${lead.id}">${howText(lead)}</p>
+${choicesLine(lead, model) ? html`<p class="answer-note" data-choices="${lead.id}">${choicesLine(lead, model)}</p>` : ''}
+${answerNote(lead) ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
 </div>
-${localPanel(topic, false)}
 <section class="prose" aria-labelledby="why-h">
 <h2 class="h2" id="why-h">Why it matters</h2>
 <p class="body-copy">${reason}</p>
@@ -452,20 +426,20 @@ ${addButton({ ids: [lead.id], style: 'single', name: lead.title, extraClass: 'ad
 </aside>`;
   } else {
     title = topic.name + ': what to do and how often';
-    description = topic.name + ': ' + joinAnd(topic.items.map((i) => lowerFirst(i.title) + ' ' + lowerFirst(rangeText(i)))) + '. ' + sentences(lead.why)[0];
+    description = topic.name + ': ' + joinAnd(topic.items.map((i) => lowerFirst(i.title) + ' ' + lowerFirst(howText(i)))) + '. ' + sentences(lead.why)[0];
     main = html`<h1 class="display h-page">${topic.name}: what to do and how often</h1>
 <div class="answer">
 <p class="answer-label">SHORT ANSWER</p>
-<ul class="answer-list">${topic.items.map((i) => html`<li>${i.title} ${lowerFirst(rangeText(i))}</li>`)}</ul>
+<ul class="answer-list">${topic.items.map((i) => html`<li>${i.title} ${lowerFirst(howText(i))}</li>`)}</ul>
 ${topic.health ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
 </div>
-${localPanel(topic, true)}
 ${topic.items.map((i) => html`<section class="jobcard" id="${i.id}" aria-labelledby="h-${i.id}">
 <div class="jobcard-head">
-<div><p class="job-q">${questionFor(i.title)}</p><h2 id="h-${i.id}">${i.title}</h2><span class="how" data-how="${i.id}">${rangeText(i)}</span></div>
+<div><p class="job-q">${questionFor(i.title)}</p><h2 id="h-${i.id}">${i.title}</h2><span class="how" data-how="${i.id}">${howText(i)}</span></div>
 ${addButton({ ids: [i.id], style: 'job', name: i.title })}
 </div>
 <p class="body-copy">${splitWhy(i.why).reason}</p>
+${choicesLine(i, model) ? html`<p class="small" data-choices="${i.id}">${choicesLine(i, model)}</p>` : ''}
 ${safetyBlock(i)}
 </section>`)}
 ${sourcesSection(topic)}
@@ -503,11 +477,13 @@ ${aside}
 
 export function myListPage(model) {
   const body = html`<main id="main" class="wrap wrap-narrow page gap-24" data-mylist>
-<ol class="steps" aria-label="Steps">
-<li data-step-label="areas">1. What you look after</li>
-<li data-step-label="picks">2. Your suggestions</li>
-<li data-step-label="send">3. Send to Do</li>
+<nav aria-label="Steps">
+<ol class="steps">
+<li><button type="button" class="step-pill" data-step-link="areas" disabled>1. What you look after</button></li>
+<li><button type="button" class="step-pill" data-step-link="picks" disabled>2. Your suggestions</button></li>
+<li><button type="button" class="step-pill" data-step-link="send" disabled>3. Send to Do</button></li>
 </ol>
+</nav>
 <noscript><p class="notice">Building a list needs JavaScript. You can still <a href="${GUIDE_PATH}">browse the guide</a>.</p></noscript>
 <section class="stack gap-20" data-step="areas" aria-labelledby="areas-h">
 <h1 id="areas-h" class="display h-flow" tabindex="-1">What do you look after?</h1>
@@ -518,12 +494,11 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 <p class="notice" data-areas-error hidden role="alert">Pick at least one thing you look after.</p>
 <div class="row">
 <button type="button" class="btn btn-dark btn-lg" data-go="picks">Show my suggestions</button>
-${LOCAL}<label class="field">Where you live <select data-region-select>${regionOptions()}</select></label>${END_LOCAL}
 </div>
 </section>
 <section class="stack gap-16" data-step="picks" aria-labelledby="picks-h" hidden>
 <h1 id="picks-h" class="display h-flow" tabindex="-1">Here's what people like you forget</h1>
-<p class="body-copy">Tick what you want on your list. <span data-picks-region></span></p>
+<p class="body-copy">Tick what you want on your list. You can choose how often for each one on the next step.</p>
 <ul class="picks" data-picks></ul>
 <div class="row">
 <button type="button" class="btn btn-outline btn-lg" data-go="areas">Back</button>
@@ -533,7 +508,9 @@ ${LOCAL}<label class="field">Where you live <select data-region-select>${regionO
 <section class="stack gap-20" data-step="send" aria-labelledby="send-h" hidden>
 <h1 id="send-h" class="display h-flow" tabindex="-1" data-send-title>Your list</h1>
 <p class="body-copy" data-empty hidden>Your list is empty. Pick what you look after and we'll suggest the things people forget, or add jobs from <a href="${GUIDE_PATH}">the guide</a>.</p>
-<ul class="chosen" data-chosen></ul>
+<p class="body-copy" data-choose-hint hidden>Each job starts at a sensible default. Change how often to suit you.</p>
+<ul class="chosen chosen-choices" data-chosen></ul>
+<p class="notice notice-error" data-too-long hidden role="alert"></p>
 <div class="send dark" data-send-box>
 <h2>Send it to Do</h2>
 <p>Install Do and your list is waiting when you open it. You confirm each item before anything is added.</p>
@@ -546,9 +523,11 @@ ${playSlot({ note: '(badge goes here; links with your list)', attrs: ' data-play
 <span class="code" data-code></span>
 <button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 </div>
-<p class="tiny">Or share this list as a link: <a class="link-on-dark" href="#" data-web-link></a> <button type="button" class="btn btn-on-dark btn-sm" data-copy="link">Copy link</button></p>
+<div class="share-row">
+<button type="button" class="btn btn-on-dark" data-share>${SHARE_ICON}<span>Share</span></button>
+<p class="tiny">Or send this link: <a class="link-on-dark" href="#" data-web-link></a></p>
+</div>
 <p class="tiny" data-copied role="status"></p>
-<p class="tiny">Do is free for up to 5 active reminders at a time, so we pre-tick up to 5. Add the rest any time, or go Unlimited.</p>
 </div>
 <div class="row">
 <button type="button" class="btn btn-outline" data-go="picks">Change my list</button>
@@ -587,7 +566,12 @@ ${playSlot({ note: '(badge goes here; links with this list)', attrs: ' data-play
 <div class="code-row">
 <span>On another device? Type this code in Do:</span>
 <span class="code" data-code></span>
+<button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 </div>
+<div class="share-row">
+<button type="button" class="btn btn-on-dark" data-share>${SHARE_ICON}<span>Share</span></button>
+</div>
+<p class="tiny" data-copied role="status"></p>
 </div>
 <div class="row"><button type="button" class="btn btn-outline" data-edit-list>Change this list on this device</button></div>
 </section>
@@ -630,7 +614,7 @@ export function suggestPage() {
 </div>
 </fieldset>
 <label>What should people remember to do?
-<input class="text-input" name="what" placeholder="For example: flush the hot water system" required>
+<input class="text-input" name="what" placeholder="For example: flush the water heater" required>
 </label>
 <label>How often, if you know
 <input class="text-input" name="often" placeholder="For example: every 2 years">
@@ -671,7 +655,7 @@ export function privacyPage() {
 <p class="placeholder-note"><strong>Placeholder for Tim to complete.</strong> This page is not the final privacy policy. The notes below describe what this website does today, to help write it.</p>
 <h2>What this website does</h2>
 <ul>
-<li>Your list, the areas you pick and where you live are kept in your browser (local storage). They are never sent to us or anyone else.</li>
+<li>Your list, the areas you pick and how often you choose for each job are kept in your browser (local storage). They are never sent to us or anyone else. The site never asks or works out where you live.</li>
 <li>A list code or link holds only item numbers, how often for any you changed, and the areas you picked. No names, dates or reminders.</li>
 <li>No cookies, ads, trackers or analytics. Fonts are served from this site.</li>
 <li>The suggestion form doesn't send anything yet.</li>
@@ -691,7 +675,7 @@ export function termsPage() {
 <h1 class="display h-flow">Terms</h1>
 <p class="placeholder-note"><strong>Placeholder for Tim to complete.</strong> These are not the final terms of use.</p>
 <h2>The guide</h2>
-<p>Stuff You Should Do is general guidance only. It is not professional, legal, financial or medical advice. Check the rules where you live, and ask a licensed professional where it matters.</p>
+<p>Stuff You Should Do is general guidance only. It is not professional, legal, financial or medical advice. Advice varies by place: check your local advice, and ask a licensed professional where it matters.</p>
 <h2>The app</h2>
 <p>[Tim to add: terms for the Do app, subscriptions and refunds.]</p>
 <p>[Last updated: DATE]</p>

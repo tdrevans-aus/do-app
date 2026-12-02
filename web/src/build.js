@@ -38,6 +38,8 @@ export function renderSite(model = loadModel()) {
 export function clientCatalogue(model) {
   return {
     catalogueVersion: model.catalogueVersion,
+    // The shared frequency table, indexed as list codes carry it (docs/catalogue/frequencies.json).
+    frequencies: model.frequencies,
     retired: model.ordinals.retired || [],
     ordinals: model.ordinals.ordinals,
     areas: model.areas.map((a) => ({
@@ -48,9 +50,8 @@ export function clientCatalogue(model) {
     items: model.items.map((i) => ({
       id: i.id, ordinal: i.ordinal, title: i.title, category: i.category, areas: i.areas,
       topic: i.topic.id, topicName: i.topic.name, interval: i.interval, repeatFrom: i.repeatFrom,
-      needsDate: i.needsDate, suggestedMonth: i.suggestedMonth, health: i.health, priority: i.priority, preTick: i.preTick, fileIndex: i.fileIndex,
-      regions: i.regions, hiddenIn: i.hiddenIn, rulesVary: i.rulesVary, keywords: i.keywords,
-      localRules: Object.fromEntries(Object.entries(i.localRules || {}).map(([k, r]) => [k, { interval: r.interval, why: r.why }])),
+      needsDate: i.needsDate, health: i.health, priority: i.priority, preTick: i.preTick, fileIndex: i.fileIndex,
+      every: i.every, choices: i.choices, recommendNote: i.recommendNote || null, keywords: i.keywords,
       url: model.topicMap.get(i.topic.id).items.length > 1 ? model.topicMap.get(i.topic.id).path + '#' + i.id : model.topicMap.get(i.topic.id).path,
     })),
   };

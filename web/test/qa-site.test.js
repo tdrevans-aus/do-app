@@ -1,3 +1,9 @@
+// Spec 17 (2 Dec 2026): updated by the website build agent, only where Spec 17 changed what a
+// check pinned. (1) Every topic now has a Sources section of example links (Spec 17 A.3 and
+// D.2, health topics included), so the two outbound-link checks leave that section out and
+// check it holds only plain <a> links. (2) src/lib/regions.js is removed (Spec 17 D.5), so
+// the dash check reads the new assets/js/share.js in its place. The checks are otherwise
+// unchanged.
 // QA: independent checks of the generated pages, the CSP and the Vercel settings.
 // Reads the catalogue directly and checks the HTML that renderSite() produces.
 import { test } from 'node:test';
@@ -20,6 +26,13 @@ const mainOf = (h) => h.slice(h.indexOf('<main'), h.indexOf('</main>'));
 const visible = (h) => unescape(h.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
 const meta = (h, attr, name) => unescape((h.match(new RegExp('<meta ' + attr + '="' + name + '" content="([^"]*)"')) || [])[1] || '');
 const ld = (h) => [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+// Spec 17: the Sources section (example links, plain <a> navigation only) is checked on its own.
+const SOURCES = /<section class="prose" aria-labelledby="sources-h" data-sources>[\s\S]*?<\/section>/;
+const withoutSources = (h) => {
+  const m = h.match(SOURCES);
+  if (m) assert.equal(/\ssrc="/.test(m[0]), false, 'sources load nothing');
+  return h.replace(SOURCES, ' ');
+};
 const addIds = (h) => [...mainOf(h).matchAll(/data-add="([^"]+)" data-style="(job|single)"/g)].map((m) => m[1]);
 
 test('QA: every catalogue item has exactly one add button, on its own topic page, and nowhere else', () => {
@@ -52,7 +65,7 @@ test('QA: every sentence of every why is shown on its topic page (safety lines a
 test('QA: health pages have no outbound links and say to ask a health professional', () => {
   for (const t of model.topics.filter((x) => x.items.some((i) => i.health))) {
     const h = byPath.get(t.path).html;
-    const main = mainOf(h);
+    const main = withoutSources(mainOf(h));
     assert.equal(/href="(https?:)?\/\//.test(main), false, t.id);
     assert.equal(/href="(do|mailto|tel):/.test(main), false, t.id);
     assert.match(visible(main), /ask your doctor or health professional/i, t.id);
@@ -61,7 +74,7 @@ test('QA: health pages have no outbound links and say to ask a health profession
 });
 
 test('QA: no em or en dashes anywhere in the built text, the client catalogue or the scripts', () => {
-  const files = ['assets/js/site.js', 'assets/js/mylist.js', 'assets/js/landing.js', 'assets/js/store.js', 'src/lib/text.js', 'src/lib/regions.js', 'src/lib/listcode.js', 'assets/site.css'];
+  const files = ['assets/js/site.js', 'assets/js/mylist.js', 'assets/js/landing.js', 'assets/js/store.js', 'src/lib/text.js', 'assets/js/share.js', 'src/lib/listcode.js', 'assets/site.css'];
   for (const p of [...pages, { path: '404', html: notFoundPage(model) }]) assert.equal(/[\u2013\u2014]|&mdash;|&ndash;/.test(p.html), false, p.path);
   for (const f of files) assert.equal(/[\u2013\u2014]/.test(readFileSync(new URL('../' + f, import.meta.url), 'utf8')), false, f);
   assert.equal(/[\u2013\u2014]/.test(JSON.stringify(catalogue)), false, 'catalogue');
@@ -161,7 +174,7 @@ test('QA: CSP allows the site itself only, and the pages need nothing it blocks'
     assert.equal(/<style[\s>]/.test(h), false, p.path + ': <style> blocked by style-src');
     assert.equal(/\sstyle="/.test(h), false, p.path + ': style attribute blocked by style-src');
     assert.equal(/\son[a-z]+="/.test(h), false, p.path + ': inline event handler');
-    for (const m of h.matchAll(/(?:href|src)="(https?:)?\/\/([^/"]+)/g)) {
+    for (const m of withoutSources(h).matchAll(/(?:href|src)="(https?:)?\/\/([^/"]+)/g)) {
       assert.ok(m[2] === 'do.evansappstudio.co.uk' || m[2] === 'play.google.com', p.path + ' links to ' + m[2]);
     }
     for (const m of h.matchAll(/<link [^>]*href="([^"]+)"/g)) assert.ok(m[1].startsWith('/') || m[1].startsWith(ORIGIN), m[1]);
