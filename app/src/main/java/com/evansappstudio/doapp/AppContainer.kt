@@ -272,6 +272,7 @@ class AppContainer(context: Context) {
             health = { health },
             scope = scope,
             versionName = BuildConfig.VERSION_NAME,
+            catalogueItem = { id -> catalogue.catalogue.item(id) != null },
         )
     }
 

@@ -333,7 +333,7 @@ SOURCES = {
     ]),
     "bills": ("consumer protection agency", [
         ("FTC: Free trials, auto-renewals and subscriptions", "https://consumer.ftc.gov/articles/getting-and-out-free-trials-auto-renewals-and-negative-option-subscriptions"),
-        ("Energy Made Easy (Australian Government): Compare energy plans", "https://www.energymadeeasy.gov.au/"),
+        ("Energy Made Easy (Australia): Compare energy plans", "https://www.energymadeeasy.gov.au/"),
     ]),
     "retirement": ("retirement savings regulator", [
         ("U.S. Department of Labor: A look at 401(k) plan fees", "https://www.dol.gov/sites/dolgov/files/ebsa/about-ebsa/our-activities/resource-center/publications/401k-plan-fees.pdf"),
@@ -342,7 +342,7 @@ SOURCES = {
     "will": ("legal aid service or a lawyer", [
         ("American Bar Association", "https://www.americanbar.org/"),
         ("GOV.UK: Update your will", "https://www.gov.uk/make-will/updating-your-will"),
-        ("Moneysmart (Australian Government): Wills and powers of attorney", "https://moneysmart.gov.au/plan-for-your-retirement/wills-and-powers-of-attorney"),
+        ("Moneysmart (Australia): Wills and powers of attorney", "https://moneysmart.gov.au/plan-for-your-retirement/wills-and-powers-of-attorney"),
     ]),
     "backups": ("cyber security agency", [
         ("CISA: Individuals and families", "https://www.cisa.gov/audiences/individuals-and-families"),

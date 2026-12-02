@@ -265,7 +265,7 @@
     <string name="shortcut_disabled">Not available</string>
     <string name="widget_large_label">Do: next reminders</string>
     <string name="widget_small_label">Do: overdue count</string>
-    <string name="widget_large_description">What is overdue and next, with tick to done and a quick add</string>
+    <string name="widget_large_description">What is overdue and next, ready to check off, with a quick add</string>
     <string name="widget_small_description">How many reminders are overdue. Tap to add one.</string>
     <string name="widget_heading">Do</string>
     <string name="widget_overdue">%1$d overdue</string>

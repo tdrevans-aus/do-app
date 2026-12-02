@@ -1058,13 +1058,19 @@ fun UndoRenameSnackbar(
     renamed: RenamedJob?,
     onUndo: (RenamedJob) -> Unit,
     onDone: () -> Unit,
-    windowMs: Long = com.evansappstudio.doapp.alarm.SoftDelete.UNDO_WINDOW_MS,
+    now: () -> Long = { System.currentTimeMillis() },
 ) {
     val message = renamed?.let { stringResource(R.string.rename_now_own, it.newTitle) }
     val undo = stringResource(R.string.undo)
     LaunchedEffect(renamed) {
         val job = renamed ?: return@LaunchedEffect
-        val result = withTimeoutOrNull(windowMs) {
+        // Counts down from the rename's own deadline, so a rotation never restarts the window.
+        val left = job.remainingMs(now())
+        if (left <= 0L) {
+            onDone()
+            return@LaunchedEffect
+        }
+        val result = withTimeoutOrNull(left) {
             snackbar.showSnackbar(message!!, actionLabel = undo, duration = SnackbarDuration.Indefinite)
         }
         if (result == SnackbarResult.ActionPerformed) onUndo(job)

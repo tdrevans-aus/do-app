@@ -161,10 +161,10 @@ class Spec16QaTest {
             val start = ImportStarts.start(payload, catalogue, emptySet(), added)
             val byId = start.import.toAdd.associateBy { it.id }
             assertTrue(start.preTicked.all { it in byId && it !in added })
-            val topics = start.preTicked.map { byId.getValue(it).item.topic.id }
-            assertEquals(topics.size, topics.toSet().size)
-            assertTrue(start.preTicked.none { byId.getValue(it).item.needsDate || !byId.getValue(it).item.preTick })
-            assertEquals(Picks.preTicked(start.import.toAdd, shownPerArea = null), start.preTicked)
+            // Spec 17 (Gareth, 2 Dec): everything picked on the website that can be added is
+            // ticked; only a job that needs a date waits for its date.
+            assertTrue(start.preTicked.none { byId.getValue(it).item.needsDate })
+            assertEquals(start.import.toAdd.filter { !it.item.needsDate }.map { it.id }.toSet(), start.preTicked)
         }
     }
 

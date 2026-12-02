@@ -313,7 +313,7 @@ data class ImportStart(
     val offer: ListImportOffer,
     /** Topic lines of the items that can still be added, by area (Spec 15). */
     val groups: List<Pair<String, List<TopicLine>>>,
-    /** Pre-ticked: at most one per topic (its lead), as Spec 15 picks. Spec 17: no free-slot limit. */
+    /** Pre-ticked: every item that can be added and needs no date (Spec 17, Gareth 2 Dec). */
     val preTicked: Set<String>,
 )
 
@@ -328,8 +328,13 @@ object ImportStarts {
         val offer = ListImports.offer(payload, currentAreas)
         val import = ListImports.resolve(payload, catalogue, added)
         val groups = Picks.topicGroups(import.toAdd, emptySet(), emptySet(), ReminderCategory.ALL)
-        // The confirm screen lists every line (no "Show more"), so every topic's lead can be ticked.
-        val pre = Picks.preTicked(groups.flatMap { (_, lines) -> lines.flatMap { it.items } }, shownPerArea = null)
+        // Spec 17 (Gareth, 2 Dec): the person already chose these on the website, and nothing is
+        // added until Add, so every item that can be added is ticked: not only topic leads or
+        // preTick items. A job that needs a date is ticked once its date is picked, as on picks.
+        val pre = groups.flatMap { (_, lines) -> lines.flatMap { it.items } }
+            .filter { !it.item.needsDate }
+            .map { it.id }
+            .toSet()
         return ImportStart(import, offer, groups, pre)
     }
 }

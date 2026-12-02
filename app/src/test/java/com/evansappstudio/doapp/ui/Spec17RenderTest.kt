@@ -144,4 +144,40 @@ class Spec17RenderTest {
         compose.onNodeWithText(smoke.sources.first().label).assertExists()
         compose.onNodeWithContentDescription("Hide sources for Smoke alarms").assertExists()
     }
+
+    // QA finding 4: the Undo snackbar counts down from the rename's deadline, so a restart (as on
+    // rotation) after the window has closed shows nothing and clears the rename.
+    @Test
+    fun theRenameUndoSnackbarRespectsItsDeadline() {
+        val job = RenamedJob.at(7L, "Service the car", "Pay rent", savedAt = 1_000_000L)
+        var done = 0
+        var undone = 0
+        val clock = 1_000_000L + 31_000L
+        compose.setContent {
+            DoLookTheme {
+                val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+                androidx.compose.material3.SnackbarHost(snackbar)
+                UndoRenameSnackbar(snackbar, job, onUndo = { undone++ }, onDone = { done++ }, now = { clock })
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(1, done)
+        assertEquals(0, undone)
+        compose.onNodeWithText("\"Pay rent\" is now one of your own Dos").assertDoesNotExist()
+    }
+
+    // QA finding 1: a renamed job's row says You, not Catalog.
+    @Test
+    fun aRenamedJobsChipSaysYou() {
+        compose.setContent {
+            DoLookTheme {
+                androidx.compose.foundation.layout.Column {
+                    SourceChip("CATALOGUE", catalogueJob = false)
+                    SourceChip("CATALOGUE", catalogueJob = true)
+                }
+            }
+        }
+        compose.onNodeWithText("You").assertExists()
+        compose.onNodeWithText("Catalog").assertExists()
+    }
 }

@@ -123,14 +123,16 @@ class Spec16RenderTest {
         // One line per topic: the smoke alarm test leads, its expiry check is behind "1 more".
         compose.onNodeWithText("Test the smoke alarms").assertExists()
         compose.onNodeWithText("Check smoke alarm expiration dates").assertDoesNotExist()
-        assertEquals(setOf("home-smoke-alarm-test"), state.start.preTicked)
+        // Spec 17 (Gareth, 2 Dec): everything on the list that can be added is ticked, the
+        // expiry check behind "1 more" included.
+        assertEquals(setOf("home-smoke-alarm-test", "home-smoke-alarm-expiry"), state.start.preTicked)
         // Nothing is added until Add; Not now adds nothing.
         assertTrue(adds.isEmpty())
         compose.onNodeWithText("Not now").performClick()
         assertEquals(1, closed)
         assertTrue(adds.isEmpty())
-        compose.onNodeWithText("Add 1 reminder").performClick()
-        assertEquals(listOf(listOf("home-smoke-alarm-test")), adds)
+        compose.onNodeWithText("Add 2 reminders").performClick()
+        assertEquals(listOf(listOf("home-smoke-alarm-test", "home-smoke-alarm-expiry")), adds)
     }
 
     @Test

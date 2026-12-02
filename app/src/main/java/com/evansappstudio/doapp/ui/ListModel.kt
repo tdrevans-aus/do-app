@@ -45,7 +45,7 @@ object AllList {
         val picked = when (filter) {
             AllFilter.ACTIVE -> live.filter { !it.isDone }
             AllFilter.REPEATING -> live.filter { !it.isDone && it.repeatRule() != null }
-            AllFilter.CATALOGUE -> live.filter { !it.isDone && it.source == ReminderSource.CATALOGUE.name }
+            AllFilter.CATALOGUE -> live.filter { !it.isDone && it.catalogueJob } // Spec 17 E: renamed jobs are own Dos
             AllFilter.ASSISTANT -> live.filter { !it.isDone && it.source == ReminderSource.AGENT.name }
             AllFilter.DONE -> live.filter { it.isDone }
         }

@@ -90,8 +90,19 @@ data class PortableReminder(
     val catalogueJob: Boolean? = null,
 )
 
-/** Spec 17 section E: the rule for a file with no catalogueJob key, the same as migration 5 to 6. */
-fun PortableReminder.isCatalogueJob(): Boolean = catalogueJob ?: (source == ReminderSource.CATALOGUE.name)
+/**
+ * Spec 17 section E: whether this row imports as a catalogue job. Only a row whose [source] is
+ * CATALOGUE can be one, so a hand-edited file cannot make own Dos free (Spec 17 QA finding 2);
+ * `catalogueJob: false` (a renamed job) keeps it own. With no key (older files) this is the
+ * migration 5 to 6 rule. When [isItem] is given (the app's import), the row's sourceId (or
+ * templateId) must also be an item in the current catalogue.
+ */
+fun PortableReminder.isCatalogueJob(isItem: ((String) -> Boolean)? = null): Boolean {
+    if (source != ReminderSource.CATALOGUE.name || catalogueJob == false) return false
+    if (isItem == null) return true
+    val itemId = sourceId ?: templateId ?: return false
+    return isItem(itemId)
+}
 
 data class BackupDocument(
     val schemaVersion: Int,
@@ -132,7 +143,8 @@ fun Reminder.toPortable(): PortableReminder = PortableReminder(
 /** Soft-deleted rows are never exported, and deletedAt is never written. */
 fun List<Reminder>.exportable(): List<PortableReminder> = filter { it.deletedAt == null }.map { it.toPortable() }
 
-fun PortableReminder.toReminder(id: Long): Reminder = Reminder(
+/** [isItem]: see [isCatalogueJob]. */
+fun PortableReminder.toReminder(id: Long, isItem: ((String) -> Boolean)? = null): Reminder = Reminder(
     id = id,
     uuid = uuid,
     title = title,
@@ -158,7 +170,7 @@ fun PortableReminder.toReminder(id: Long): Reminder = Reminder(
     deletedAt = null,
     approval = approval,
     requestedAlertLevel = requestedAlertLevel,
-    catalogueJob = isCatalogueJob(),
+    catalogueJob = isCatalogueJob(isItem),
 )
 
 object BackupNames {

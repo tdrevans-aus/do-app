@@ -282,21 +282,21 @@ class Spec16ListImportTest {
     @Test
     fun at6PreTickWithinTheFreeSlotsOnePerTopicAndAddedItemsMarked() {
         // Spec 17 section E: catalogue jobs never count, so no free-slot limit and no limit of 5.
+        // Spec 17 (Gareth, 2 Dec): every item on the list that can be added is ticked, not only
+        // topic leads or preTick items; a job that needs a date waits for its date.
         run {
             val start = ImportStarts.start(everything(), catalogue, setOf("home"), setOf("home-smoke-alarm-test"))
             assertTrue(start.preTicked.toString(), start.preTicked.size > 5)
-            val topics = start.preTicked.map { id -> catalogue.item(id)!!.topic.id }
-            assertEquals(topics.size, topics.toSet().size)
-            val leads = start.groups.flatMap { (_, lines) -> lines.map { it.lead.id } }.toSet()
-            assertTrue(leads.containsAll(start.preTicked))
+            val listed = start.groups.flatMap { (_, lines) -> lines.flatMap { it.items } }
+            assertEquals(listed.filter { !it.item.needsDate }.map { it.id }.toSet(), start.preTicked)
             assertTrue(start.preTicked.none { catalogue.item(it)!!.needsDate })
             // Added items are listed as already added, never offered for adding.
             assertEquals(setOf("home-smoke-alarm-test"), start.import.alreadyAdded)
             assertFalse(start.groups.any { (_, lines) -> lines.any { l -> l.items.any { it.id == "home-smoke-alarm-test" } } })
         }
-        // Every topic's lead that may be pre-ticked is, on the confirm screen (no "Show more").
+        // Every item that can be added is pre-ticked on the confirm screen (no "Show more").
         val all = ImportStarts.start(everything(), catalogue, emptySet(), emptySet())
-        val tickable = all.groups.flatMap { (_, lines) -> lines.map { it.lead } }.filter { it.item.preTick && !it.item.needsDate }
+        val tickable = all.import.toAdd.filter { !it.item.needsDate }
         assertEquals(tickable.map { it.id }.toSet(), all.preTicked)
         // Never two lines for one topic.
         val topics = ImportStarts.start(everything(), catalogue, emptySet(), emptySet())

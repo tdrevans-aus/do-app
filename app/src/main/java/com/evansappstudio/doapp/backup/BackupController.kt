@@ -36,6 +36,8 @@ class BackupController(
     private val versionName: String,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
     private val clock: () -> Long = { System.currentTimeMillis() },
+    /** Spec 17 section E: true when an id is an item in the current catalogue (backup import check). */
+    private val catalogueItem: ((String) -> Boolean)? = null,
 ) {
     private val appContext = context.applicationContext
     private val gate = Mutex()
@@ -185,8 +187,8 @@ class BackupController(
                 quiet.apply(document.settings.quietPatch())
             }
             val ids = when (mode) {
-                BackupMode.REPLACE -> commands().replaceAll(IMPORT, document.reminders.map { it.toReminder(0) })
-                BackupMode.MERGE -> commands().mergeAll(IMPORT, selected.map { it.toReminder(0) })
+                BackupMode.REPLACE -> commands().replaceAll(IMPORT, document.reminders.map { it.toReminder(0, catalogueItem) })
+                BackupMode.MERGE -> commands().mergeAll(IMPORT, selected.map { it.toReminder(0, catalogueItem) })
             }
             health().refresh()
             publish(preview = null, error = null)
