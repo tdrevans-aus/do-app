@@ -1,3 +1,9 @@
+// Spec 17 website work (2 Dec 2026), by the website build agent. Changed only where Spec 17
+// removed what a check pinned: (1) the two region tests now check that no time zone brings
+// back a region picker and that every place gets the one default (D.1, D.5); (2) the cap of
+// 5 pre-ticks is gone (E.4: catalogue jobs are always free), so the pre-tick checks and the
+// port of Picks.preTicked drop the cap, and the port no longer filters by region
+// (regions.js is removed). Everything else is as QA wrote it.
 // Spec 17 (2 Dec 2026): updated by the foundation build agent. Only codes or framing changed
 // (list code version 2: new section 7 codes, version 1 refused as bad, 154-character limit),
 // plus the expectations that named local rules or region hiding, which Spec 17 removed from
@@ -62,41 +68,27 @@ const TOPICS = ['smoke-alarms', 'safety-switches', 'dentist', 'flu-vaccine', 'ca
   .map((t) => '/stuff-you-should-do/' + t + '/');
 const OTHER = ['/', '/stuff-you-should-do/', '/stuff-you-should-do/?q=gutters', '/my-list/', '/l/082G21BD', '/l/', '/l/082G21BZ', '/suggest/', '/privacy/', '/terms/', '/no-such-page/'];
 
-test('QA: Where you live picks the right rule from the time zone', async () => {
-  const cases = [
-    // Spec 17: no local rules, so every place gets the one default.
-    { tz: 'Australia/Perth', locale: 'en-AU', region: 'AU-WA', note: /^Western Australia: every 3 months\. This one is the same wherever you live\./ },
-    { tz: 'Australia/Sydney', locale: 'en-AU', region: 'AU', note: /^Australia: every 3 months\. This one is the same wherever you live\./ },
-    { tz: 'Australia/Melbourne', locale: 'en-AU', region: 'AU-VIC', note: /^Victoria: every 3 months\. This one is the same wherever you live\./ },
-    { tz: 'Europe/London', locale: 'en-GB', region: 'GB', note: /^United Kingdom: every 3 months\. This one is the same wherever you live\./ },
-    { tz: 'America/New_York', locale: 'en-US', region: 'US', note: /^United States: every 3 months\. This one is the same wherever you live\./ },
-    { tz: 'Pacific/Auckland', locale: 'en-NZ', region: 'NZ', note: /^New Zealand: every 3 months\. This one is the same wherever you live\./ },
-    { tz: 'Asia/Tokyo', locale: 'ja-JP', region: 'none', note: /: every 3 months\. This one is the same wherever you live\./ },
-  ];
-  for (const c of cases) {
-    const { context, page, log } = await open({ timezoneId: c.tz, locale: c.locale });
+test('QA: no time zone brings back a region picker; every place gets the one default (Spec 17)', async () => {
+  // Was "Where you live picks the right rule from the time zone". Spec 17 removed it.
+  for (const [tz, locale] of [['Australia/Perth', 'en-AU'], ['Australia/Sydney', 'en-AU'], ['Europe/London', 'en-GB'], ['America/New_York', 'en-US'], ['Pacific/Auckland', 'en-NZ'], ['Asia/Tokyo', 'ja-JP']]) {
+    const { context, page, log } = await open({ timezoneId: tz, locale });
     await page.goto(base + '/stuff-you-should-do/safety-switches/');
-    assert.equal(await page.locator('[data-region-select]').inputValue(), c.region, c.tz);
-    const notes = await page.locator('[data-local-notes]').textContent();
-    assert.match(notes, c.note, c.tz + ': ' + notes);
-    if (!c.region.startsWith('AU')) assert.equal(/state|NSW|Australia/.test(notes), false, c.tz + ' got Australian wording: ' + notes);
-    // Spec 17: no NSW rule any more; NSW gets the default too.
-    await page.selectOption('[data-region-select]', 'AU-NSW');
-    assert.match(await page.locator('[data-local-notes]').textContent(), /New South Wales: every 3 months\. This one is the same wherever you live\./);
+    assert.equal(await page.locator('select').count(), 0, tz);
+    assert.equal(await page.locator('[data-how="home-safety-switch-test"]').textContent(), 'Every 3 months', tz);
+    assert.doesNotMatch(await page.locator('main').innerText(), /Where you live|Western Australia|New South Wales|United Kingdom|local rules/i, tz);
     assert.deepEqual(log.errors, []);
     await context.close();
   }
 });
 
-test('QA: an Australia-only job and a hidden job read correctly by region', async () => {
-  // Spec 17: nothing is Australia-only or hidden by place any more; every job shows everywhere.
-  const { context, page } = await open({ timezoneId: 'Australia/Perth' });
+test('QA: no job is Australia-only or hidden by place (Spec 17)', async () => {
+  // Was "an Australia-only job and a hidden job read correctly by region".
+  const { context, page } = await open({ timezoneId: 'Europe/London', locale: 'en-GB' });
   await page.goto(base + '/stuff-you-should-do/bills/');
-  assert.match(await page.locator('[data-local-notes]').textContent(), /Compare your energy plan: every year\./);
-  await page.selectOption('[data-region-select]', 'GB');
-  assert.match(await page.locator('[data-local-notes]').textContent(), /Review your subscriptions: every 3 months\. This one is the same wherever you live\./);
+  assert.equal(await page.locator('[data-how="money-energy-plan-compare"]').textContent(), 'Every year');
+  assert.equal(await page.locator('[data-how="money-subscriptions-review"]').textContent(), 'Every 3 months');
   await page.goto(base + '/stuff-you-should-do/tax/');
-  assert.doesNotMatch(await page.locator('[data-local-notes]').textContent(), /only for now|doesn't suggest/);
+  assert.doesNotMatch(await page.locator('main').innerText(), /only for now|doesn't suggest/);
   await context.close();
 });
 
@@ -168,7 +160,7 @@ test('QA: a future-version code (good CRC) says it needs a newer Do, as LIST-FOR
   await context.close();
 });
 
-test('QA: pre-ticks follow Spec 15 (at most 5, leads only, never needsDate or preTick false). QA: fails until mylist.js pretick() honours preTick and the cap of 5', async () => {
+test('QA: pre-ticks follow Spec 15 (leads only, never needsDate or preTick false; Spec 17 removed the cap of 5). QA: fails until mylist.js pretick() honours preTick', async () => {
   const { context, page } = await open();
   await page.goto(base + '/my-list/');
   for (const a of ['home', 'car', 'kids', 'health']) await page.click('[data-area="' + a + '"]');
@@ -176,7 +168,7 @@ test('QA: pre-ticks follow Spec 15 (at most 5, leads only, never needsDate or pr
   const ticked = await page.locator('[data-picks] input:checked').evaluateAll((els) => els.map((e) => e.id.replace(/^pick-/, '')));
   const bad = ticked.filter((id) => byId.get(id).needsDate || !byId.get(id).preTick);
   assert.deepEqual(bad, [], 'pre-ticked although preTick is false or needsDate');
-  assert.ok(ticked.length <= 5, ticked.length + ' pre-ticked: ' + ticked.join(', '));
+  assert.ok(ticked.length > 0, ticked.length + ' pre-ticked: ' + ticked.join(', '));
   await context.close();
 });
 
@@ -273,11 +265,9 @@ test('QA: the list flow works from the keyboard alone, with a visible focus ring
 /* ---------- Re-test after 29d51ea: pre-ticks against a port of the app's Picks.preTicked ---------- */
 
 const AREA_ORDER = ['home', 'renter', 'car', 'kids', 'pets', 'health', 'money', 'digital'];
-const { visibleIn } = await import('../src/lib/regions.js');
-
-/** A line-by-line port of Picks.preTicked (activeCount 0, free user, cap 5), from Picks.kt. */
-function appPreTicked(areas, region) {
-  const items = catalogue.items.filter((i) => visibleIn(i, region));
+/** A line-by-line port of Picks.preTicked (Spec 17: no region filter and no cap of 5), from Picks.kt. */
+function appPreTicked(areas) {
+  const items = catalogue.items;
   const ordered = (xs) => xs.map((x, k) => [x, k]).sort((a, b) => b[0].priority - a[0].priority || a[1] - b[1]).map(([x]) => x);
   const displayOrder = (xs) => { const o = ordered(xs); return [...o.filter((x) => !x.needsDate), ...o.filter((x) => x.needsDate)]; };
   const displayArea = (i) => AREA_ORDER.find((a) => areas.includes(a) && i.areas.includes(a)) ?? null;
@@ -288,25 +278,24 @@ function appPreTicked(areas, region) {
   const visible = AREA_ORDER.filter((a) => areas.includes(a))
     .flatMap((a) => displayOrder(leads.filter((l) => displayArea(l) === a)).slice(0, 4))
     .filter((i) => !i.needsDate && i.preTick);
-  return ordered(visible).slice(0, 5).map((i) => i.id);
+  return ordered(visible).map((i) => i.id);
 }
 
-test('QA re-test: website pre-ticks equal the app rule (port of Picks.preTicked) for many area sets and regions', async () => {
+test('QA re-test: website pre-ticks equal the app rule (port of Picks.preTicked) for many area sets', async () => {
   const sets = [...AREA_ORDER.map((a) => [a]), ['home', 'renter'], ['home', 'car'], ['renter', 'pets'], ['kids', 'health'], ['money', 'digital'], ['home', 'car', 'kids', 'health'], AREA_ORDER];
   const diffs = [];
-  for (const region of ['AU-WA', 'AU-NSW', 'AU', 'GB', 'none']) {
+  {
     const { context, page } = await open();
     for (const areas of sets) {
       await page.goto(base + '/my-list/');
-      await page.evaluate(([areas, region]) => {
+      await page.evaluate((areas) => {
         localStorage.setItem('do.list.v1', JSON.stringify({ items: [], areas, seen: [] }));
-        localStorage.setItem('do.region.v1', region);
-      }, [areas, region]);
+      }, areas);
       await page.goto(base + '/my-list/?r=' + Math.random() + '#areas');
       await page.click('[data-step="areas"] [data-go="picks"]', { timeout: 5000 });
       const site = await page.locator('[data-picks] input:checked').evaluateAll((els) => els.map((e) => e.id.replace(/^pick-/, '')));
-      const app = appPreTicked(areas, region === 'none' ? null : region);
-      if (JSON.stringify([...site].sort()) !== JSON.stringify([...app].sort())) diffs.push(region + ' ' + areas.join('+') + ': site ' + site.join(',') + ' | app ' + app.join(','));
+      const app = appPreTicked(areas);
+      if (JSON.stringify([...site].sort()) !== JSON.stringify([...app].sort())) diffs.push(areas.join('+') + ': site ' + site.join(',') + ' | app ' + app.join(','));
     }
     await context.close();
   }
@@ -330,7 +319,7 @@ test('QA re-test: a job the visitor unticked is not ticked again when they add a
 
 /* ---------- Re-test 2 (03674ba): more untick sequences for bug 8 ---------- */
 
-test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-tick sticks, Clear starts afresh, and the cap holds', async () => {
+test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-tick sticks, and Clear starts afresh', async () => {
   const { context, page, log } = await open();
   const ticked = () => page.locator('[data-picks] input:checked').evaluateAll((els) => els.map((e) => e.id.replace(/^pick-/, '')));
   const toPicks = () => page.click('[data-step="areas"] [data-go="picks"]');
@@ -339,7 +328,7 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
   await page.click('[data-area="home"]');
   await toPicks();
   const first = await ticked();
-  assert.ok(first.length >= 2 && first.length <= 5, first.join(','));
+  assert.ok(first.length >= 2, first.join(','));
   const [x, y] = first;
   await page.uncheck('#pick-' + x);
   await page.uncheck('#pick-' + y);
@@ -353,7 +342,6 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
   await toPicks();
   let now = await ticked();
   assert.equal(now.includes(x) || now.includes(y), false, 'unticked job came back: ' + now.join(','));
-  assert.ok(now.length <= 5, 'cap: ' + now.length);
   // A manual re-tick sticks after another area is added.
   await page.check('#pick-' + x);
   await back();
@@ -408,5 +396,190 @@ test('QA re-test 2: codes the site makes for big lists stay within 154 character
   // A link with an appended "0" is refused (the bug Spec 16 QA found).
   await page.goto(base + '/l/' + raw + '0');
   assert.equal(await page.locator('[data-bad-code]').isVisible(), true);
+  await context.close();
+});
+
+/* ---------- Spec 17 QA (2 Dec 2026, against 0b4658f): choices, Share, step pills ---------- */
+
+const SMOKE = 'home-smoke-alarm-test';
+const SWITCH = 'home-safety-switch-test';
+async function seedList(page, list) {
+  await page.goto(base + '/my-list/?seed=' + Math.random());
+  await page.evaluate((l) => localStorage.setItem('do.list.v1', JSON.stringify({ seen: l.areas, unticked: [], choices: {}, ...l })), list);
+}
+
+test('QA Spec 17: a choice gives exactly section 7 (c); the default gives (b); it survives a reload and shows on /l/', async () => {
+  const { context, page, log } = await open();
+  await seedList(page, { items: [SMOKE, SWITCH], areas: ['home', 'car'] });
+  await page.goto(base + '/my-list/#send');
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
+  await page.selectOption('select[data-choice="' + SMOKE + '"]', '3months');
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-2180-0JWG');
+  assert.match(await page.locator('[data-recommend="' + SMOKE + '"]').textContent(), /monthly/);
+  await page.reload();
+  assert.equal(await page.locator('select[data-choice="' + SMOKE + '"]').inputValue(), '3months');
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-2180-0JWG');
+  // A more-often choice never shows the note; the default clears the choice from storage and the code.
+  await page.selectOption('select[data-choice="' + SMOKE + '"]', 'month');
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
+  assert.equal(await page.locator('[data-recommend="' + SMOKE + '"]').isVisible(), false);
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), {});
+  await page.goto(base + '/l/082G21800JWG');
+  assert.match(await page.locator('[data-landing-items]').innerText(), /Test the smoke alarms[\s\S]*every 3 months/i);
+  assert.deepEqual(log.errors, []);
+  await context.close();
+});
+
+test('QA Spec 17: /l/ falls back to the default for a choice the item does not offer, an unknown index, and a retired item', async () => {
+  const { context, page } = await open();
+  const freq = JSON.parse(readFileSync(new URL('../../docs/catalogue/frequencies.json', import.meta.url), 'utf8')).frequencies;
+  const week = freq.find((f) => f.key === 'week').index;
+  assert.equal(byId.get(SMOKE).choices.includes('week'), false);
+  for (const index of [week, 12, 127]) {
+    await page.goto(base + '/l/' + encodeList({ ordinals: [0], choices: { 0: index } }));
+    const text = await page.locator('[data-landing-items]').innerText();
+    assert.match(text, /Test the smoke alarms, every month/i, 'index ' + index + ': ' + text);
+  }
+  await page.goto(base + '/l/' + encodeList({ ordinals: [0, 60], choices: { 60: 4 } }));
+  assert.deepEqual(await page.locator('[data-landing-items] b').allTextContents(), ['Test the smoke alarms']);
+  assert.equal(await page.locator('[data-newer]').isVisible(), false);
+  await context.close();
+});
+
+test('QA Spec 17: a stored choice that is not one of the job\'s choices is ignored, not sent', async () => {
+  const { context, page, log } = await open();
+  await seedList(page, { items: [SMOKE, SWITCH], areas: ['home', 'car'], choices: { [SMOKE]: 'week', [SWITCH]: 'nonsense' } });
+  await page.goto(base + '/my-list/#send');
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
+  assert.equal(await page.locator('select[data-choice="' + SMOKE + '"]').inputValue(), 'month');
+  assert.deepEqual(log.errors, []);
+  await context.close();
+});
+
+test('QA Spec 17: a choice survives taking the job off and putting it back. QA: fails until unticking keeps the job\'s choice (store.js saveList drops choices for jobs not on the list)', async () => {
+  const { context, page } = await open();
+  await seedList(page, { items: [SMOKE, SWITCH], areas: ['home'] });
+  await page.goto(base + '/my-list/#send');
+  await page.selectOption('select[data-choice="' + SMOKE + '"]', '6months');
+  await page.click('[data-step="send"] [data-go="picks"]');
+  await page.uncheck('#pick-' + SMOKE);
+  await page.check('#pick-' + SMOKE);
+  await page.click('[data-step="picks"] [data-go="send"]');
+  assert.equal(await page.locator('select[data-choice="' + SMOKE + '"]').inputValue(), '6months');
+  await context.close();
+});
+
+test('QA Spec 17: a list too long for one code says so and offers no code, Share or links', async () => {
+  const { context, page } = await open();
+  const items = catalogue.items.map((i) => i.id);
+  const choices = Object.fromEntries(catalogue.items.map((i) => [i.id, i.choices.find((k) => k !== i.every)]).filter(([, k]) => k));
+  await seedList(page, { items, areas: ['home'], choices });
+  await page.goto(base + '/my-list/#send');
+  assert.equal(await page.locator('[data-too-long]').isVisible(), true);
+  assert.equal(await page.locator('[data-share]').isVisible(), false);
+  assert.equal(await page.locator('[data-send-box]').isVisible(), false);
+  await context.close();
+});
+
+test('QA Spec 17: Share uses navigator.share with the /l/ link; cancelling copies nothing; a refusal falls back to copying', async () => {
+  const { context, page } = await open();
+  await context.addInitScript(() => {
+    window.__shared = [];
+    window.__mode = 'ok';
+    navigator.share = async (d) => {
+      window.__shared.push(d);
+      if (window.__mode === 'abort') throw new DOMException('closed', 'AbortError');
+      if (window.__mode === 'deny') throw new DOMException('no', 'NotAllowedError');
+    };
+    navigator.clipboard.writeText = async (t) => { window.__copied = t; };
+  });
+  await seedList(page, { items: [SMOKE, SWITCH], areas: ['home', 'car'] });
+  await page.goto(base + '/my-list/#send');
+  await page.click('[data-share]');
+  const shared = await page.evaluate(() => window.__shared);
+  assert.equal(shared.length, 1);
+  assert.equal(shared[0].url, 'https://do.evansappstudio.co.uk/l/082G21BD');
+  assert.ok(shared[0].title && shared[0].text.includes('DO-082G-21BD'));
+  await page.evaluate(() => { window.__mode = 'abort'; });
+  await page.click('[data-share]');
+  assert.equal(await page.evaluate(() => window.__copied), undefined);
+  await page.evaluate(() => { window.__mode = 'deny'; });
+  await page.click('[data-share]');
+  await page.waitForFunction(() => window.__copied);
+  assert.equal(await page.evaluate(() => window.__copied), 'https://do.evansappstudio.co.uk/l/082G21BD');
+  assert.equal(await page.locator('[data-copied]').textContent(), 'Link copied');
+  // The share icon is inline SVG, hidden from screen readers; the button is named "Share".
+  assert.equal(await page.locator('[data-share] svg').getAttribute('aria-hidden'), 'true');
+  assert.equal((await page.locator('[data-share]').innerText()).trim(), 'Share');
+  await context.close();
+});
+
+test('QA Spec 17: without Web Share, Share copies the real link to the clipboard (on /my-list/ and /l/)', async () => {
+  const { context, page } = await open({ permissions: ['clipboard-read', 'clipboard-write'] });
+  await context.addInitScript(() => { delete Navigator.prototype.share; delete Navigator.prototype.canShare; });
+  await seedList(page, { items: [SMOKE], areas: [] });
+  await page.goto(base + '/my-list/#send');
+  assert.equal(await page.evaluate(() => typeof navigator.share), 'undefined');
+  const raw = encodeList({ ordinals: [0] });
+  await page.click('[data-share]');
+  await page.waitForFunction(() => document.querySelector('[data-copied]').textContent === 'Link copied');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'https://do.evansappstudio.co.uk/l/' + raw);
+  await page.click('[data-copy="code"]');
+  await page.waitForFunction(() => document.querySelector('[data-copied]').textContent !== 'Link copied');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'DO-' + raw.match(/.{1,4}/g).join('-'));
+  await page.goto(base + '/l/082G21BD');
+  await page.click('[data-share]');
+  await page.waitForFunction(() => /copied/i.test(document.querySelector('main').innerText));
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'https://do.evansappstudio.co.uk/l/082G21BD');
+  await context.close();
+});
+
+test('QA Spec 17: step pills are buttons in a named nav, disabled until reached, aria-current on the current step, and work from the keyboard', async () => {
+  const { context, page } = await open();
+  await page.goto(base + '/my-list/');
+  const pills = page.locator('[data-step-link]');
+  const state = () => pills.evaluateAll((bs) => bs.map((b) => (b.disabled ? 'off' : 'on') + (b.getAttribute('aria-current') === 'step' ? '*' : '')));
+  assert.equal(await page.locator('nav[aria-label] [data-step-link]').count(), 3);
+  assert.deepEqual(await state(), ['on*', 'off', 'off']);
+  await page.click('[data-area="home"]');
+  await page.click('[data-step="areas"] [data-go="picks"]');
+  assert.deepEqual(await state(), ['on', 'on*', 'off']);
+  await page.click('[data-step="picks"] [data-go="send"]');
+  assert.deepEqual(await state(), ['on', 'on', 'on*']);
+  // Keyboard: focus pill 1, Enter goes back to step 1 and focuses its heading; pill 3 is still reachable.
+  await page.locator('[data-step-link="areas"]').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'areas-h');
+  assert.deepEqual(await state(), ['on*', 'on', 'on']);
+  await page.locator('[data-step-link="send"]').focus();
+  await page.keyboard.press('Space');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'send-h');
+  // Browser Back still works with the pills.
+  await page.goBack();
+  assert.equal(await page.locator('[data-step="areas"]').isVisible(), true);
+  await context.close();
+});
+
+test('QA Spec 17: axe finds nothing on each My list step (with choices and notes) and on /l/ with choices, at 375 and 1280; no sideways scroll at 320', async () => {
+  const { context, page } = await open({ bypassCSP: true });
+  const problems = [];
+  for (const width of [320, 375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await seedList(page, { items: [SMOKE, SWITCH, 'car-tyre-pressure', 'money-drivers-licence'], areas: ['home', 'car', 'money'], choices: { [SMOKE]: 'year' } });
+    for (const hash of ['#areas', '#picks', '#send']) {
+      await page.goto(base + '/my-list/?w=' + width + hash);
+      await page.waitForLoadState('networkidle');
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (over > 0) problems.push(width + ' ' + hash + ' overflow ' + over);
+      if (width === 320) continue;
+      await page.addScriptTag({ content: axeSource });
+      const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })).violations.map((x) => x.id));
+      if (v.length) problems.push(width + ' ' + hash + ': ' + v.join(','));
+    }
+    await page.goto(base + '/l/082G21800JWG');
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (over > 0) problems.push(width + ' /l/ overflow ' + over);
+  }
+  assert.deepEqual(problems, []);
   await context.close();
 });

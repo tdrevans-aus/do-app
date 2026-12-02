@@ -1,8 +1,5 @@
 // Wording built from catalogue data. Runs in Node and the browser.
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
-  'September', 'October', 'November', 'December'];
-
 const UNITS = { DAY: ['day', 'days'], WEEK: ['week', 'weeks'], MONTH: ['month', 'months'], YEAR: ['year', 'years'] };
 
 /** "every month", "every 3 months", "every 2 years". */
@@ -16,47 +13,57 @@ export function capitalise(s) {
 }
 
 export function lowerFirst(s) {
+  // An acronym ("GFCI and safety switches") keeps its capitals.
+  if (s && /^[A-Z]{2}/.test(s)) return s;
   return s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
-}
-
-export function monthName(m) {
-  return MONTHS[m - 1] || '';
 }
 
 /**
  * How often, as a short line: "Every month", "Every year, on your due date",
- * "Every year, in July" (only when a month applies), "Every 6 months, or as advised" (health).
+ * "Every 6 months, or as advised" (health).
  */
-export function howText(item, interval = item.interval, { withMonth = false } = {}) {
+export function howText(item, interval = item.interval) {
   let s = capitalise(intervalPhrase(interval));
   if (item.needsDate) s += ', on your due date';
-  else if (withMonth && item.suggestedMonth) s += ', in ' + monthName(item.suggestedMonth);
   if (item.health) s += ', or as advised';
   return s;
 }
 
-/** Months in an interval, for comparing intervals of different units. */
-export function intervalMonths(interval) {
-  const per = { DAY: 1 / 30, WEEK: 7 / 30, MONTH: 1, YEAR: 12 }[interval.unit] || 1;
-  return interval.every * per;
+/* ---------- Frequency choices (Spec 17) ---------- */
+
+/**
+ * The interval for a frequency key from the shared table (docs/catalogue/frequencies.json),
+ * passed as an array or a list of { key, every, unit }. Null for a key not in the table.
+ */
+export function intervalFor(key, frequencies) {
+  const f = (frequencies || []).find((x) => x && x.key === key);
+  return f ? { every: f.every, unit: f.unit } : null;
+}
+
+/** "Every 3 months" for a frequency key, or the item's default when the key is unknown. */
+export function howTextFor(item, key, frequencies) {
+  return howText(item, intervalFor(key, frequencies) || item.interval);
+}
+
+/** The table's index for a key (what a list code carries), or -1. */
+export function frequencyIndex(key, frequencies) {
+  const f = (frequencies || []).find((x) => x && x.key === key);
+  return f ? f.index : -1;
 }
 
 /**
- * The short answer for an item across every place we have rules for: "Every 3 months", or
- * "Every 3 to 6 months" when local rules differ.
+ * True when `key` is one of the item's choices and comes after its default. Choices run from
+ * most to least often (Spec 17 section A), so a later one is less often.
  */
-export function rangeText(item) {
-  const all = [item.interval, ...Object.values(item.localRules || {}).map((r) => r.interval).filter(Boolean)];
-  const months = [...new Set(all.map(intervalMonths))].sort((a, b) => a - b);
-  if (months.length < 2) return howText(item);
-  const lo = months[0];
-  const hi = months[months.length - 1];
-  let s;
-  if (lo % 12 === 0 && hi % 12 === 0) s = 'Every ' + lo / 12 + ' to ' + hi / 12 + ' years';
-  else s = 'Every ' + lo + ' to ' + hi + ' months';
-  if (item.needsDate) s += ', on your due date';
-  if (item.health) s += ', or as advised';
-  return s;
+export function lessOften(item, key) {
+  const choices = item.choices || [];
+  const i = choices.indexOf(key);
+  return i >= 0 && i > choices.indexOf(item.every);
+}
+
+/** "every month, every 3 months or every year": an item's choices as a phrase. */
+export function choicesPhrase(item, frequencies) {
+  return joinOr((item.choices || []).map((k) => intervalFor(k, frequencies)).filter(Boolean).map(intervalPhrase));
 }
 
 /**
@@ -73,6 +80,12 @@ export function questionFor(title) {
 /** The verb phrase from a title, as used inside a sentence ("test your smoke alarms"). */
 export function phraseFor(title) {
   return questionFor(title).replace(/^How often should you /, '').replace(/\?$/, '');
+}
+
+/** Joins ["a", "b", "c"] as "a, b or c". */
+export function joinOr(parts) {
+  if (parts.length <= 1) return parts.join('');
+  return parts.slice(0, -1).join(', ') + ' or ' + parts[parts.length - 1];
 }
 
 /** Joins ["a", "b", "c"] as "a, b and c". */
@@ -96,15 +109,6 @@ export function splitWhy(why) {
   const safety = [];
   all.forEach((s, i) => (i > 0 && SAFETY.test(s) ? safety : reason).push(s));
   return { reason: reason.join(' '), safety };
-}
-
-// Editorial notes in the catalogue that are for the team, not for readers.
-const INTERNAL_SOURCE = /starter notes|source check|\bspec\s*\d+|\bv1 why\b|\bTim\b|\bQA\b|\bTODO\b/i;
-
-/** A rule's source note if it can be shown to readers, or null when it is an internal note. */
-export function publicSource(note) {
-  if (!note || INTERNAL_SOURCE.test(note)) return null;
-  return note;
 }
 
 /** The number in words for small counts, as copy reads better ("Add both", "Add all 3"). */

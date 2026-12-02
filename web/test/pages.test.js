@@ -6,8 +6,7 @@ import path from 'node:path';
 import { loadModel, buildModel, loadJson, CATALOGUE_PATH, ORDINALS_PATH, GUIDE_PATH } from '../src/catalogue.js';
 import { renderSite, build, clientCatalogue } from '../src/build.js';
 import { checkLinks } from '../scripts/check-links.js';
-import { localise, visibleIn, guessRegion } from '../src/lib/regions.js';
-import { howText, rangeText, questionFor, splitWhy, publicSource } from '../src/lib/text.js';
+import { howText, questionFor, splitWhy } from '../src/lib/text.js';
 
 const model = loadModel();
 const pages = renderSite(model);
@@ -32,21 +31,24 @@ function bannedIn(text) {
 
 const decode = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
-/** The shared (non-local) text a reader or search engine sees: local blocks and code removed. */
+/** The text a reader or search engine sees: code and source names removed. */
 function sharedText(html) {
   const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]).join(' ').replace(/https:\/\/[^"]+/g, ' ');
+  // Source link labels are the names of the organisations (for example "Companion Animal
+  // Parasite Council"), not our wording, so they are left out.
   const visible = html
-    .replace(/<!--local-->[\s\S]*?<!--\/local-->/g, ' ')
+    .replace(/<ul class="sources">[\s\S]*?<\/ul>/g, ' ')
     .replace(/<script[\s\S]*?<\/script>/g, ' ')
     .replace(/<style[\s\S]*?<\/style>/g, ' ')
     .replace(/<[^>]+>/g, ' ');
-  const attrs = [...html.replace(/<!--local-->[\s\S]*?<!--\/local-->/g, ' ').matchAll(/\s(?:content|alt|aria-label|title|placeholder)="([^"]*)"/g)].map((m) => m[1]).join(' ');
+  const attrs = [...html.matchAll(/\s(?:content|alt|aria-label|title|placeholder)="([^"]*)"/g)].map((m) => m[1]).join(' ');
   // URLs (canonical, og:url) carry stable topic ids, not reading text.
   return decode(visible + ' ' + attrs + ' ' + ld).replace(/https?:\/\/\S+/g, ' ');
 }
 
 const mainOf = (html) => html.slice(html.indexOf('<main'), html.indexOf('</main>'));
-const topicData = (html) => JSON.parse(html.match(/<script type="application\/json" id="topic-data">([\s\S]*?)<\/script>/)[1]);
+/** The topic page whose own add buttons include the item. */
+const pageOf = (id) => topicPages.filter((p) => new RegExp('data-add="' + id + '" data-style="(job|single)"').test(p.html));
 
 test('the catalogue builds into the expected page set', () => {
   assert.equal(byPath.size, pages.length);
@@ -57,7 +59,7 @@ test('the catalogue builds into the expected page set', () => {
 
 test('every catalogue item appears on exactly one topic page', () => {
   for (const item of model.items) {
-    const on = topicPages.filter((p) => topicData(p.html).items.some((i) => i.id === item.id));
+    const on = pageOf(item.id);
     assert.equal(on.length, 1, item.id);
     const html = on[0].html;
     assert.ok(html.includes(`data-add="${item.id}"`), item.id + ' has its own add button');
@@ -82,17 +84,14 @@ test('every topic is on its area page, and every area page lists only real topic
   }
 });
 
-test('health items never show links (no outbound links, no "link to add" placeholders)', () => {
+test('Spec 17: outbound links appear only in the Sources section, health pages included; no placeholders', () => {
+  // Was "health items never show links". Spec 17 gives every topic 2 or 3 example sources.
   const health = topicPages.filter((p) => p.topic.health);
   assert.ok(health.length > 0);
-  for (const p of health) {
-    const main = mainOf(p.html);
-    assert.equal(/href="(https?:|\/\/)/.test(main), false, p.path + ' has an outbound link');
-    assert.equal(/Link to add/.test(main), false, p.path);
-  }
-  for (const item of model.items.filter((i) => i.health)) {
-    const page = topicPages.find((p) => topicData(p.html).items.some((i) => i.id === item.id));
-    assert.equal(/href="https?:/.test(mainOf(page.html)), false);
+  for (const p of topicPages) {
+    const main = mainOf(p.html).replace(/<section class="prose" aria-labelledby="sources-h" data-sources>[\s\S]*?<\/section>/, ' ');
+    assert.equal(/href="(https?:|\/\/)/.test(main), false, p.path + ' has an outbound link outside Sources');
+    assert.equal(/Link to add|Source to add|Sources to be added/.test(p.html), false, p.path);
   }
 });
 
@@ -105,14 +104,12 @@ test('no Australian-only words in the shared text of guide, list and suggest pag
   }
 });
 
-test('Spec 17: no local rules in the catalogue, the pages or the panel data', () => {
-  // Spec 17 removed localRules, rulesVary and region availability from the catalogue. The
-  // region panel itself is removed by the website's Spec 17 work; until then it has no rules.
+test('Spec 17: no local rules in the catalogue, the pages or the browser data', () => {
   const p = byPath.get(GUIDE_PATH + 'safety-switches/');
-  const data = topicData(p.html);
-  for (const item of data.items) assert.deepEqual(item.localRules, {}, item.id);
+  assert.equal(p.html.includes('id="topic-data"'), false, 'no region panel data');
   assert.equal(p.html.includes('New South Wales guidance'), false);
-  assert.equal(JSON.stringify(data).includes('starter notes'), false, 'internal source notes stay out of the panel data');
+  const client = JSON.stringify(clientCatalogue(model));
+  for (const k of ['localRules', 'rulesVary', 'hiddenIn', '"regions"', 'starter notes']) assert.equal(client.includes(k), false, k);
   for (const item of model.items) {
     assert.equal(item.localRules, undefined, item.id);
     assert.equal(item.rulesVary, undefined, item.id);
@@ -122,14 +119,15 @@ test('Spec 17: no local rules in the catalogue, the pages or the panel data', ()
 
 test('no em dashes in any page or script', () => {
   for (const p of pages) assert.equal(/\u2014|&mdash;/.test(p.html), false, p.path);
-  const js = ['assets/js/site.js', 'assets/js/mylist.js', 'assets/js/landing.js', 'assets/js/store.js', 'src/lib/text.js', 'src/lib/regions.js'];
+  const js = ['assets/js/site.js', 'assets/js/mylist.js', 'assets/js/landing.js', 'assets/js/store.js', 'assets/js/share.js', 'src/lib/text.js'];
   for (const f of js) assert.equal(readFileSync(new URL('../' + f, import.meta.url), 'utf8').includes('\u2014'), false, f);
 });
 
 test('SEO: one h1, question titles, descriptions, canonical URLs, Open Graph, JSON-LD', () => {
   for (const p of pages) {
     assert.equal((p.html.match(/<h1[\s>]/g) || []).length, ({ '/my-list/': 3, '/l/': 2, '/suggest/': 2 })[p.path] || 1, p.path + ' h1 count (one per step or state; only one shows at a time)');
-    assert.match(p.html, /<html lang="en-AU">/);
+    assert.match(p.html, /<html lang="en-US">/);
+    assert.ok(p.html.includes('<meta property="og:locale" content="en_US">'), p.path);
     const title = p.html.match(/<title>([^<]+)<\/title>/)[1];
     assert.ok(title.length > 5);
     const desc = decode(p.html.match(/<meta name="description" content="([^"]+)">/)[1]);
@@ -155,7 +153,7 @@ test('single-job and multi-job layouts', () => {
   const single = byPath.get(GUIDE_PATH + 'safety-switches/').html;
   // Spec 17: US English title, and one default (no local range).
   assert.ok(single.includes('How often should you test the GFCI outlets and safety switches?</h1>'));
-  assert.ok(single.includes('<p class="answer-big">Every 3 months</p>'));
+  assert.ok(single.includes('<p class="answer-big" data-how="home-safety-switch-test">Every 3 months</p>'));
   assert.ok(single.includes('Why it matters'));
   assert.ok(single.includes('Doing it safely'));
   assert.ok(single.includes('call a licensed electrician'));
@@ -198,8 +196,9 @@ test('adding an item needs no code change: new topic page, counts follow the dat
   catalogue.items.push({
     ...catalogue.items.find((i) => i.id === 'car-service'),
     id: 'car-test-new-job', title: 'Check the spare wheel', topic: { id: 'spare-wheel', name: 'Spare wheel' },
-    why: 'A flat spare is no help. Check it when you check the others.', priority: 99, localRules: {}, related: [],
+    why: 'A flat spare is no help. Check it when you check the others.', priority: 99, related: [],
   });
+  catalogue.topics.push({ id: 'spare-wheel', name: 'Spare wheel', sources: [{ label: 'Example source', url: 'https://example.org/spare' }], sourcesNote: 'Advice varies by place; check your local road safety agency.' });
   ordinals.ordinals['car-test-new-job'] = next;
   const m2 = buildModel(catalogue, ordinals);
   const p2 = renderSite(m2);
@@ -210,6 +209,18 @@ test('adding an item needs no code change: new topic page, counts follow the dat
   const guide = p2.find((p) => p.path === GUIDE_PATH).html;
   assert.ok(guide.includes(`${carBefore + 1} jobs</span>`));
   assert.equal(clientCatalogue(m2).items.find((i) => i.id === 'car-test-new-job').ordinal, next);
+  assert.ok(page.html.includes('<a href="https://example.org/spare" rel="noopener noreferrer">Example source</a>'), 'sources come from the data');
+  // A topic with no sources stops the build (Spec 17 A.3).
+  catalogue.topics[catalogue.topics.length - 1].sources = [];
+  assert.throws(() => buildModel(catalogue, ordinals), /spare-wheel has no sources/);
+  catalogue.topics[catalogue.topics.length - 1].sources = [{ label: 'Example source', url: 'https://example.org/spare' }];
+  // A default frequency missing from the choices, or a key not in the table, stops it too.
+  const job = catalogue.items[catalogue.items.length - 1];
+  assert.throws(() => buildModel(catalogue, ordinals, { frequencies: [] }), /unknown default frequency/);
+  const saved = job.choices;
+  job.choices = ['month', 'fortnightly'];
+  assert.throws(() => buildModel(catalogue, ordinals), /missing from its choices[\s\S]*unknown frequency choice fortnightly/);
+  job.choices = saved;
   // A missing ordinal stops the build.
   delete ordinals.ordinals['car-test-new-job'];
   assert.throws(() => buildModel(catalogue, ordinals), /has no ordinal/);
@@ -226,35 +237,13 @@ test('no hard-coded counts in guide copy: every count shown matches the data', (
   assert.equal(/\b(60|40|57)\b (items|jobs|topics)/.test(src), false);
 });
 
-test('Spec 17: with no local rules, every item shows everywhere with its shared words', () => {
-  // Was "region overlay matches the app". The rules are gone (Spec 17), so the overlay is a no-op.
-  const sw = model.byId.get('home-safety-switch-test');
-  for (const code of ['AU-NSW', 'AU', 'AU-WA', 'GB', 'US', 'none']) {
-    assert.deepEqual(localise(sw, code).interval, { every: 3, unit: 'MONTH' }, code);
-    assert.equal(localise(sw, code).why, sw.why, code);
-    assert.equal(localise(sw, code).hasRule, false, code);
-  }
-  for (const item of model.items) for (const code of ['AU-WA', 'AU-NSW', 'GB', 'US', 'none']) assert.equal(visibleIn(item, code), true, item.id + ' ' + code);
-  assert.equal(guessRegion('Australia/Perth', ['en-AU']), 'AU-WA');
-  assert.equal(guessRegion('Australia/Sydney', ['en-AU']), 'AU');
-  assert.equal(guessRegion('Europe/London', ['en-GB']), 'GB');
-  assert.equal(guessRegion('America/Toronto', ['en-CA']), 'CA');
-  assert.equal(guessRegion('Asia/Tokyo', ['ja-JP']), 'none');
-});
-
 test('wording helpers', () => {
   assert.equal(questionFor('Test the smoke alarms'), 'How often should you test your smoke alarms?');
   assert.equal(questionFor('Do your tax return'), 'How often should you do your tax return?');
   assert.equal(questionFor('Check the air pressure in each wheel'), 'How often should you check the air pressure in each wheel?');
-  assert.equal(publicSource('ATO, preparing your tax return (starter notes)'), null);
-  assert.equal(publicSource('v1 why; needs a source check (Spec 15)'), null);
-  assert.equal(publicSource('Tim, 28 Nov 2026'), null);
-  assert.equal(publicSource('Electrical Safety Office Qld, roof spaces'), 'Electrical Safety Office Qld, roof spaces');
   assert.equal(howText(model.byId.get('car-rego-renewal')), 'Every year, on your due date');
-  assert.equal(howText(model.byId.get('money-tax-return'), undefined, { withMonth: true }), 'Every year, in July');
   assert.equal(howText(model.byId.get('health-dentist')), 'Every 6 months, or as advised');
-  // Spec 17: no local rules, so no range.
-  assert.equal(rangeText(model.byId.get('home-safety-switch-test')), 'Every 3 months');
+  assert.equal(howText(model.byId.get('home-safety-switch-test')), 'Every 3 months');
   const { reason, safety } = splitWhy(model.byId.get('home-smoke-alarm-test').why);
   assert.equal(reason, 'A working alarm gives you early warning of a fire.');
   assert.equal(safety.length, 1);

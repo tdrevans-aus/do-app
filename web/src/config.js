@@ -8,5 +8,5 @@ export const SITE = {
   // TIM: the store listing URL once Do is live. This is the standard listing URL for the
   // package id in docs/web/LIST-FORMAT.md, so it should already be right.
   playUrl: 'https://play.google.com/store/apps/details?id=' + PLAY_PACKAGE,
-  locale: 'en_AU',
+  locale: 'en_US',
 };

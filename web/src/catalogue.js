@@ -10,6 +10,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(HERE, '..', '..');
 export const CATALOGUE_PATH = path.join(REPO_ROOT, 'app/src/main/assets/catalogue/sysd.json');
 export const ORDINALS_PATH = path.join(REPO_ROOT, 'docs/catalogue/ordinals.json');
+export const FREQUENCIES_PATH = path.join(REPO_ROOT, 'docs/catalogue/frequencies.json');
 
 /**
  * Areas in the app's fixed order. The ids are the catalogue's (and the list format's area
@@ -49,10 +50,21 @@ export function loadJson(file) {
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
+/**
+ * The shared frequency table (docs/catalogue/frequencies.json) as an array indexed by the
+ * number a list code carries: [{ index, key, every, unit, label }].
+ */
+export function frequencyTable(file) {
+  const table = [];
+  for (const f of file.frequencies || []) table[f.index] = { index: f.index, key: f.key, every: f.every, unit: f.unit, label: f.label };
+  return table;
+}
+
 /** Throws with every problem found, so a bad catalogue never builds. */
-export function checkCatalogue(catalogue, ordinalsFile) {
+export function checkCatalogue(catalogue, ordinalsFile, frequencies = []) {
   const problems = [];
   if (catalogue.schema !== 3) problems.push('Catalogue schema is ' + catalogue.schema + ', expected 3');
+  const byKey = new Map(frequencies.filter(Boolean).map((f) => [f.key, f]));
   const ordinals = ordinalsFile.ordinals || {};
   const seenIds = new Set();
   const seenOrdinals = new Map();
@@ -80,7 +92,21 @@ export function checkCatalogue(catalogue, ordinalsFile) {
     }
     if (!AREA_BITS.includes(item.category)) problems.push('Item ' + item.id + ' has unknown category ' + item.category);
     for (const a of item.areas) if (!AREA_BITS.includes(a)) problems.push('Item ' + item.id + ' has unknown area ' + a);
+    // Spec 17: a default frequency and its choices, all from the shared table.
+    const choices = Array.isArray(item.choices) ? item.choices : [];
+    if (!byKey.has(item.every)) problems.push('Item ' + item.id + ' has an unknown default frequency ' + item.every);
+    if (!choices.includes(item.every)) problems.push('Item ' + item.id + ' has its default ' + item.every + ' missing from its choices');
+    for (const c of choices) if (!byKey.has(c)) problems.push('Item ' + item.id + ' has an unknown frequency choice ' + c);
+    const f = byKey.get(item.every);
+    if (f && item.interval && (item.interval.every !== f.every || item.interval.unit !== f.unit)) problems.push('Item ' + item.id + ' has an interval that does not match ' + item.every);
   }
+  for (const t of catalogue.topics || []) {
+    if (!topicNames.has(t.id)) problems.push('Topic ' + t.id + ' in the topics list has no items');
+    if (!Array.isArray(t.sources) || t.sources.length === 0) problems.push('Topic ' + t.id + ' has no sources');
+    for (const src of t.sources || []) if (!/^https:\/\//.test(src.url || '') || !src.label) problems.push('Topic ' + t.id + ' has a source without an https link or a label');
+  }
+  const listed = new Set((catalogue.topics || []).map((t) => t.id));
+  for (const t of topicNames.keys()) if (!listed.has(t)) problems.push('Topic ' + t + ' has no entry (and no sources) in the topics list');
   const areaSlugs = new Set(AREAS.map((a) => a.slug));
   for (const t of topicNames.keys()) {
     if (areaSlugs.has(t)) problems.push('Topic id ' + t + ' clashes with an area page');
@@ -100,8 +126,10 @@ export function picksOrder(a, b) {
 }
 
 /** Builds the site model from the catalogue and ordinals. */
-export function buildModel(catalogue, ordinalsFile) {
-  checkCatalogue(catalogue, ordinalsFile);
+export function buildModel(catalogue, ordinalsFile, frequencyFile = loadJson(FREQUENCIES_PATH)) {
+  const frequencies = frequencyTable(frequencyFile);
+  checkCatalogue(catalogue, ordinalsFile, frequencies);
+  const topicInfo = new Map((catalogue.topics || []).map((t) => [t.id, t]));
   const items = catalogue.items.map((it, fileIndex) => ({ ...it, fileIndex, ordinal: ordinalsFile.ordinals[it.id] }));
   const byId = new Map(items.map((i) => [i.id, i]));
 
@@ -109,7 +137,8 @@ export function buildModel(catalogue, ordinalsFile) {
   for (const item of items) {
     let t = topicMap.get(item.topic.id);
     if (!t) {
-      t = { id: item.topic.id, name: item.topic.name, category: item.category, items: [] };
+      const info = topicInfo.get(item.topic.id) || {};
+      t = { id: item.topic.id, name: item.topic.name, category: item.category, items: [], sources: info.sources || [], sourcesNote: info.sourcesNote || '' };
       topicMap.set(t.id, t);
     }
     t.items.push(item);
@@ -120,7 +149,6 @@ export function buildModel(catalogue, ordinalsFile) {
     t.lead = t.items[0];
     t.path = GUIDE_PATH + t.id + '/';
     t.health = t.items.some((i) => i.health);
-    t.rulesVary = t.items.some((i) => i.rulesVary);
     t.area = AREAS.find((a) => a.id === t.category);
   }
   // Lines are ordered by their lead (Spec 15 choice 3).
@@ -151,9 +179,9 @@ export function buildModel(catalogue, ordinalsFile) {
     t.related = related.slice(0, 3);
   }
 
-  return { items, byId, topics, topicMap, areas, ordinals: ordinalsFile, catalogueVersion: catalogue.catalogueVersion };
+  return { items, byId, topics, topicMap, areas, frequencies, ordinals: ordinalsFile, catalogueVersion: catalogue.catalogueVersion };
 }
 
 export function loadModel() {
-  return buildModel(loadJson(CATALOGUE_PATH), loadJson(ORDINALS_PATH));
+  return buildModel(loadJson(CATALOGUE_PATH), loadJson(ORDINALS_PATH), loadJson(FREQUENCIES_PATH));
 }

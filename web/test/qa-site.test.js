@@ -1,3 +1,9 @@
+// Spec 17 (2 Dec 2026): updated by the website build agent, only where Spec 17 changed what a
+// check pinned. (1) Every topic now has a Sources section of example links (Spec 17 A.3 and
+// D.2, health topics included), so the two outbound-link checks leave that section out and
+// check it holds only plain <a> links. (2) src/lib/regions.js is removed (Spec 17 D.5), so
+// the dash check reads the new assets/js/share.js in its place. The checks are otherwise
+// unchanged.
 // QA: independent checks of the generated pages, the CSP and the Vercel settings.
 // Reads the catalogue directly and checks the HTML that renderSite() produces.
 import { test } from 'node:test';
@@ -20,6 +26,13 @@ const mainOf = (h) => h.slice(h.indexOf('<main'), h.indexOf('</main>'));
 const visible = (h) => unescape(h.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
 const meta = (h, attr, name) => unescape((h.match(new RegExp('<meta ' + attr + '="' + name + '" content="([^"]*)"')) || [])[1] || '');
 const ld = (h) => [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+// Spec 17: the Sources section (example links, plain <a> navigation only) is checked on its own.
+const SOURCES = /<section class="prose" aria-labelledby="sources-h" data-sources>[\s\S]*?<\/section>/;
+const withoutSources = (h) => {
+  const m = h.match(SOURCES);
+  if (m) assert.equal(/\ssrc="/.test(m[0]), false, 'sources load nothing');
+  return h.replace(SOURCES, ' ');
+};
 const addIds = (h) => [...mainOf(h).matchAll(/data-add="([^"]+)" data-style="(job|single)"/g)].map((m) => m[1]);
 
 test('QA: every catalogue item has exactly one add button, on its own topic page, and nowhere else', () => {
@@ -52,7 +65,7 @@ test('QA: every sentence of every why is shown on its topic page (safety lines a
 test('QA: health pages have no outbound links and say to ask a health professional', () => {
   for (const t of model.topics.filter((x) => x.items.some((i) => i.health))) {
     const h = byPath.get(t.path).html;
-    const main = mainOf(h);
+    const main = withoutSources(mainOf(h));
     assert.equal(/href="(https?:)?\/\//.test(main), false, t.id);
     assert.equal(/href="(do|mailto|tel):/.test(main), false, t.id);
     assert.match(visible(main), /ask your doctor or health professional/i, t.id);
@@ -61,7 +74,7 @@ test('QA: health pages have no outbound links and say to ask a health profession
 });
 
 test('QA: no em or en dashes anywhere in the built text, the client catalogue or the scripts', () => {
-  const files = ['assets/js/site.js', 'assets/js/mylist.js', 'assets/js/landing.js', 'assets/js/store.js', 'src/lib/text.js', 'src/lib/regions.js', 'src/lib/listcode.js', 'assets/site.css'];
+  const files = ['assets/js/site.js', 'assets/js/mylist.js', 'assets/js/landing.js', 'assets/js/store.js', 'src/lib/text.js', 'assets/js/share.js', 'src/lib/listcode.js', 'assets/site.css'];
   for (const p of [...pages, { path: '404', html: notFoundPage(model) }]) assert.equal(/[\u2013\u2014]|&mdash;|&ndash;/.test(p.html), false, p.path);
   for (const f of files) assert.equal(/[\u2013\u2014]/.test(readFileSync(new URL('../' + f, import.meta.url), 'utf8')), false, f);
   assert.equal(/[\u2013\u2014]/.test(JSON.stringify(catalogue)), false, 'catalogue');
@@ -161,7 +174,7 @@ test('QA: CSP allows the site itself only, and the pages need nothing it blocks'
     assert.equal(/<style[\s>]/.test(h), false, p.path + ': <style> blocked by style-src');
     assert.equal(/\sstyle="/.test(h), false, p.path + ': style attribute blocked by style-src');
     assert.equal(/\son[a-z]+="/.test(h), false, p.path + ': inline event handler');
-    for (const m of h.matchAll(/(?:href|src)="(https?:)?\/\/([^/"]+)/g)) {
+    for (const m of withoutSources(h).matchAll(/(?:href|src)="(https?:)?\/\/([^/"]+)/g)) {
       assert.ok(m[2] === 'do.evansappstudio.co.uk' || m[2] === 'play.google.com', p.path + ' links to ' + m[2]);
     }
     for (const m of h.matchAll(/<link [^>]*href="([^"]+)"/g)) assert.ok(m[1].startsWith('/') || m[1].startsWith(ORIGIN), m[1]);
@@ -190,4 +203,96 @@ test('QA: vercel.json serves /l/<code> with and without a trailing slash, and no
 
 test('QA: the 404 page is not given a canonical URL of /404. QA: fails until notFoundPage drops its canonical', () => {
   assert.equal(/rel="canonical"/.test(notFoundPage(model)), false);
+});
+
+/* ---------- Spec 17 QA (2 Dec 2026, against 0b4658f) ---------- */
+
+const TRACKING = /^(utm_|fbclid$|gclid$|mc_|_ga$|ref$|ref_src$|igshid$|si$|cmp$|cid$)/i;
+const topicPage = (t) => byPath.get('/stuff-you-should-do/' + t.id + '/').html;
+
+test('QA Spec 17: every topic shows its catalogue sources, in order, as safe https links with no tracking', () => {
+  for (const t of catalogue.topics) {
+    const h = topicPage(t);
+    const section = h.match(SOURCES);
+    assert.ok(section, t.id + ' has a Sources section');
+    const links = [...section[0].matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)].map((m) => ({ attrs: m[1], text: unescape(m[2]) }))
+      .filter((l) => !/href="\/suggest\//.test(l.attrs));
+    assert.deepEqual(links.map((l) => l.text), t.sources.map((s) => s.label), t.id + ' labels in order');
+    t.sources.forEach((s, i) => {
+      const href = unescape(links[i].attrs.match(/href="([^"]*)"/)[1]);
+      assert.equal(href, s.url, t.id);
+      const u = new URL(href);
+      assert.equal(u.protocol, 'https:', href);
+      assert.equal(u.username + u.password, '', href);
+      assert.equal([...u.searchParams.keys()].filter((k) => TRACKING.test(k)).length, 0, href + ' tracking parameter');
+      assert.equal(u.search, '', href + ' has a query string');
+      assert.match(links[i].attrs, /rel="[^"]*\bnoopener\b[^"]*\bnoreferrer\b|rel="[^"]*\bnoreferrer\b[^"]*\bnoopener\b/, href + ' rel');
+      if (/target=/.test(links[i].attrs)) assert.match(links[i].attrs, /target="_blank"/, href);
+      assert.equal(/\son[a-z]+=|javascript:/i.test(links[i].attrs), false, href);
+    });
+    assert.ok(t.sources.length >= 2 && t.sources.length <= 3, t.id + ' has 2 or 3 sources');
+    assert.match(visible(section[0]), /Advice varies by place; check your local /, t.id);
+  }
+});
+
+test('QA Spec 17: health topics link only to public health, government or professional bodies (nothing that can sell)', () => {
+  const ok = /(\.gov|\.gov\.uk|\.gov\.au|\.nhs\.uk|\.org)$/;
+  for (const t of catalogue.topics) {
+    const items = catalogue.items.filter((i) => i.topic.id === t.id);
+    if (!items.some((i) => i.health)) continue;
+    for (const s of t.sources) assert.match(new URL(s.url).hostname, ok, t.id + ' ' + s.url);
+    for (const i of items) assert.equal(i.link, null, i.id + ' keeps no item link');
+  }
+});
+
+test('QA Spec 17: each topic page shows each job\'s default, and the FAQ answer starts with what is shown', () => {
+  for (const t of model.topics) {
+    const h = byPath.get(t.path).html;
+    const text = visible(mainOf(h));
+    const faq = ld(h).find((d) => d['@type'] === 'FAQPage');
+    assert.equal(faq.mainEntity.length, t.items.length, t.id);
+    t.items.forEach((item, i) => {
+      const f = JSON.parse(readFileSync(new URL('../../docs/catalogue/frequencies.json', import.meta.url), 'utf8')).frequencies.find((x) => x.key === item.every);
+      assert.match(text, new RegExp(f.label.replace(/ /g, '\\s'), 'i'), t.id + ' shows ' + f.label);
+      const q = faq.mainEntity[i];
+      assert.ok(text.includes(q.name), t.id + ': FAQ question not visible: ' + q.name);
+      const answerHead = q.acceptedAnswer.text.split('.')[0];
+      assert.ok(text.includes(answerHead), t.id + ': FAQ answer "' + answerHead + '" not visible');
+    });
+  }
+});
+
+test('QA Spec 17: no region text, picker or data anywhere on the built site', () => {
+  const words = /Where you live|Showing rules for|local rules for|Set up for|Somewhere else|Using [A-Z][a-z]+ rules|data-region|do\.region|timeZone|regions\.js/;
+  for (const p of [...pages, { path: '404', html: notFoundPage(model) }]) assert.equal(words.test(p.html), false, p.path + ': ' + (p.html.match(words) || [])[0]);
+  const dir = new URL('../assets/js/', import.meta.url);
+  for (const f of readdirSync(dir)) assert.equal(/region|timeZone|resolvedOptions/i.test(readFileSync(new URL(f, dir), 'utf8').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')), false, f);
+  for (const item of catalogue.items) for (const k of ['localRules', 'rulesVary', 'regions', 'hiddenIn']) assert.equal(k in item, false, item.id + ' ' + k);
+});
+
+test('QA Spec 17: the free limit appears only in the home pricing line', () => {
+  const limit = /\b(5|five)\b[^.]{0,40}\b(free|reminders?|active|pre-?tick|slots?)\b|\b(free|pre-?tick)[^.]{0,30}\b(5|five)\b|\bfree limit\b|\bA\$/i;
+  const hits = [];
+  for (const p of pages) {
+    const text = visible(p.html.replace(/<h2 [^>]*data-pricing-line>[^<]*<\/h2>/, ' '));
+    const m = text.match(limit);
+    if (m) hits.push(p.path + ': ' + m[0]);
+  }
+  assert.deepEqual(hits, []);
+  assert.match(byPath.get('/').html, /data-pricing-line>Stuff You Should Do is always free\. Your own reminders: 5 free, or go Unlimited\.</);
+});
+
+test('QA Spec 17: customer-facing text is US English (no tyre, colour, rego, licence, organise, centre, favour, metre, cheque, kerb, aluminium)', () => {
+  const au = /\b(tyres?|colou?rs?(?<!colors?)|rego|licences?|organis\w*|centres?|favou?rs?(?<!favors?)|metres?|cheques?|kerbs?|aluminium|mum|petrol|ute|bushfire|GP|Medicare|superannuation)\b/;
+  const hits = [];
+  for (const p of pages) {
+    const text = visible(p.html.replace(/<script[\s\S]*?<\/script>/g, ' ')).replace(/Western Australia/, '');
+    const m = text.match(au);
+    if (m) hits.push(p.path + ': ' + m[0]);
+  }
+  for (const item of catalogue.items) for (const f of ['title', 'why', 'recommendNote']) {
+    const m = String(item[f] || '').match(au);
+    if (m) hits.push(item.id + '.' + f + ': ' + m[0]);
+  }
+  assert.deepEqual(hits, []);
 });
