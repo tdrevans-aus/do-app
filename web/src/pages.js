@@ -593,7 +593,7 @@ ${playSlot({ note: '(badge goes here; links with this list)', attrs: ' data-play
 <section class="stack gap-16" data-landing-form aria-labelledby="enter-h">
 <h1 id="enter-h" class="display h-flow" data-form-title>Open a list</h1>
 <p class="notice notice-error" data-bad-code hidden role="alert"></p>
-<p class="body-copy">Type a code from Do or from this website, for example DO-0410-A1CT.</p>
+<p class="body-copy">Type a code from Do or from this website, for example DO-0410-A18N.</p>
 <form class="code-form" action="/l/" method="get" data-code-form>
 <label>Code <input class="text-input" name="c" autocomplete="off" autocapitalize="characters" spellcheck="false" data-code-input></label>
 <button type="submit" class="btn btn-dark btn-lg">Open list</button>

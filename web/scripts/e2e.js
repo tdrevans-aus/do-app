@@ -140,16 +140,16 @@ await check('build my list: an unticked suggestion stays unticked after adding a
 });
 
 await check('landing: section 7 (b), a typed lower-case code, a wrong CRC, an unknown ordinal', async (page) => {
-  await page.goto(base + '/l/0410A1CT');
+  await page.goto(base + '/l/0410A18N');
   assert.deepEqual(await page.locator('[data-landing-items] b').allTextContents(), ['Test the smoke alarms', 'Test the safety switches']);
-  assert.equal(await page.locator('[data-code]').textContent(), 'DO-0410-A1CT');
-  await page.goto(base + '/l/?c=do-0410-a1ct');
-  assert.equal(await page.locator('[data-code]').textContent(), 'DO-0410-A1CT');
-  await page.goto(base + '/l/0410A1CV');
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-0410-A18N');
+  await page.goto(base + '/l/?c=do-0410-a18n');
+  assert.equal(await page.locator('[data-code]').textContent(), 'DO-0410-A18N');
+  await page.goto(base + '/l/0410A18P');
   assert.equal(await page.locator('[data-bad-code]').textContent(), "That code didn't work; check it and try again.");
-  await page.fill('[data-code-input]', 'DO-0410-A1CT');
+  await page.fill('[data-code-input]', 'DO-0410-A18N');
   await page.click('[data-code-form] button');
-  await page.waitForURL(/\/l\/0410A1CT\/?$/);
+  await page.waitForURL(/\/l\/0410A18N\/?$/);
   // Ordinal 200 is unknown to this site.
   const { encodeList } = await import('../src/lib/listcode.js');
   await page.goto(base + '/l/' + encodeList({ ordinals: [0, 200] }));

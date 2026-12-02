@@ -1,3 +1,5 @@
+// Revised 2 Dec 2026 by the website build agent for the LIST-FORMAT revision of that date
+// (CRC over a length byte, recomputed section 7 codes); the checks themselves are unchanged.
 // QA browser checks in Chromium against the local server (scripts/serve.js, which sends
 // vercel.json's CSP). Not part of `npm test` (it needs a browser and a build).
 // Usage: npm run build && node --test test/qa-browser.e2e.js
@@ -9,7 +11,7 @@ import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { createServer } from '../scripts/serve.js';
-import { encodeList, crc8, base32Encode } from '../src/lib/listcode.js';
+import { encodeList, listCrc, base32Encode } from '../src/lib/listcode.js';
 
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -54,7 +56,7 @@ async function open(opts = {}) {
 const AREAS = ['home', 'renting', 'car', 'kids', 'pets', 'health', 'money', 'digital'].map((a) => '/stuff-you-should-do/' + a + '/');
 const TOPICS = ['smoke-alarms', 'safety-switches', 'dentist', 'flu-vaccine', 'car-registration', 'medicines', 'bills', 'kids-check-ups', 'rental-repairs', 'tax']
   .map((t) => '/stuff-you-should-do/' + t + '/');
-const OTHER = ['/', '/stuff-you-should-do/', '/stuff-you-should-do/?q=gutters', '/my-list/', '/l/0410A1CT', '/l/', '/l/0410A1CV', '/suggest/', '/privacy/', '/terms/', '/no-such-page/'];
+const OTHER = ['/', '/stuff-you-should-do/', '/stuff-you-should-do/?q=gutters', '/my-list/', '/l/0410A18N', '/l/', '/l/0410A18P', '/suggest/', '/privacy/', '/terms/', '/no-such-page/'];
 
 test('QA: Where you live picks the right rule from the time zone', async () => {
   const cases = [
@@ -121,20 +123,20 @@ test('QA: no third-party requests and no CSP violations on any page type', async
 test('QA: /l/<code> handles good, trailing slash, typed, bad, retired and unknown codes', async () => {
   const { context, page, log } = await open();
   const items = () => page.locator('[data-landing-items] b').allTextContents();
-  for (const p of ['/l/0410A1CT', '/l/0410A1CT/', '/l/DO-0410-A1CT', '/l/do-o41o-alct', '/l/?c=0410A1CT']) {
+  for (const p of ['/l/0410A18N', '/l/0410A18N/', '/l/DO-0410-A18N', '/l/do-o41o-al8n', '/l/?c=0410A18N']) {
     await page.goto(base + p);
     assert.deepEqual(await items(), ['Test the smoke alarms', 'Test the safety switches'], p);
-    assert.equal(await page.locator('[data-code]').textContent(), 'DO-0410-A1CT', p);
-    assert.equal(await page.locator('[data-play-link]').getAttribute('href'), 'https://play.google.com/store/apps/details?id=com.evansappstudio.doapp&referrer=sysd%3D0410A1CT');
-    assert.equal(await page.locator('[data-app-link]').getAttribute('href'), 'do://import?list=0410A1CT');
+    assert.equal(await page.locator('[data-code]').textContent(), 'DO-0410-A18N', p);
+    assert.equal(await page.locator('[data-play-link]').getAttribute('href'), 'https://play.google.com/store/apps/details?id=com.evansappstudio.doapp&referrer=sysd%3D0410A18N');
+    assert.equal(await page.locator('[data-app-link]').getAttribute('href'), 'do://import?list=0410A18N');
   }
-  for (const p of ['/l/0410A1CV', '/l/HELLO', '/l/04', '/l/0410A1CU']) {
+  for (const p of ['/l/0410A18P', '/l/HELLO', '/l/04', '/l/0410A18U']) {
     await page.goto(base + p);
     assert.equal(await page.locator('[data-bad-code]').textContent(), "That code didn't work; check it and try again.", p);
     assert.equal(await page.locator('[data-landing-list]').isVisible(), false, p);
   }
   // (d): only the retired ordinal, so nothing to show and no "newer" note.
-  await page.goto(base + '/l/045000000000000023V0');
+  await page.goto(base + '/l/045000000000000023VG');
   assert.equal(await page.locator('[data-newer]').isVisible(), false);
   assert.deepEqual(await items(), []);
   // An unknown ordinal from a newer site.
@@ -143,7 +145,7 @@ test('QA: /l/<code> handles good, trailing slash, typed, bad, retired and unknow
   assert.deepEqual(await items(), ['Test the safety switches']);
   // An unknown region index reads as none.
   const body = [1, 99, 0, 1];
-  await page.goto(base + '/l/' + base32Encode([...body, crc8(body)]));
+  await page.goto(base + '/l/' + base32Encode([...body, listCrc(body)]));
   assert.deepEqual(await items(), ['Test the smoke alarms']);
   assert.deepEqual(log.errors, []);
   await context.close();
@@ -152,7 +154,7 @@ test('QA: /l/<code> handles good, trailing slash, typed, bad, retired and unknow
 test('QA: a future-version code (good CRC) says it needs a newer Do, as LIST-FORMAT section 7 requires. QA: fails until landing.js handles error "version"', async () => {
   const { context, page } = await open();
   const body = [2, 0, 0, 1];
-  await page.goto(base + '/l/' + base32Encode([...body, crc8(body)]));
+  await page.goto(base + '/l/' + base32Encode([...body, listCrc(body)]));
   const text = await page.locator('main').innerText();
   assert.match(text, /newer version of Do/);
   assert.equal(/That code didn't work/.test(text), false);

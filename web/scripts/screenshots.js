@@ -36,8 +36,8 @@ const PAGES = [
     await p.click('[data-go="picks"]');
   } },
   { name: 'my-list-send', path: '/my-list/#send', list: ['home-smoke-alarm-test', 'home-safety-switch-test', 'car-tyre-pressure', 'health-dentist'], areas: ['home', 'car', 'health'] },
-  { name: 'list-landing', path: '/l/0410A1CT' },
-  { name: 'list-landing-bad', path: '/l/0410A1CV' },
+  { name: 'list-landing', path: '/l/0410A18N' },
+  { name: 'list-landing-bad', path: '/l/0410A18P' },
   { name: 'suggest', path: '/suggest/' },
   { name: 'privacy', path: '/privacy/' },
 ];

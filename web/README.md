@@ -56,13 +56,13 @@ Nothing here has been deployed. To do it:
 
 1. In Vercel, **Add New... > Project** and import the `do-app` GitHub repository.
 2. Set **Root Directory** to `web`. Vercel picks up `web/vercel.json` (framework: none, install `npm ci`, build `npm run build`, output `dist`). Leave the rest as is.
-3. Deploy, and check the preview URL: the home page, a topic page, `/my-list/`, and `/l/0410A1CT` (should show two smoke alarm and safety switch jobs).
+3. Deploy, and check the preview URL: the home page, a topic page, `/my-list/`, and `/l/0410A18N` (should show two smoke alarm and safety switch jobs).
 4. **Settings > Domains**: add `do.evansappstudio.co.uk`. Vercel shows the DNS record to add; at the DNS host for `evansappstudio.co.uk`, add a **CNAME** record for `do` pointing to the target Vercel gives (normally `cname.vercel-dns.com`). Vercel issues the HTTPS certificate once it sees the record.
 5. Optionally, in Google Search Console, add the domain and submit `https://do.evansappstudio.co.uk/sitemap.xml`.
 
 Vercel builds from the repository, and the build reads `app/` and `docs/` outside `web/`. That works with a Root Directory of `web` because Vercel clones the whole repository; if a build ever says it can't find `sysd.json`, check **Settings > General > Root Directory > Include files outside the root directory** is on.
 
-Not tested on Vercel itself (no deploy was allowed): the `/l/<code>` rewrite with `trailingSlash: true`. `scripts/serve.js` mimics it locally. After the first deploy, open `https://<preview>/l/0410A1CT` and `https://<preview>/l/0410A1CT/` to confirm.
+Not tested on Vercel itself (no deploy was allowed): the `/l/<code>` rewrite with `trailingSlash: true`. `scripts/serve.js` mimics it locally. After the first deploy, open `https://<preview>/l/0410A18N` and `https://<preview>/l/0410A18N/` to confirm.
 
 ## What Tim needs to supply
 
