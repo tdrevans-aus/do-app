@@ -1,5 +1,6 @@
-// Browser checks of the list, region panel, search, list builder and landing page, in
-// Chromium against a local server. Usage: npm run build && node scripts/e2e.js
+// Browser checks of the list, search, list builder (with Spec 17's frequency choices, step
+// pills and Share) and landing page, in Chromium against a local server.
+// Usage: npm run build && node scripts/e2e.js
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
@@ -22,7 +23,8 @@ const base = 'http://localhost:' + server.address().port;
 const browser = await chromium.launch();
 const results = [];
 async function check(name, fn, opts = {}) {
-  const context = await browser.newContext({ timezoneId: opts.tz || 'Australia/Perth', locale: 'en-AU' });
+  const context = await browser.newContext({ timezoneId: opts.tz || 'America/New_York', locale: 'en-US' });
+  if (opts.init) await context.addInitScript(opts.init);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -31,7 +33,7 @@ async function check(name, fn, opts = {}) {
     assert.deepEqual(errors, []);
     results.push(['pass', name]);
   } catch (e) {
-    results.push(['FAIL', name + ': ' + e.message.split('\n')[0]]);
+    results.push(['FAIL', name + ': ' + e.message.split('\n').slice(0, 6).join(' ')]);
   }
   await context.close();
 }
@@ -51,32 +53,17 @@ await check('topic page: add button updates the header count and survives a relo
   assert.equal(await count(page), '0');
 });
 
-// Spec 17: the catalogue has no local rules, so the region panel (removed by the website's
-// Spec 17 work) shows the one default everywhere and no local sources.
-await check('region panel: no local rules; every place shows the default, and a choice is remembered', async (page) => {
+await check('Spec 17: topic page shows the default, the choices and the sources; no region panel, whatever the time zone', async (page) => {
   await page.goto(base + '/stuff-you-should-do/safety-switches/');
-  assert.equal(await page.locator('[data-region-select]').inputValue(), 'AU-WA');
-  assert.match(await page.locator('[data-local-notes]').textContent(), /Western Australia: every 3 months\. This one is the same wherever you live/);
-  await page.selectOption('[data-region-select]', 'AU-NSW');
-  assert.match(await page.locator('[data-local-notes]').textContent(), /New South Wales: every 3 months\./);
+  assert.equal(await page.locator('[data-how="home-safety-switch-test"]').textContent(), 'Every 3 months');
+  assert.match(await page.locator('[data-choices="home-safety-switch-test"]').textContent(), /every month, every 3 months, every 6 months or every year/);
+  assert.equal(await page.locator('select').count(), 0);
+  const text = await page.locator('main').innerText();
+  assert.doesNotMatch(text, /Where you live|Western Australia|Australia|local rules/i);
+  assert.equal(await page.locator('[data-sources] ul.sources a').count(), 2);
+  assert.match(await page.locator('[data-sources-note]').textContent(), /^Advice varies by place; check your local /);
   assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 3 months');
-  await page.reload();
-  assert.equal(await page.locator('[data-region-select]').inputValue(), 'AU-NSW');
-  assert.match(await page.locator('[data-region-source]').textContent(), /Your choice/);
-  assert.equal(await page.locator('[data-local-sources]').isVisible(), false);
-  await page.goto(base + '/stuff-you-should-do/roof-gutters/');
-  assert.equal(await page.locator('[data-local-sources]').isVisible(), false);
-  assert.equal(/starter notes/.test(await page.locator('main').innerText()), false);
-});
-
-await check('region panel: London gets the same default, and nothing is hidden by place', async (page) => {
-  await page.goto(base + '/stuff-you-should-do/safety-switches/');
-  assert.equal(await page.locator('[data-region-select]').inputValue(), 'GB');
-  assert.match(await page.locator('[data-local-notes]').textContent(), /United Kingdom: every 3 months\./);
-  await page.goto(base + '/stuff-you-should-do/car-registration/');
-  assert.doesNotMatch(await page.locator('[data-local-notes]').textContent(), /only for now/);
-}, { tz: 'Europe/London' });
-
+}, { tz: 'Australia/Perth' });
 await check('area page: "+1 more" expands, ticks and "Add all" share the list', async (page) => {
   await page.goto(base + '/stuff-you-should-do/home/');
   const more = page.locator('button[aria-controls="jobs-smoke-alarms"]');
@@ -113,7 +100,7 @@ await check('build my list: areas, pre-ticked topic leads, code and links that d
   await page.click('[data-area="car"]');
   await page.click('[data-go="picks"]');
   const ticked = await page.locator('[data-picks] input:checked').count();
-  assert.ok(ticked >= 1 && ticked <= 5, 'pre-ticked (Spec 15: at most 5): ' + ticked);
+  assert.ok(ticked >= 1, 'pre-ticked: ' + ticked);
   await page.click('[data-step="picks"] [data-go="send"]');
   const code = await page.locator('[data-code]').textContent();
   assert.match(code, /^DO-[0-9A-Z]{4}(-[0-9A-Z]{1,4})+$/);
@@ -127,6 +114,7 @@ await check('build my list: areas, pre-ticked topic leads, code and links that d
   // Spec 17: the code carries no region, so the landing page names none.
   const meta = await page.locator('[data-landing-meta]').textContent();
   assert.doesNotMatch(meta, /Set up for|Western Australia/);
+  assert.doesNotMatch(await page.locator('main').innerText(), /Set up for/);
   assert.match(meta, /Looks after: a home I own and a car/);
 });
 
@@ -141,8 +129,164 @@ await check('build my list: an unticked suggestion stays unticked after adding a
   await page.click('[data-area="car"]');
   await page.click('[data-go="picks"]');
   assert.equal(await page.locator('#pick-home-smoke-alarm-test').isChecked(), false);
-  assert.ok(await page.locator('[data-picks] input:checked').count() <= 5);
 });
+
+await check('Spec 17: pre-ticks have no cap of 5 (home, car, kids and digital tick more than 5)', async (page) => {
+  await page.goto(base + '/my-list/');
+  for (const a of ['home', 'car', 'kids', 'digital']) await page.click('[data-area="' + a + '"]');
+  await page.click('[data-go="picks"]');
+  assert.ok(await page.locator('[data-picks] input:checked').count() > 5);
+});
+
+await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows the note, goes in the code and shows on /l/', async (page) => {
+  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
+  await page.locator('[data-add="home-smoke-alarm-test"]').click();
+  await page.locator('[data-add="home-smoke-alarm-expiry"]').click();
+  await page.goto(base + '/my-list/#send');
+  const select = page.locator('select[data-choice="home-smoke-alarm-test"]');
+  assert.equal(await select.inputValue(), 'month', 'defaults to every');
+  assert.deepEqual(await select.locator('option').allTextContents(), ['Every month (suggested)', 'Every 3 months', 'Every 6 months', 'Every year']);
+  assert.equal(await page.locator('[data-recommend="home-smoke-alarm-test"]').isVisible(), false);
+  const before = await page.locator('[data-code]').textContent();
+  await select.focus();
+  await select.selectOption('3months');
+  assert.equal(await page.locator('[data-recommend="home-smoke-alarm-test"]').textContent(), 'Most fire services say test smoke alarms monthly.');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.choice), 'home-smoke-alarm-test', 'focus stays on the choice');
+  const code = await page.locator('[data-code]').textContent();
+  assert.notEqual(code, before);
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')));
+  assert.deepEqual(stored.choices, { 'home-smoke-alarm-test': '3months' }, 'only the non-default choice is kept');
+  await page.reload();
+  assert.equal(await page.locator('select[data-choice="home-smoke-alarm-test"]').inputValue(), '3months');
+  assert.equal(await page.locator('[data-code]').textContent(), code);
+  const { decodeCode } = await import('../src/lib/listcode.js');
+  const r = decodeCode(code);
+  assert.deepEqual(r.choices, { 0: 4 }, 'ordinal 0 carries index 4 (3months); the default is left out');
+  // The /l/ page shows the chosen frequency (choiceKey) and the default for the other one.
+  await page.goto(base + '/l/' + r.raw);
+  assert.equal(await page.locator('[data-landing-items] [data-how="home-smoke-alarm-test"]').textContent(), 'every 3 months');
+  assert.equal(await page.locator('[data-landing-items] [data-how="home-smoke-alarm-expiry"]').textContent(), 'every year');
+  // Back to the default: the note goes and the code is the plain one again.
+  await page.goto(base + '/my-list/#send');
+  await page.locator('select[data-choice="home-smoke-alarm-test"]').selectOption('month');
+  assert.equal(await page.locator('[data-recommend="home-smoke-alarm-test"]').isVisible(), false);
+  assert.equal(await page.locator('[data-code]').textContent(), before);
+  // A more-often choice shows no note (tire pressures: every 2 weeks).
+  await page.goto(base + '/stuff-you-should-do/tires/');
+  await page.locator('[data-add="car-tyre-pressure"]').click();
+  await page.goto(base + '/my-list/#send');
+  await page.locator('select[data-choice="car-tyre-pressure"]').selectOption('2weeks');
+  assert.equal(await page.locator('[data-recommend="car-tyre-pressure"]').isVisible(), false);
+  await page.locator('select[data-choice="car-tyre-pressure"]').selectOption('3months');
+  assert.match(await page.locator('[data-recommend="car-tyre-pressure"]').textContent(), /monthly/);
+});
+
+await check('Spec 17: opening a list with a choice on this device keeps the choice', async (page) => {
+  const { encodeList } = await import('../src/lib/listcode.js');
+  await page.goto(base + '/l/' + encodeList({ ordinals: [0, 2], choices: { 0: 6 } }));
+  await page.click('[data-edit-list]');
+  await page.waitForURL(/\/my-list\//);
+  assert.equal(await page.locator('select[data-choice="home-smoke-alarm-test"]').inputValue(), '6months');
+  assert.equal(await page.locator('select[data-choice="home-safety-switch-test"]').inputValue(), '3months');
+});
+
+await check('Spec 17: a list too long for one code says so plainly', async (page) => {
+  await page.goto(base + '/my-list/');
+  const catalogue = await page.evaluate(() => fetch('/assets/catalogue.json').then((r) => r.json()));
+  const choices = Object.fromEntries(catalogue.items.map((i) => [i.id, i.choices.find((c) => c !== i.every)]));
+  await page.evaluate((list) => localStorage.setItem('do.list.v1', JSON.stringify(list)), { items: catalogue.items.map((i) => i.id), areas: ['home'], seen: ['home'], unticked: [], choices });
+  await page.goto(base + '/my-list/#send');
+  assert.match(await page.locator('[data-too-long]').textContent(), /^This list is too long to fit in one code\. Take a few jobs off/);
+  assert.equal(await page.locator('[data-send-box]').isVisible(), false);
+  // Setting jobs back to the default makes it fit again.
+  await page.evaluate(() => {
+    const list = JSON.parse(localStorage.getItem('do.list.v1'));
+    list.choices = {};
+    localStorage.setItem('do.list.v1', JSON.stringify(list));
+  });
+  await page.reload();
+  assert.equal(await page.locator('[data-too-long]').isVisible(), false);
+  assert.equal(await page.locator('[data-send-box]').isVisible(), true);
+});
+
+await check('Spec 17 F.2 and AT 8: step pills go back to reached steps; later steps are disabled; aria-current on the current one', async (page) => {
+  await page.goto(base + '/my-list/');
+  const pill = (s) => page.locator('[data-step-link="' + s + '"]');
+  assert.equal(await pill('areas').getAttribute('aria-current'), 'step');
+  assert.equal(await pill('picks').isDisabled(), true);
+  assert.equal(await pill('send').isDisabled(), true);
+  await page.click('[data-area="home"]');
+  await page.click('[data-go="picks"]');
+  assert.equal(await pill('picks').getAttribute('aria-current'), 'step');
+  assert.equal(await pill('areas').getAttribute('aria-current'), null);
+  assert.equal(await pill('send').isDisabled(), true);
+  await page.click('[data-step="picks"] [data-go="send"]');
+  // Back to step 1 from the keyboard, then forward to a reached step with the pill.
+  await pill('areas').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('[data-step="areas"]').isVisible(), true);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'areas-h');
+  assert.equal(await pill('send').isDisabled(), false, 'send was reached');
+  await pill('picks').click();
+  assert.equal(await page.locator('[data-step="picks"]').isVisible(), true);
+  await pill('send').click();
+  assert.equal(await page.locator('[data-step="send"]').isVisible(), true);
+  assert.equal(await pill('send').getAttribute('aria-current'), 'step');
+});
+
+await check('Spec 17 F.3 and AT 8: Share calls navigator.share with the title, text and /l/ link', async (page) => {
+  await page.goto(base + '/stuff-you-should-do/dentist/');
+  await page.locator('[data-add="health-dentist"]').click();
+  await page.goto(base + '/my-list/#send');
+  await page.click('[data-share]');
+  await page.waitForFunction(() => window.__shared.length > 0);
+  const shared = await page.evaluate(() => window.__shared);
+  const raw = (await page.locator('[data-code]').textContent()).replace(/^DO-/, '').replace(/-/g, '');
+  assert.equal(shared.length, 1);
+  assert.equal(shared[0].url, 'https://do.evansappstudio.co.uk/l/' + raw);
+  assert.equal(shared[0].title, 'My Stuff You Should Do list');
+  assert.match(shared[0].text, /1 thing to remember/);
+  // The /l/ page shares too.
+  await page.goto(base + '/l/' + raw);
+  await page.click('[data-share]');
+  await page.waitForFunction(() => window.__shared.length > 0);
+  assert.equal((await page.evaluate(() => window.__shared))[0].url, 'https://do.evansappstudio.co.uk/l/' + raw);
+}, { init: () => { window.__shared = []; navigator.share = async (d) => { window.__shared.push(d); }; } });
+
+await check('Spec 17 F.3 and AT 8: without navigator.share, Share copies the link and says "Link copied"; Copy code still works', async (page) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+  await page.goto(base + '/stuff-you-should-do/dentist/');
+  await page.locator('[data-add="health-dentist"]').click();
+  await page.goto(base + '/my-list/#send');
+  assert.equal(await page.evaluate(() => typeof navigator.share), 'undefined');
+  await page.click('[data-share]');
+  await page.waitForFunction(() => document.querySelector('[data-copied]').textContent !== '');
+  assert.equal(await page.locator('[data-copied]').textContent(), 'Link copied');
+  const raw = (await page.locator('[data-code]').textContent()).replace(/^DO-/, '').replace(/-/g, '');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'https://do.evansappstudio.co.uk/l/' + raw);
+  await page.click('[data-copy="code"]');
+  await page.waitForFunction(() => document.querySelector('[data-copied]').textContent === 'Code copied');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await page.locator('[data-code]').textContent());
+}, { init: () => { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } });
+
+await check('Spec 17 F.1 and AT 8: "Build my list" is apart from the search box, with space and a different style', async (page) => {
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(base + '/stuff-you-should-do/');
+    const build = page.locator('[data-build-list]');
+    const field = page.locator('.search');
+    const search = page.locator('[data-search-button]');
+    assert.equal(await page.locator('[data-search-form] [data-build-list]').count(), 0);
+    const b = await build.boundingBox();
+    const f = await field.boundingBox();
+    const s = await search.boundingBox();
+    const below = Math.max(f.y + f.height, s.y + s.height);
+    assert.ok(b.y - below >= 24, width + ': at least 24 px of clear space below the search row (' + (b.y - below) + ')');
+    const style = (l) => l.evaluate((e) => { const c = getComputedStyle(e); return c.backgroundColor + ' ' + c.color; });
+    assert.notEqual(await style(build), await style(search), 'different style from the search button');
+  }
+});
+
 
 await check('landing: section 7 (b), a typed lower-case code, a wrong CRC, a version 1 code, an unknown ordinal', async (page) => {
   // Spec 17: list code version 2 examples; titles in US English.

@@ -1,3 +1,9 @@
+// Spec 17 website work (2 Dec 2026), by the website build agent. Changed only where Spec 17
+// removed what a check pinned: (1) the two region tests now check that no time zone brings
+// back a region picker and that every place gets the one default (D.1, D.5); (2) the cap of
+// 5 pre-ticks is gone (E.4: catalogue jobs are always free), so the pre-tick checks and the
+// port of Picks.preTicked drop the cap, and the port no longer filters by region
+// (regions.js is removed). Everything else is as QA wrote it.
 // Spec 17 (2 Dec 2026): updated by the foundation build agent. Only codes or framing changed
 // (list code version 2: new section 7 codes, version 1 refused as bad, 154-character limit),
 // plus the expectations that named local rules or region hiding, which Spec 17 removed from
@@ -62,41 +68,27 @@ const TOPICS = ['smoke-alarms', 'safety-switches', 'dentist', 'flu-vaccine', 'ca
   .map((t) => '/stuff-you-should-do/' + t + '/');
 const OTHER = ['/', '/stuff-you-should-do/', '/stuff-you-should-do/?q=gutters', '/my-list/', '/l/082G21BD', '/l/', '/l/082G21BZ', '/suggest/', '/privacy/', '/terms/', '/no-such-page/'];
 
-test('QA: Where you live picks the right rule from the time zone', async () => {
-  const cases = [
-    // Spec 17: no local rules, so every place gets the one default.
-    { tz: 'Australia/Perth', locale: 'en-AU', region: 'AU-WA', note: /^Western Australia: every 3 months\. This one is the same wherever you live\./ },
-    { tz: 'Australia/Sydney', locale: 'en-AU', region: 'AU', note: /^Australia: every 3 months\. This one is the same wherever you live\./ },
-    { tz: 'Australia/Melbourne', locale: 'en-AU', region: 'AU-VIC', note: /^Victoria: every 3 months\. This one is the same wherever you live\./ },
-    { tz: 'Europe/London', locale: 'en-GB', region: 'GB', note: /^United Kingdom: every 3 months\. This one is the same wherever you live\./ },
-    { tz: 'America/New_York', locale: 'en-US', region: 'US', note: /^United States: every 3 months\. This one is the same wherever you live\./ },
-    { tz: 'Pacific/Auckland', locale: 'en-NZ', region: 'NZ', note: /^New Zealand: every 3 months\. This one is the same wherever you live\./ },
-    { tz: 'Asia/Tokyo', locale: 'ja-JP', region: 'none', note: /: every 3 months\. This one is the same wherever you live\./ },
-  ];
-  for (const c of cases) {
-    const { context, page, log } = await open({ timezoneId: c.tz, locale: c.locale });
+test('QA: no time zone brings back a region picker; every place gets the one default (Spec 17)', async () => {
+  // Was "Where you live picks the right rule from the time zone". Spec 17 removed it.
+  for (const [tz, locale] of [['Australia/Perth', 'en-AU'], ['Australia/Sydney', 'en-AU'], ['Europe/London', 'en-GB'], ['America/New_York', 'en-US'], ['Pacific/Auckland', 'en-NZ'], ['Asia/Tokyo', 'ja-JP']]) {
+    const { context, page, log } = await open({ timezoneId: tz, locale });
     await page.goto(base + '/stuff-you-should-do/safety-switches/');
-    assert.equal(await page.locator('[data-region-select]').inputValue(), c.region, c.tz);
-    const notes = await page.locator('[data-local-notes]').textContent();
-    assert.match(notes, c.note, c.tz + ': ' + notes);
-    if (!c.region.startsWith('AU')) assert.equal(/state|NSW|Australia/.test(notes), false, c.tz + ' got Australian wording: ' + notes);
-    // Spec 17: no NSW rule any more; NSW gets the default too.
-    await page.selectOption('[data-region-select]', 'AU-NSW');
-    assert.match(await page.locator('[data-local-notes]').textContent(), /New South Wales: every 3 months\. This one is the same wherever you live\./);
+    assert.equal(await page.locator('select').count(), 0, tz);
+    assert.equal(await page.locator('[data-how="home-safety-switch-test"]').textContent(), 'Every 3 months', tz);
+    assert.doesNotMatch(await page.locator('main').innerText(), /Where you live|Western Australia|New South Wales|United Kingdom|local rules/i, tz);
     assert.deepEqual(log.errors, []);
     await context.close();
   }
 });
 
-test('QA: an Australia-only job and a hidden job read correctly by region', async () => {
-  // Spec 17: nothing is Australia-only or hidden by place any more; every job shows everywhere.
-  const { context, page } = await open({ timezoneId: 'Australia/Perth' });
+test('QA: no job is Australia-only or hidden by place (Spec 17)', async () => {
+  // Was "an Australia-only job and a hidden job read correctly by region".
+  const { context, page } = await open({ timezoneId: 'Europe/London', locale: 'en-GB' });
   await page.goto(base + '/stuff-you-should-do/bills/');
-  assert.match(await page.locator('[data-local-notes]').textContent(), /Compare your energy plan: every year\./);
-  await page.selectOption('[data-region-select]', 'GB');
-  assert.match(await page.locator('[data-local-notes]').textContent(), /Review your subscriptions: every 3 months\. This one is the same wherever you live\./);
+  assert.equal(await page.locator('[data-how="money-energy-plan-compare"]').textContent(), 'Every year');
+  assert.equal(await page.locator('[data-how="money-subscriptions-review"]').textContent(), 'Every 3 months');
   await page.goto(base + '/stuff-you-should-do/tax/');
-  assert.doesNotMatch(await page.locator('[data-local-notes]').textContent(), /only for now|doesn't suggest/);
+  assert.doesNotMatch(await page.locator('main').innerText(), /only for now|doesn't suggest/);
   await context.close();
 });
 
@@ -168,7 +160,7 @@ test('QA: a future-version code (good CRC) says it needs a newer Do, as LIST-FOR
   await context.close();
 });
 
-test('QA: pre-ticks follow Spec 15 (at most 5, leads only, never needsDate or preTick false). QA: fails until mylist.js pretick() honours preTick and the cap of 5', async () => {
+test('QA: pre-ticks follow Spec 15 (leads only, never needsDate or preTick false; Spec 17 removed the cap of 5). QA: fails until mylist.js pretick() honours preTick', async () => {
   const { context, page } = await open();
   await page.goto(base + '/my-list/');
   for (const a of ['home', 'car', 'kids', 'health']) await page.click('[data-area="' + a + '"]');
@@ -176,7 +168,7 @@ test('QA: pre-ticks follow Spec 15 (at most 5, leads only, never needsDate or pr
   const ticked = await page.locator('[data-picks] input:checked').evaluateAll((els) => els.map((e) => e.id.replace(/^pick-/, '')));
   const bad = ticked.filter((id) => byId.get(id).needsDate || !byId.get(id).preTick);
   assert.deepEqual(bad, [], 'pre-ticked although preTick is false or needsDate');
-  assert.ok(ticked.length <= 5, ticked.length + ' pre-ticked: ' + ticked.join(', '));
+  assert.ok(ticked.length > 0, ticked.length + ' pre-ticked: ' + ticked.join(', '));
   await context.close();
 });
 
@@ -273,11 +265,9 @@ test('QA: the list flow works from the keyboard alone, with a visible focus ring
 /* ---------- Re-test after 29d51ea: pre-ticks against a port of the app's Picks.preTicked ---------- */
 
 const AREA_ORDER = ['home', 'renter', 'car', 'kids', 'pets', 'health', 'money', 'digital'];
-const { visibleIn } = await import('../src/lib/regions.js');
-
-/** A line-by-line port of Picks.preTicked (activeCount 0, free user, cap 5), from Picks.kt. */
-function appPreTicked(areas, region) {
-  const items = catalogue.items.filter((i) => visibleIn(i, region));
+/** A line-by-line port of Picks.preTicked (Spec 17: no region filter and no cap of 5), from Picks.kt. */
+function appPreTicked(areas) {
+  const items = catalogue.items;
   const ordered = (xs) => xs.map((x, k) => [x, k]).sort((a, b) => b[0].priority - a[0].priority || a[1] - b[1]).map(([x]) => x);
   const displayOrder = (xs) => { const o = ordered(xs); return [...o.filter((x) => !x.needsDate), ...o.filter((x) => x.needsDate)]; };
   const displayArea = (i) => AREA_ORDER.find((a) => areas.includes(a) && i.areas.includes(a)) ?? null;
@@ -288,25 +278,24 @@ function appPreTicked(areas, region) {
   const visible = AREA_ORDER.filter((a) => areas.includes(a))
     .flatMap((a) => displayOrder(leads.filter((l) => displayArea(l) === a)).slice(0, 4))
     .filter((i) => !i.needsDate && i.preTick);
-  return ordered(visible).slice(0, 5).map((i) => i.id);
+  return ordered(visible).map((i) => i.id);
 }
 
-test('QA re-test: website pre-ticks equal the app rule (port of Picks.preTicked) for many area sets and regions', async () => {
+test('QA re-test: website pre-ticks equal the app rule (port of Picks.preTicked) for many area sets', async () => {
   const sets = [...AREA_ORDER.map((a) => [a]), ['home', 'renter'], ['home', 'car'], ['renter', 'pets'], ['kids', 'health'], ['money', 'digital'], ['home', 'car', 'kids', 'health'], AREA_ORDER];
   const diffs = [];
-  for (const region of ['AU-WA', 'AU-NSW', 'AU', 'GB', 'none']) {
+  {
     const { context, page } = await open();
     for (const areas of sets) {
       await page.goto(base + '/my-list/');
-      await page.evaluate(([areas, region]) => {
+      await page.evaluate((areas) => {
         localStorage.setItem('do.list.v1', JSON.stringify({ items: [], areas, seen: [] }));
-        localStorage.setItem('do.region.v1', region);
-      }, [areas, region]);
+      }, areas);
       await page.goto(base + '/my-list/?r=' + Math.random() + '#areas');
       await page.click('[data-step="areas"] [data-go="picks"]', { timeout: 5000 });
       const site = await page.locator('[data-picks] input:checked').evaluateAll((els) => els.map((e) => e.id.replace(/^pick-/, '')));
-      const app = appPreTicked(areas, region === 'none' ? null : region);
-      if (JSON.stringify([...site].sort()) !== JSON.stringify([...app].sort())) diffs.push(region + ' ' + areas.join('+') + ': site ' + site.join(',') + ' | app ' + app.join(','));
+      const app = appPreTicked(areas);
+      if (JSON.stringify([...site].sort()) !== JSON.stringify([...app].sort())) diffs.push(areas.join('+') + ': site ' + site.join(',') + ' | app ' + app.join(','));
     }
     await context.close();
   }
@@ -330,7 +319,7 @@ test('QA re-test: a job the visitor unticked is not ticked again when they add a
 
 /* ---------- Re-test 2 (03674ba): more untick sequences for bug 8 ---------- */
 
-test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-tick sticks, Clear starts afresh, and the cap holds', async () => {
+test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-tick sticks, and Clear starts afresh', async () => {
   const { context, page, log } = await open();
   const ticked = () => page.locator('[data-picks] input:checked').evaluateAll((els) => els.map((e) => e.id.replace(/^pick-/, '')));
   const toPicks = () => page.click('[data-step="areas"] [data-go="picks"]');
@@ -339,7 +328,7 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
   await page.click('[data-area="home"]');
   await toPicks();
   const first = await ticked();
-  assert.ok(first.length >= 2 && first.length <= 5, first.join(','));
+  assert.ok(first.length >= 2, first.join(','));
   const [x, y] = first;
   await page.uncheck('#pick-' + x);
   await page.uncheck('#pick-' + y);
@@ -353,7 +342,6 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
   await toPicks();
   let now = await ticked();
   assert.equal(now.includes(x) || now.includes(y), false, 'unticked job came back: ' + now.join(','));
-  assert.ok(now.length <= 5, 'cap: ' + now.length);
   // A manual re-tick sticks after another area is added.
   await page.check('#pick-' + x);
   await back();
