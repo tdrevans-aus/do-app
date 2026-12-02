@@ -32,7 +32,7 @@ const qaListCrc = (body) => qaCrc([body.length, ...body]);
 // Section 3: dashes, underscores and any Unicode whitespace are ignored. JavaScript's \s covers
 // Unicode White_Space plus U+FEFF; the spec adds U+200B.
 function qaClean(typed) {
-  let s = typed.toUpperCase().replace(/[\s​_-]/g, '');
+  let s = typed.toUpperCase().replace(/[\s\u200B_-]/g, '');
   if (s.startsWith('DO')) s = s.slice(2);
   return s.replace(/I|L/g, '1').replace(/O/g, '0');
 }
@@ -120,7 +120,7 @@ test('QA: section 7 table, parsed from LIST-FORMAT.md itself, matches the encode
 test('QA: the wrong-CRC example and the typed forms', () => {
   assert.deepEqual(qaRead('DO-082G-21BZ'), { ok: false, why: 'crc' });
   assert.equal(decodeCode('DO-082G-21BZ').error, 'crc');
-  for (const t of ['do-082g-21bd', ' do 082g 21bd ', '082G21BD', 'DO-O82G-21BD', '082g2lbd', '082G2IBD', 'DO_082G_21BD', '﻿do 082g　21bd', 'do\t082g\n ' + '21bd']) {
+  for (const t of ['do-082g-21bd', ' do 082g 21bd ', '082G21BD', 'DO-O82G-21BD', '082g2lbd', '082G2IBD', 'DO_082G_21BD', '\uFEFFdo\u00A0082g\u300021bd', 'do\t082g\n\u2003' + '21bd']) {
     const mine = qaRead(t);
     const site = decodeCode(t);
     assert.equal(mine.ok, true, t);
@@ -275,7 +275,7 @@ test('QA re-test: every valid code is canonical, and changing its spare bits is 
 });
 
 test('QA re-test: Unicode spaces are ignored when reading a code', () => {
-  for (const sp of [' ', ' ', ' ', ' ', '​', ' ', ' ', ' ', ' ', '　', '﻿', '\t', '\r\n']) {
+  for (const sp of ['\u00A0', '\u1680', '\u2000', '\u200A', '\u200B', '\u2028', '\u2029', '\u202F', '\u205F', '\u3000', '\uFEFF', '\t', '\r\n']) {
     assert.equal(decodeCode('DO' + sp + '082G' + sp + '21BD').raw, '082G21BD', JSON.stringify(sp));
     assert.equal(qaRead('DO' + sp + '082G' + sp + '21BD').ok, true, JSON.stringify(sp));
   }

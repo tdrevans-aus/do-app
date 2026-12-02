@@ -357,8 +357,13 @@ SOURCES = {
         ("NCSC (UK): Top tips for staying secure online", "https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online"),
     ]),
 }
-# Organisation home pages used where no page could be checked (flagged for review).
-UNCHECKED_SOURCES = {"https://www.americanbar.org/"}
+# Links not found at that exact address in the search index (flagged in the review table):
+# an organisation home page where no page turned up, and a collection page whose sub-page
+# was found.
+UNCHECKED_SOURCES = {
+    "https://www.americanbar.org/",
+    "https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online",
+}
 
 
 def sources_note(where):
