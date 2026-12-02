@@ -181,6 +181,26 @@ await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows t
   assert.match(await page.locator('[data-recommend="car-tyre-pressure"]').textContent(), /monthly/);
 });
 
+await check('Spec 17 (QA S17-1): a choice survives taking the job off and back on, stays out of the code meanwhile, and Clear removes it', async (page) => {
+  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
+  await page.locator('[data-add="home-smoke-alarm-test"]').click();
+  await page.goto(base + '/my-list/#send');
+  await page.locator('select[data-choice="home-smoke-alarm-test"]').selectOption('6months');
+  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
+  await page.locator('[data-add="home-smoke-alarm-test"]').click();
+  await page.locator('[data-add="home-smoke-alarm-expiry"]').click();
+  await page.goto(base + '/my-list/#send');
+  const { decodeCode } = await import('../src/lib/listcode.js');
+  assert.deepEqual(decodeCode(await page.locator('[data-code]').textContent()).choices, {}, 'off the list: not in the code');
+  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
+  await page.locator('[data-add="home-smoke-alarm-test"]').click();
+  await page.goto(base + '/my-list/#send');
+  assert.equal(await page.locator('select[data-choice="home-smoke-alarm-test"]').inputValue(), '6months');
+  page.once('dialog', (d) => d.accept());
+  await page.click('[data-clear]');
+  assert.equal(await page.evaluate(() => localStorage.getItem('do.list.v1')), null, 'Clear removes the choices too');
+});
+
 await check('Spec 17: opening a list with a choice on this device keeps the choice', async (page) => {
   const { encodeList } = await import('../src/lib/listcode.js');
   await page.goto(base + '/l/' + encodeList({ ordinals: [0, 2], choices: { 0: 6 } }));

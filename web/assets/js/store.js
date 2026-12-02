@@ -47,8 +47,10 @@ export function getList() {
 
 export function saveList(list) {
   const items = uniq(list.items);
-  // Only jobs on the list keep a choice.
-  const choices = Object.fromEntries(Object.entries(list.choices || {}).filter(([id]) => items.includes(id)));
+  // Choices are kept for jobs taken off the list too, so ticking a job again brings its choice
+  // back (QA bug S17-1). The code only carries choices for jobs on the list, and "Clear my
+  // list" removes them all.
+  const choices = { ...(list.choices || {}) };
   write(LIST_KEY, JSON.stringify({
     items, areas: uniq(list.areas), seen: uniq(list.seen || []), unticked: uniq(list.unticked || []), choices,
   }));
