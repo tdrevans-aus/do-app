@@ -24,6 +24,7 @@ import com.evansappstudio.doapp.alarm.SnoozeOption
 import com.evansappstudio.doapp.alarm.asAlerts
 import com.evansappstudio.doapp.alarm.asArm
 import com.evansappstudio.doapp.backup.BackupController
+import com.evansappstudio.doapp.backup.BackupHealth
 import com.evansappstudio.doapp.backup.BackupStore
 import com.evansappstudio.doapp.billing.EntitlementStore
 import com.evansappstudio.doapp.billing.UnlockBilling
@@ -52,14 +53,19 @@ class AppContainer(context: Context) {
     val zones = ZoneMemory(appContext)
     val entitlement = EntitlementStore(appContext)
     val backupStore = BackupStore(appContext)
-    val billing: UnlockBilling = createUnlockBilling(appContext, entitlement)
+    /** Built on first use after unlock: both implementations read [entitlement] when created. */
+    val billing: UnlockBilling by lazy { createUnlockBilling(appContext, entitlement) }
+    private val billingStarted = java.util.concurrent.atomic.AtomicBoolean(false)
     val health = HealthMonitor(
         appContext,
         mirror = mirror,
         notifications = notifications,
         scheduler = { scheduler },
         dao = { reminderDao() },
-        backupHealth = { backupStore.health() },
+        // Before the first unlock the backup record is unreadable; report nothing wrong until it is.
+        backupHealth = {
+            if (UserUnlock.isUnlocked(appContext)) backupStore.health() else BackupHealth(ok = true, successAt = null, failed = false)
+        },
     )
 
     private val database: AppDatabase by lazy {
@@ -129,6 +135,12 @@ class AppContainer(context: Context) {
         }
     }
 
+    /** Starts billing once, the first time Do runs with the user unlocked (start, or MainActivity). */
+    fun startBillingIfUnlocked() {
+        if (!UserUnlock.isUnlocked(appContext)) return
+        if (billingStarted.compareAndSet(false, true)) billing.start()
+    }
+
     fun start() {
         try {
             ContextCompat.registerReceiver(
@@ -140,7 +152,7 @@ class AppContainer(context: Context) {
         } catch (error: Throwable) {
             DoAlarmLog.handlingFailed(id = -1, error)
         }
-        billing.start()
+        startBillingIfUnlocked()
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onStop(owner: LifecycleOwner) {
