@@ -29,7 +29,7 @@ Region indexes: 0 none or unknown (global wording only), 1 `AU`, 2 `AU-WA`, 3 `A
 
 - Crockford base32 of the payload bytes (alphabet `0123456789ABCDEFGHJKMNPQRSTVWXYZ`, no padding, most significant bit first), uppercase.
 - Shown to people as `DO-` plus groups of 4 characters joined by `-`, for example `DO-0G2C-...`.
-- When reading a typed code: ignore case, dashes and all whitespace (any Unicode whitespace, including U+00A0 no-break space, U+3000 ideographic space and U+FEFF byte order mark, treated like spaces), drop a leading `DO`, map `I` and `L` to `1` and `O` to `0` (Crockford). Then, in this order:
+- When reading a typed code: ignore case, dashes (`-`), underscores (`_`) and exactly these spacing characters: U+0009 to U+000D, U+0020, U+00A0, U+1680, U+2000 to U+200B, U+2028, U+2029, U+202F, U+205F, U+3000 and U+FEFF (this is JavaScript's `\s` plus U+200B zero width space; the app must use this list, not its own idea of whitespace), drop a leading `DO`, map `I` and `L` to `1` and `O` to `0` (Crockford). Then, in this order:
   1. Refuse a code of more than **103** characters (the longest a 64-byte payload can be) before decoding.
   2. Decode, refusing any character outside the alphabet.
   3. Refuse a non-canonical code: the leftover bits after the last whole byte must be fewer than 5 and all zero. Equivalently, re-encoding the decoded bytes must give exactly the same characters.
@@ -104,3 +104,4 @@ The website treats a version byte other than 1 (with a valid CRC) as "needs a ne
 ## Revisions
 
 - **2 Dec 2026 (AWST), still version 1** (nothing was live). Spec 16 QA found that adding `0` or `00` to a valid code could still pass the CRC and read as a different list (for example the old (a) code `04000TR0` read as five real jobs). Changed: the CRC now covers a leading length byte (section 2); payloads are at most 64 bytes and codes at most 103 characters (section 3); non-canonical codes are refused (section 3); all Unicode whitespace is ignored when reading (section 3). Every example in section 7 was recomputed. Codes made before this change (`DO-0400-0TR`, `DO-0410-A1CT`, `DO-0450-0000-0000-0000-12Z0`, `DO-0450-0000-0000-0000-23V0`) no longer read.
+- **2 Dec 2026 (AWST), clarified (no format change).** Section 3 now names the exact characters ignored when reading, so both readers match. The check is still 8 bits: a code with one extra character never reads, but roughly 1 in 256 codes damaged in other ways (for example two extra characters, about 1 in 8,000 random endings) can still read as some list. That is accepted: codes are short to type, and nothing is added until the person confirms the list on Do's picks screen, which is the final check.
