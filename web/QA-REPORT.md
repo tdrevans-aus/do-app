@@ -93,7 +93,7 @@ Independent QA of the Stuff You Should Do website on branch `web/sysd-site`, rev
 ### List code (LIST-FORMAT version 1)
 
 - `qa-listcode.test.js` has its own reader written from the spec: table-driven CRC-8 (poly 0x07, check value `f4` for `123456789`), bit-string Crockford base32, the typed-form cleaning (case, spaces, dashes, `DO`, I/L to 1, O to 0) and the bitmap. It parses the section 7 table out of `LIST-FORMAT.md` itself and checks bytes, code and raw code for (a) to (d) against the site encoder and the QA reader; the wrong-CRC example; all five typed forms; 500 random lists round-tripping encoder to QA reader with trailing zero bytes dropped; the version byte; refusal of `U` and punctuation.
-- Play, app and web links match section 4 and the (b) examples exactly (`referrer=sysd%3D0410A1CT`, `do://import?list=0410A1CT`).
+- Play, app and web links match section 4 and the (b) examples exactly (`referrer=sysd%3D0410A1CT`, `do://import?list=0410A1CT`). (Codes as at review time; the 2 Dec format revision changed every code, see Re-test 2.)
 - `/l/<code>` in the browser: good code, trailing slash, `DO-` form, typed with O/L substitutions and `?c=` all show the two (b) jobs and the right links; bad CRC, `HELLO`, too short and `U` show "That code didn't work; check it and try again."; the retired-only (d) shows an empty list with no "newer" note; an unknown ordinal shows the note and the known job; an unknown region index reads as none. Future version: bug 2.
 
 ### Content
@@ -148,17 +148,17 @@ Independent QA of the Stuff You Should Do website on branch `web/sysd-site`, rev
 
 ## Vercel `/l/<code>` (reasoned, not tested on Vercel)
 
-`trailingSlash: true` makes Vercel answer `/l/0410A1CT` with a 308 to `/l/0410A1CT/` (query string kept), because the path has no file extension; list codes never contain a dot. Vercel checks the filesystem before rewrites, so `/l/` itself serves `dist/l/index.html`, and `/l/0410A1CT/` (no such file) falls through to the rewrite `/l/:code/` to `/l/index.html`. The second rewrite, `/l/:code`, covers the case where the redirect doesn't apply. The page reads the code from `location.pathname`, which is the original URL, not the rewrite target. The `X-Robots-Tag: noindex` header on `/l/(.*)` and the security headers on `/(.*)` both apply to rewritten responses. Unknown paths get `dist/404.html`, which Vercel serves automatically for static output. Confidence: high that both `/l/<code>` and `/l/<code>/` work (one redirect for the first), medium-high that there are no surprises with the header ordering. `scripts/serve.js` mimics this and the browser checks pass on it.
+`trailingSlash: true` makes Vercel answer `/l/0410A18N` with a 308 to `/l/0410A18N/` (query string kept), because the path has no file extension; list codes never contain a dot. Vercel checks the filesystem before rewrites, so `/l/` itself serves `dist/l/index.html`, and `/l/0410A18N/` (no such file) falls through to the rewrite `/l/:code/` to `/l/index.html`. The second rewrite, `/l/:code`, covers the case where the redirect doesn't apply. The page reads the code from `location.pathname`, which is the original URL, not the rewrite target. The `X-Robots-Tag: noindex` header on `/l/(.*)` and the security headers on `/(.*)` both apply to rewritten responses. Unknown paths get `dist/404.html`, which Vercel serves automatically for static output. Confidence: high that both `/l/<code>` and `/l/<code>/` work (one redirect for the first), medium-high that there are no surprises with the header ordering. `scripts/serve.js` mimics this and the browser checks pass on it.
 
 ## Deploy-time checks (after Tim's first preview deploy)
 
-1. `curl -sI https://<preview>/l/0410A1CT` gives a 308 to `/l/0410A1CT/`; that URL gives 200, shows the two (b) jobs and the code `DO-0410-A1CT`, and has `X-Robots-Tag: noindex`.
-2. `https://<preview>/l/0410A1CV/` shows "That code didn't work"; `https://<preview>/nope/` gives the 404 page with status 404.
+1. `curl -sI https://<preview>/l/0410A18N` gives a 308 to `/l/0410A18N/`; that URL gives 200, shows the two (b) jobs and the code `DO-0410-A18N`, and has `X-Robots-Tag: noindex`.
+2. `https://<preview>/l/0410A18P/` shows "That code didn't work"; `https://<preview>/nope/` gives the 404 page with status 404; `https://<preview>/l/0410A18N0/` (an appended `0`) is refused.
 3. Response headers on `/` include the CSP from `vercel.json`; DevTools console on a topic page and on `/my-list/` shows no CSP errors; Network shows no requests to other hosts.
 4. The build log shows it found `app/src/main/assets/catalogue/sysd.json` (Root Directory `web`, files outside the root included).
 5. `https://<preview>/sitemap.xml` and `/robots.txt` load; once on the real domain, the sitemap URLs resolve with 200 and no redirect.
 6. Run the Rich Results Test on a single-job topic page and a multi-job one after fixes 1 and 4.
-7. On an Android phone with Do installed, tap "Already have Do? Open it" on `/l/0410A1CT/` (do:// link), and test the Play link's referrer with a test install once the listing is live.
+7. On an Android phone with Do installed, tap "Already have Do? Open it" on `/l/0410A18N/` (do:// link), and test the Play link's referrer with a test install once the listing is live.
 
 ## Re-test after the fixes (29d51ea)
 
@@ -216,3 +216,54 @@ One small note: the per-region source line uses the first rule with a source (st
 ### Verdict after re-test
 
 **Ready to ship once bug 8 is fixed** (or ready now if Tim accepts it as a known Low issue; it only affects someone who unticks and then adds another area, and the app's confirm screen still guards what gets added). All seven original findings are really fixed, not just passing tests. Deploy-time checks above still apply; Vercel itself was NOT RUN (no deploy allowed).
+
+## Re-test 2 (03674ba): bug 8 fix and the list format revision
+
+Run window: 2 Dec 2026, about 5:15 to 6:00 am AWST, on `03674ba`. `ec14128` fixes bug 8. `03674ba` revises LIST-FORMAT version 1 in place, after Spec 16 QA found that appended `0`/`00` still validated. The changes: the CRC now covers a leading length byte; payloads are at most 64 bytes (103 characters); only canonical codes are accepted; all Unicode whitespace is ignored. Same environment as above.
+
+### Commands
+
+| Command (in `web/`) | Result |
+| --- | --- |
+| `npm run build` | 56 pages from 60 items in 40 topics (unchanged) |
+| `npm test` | 64 tests, **64 pass**, 0 fail (includes 7 new QA tests on the revised format) |
+| `npm run check-links` | 1156 links, none broken |
+| `npm run e2e` | 10 pass, 0 fail |
+| `node --test test/qa-browser.e2e.js` | 15 tests, **15 pass**, 0 fail (includes 3 new tests) |
+
+### The builder's edits to the QA tests
+
+I diffed `qa-listcode.test.js` and `qa-browser.e2e.js` against `ce69741`. Each has a revision note at the top. The edits:
+- moved my reader's CRC to the length-byte framing (`qaListCrc`);
+- replaced the CRC check values and every pinned code with the recomputed ones;
+- switched `crc8` to `listCrc` where the browser tests build codes by hand.
+
+No assertion was removed or loosened, with one exception. The old typed form `DO-O41O-AICT` tested O to 0 and I to 1 in one string; its replacement `DO-O41O-A18N` has no `I`, so the I-to-1 case was lost. **I restored it** (`DO-0410-AI8N`). I also brought my independent reader up to the revised section 3: Unicode whitespace, the 103-character limit, canonical leftover bits and the 4 to 64 byte bounds. The reader is still written from the spec, not from `listcode.js`.
+
+### Results
+
+| Item | Result | How checked |
+| --- | --- | --- |
+| Bug 8: unticked suggestions come back | **PASS** | `pretick` now ticks only lines under fresh areas and never an id in the new `unticked` list (kept in localStorage). New browser sequences: untick two, remove home, add car, re-add home (neither comes back, at most 5 ticked); re-tick one by hand, then add pets (it stays ticked); Clear my list, then pick home (the original pre-ticks return); remove a job on a topic page (it stays unticked in the builder); open a shared list containing it and choose "Change this list" (it is back on the list and no longer marked unticked). The app-rule comparison (75 cases) still matches exactly. |
+| LIST-FORMAT self-consistency | **PASS** | My reader recomputes, straight from the document: every section 7 row (bytes, code and raw); the stated CRC inputs; the check value `d5` (plain CRC-8 of `09` then `123456789`; plain `f4` still holds); every "Must fail" row, failing for its stated reason in both readers (`crc` or `noncanonical`); the 103-character longest code (ordinal 479 in GB, 64 bytes ending `80 56`); one more character refused as too long; ordinal 480 refused by the encoder; the (b) links; and all seven typed forms, including byte order mark, no-break space and ideographic space. |
+| `listcode.js` matches the spec | **PASS** | The site's reader checks in the spec's order: length, characters, canonical form, byte count, CRC, version. Both readers agree on 500 random round trips and on every case above. Old codes (`0410A1CT` and the rest) no longer read, as the Revisions note says. No old code remains in `src`, `assets`, `scripts`, the README, `dist` or LIST-FORMAT outside its Revisions note. |
+| Appended zeros | **PASS** | 5000 random lists with `0`, `00`, `000`, `0000` or `00000000` appended: none reads, in either reader. In the browser, `/l/<all 60 jobs>0` is refused. |
+| Appended characters in general | **Mostly**; see note 9 | No single extra character ever reads: 96,000 tried, and it is structural, because 5 extra bits either leave 5 or more spare bits or must pass the CRC as a new byte. Two extra characters can, by chance: 39 of 307,200 random two-character tails read as a different list (about 1 in 8,000). For example (b) + `54` = `0410A18N54` reads as ordinals 0, 2, 8, 10 and 12. |
+| Length cap and canonical rule | **PASS** | Every code from 2000 random lists is at most 103 characters and canonical; flipping any spare bit in the last character is refused as `noncanonical` by both readers. The site's code for all 60 jobs is within 103 characters and reads back in full on `/l/`. |
+| Everything else | **PASS** | Region panel by time zone, network and CSP (no other hosts, no violations), all `/l/` cases with the new codes, future version, Spec 15 pre-ticks, axe at 375 and 1280, 320 px, keyboard, reduced motion: all as before. |
+
+### Notes from this re-test
+
+**9. Low (inherent, document it): an 8-bit check can't make tails impossible.** The revision does what it says: zeros, the realistic accident, never validate now, and one stray character never does. The coordinator's wording "appending characters to any valid code never yields a list" is not true for two or more arbitrary characters. About 1 in 8,000 two-character tails, and about 1 in 256 of the canonical longer ones, pass the CRC and read as a different list. Nothing in LIST-FORMAT claims otherwise, so this is not a spec bug. The suggested Revisions sentence: "CRC-8 still lets about 1 in 256 corrupted codes through; the app's confirm screen is the final check." If that rate isn't acceptable, a CRC-16 would need another format change, and now (before launch) is the cheap time. Pinned in `qa-listcode.test.js` ("two extra characters rarely can"), so a regression in the rate shows.
+
+**Info: which "whitespace".** `normaliseCode` also drops U+200B (zero width space), which is not Unicode whitespace, and it doesn't drop U+180E (Mongolian vowel separator). Both are harmless. But the app (Spec 16) must match the website on what it ignores, so LIST-FORMAT should name the exact set (for example "Unicode White_Space, plus U+200B and U+FEFF").
+
+**Info: the encoder now throws past 64 bytes.** That needs ordinal 480 or more, against 61 today. If the catalogue ever gets that big, `mylist.js` `renderSend` would throw rather than explain; a future concern only.
+
+**Info: the app doesn't implement the format yet on this branch.** Spec 16 must build to the revised version; the old codes in any app-side drafts are now invalid.
+
+**Deploy-time checks.** The list above is updated to the new codes (`0410A18N`, `0410A18P`, and an appended-`0` case).
+
+### Verdict after re-test 2
+
+**Ready to deploy** (preview first, with the deploy-time checks above). Bug 8 and all earlier findings are fixed. The revised list format is self-consistent, the site implements it exactly, and both are checked against an independent reader. Open items are a Low documentation point (note 9) and info notes; none blocks launch. NOT RUN: anything on Vercel itself, and the app side of the format (not built yet).

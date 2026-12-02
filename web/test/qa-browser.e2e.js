@@ -320,3 +320,86 @@ test('QA re-test: a job the visitor unticked is not ticked again when they add a
   assert.equal(await page.locator('#pick-' + id).isChecked(), false, id + ' was ticked again');
   await context.close();
 });
+
+/* ---------- Re-test 2 (03674ba): more untick sequences for bug 8 ---------- */
+
+test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-tick sticks, Clear starts afresh, and the cap holds', async () => {
+  const { context, page, log } = await open();
+  const ticked = () => page.locator('[data-picks] input:checked').evaluateAll((els) => els.map((e) => e.id.replace(/^pick-/, '')));
+  const toPicks = () => page.click('[data-step="areas"] [data-go="picks"]');
+  const back = () => page.click('[data-step="picks"] [data-go="areas"]');
+  await page.goto(base + '/my-list/');
+  await page.click('[data-area="home"]');
+  await toPicks();
+  const first = await ticked();
+  assert.ok(first.length >= 2 && first.length <= 5, first.join(','));
+  const [x, y] = first;
+  await page.uncheck('#pick-' + x);
+  await page.uncheck('#pick-' + y);
+  // Remove home, add car, then re-add home.
+  await back();
+  await page.click('[data-area="home"]');
+  await page.click('[data-area="car"]');
+  await toPicks();
+  await back();
+  await page.click('[data-area="home"]');
+  await toPicks();
+  let now = await ticked();
+  assert.equal(now.includes(x) || now.includes(y), false, 'unticked job came back: ' + now.join(','));
+  assert.ok(now.length <= 5, 'cap: ' + now.length);
+  // A manual re-tick sticks after another area is added.
+  await page.check('#pick-' + x);
+  await back();
+  await page.click('[data-area="pets"]');
+  await toPicks();
+  now = await ticked();
+  assert.ok(now.includes(x), 're-ticked job dropped');
+  assert.equal(now.includes(y), false);
+  // Clear my list: a fresh start pre-ticks again.
+  await page.click('[data-step="picks"] [data-go="send"]');
+  page.once('dialog', (d) => d.accept());
+  await page.click('[data-clear]');
+  await page.click('[data-area="home"]');
+  await toPicks();
+  assert.deepEqual(await ticked(), first, 'after Clear, the first pre-ticks again');
+  assert.deepEqual(log.errors, []);
+  await context.close();
+});
+
+test('QA re-test 2: removing a job on a topic page keeps it unticked later; adding it back clears that', async () => {
+  const { context, page } = await open();
+  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
+  const btn = page.locator('[data-add="home-smoke-alarm-test"]');
+  await btn.click();
+  await btn.click();
+  await page.goto(base + '/my-list/');
+  await page.click('[data-area="home"]');
+  await page.click('[data-step="areas"] [data-go="picks"]');
+  assert.equal(await page.locator('#pick-home-smoke-alarm-test').isChecked(), false);
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')));
+  assert.ok(stored.unticked.includes('home-smoke-alarm-test'));
+  // Opening a shared list that has it puts it back and forgets the untick.
+  await page.goto(base + '/l/0410A18N');
+  await page.click('[data-edit-list]');
+  await page.waitForURL(/\/my-list\//);
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')));
+  assert.ok(after.items.includes('home-smoke-alarm-test'));
+  assert.equal(after.unticked.includes('home-smoke-alarm-test'), false);
+  await context.close();
+});
+
+test('QA re-test 2: codes the site makes for big lists stay within 103 characters and read back', async () => {
+  const { context, page } = await open();
+  await page.goto(base + '/my-list/');
+  await page.evaluate((ids) => localStorage.setItem('do.list.v1', JSON.stringify({ items: ids, areas: ['home', 'renter', 'car', 'kids', 'pets', 'health', 'money', 'digital'], seen: ['home', 'renter', 'car', 'kids', 'pets', 'health', 'money', 'digital'], unticked: [] })), catalogue.items.map((i) => i.id));
+  await page.goto(base + '/my-list/#send');
+  const code = await page.locator('[data-code]').textContent();
+  const raw = code.replace(/^DO-/, '').replace(/-/g, '');
+  assert.ok(raw.length <= 103);
+  await page.goto(base + '/l/' + raw);
+  assert.equal((await page.locator('[data-landing-items] b').allTextContents()).length, catalogue.items.length);
+  // A link with an appended "0" is refused (the bug Spec 16 QA found).
+  await page.goto(base + '/l/' + raw + '0');
+  assert.equal(await page.locator('[data-bad-code]').isVisible(), true);
+  await context.close();
+});
