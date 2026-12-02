@@ -122,17 +122,32 @@ Branch `do/spec-17-app`, from `do/spec-17-no-location` at `84fc4c6` (the foundat
 ### Calls for Gareth
 1. Catalogue status is the flag, backfilled from `source = CATALOGUE`. Only a title change clears it. The debug-only `setTitle` hook keeps the flag.
 2. The rename uses the existing `EDITED` event with a `catalogue=` detail, not a new event type, so the Do Cloud event mirror is unchanged.
-3. Undo is a 30-second snackbar after the rename. "Keep as it was" saves nothing and goes home. Buying while a rename waits saves it.
+3. Undo is a 30-second snackbar after the rename, counted from a fixed deadline so a rotation does not restart it. "Keep as it was" saves nothing and goes home. Buying while a rename waits saves it.
 4. The confirm dialog shows for paid users too, since the job still stops being a catalogue job.
-5. The import pre-ticks every topic lead on the list, with no "show more" limit. Picks keeps Spec 15's first 4 lines per area.
+5. Decided by Gareth (2 Dec, after QA): the import confirm screen ticks everything on the list that can be added, not only topic leads or `preTick` items, because the person already chose them on the website and nothing is added until Add. Only a job that needs a date waits for its date. Picks keeps Spec 15's rule (one lead per topic, `preTick` only, first 4 lines per area).
 6. The recommend note shows only for a choice less often than the default, not for a more-often one.
 7. "Catalog" replaces "Catalogue" on screen. "towards" in the rename text is kept as the spec wrote it (US usage is often "toward").
 8. Dates still show as "2 Dec 2026" (day first). A US month-first order is a separate call.
 9. The paywall still says "Keep 5 for free" when an own Do hits the limit; it never appears from catalogue flows.
 
+### QA fixes (specs/17-QA-REPORT-APP.md, merged from `qa/spec-17-app` at `9999db8`)
+- **Finding 1 (renamed job).** Everything that treated a row as a Stuff You Should Do job now reads `catalogueJob`, not `source` or `templateId`: the row chip (`SourceChip(source, catalogueJob)`, so a renamed job says You), the All tab's Stuff You Should Do filter, the catalogue why in Edit, `CatalogueActions.addedIds` (the Catalog tab no longer shows the item as added), `doneItemIds`, and above all `CatalogueActions.remove`, which never deletes a renamed Do. Undo of the rename sets the flag back, so all of it returns. History still says "Added from Stuff You Should Do", since that is where it came from.
+- **Finding 2 (backups).** `PortableReminder.isCatalogueJob` believes the flag only when `source` is CATALOGUE (a file's `catalogueJob: false` keeps a renamed job own). The app's import (`BackupController`, given `catalogueItem` by `AppContainer`) also needs the row's `sourceId` (or `templateId`) to be an item in the current catalogue. Older files without the key follow the same rule, so a CATALOGUE row whose item is gone imports as an own Do.
+- **Finding 3.** The widget picker text is now "What is overdue and next, ready to check off, with a quick add".
+- **Finding 4.** `RenamedJob` carries `undoUntil`, fixed when the rename is saved. The snackbar counts down from it and `undoRename` refuses after it, so rotating never restarts the 30 seconds.
+- **Finding 5 (decided).** See call 5: the import ticks everything that can be added.
+- **Catalogue labels.** "Energy Made Easy (Australian Government)" is now "Energy Made Easy (Australia)", and "Moneysmart (Australian Government)" is now "Moneysmart (Australia)", matching "NHS (UK)". No other label used that pattern. They were changed in `docs/catalogue/convert_sysd.py`, the asset was regenerated (only those two labels changed), and the change is recorded in `CONTENT-REVIEW-SPEC17.md`.
+- **Tests.**
+  - New: `Spec17QaFixesTest` and two more `Spec17RenderTest` cases (the expired Undo deadline, and the You chip).
+  - The three QA tests now pass.
+  - Updated to the decided pre-tick rule, keeping the same exact-set checks: Spec 16's `at6PreTickWithinTheFreeSlotsOnePerTopicAndAddedItemsMarked`, `qaPreTicksFollowSpec15PicksWithinTheFreeSlots` and the confirm screen render test.
+  - Spec 14's fixtures set the flag the way a real catalogue add does. Its free indicator now reads "2 of 5 free", because the catalogue row doesn't count.
+
 ### Checks
-- `./gradlew --max-workers=2 assembleDebug testDebugUnitTest lintDebug checkAlarmManifests`: passed (582 tests, 1 skipped, 0 failed; lint 0 errors).
-- The same with `-PexactAlarmMode=SCHEDULE`: passed (582 tests, 1 skipped, 0 failed).
+After the QA fixes, on the merged branch:
+- `./gradlew --max-workers=2 assembleDebug testDebugUnitTest lintDebug checkAlarmManifests`: passed (598 tests, 1 skipped, 0 failed; lint 0 errors, no new warnings).
+- The same with `-PexactAlarmMode=SCHEDULE`: passed (598 tests, 1 skipped, 0 failed).
 - `./gradlew --max-workers=2 assembleRelease`: passed.
-- Cloud (`npm ci`, `npm test` in `cloud/functions`, Firebase emulators): passed, 16 files, 87 tests, 1 skipped; AT-9 log check clean.
+- Cloud (`npm test` in `cloud/functions`, Firebase emulators): passed, 16 files, 87 tests, 1 skipped; AT-9 log check clean.
+- Website, because the catalogue labels changed (run only; nothing in `web/` was edited): `npm ci`, `npm test` (65 passed), `npm run build` (56 pages) and `npm run check-links` (1,155 links, none broken), all passed.
 - Phone check (Mark with Tim): NOT RUN (no phone).
