@@ -219,7 +219,7 @@ One small note: the per-region source line uses the first rule with a source (st
 
 ## Re-test 2 (03674ba): bug 8 fix and the list format revision
 
-Run window: 2 Dec 2026, about 5:15 to 6:00 am AWST, on `03674ba`. `ec14128` fixes bug 8. `03674ba` revises LIST-FORMAT version 1 in place, after Spec 16 QA found that appended `0`/`00` still validated. The changes: the CRC now covers a leading length byte; payloads are at most 64 bytes (103 characters); only canonical codes are accepted; all Unicode whitespace is ignored. Same environment as above.
+Run window: 2 Dec 2026, about 8:40 to 9:20 am AWST, on `03674ba`. `ec14128` fixes bug 8. `03674ba` revises LIST-FORMAT version 1 in place, after Spec 16 QA found that appended `0`/`00` still validated. The changes: the CRC now covers a leading length byte; payloads are at most 64 bytes (103 characters); only canonical codes are accepted; all Unicode whitespace is ignored. Same environment as above.
 
 ### Commands
 
