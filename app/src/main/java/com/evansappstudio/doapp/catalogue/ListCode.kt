@@ -27,6 +27,12 @@ enum class ListCodeError {
     /** A character outside Crockford base32. */
     CHARS,
 
+    /** Longer than any list can be (more than [ListCode.MAX_CODE_CHARS] characters after normalising). */
+    LONG,
+
+    /** Not the canonical form: an extra character, or bits after the last full byte that are not zero. */
+    NONCANONICAL,
+
     /** Too few bytes for a payload. */
     SHORT,
 
@@ -55,6 +61,19 @@ object ListCode {
     val AREA_BITS: List<String> = listOf("home", "renter", "car", "kids", "pets", "health", "money", "digital")
 
     const val CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+
+    /** Section 2 (revised 2 Dec 2026): a payload is at most 64 bytes, CRC included. */
+    const val MAX_PAYLOAD_BYTES = 64
+
+    /** 64 bytes is 512 bits, 103 base32 characters; anything longer is refused before decoding. */
+    const val MAX_CODE_CHARS = 103
+
+    /**
+     * The payload's check byte (section 2, revised): CRC-8 over one leading byte equal to the
+     * body's length (the payload without the CRC, n - 1), then the body. The length byte is not
+     * sent; it makes a code with extra zero bytes on the end fail the check.
+     */
+    fun check(body: ByteArray): Int = crc8(byteArrayOf(body.size.toByte()) + body)
 
     /** CRC-8: polynomial 0x07, init 0x00, no reflection, no final xor. */
     fun crc8(bytes: ByteArray): Int {
@@ -87,13 +106,26 @@ object ListCode {
     }
 
     /** Clean base32 (already normalised) to bytes; null on a character outside the alphabet. Leftover bits are dropped. */
-    fun base32Decode(text: String): ByteArray? {
+    fun base32Decode(text: String): ByteArray? = base32DecodeStrict(text).let { if (it is Base32.Ok) it.bytes else null }
+
+    /** Base32 decoding with the canonical-form check (section 3, revised). */
+    sealed interface Base32 {
+        class Ok(val bytes: ByteArray) : Base32
+        data object BadChar : Base32
+        data object NotCanonical : Base32
+    }
+
+    /**
+     * Clean base32 to bytes. The bits left after the last full byte must be fewer than 5 and all
+     * zero, so every list has exactly one code.
+     */
+    fun base32DecodeStrict(text: String): Base32 {
         val out = ArrayList<Byte>()
         var buffer = 0
         var bits = 0
         for (ch in text) {
             val v = CROCKFORD.indexOf(ch)
-            if (v < 0) return null
+            if (v < 0) return Base32.BadChar
             buffer = (buffer shl 5) or v
             bits += 5
             if (bits >= 8) {
@@ -102,7 +134,8 @@ object ListCode {
             }
             buffer = buffer and ((1 shl bits) - 1)
         }
-        return out.toByteArray()
+        if (bits >= 5 || buffer != 0) return Base32.NotCanonical
+        return Base32.Ok(out.toByteArray())
     }
 
     /** The region's index, or 0 for none or a region the table does not know. */
@@ -124,14 +157,16 @@ object ListCode {
         }
         while (bitmap.isNotEmpty() && bitmap.last() == 0) bitmap.removeAt(bitmap.size - 1)
         val body = (listOf(FORMAT_VERSION, regionIndex(region), areaByte) + bitmap).map { it.toByte() }.toByteArray()
-        return body + crc8(body).toByte()
+        require(body.size + 1 <= MAX_PAYLOAD_BYTES) { "list too long: ${body.size + 1} bytes" }
+        return body + check(body).toByte()
     }
 
     /** Reads payload bytes. */
     fun decodePayload(bytes: ByteArray): ListCodeResult {
         if (bytes.size < 4) return ListCodeResult.Error(ListCodeError.SHORT)
+        if (bytes.size > MAX_PAYLOAD_BYTES) return ListCodeResult.Error(ListCodeError.LONG)
         val body = bytes.copyOfRange(0, bytes.size - 1)
-        if (crc8(body) != (bytes.last().toInt() and 0xff)) return ListCodeResult.Error(ListCodeError.CRC)
+        if (check(body) != (bytes.last().toInt() and 0xff)) return ListCodeResult.Error(ListCodeError.CRC)
         val version = body[0].toInt() and 0xff
         if (version != FORMAT_VERSION) return ListCodeResult.Error(ListCodeError.VERSION, version)
         val index = body[1].toInt() and 0xff
@@ -157,16 +192,30 @@ object ListCode {
      * map I and L to 1 and O to 0 (Crockford).
      */
     fun normalise(typed: String?): String {
-        var s = typed.orEmpty().uppercase().replace(Regex("[\\s\\-_]+"), "")
+        var s = typed.orEmpty().uppercase().filterNot { it == '-' || it == '_' || isSpace(it) }
         if (s.startsWith("DO")) s = s.substring(2)
         return s.replace('I', '1').replace('L', '1').replace('O', '0')
     }
 
-    /** Reads a typed or linked code. */
+    /**
+     * The characters the website's normaliser drops (JavaScript's `\s` plus U+200B), so a code copied with a
+     * no-break space, an ideographic space or a byte order mark reads the same on both sides.
+     */
+    fun isSpace(c: Char): Boolean = when (c) {
+        '\t', '\n', '\u000B', '\u000C', '\r', ' ', '\u00A0', '\u1680', '\u2028', '\u2029', '\u202F', '\u205F', '\u3000', '\uFEFF' -> true
+        else -> c in '\u2000'..'\u200B'
+    }
+
+    /** Reads a typed or linked code. Too long is refused before decoding. */
     fun decode(typed: String?): ListCodeResult {
         val raw = normalise(typed)
         if (raw.isEmpty()) return ListCodeResult.Error(ListCodeError.EMPTY)
-        val bytes = base32Decode(raw) ?: return ListCodeResult.Error(ListCodeError.CHARS)
+        if (raw.length > MAX_CODE_CHARS) return ListCodeResult.Error(ListCodeError.LONG)
+        val bytes = when (val decoded = base32DecodeStrict(raw)) {
+            is Base32.Ok -> decoded.bytes
+            Base32.BadChar -> return ListCodeResult.Error(ListCodeError.CHARS)
+            Base32.NotCanonical -> return ListCodeResult.Error(ListCodeError.NONCANONICAL)
+        }
         return when (val result = decodePayload(bytes)) {
             is ListCodeResult.Ok -> result.copy(raw = raw)
             is ListCodeResult.Error -> result

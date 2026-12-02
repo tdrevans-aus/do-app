@@ -32,20 +32,29 @@ interface ReferrerStateStore {
  * Failures are silent: the result is just null.
  */
 class InstallReferrerImport(private val store: ReferrerStateStore, private val source: ReferrerSource) {
-    /** The list code from the referrer, the first time there is one; null otherwise and ever after. */
-    suspend fun check(): String? {
+    /**
+     * The list code from the referrer, the first time there is one; null otherwise and ever after.
+     * [keep] stores the code before the referrer is marked read, so a list is never lost between
+     * the two (QA finding 1). Cancellation (a rotation, the activity closing) passes through and
+     * spends no try (QA finding 7).
+     */
+    suspend fun check(keep: (String) -> Unit = {}): String? {
         val state = store.get()
         if (state == DONE) return null
         val tries = state?.removePrefix(TRYING)?.toIntOrNull() ?: 0
         val read = try {
             source.read()
+        } catch (error: kotlin.coroutines.cancellation.CancellationException) {
+            throw error
         } catch (error: Exception) {
             ReferrerRead.TryLater
         }
         return when (read) {
             is ReferrerRead.Ok -> {
+                val code = ListLinks.codeFromReferrer(read.referrer)
+                if (code != null) keep(code)
                 store.set(DONE)
-                ListLinks.codeFromReferrer(read.referrer)
+                code
             }
             ReferrerRead.NotSupported -> {
                 store.set(DONE)

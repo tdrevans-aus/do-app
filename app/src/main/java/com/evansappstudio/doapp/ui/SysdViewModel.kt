@@ -40,6 +40,9 @@ import java.time.LocalDate
 
 /** Spec 16: the import screen. */
 sealed interface ImportUi {
+    /** A list with nothing to add arrived in place of first run steps 3 and 4: first run carries on. */
+    data object NothingForFirstRun : ImportUi
+
     /** The code field, with the last error (null before any try) and what was typed. */
     data class Enter(val error: ListCodeError?, val typed: String = "") : ImportUi
 
@@ -256,12 +259,23 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
     private val importStateFlow = MutableStateFlow<ImportUi?>(null)
     val importState: StateFlow<ImportUi?> = importStateFlow.asStateFlow()
 
-    /** A list that arrived during first run steps 1 and 2, waiting for where step 3 would start. */
-    var waitingImport by mutableStateOf<String?>(null)
+    /**
+     * A website list waiting to be shown (it arrived during first run steps 1 and 2, or the
+     * process was stopped before it was confirmed). Kept in settings (QA finding 1), so it
+     * survives the process being stopped; cleared when it is added or dismissed.
+     */
+    var waitingImport: String?
+        get() = if (importStateFlow.value == null) container.settings.pendingListCode() else null
+        set(value) {
+            container.settings.setPendingList(value)
+        }
 
     /** True while the open import replaces first run steps 3 and 4. */
     var importReplacesFirstRun by mutableStateOf(false)
         private set
+
+    /** Set when a list with nothing to add came in place of first run steps 3 and 4 (shown on step 3). */
+    var firstRunNote by mutableStateOf(false)
 
     /** The confirm screen's ticks and dates (kept apart from step 4's). */
     val importTicks = mutableStateMapOf<String, Boolean>()
@@ -271,10 +285,13 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
     /** Picks waiting on the paywall came from the import screen. */
     var pendingFromImport by mutableStateOf(false)
 
-    /** Opens the import screen: with [code] (null or bad shows the code field and any error). */
+    /**
+     * Opens the import screen: with [code] (a bad one shows the code field and its error), or the
+     * empty code field. Only a list that is shown with something to add takes over first run
+     * (QA findings 9 and 10): see [submitCode].
+     */
     fun openImport(code: String?) {
-        importReplacesFirstRun = ImportRoutes.replacesSteps3And4(onboardingPending())
-        if (importReplacesFirstRun) startOnboarding()
+        importReplacesFirstRun = code != null && container.settings.pendingListReplacesFirstRun()
         if (code == null) {
             importStateFlow.value = ImportUi.Enter(error = null)
         } else {
@@ -285,9 +302,23 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
     /** "Enter a code from the website": decodes [typed] and shows the list or the error. */
     fun submitCode(typed: String) {
         when (val result = ListCode.decode(typed)) {
-            is ListCodeResult.Error -> importStateFlow.value = ImportUi.Enter(result.error, typed)
+            is ListCodeResult.Error -> importStateFlow.value = ImportUi.Enter(result.error, typed.take(MAX_TYPED))
             is ListCodeResult.Ok -> viewModelScope.launch {
-                val ready = ImportUi.Ready(result.raw, result.payload, prepare(result.payload, useRegionOffer = true), useRegionOffer = true, useAreasOffer = true)
+                val start = prepare(result.payload, useRegionOffer = true)
+                val takeOver = importReplacesFirstRun || ImportRoutes.replacesSteps3And4(onboardingPending())
+                if (takeOver && start.import.toAdd.isEmpty()) {
+                    // Nothing to add: first run carries on to steps 3 and 4, with a short note.
+                    container.settings.setPendingList(null)
+                    closeImport()
+                    firstRunNote = true
+                    importStateFlow.value = ImportUi.NothingForFirstRun
+                    return@launch
+                }
+                if (takeOver && onboardingPending()) startOnboarding()
+                importReplacesFirstRun = takeOver
+                // Kept until it is added or dismissed (QA finding 1).
+                container.settings.setPendingList(result.raw, takeOver)
+                val ready = ImportUi.Ready(result.raw, result.payload, start, useRegionOffer = true, useAreasOffer = true)
                 importTicks.clear()
                 importDates.clear()
                 importTopicOpen.clear()
@@ -295,6 +326,11 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
                 importStateFlow.value = ready
             }
         }
+    }
+
+    /** First run moved on to step 3 after a list with nothing to add. */
+    fun nothingForFirstRunSeen() {
+        if (importStateFlow.value == ImportUi.NothingForFirstRun) importStateFlow.value = null
     }
 
     /** The offered region switch: the list is shown for the region that would apply. */
@@ -334,6 +370,7 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
             ready.start.offer.areas?.takeIf { ready.useAreasOffer }?.let { setAreas(it) }
         }
         if (importReplacesFirstRun) container.settings.setSysdOnboarding(SettingsStore.ONBOARDING_DONE)
+        container.settings.setPendingList(null)
         closeImport()
         addPlans(plans, onResult)
     }
@@ -341,6 +378,7 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
     /** "Not now" or Back: nothing is added or saved. If it replaced first run, that counts as a skip. */
     fun cancelImport() {
         val replaced = importReplacesFirstRun
+        container.settings.setPendingList(null)
         closeImport()
         if (replaced) skipOnboarding()
     }
@@ -354,6 +392,9 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
         importTopicOpen.clear()
     }
 }
+
+/** A typed code longer than any real one is cut before it is kept on screen. */
+private const val MAX_TYPED = 200
 
 class SysdViewModelFactory(private val container: AppContainer) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")

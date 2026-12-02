@@ -43,6 +43,8 @@ class PlayReferrerSource(context: Context, private val timeoutMs: Long = 10_000)
                     }
                 })
             }
+        } catch (error: kotlin.coroutines.cancellation.CancellationException) {
+            throw error
         } catch (error: Exception) {
             // startConnection throws when there is no Play Store at all (sideloaded test phones).
             ReferrerRead.NotSupported

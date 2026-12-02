@@ -250,6 +250,7 @@
     <string name="import_use_areas">Save the areas you picked on the website?</string>
     <string name="import_not_now">Not now</string>
     <string name="import_nothing">Nothing on this list can be added here.</string>
+    <string name="import_nothing_first_run">Nothing on your list from the website can be added here, so pick what you look after instead.</string>
     <!-- Spec 16: voice add. -->
     <string name="voice_say_it">Say it</string>
     <string name="add_field_hint">Say it or type it</string>

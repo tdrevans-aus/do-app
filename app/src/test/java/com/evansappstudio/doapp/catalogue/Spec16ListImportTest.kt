@@ -79,16 +79,21 @@ class Spec16ListImportTest {
     }
 
     // ---- AT-2: the decoder, against LIST-FORMAT section 7 --------------------------------------
+    // LIST-FORMAT revised in place on 2 Dec 2026 (origin/web/sysd-site 03674ba): the CRC covers a
+    // leading length byte, 64-byte and 103-character limits, canonical codes only, Unicode spaces.
+    // The values below are section 7's table, as the coordinator verified them.
 
     @Test
     fun at2TheSection7ExamplesDecodeExactly() {
         assertEquals(0xf4, ListCode.crc8("123456789".toByteArray(Charsets.US_ASCII)))
+        // The list check byte (length byte first) for the same 9 bytes.
+        assertEquals(0xd5, ListCode.check("123456789".toByteArray(Charsets.US_ASCII)))
         data class Example(val code: String, val raw: String, val bytes: String, val region: String?, val areas: List<String>, val ordinals: List<Int>)
         val examples = listOf(
-            Example("DO-0400-0TR", "04000TR", "01 00 00 6b", null, emptyList(), emptyList()),
-            Example("DO-0410-A1CT", "0410A1CT", "01 02 05 05 9a", "AU-WA", listOf("home", "car"), listOf(0, 2)),
-            Example("DO-0450-0000-0000-0000-12Z0", "045000000000000012Z0", "01 0a 00 00 00 00 00 00 00 00 08 be", "GB", emptyList(), listOf(59)),
-            Example("DO-0450-0000-0000-0000-23V0", "045000000000000023V0", "01 0a 00 00 00 00 00 00 00 00 10 f6", "GB", emptyList(), listOf(60)),
+            Example("DO-0400-0M8", "04000M8", "01 00 00 51", null, emptyList(), emptyList()),
+            Example("DO-0410-A18N", "0410A18N", "01 02 05 05 15", "AU-WA", listOf("home", "car"), listOf(0, 2)),
+            Example("DO-0450-0000-0000-0000-12ZG", "045000000000000012ZG", "01 0a 00 00 00 00 00 00 00 00 08 bf", "GB", emptyList(), listOf(59)),
+            Example("DO-0450-0000-0000-0000-23VG", "045000000000000023VG", "01 0a 00 00 00 00 00 00 00 00 10 f7", "GB", emptyList(), listOf(60)),
         )
         for (e in examples) {
             val bytes = ListCode.encodePayload(e.region, e.areas, e.ordinals)
@@ -102,13 +107,37 @@ class Spec16ListImportTest {
             assertEquals(e.ordinals, read.payload.ordinals)
             assertEquals(1, read.payload.version)
         }
-        assertEquals(2, ok("DO-0410-A1CT").payload.regionIndex)
+        assertEquals(2, ok("DO-0410-A18N").payload.regionIndex)
     }
 
     @Test
     fun at2WrongCrcAndBadInputFail() {
-        assertEquals(ListCodeResult.Error(ListCodeError.CRC), ListCode.decode("DO-0410-A1CV"))
-        assertEquals(ListCodeResult.Error(ListCodeError.CRC), ListCode.decode("0410A1CV"))
+        assertEquals(ListCodeResult.Error(ListCodeError.CRC), ListCode.decode("DO-0410-A18P"))
+        assertEquals(ListCodeResult.Error(ListCodeError.CRC), ListCode.decode("DO-0410-A180"))
+        // Section 7's must-fail list.
+        listOf("04000M80", "04000M800", "0410A18N0", "0410A18N00", "045000000000000012ZH", "DO-0410-A1CT").forEach { code ->
+            assertTrue(code, ListCode.decode(code) !is ListCodeResult.Ok)
+        }
+        assertEquals(ListCodeResult.Error(ListCodeError.CRC), ListCode.decode("0410A180"))
+        // The old (pre-revision) example (b) no longer reads: its CRC did not cover the length.
+        assertEquals(ListCodeResult.Error(ListCodeError.CRC), ListCode.decode("0410A1CT"))
+        // Revised format: extra zeros fail the CRC, an extra character or non-zero padding is not
+        // canonical, and anything over 103 characters is refused before decoding.
+        assertEquals(ListCodeResult.Error(ListCodeError.CRC), ListCode.decode("0410A18N00"))
+        assertEquals(ListCodeResult.Error(ListCodeError.NONCANONICAL), ListCode.decode("0410A18N0"))
+        assertEquals(ListCodeResult.Error(ListCodeError.NONCANONICAL), ListCode.decode("04000M9"))
+        assertEquals(ListCodeResult.Error(ListCodeError.LONG), ListCode.decode("0".repeat(104)))
+        assertTrue(ListCode.decode("0".repeat(103)) !is ListCodeResult.Ok)
+        assertEquals(ListCodeError.LONG, (ListCode.decode("Z".repeat(500_000)) as ListCodeResult.Error).error)
+        // The longest list that fits (64 bytes, ordinals up to 479) round-trips; one more does not encode.
+        val longest = ListCode.encode("GB", emptyList(), listOf(479))
+        assertEquals("04500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080NG", longest)
+        assertEquals(103, longest.length)
+        assertEquals(64, ListCode.encodePayload("GB", emptyList(), listOf(479)).size)
+        assertEquals(0x56, ListCode.encodePayload("GB", emptyList(), listOf(479)).last().toInt() and 0xff)
+        assertEquals(listOf(479), ok(longest).payload.ordinals)
+        assertEquals(ListCodeResult.Error(ListCodeError.LONG), ListCode.decode(longest + "0"))
+        assertTrue(runCatching { ListCode.encode(null, emptyList(), listOf(480)) }.isFailure)
         assertEquals(ListCodeResult.Error(ListCodeError.EMPTY), ListCode.decode("  - "))
         assertEquals(ListCodeResult.Error(ListCodeError.EMPTY), ListCode.decode(null))
         assertEquals(ListCodeResult.Error(ListCodeError.CHARS), ListCode.decode("0410A1C*"))
@@ -118,17 +147,40 @@ class Spec16ListImportTest {
 
     @Test
     fun at2TypedFormsReadAsExampleB() {
-        listOf("do-0410-a1ct", " do 0410 a1ct ", "0410A1CT", "DO-O41O-AICT", "do-o410-alct", "DO_0410_A1CT").forEach { typed ->
+        listOf(
+            "do-0410-a18n", " do 0410 a18n ", "0410A18N", "DO-O41O-A18N", "do-o410-al8n", "DO-0410-AI8N", "DO_0410_A18N",
+            // Unicode spaces as JavaScript's \s sees them (no-break, ideographic, byte order mark).
+            "\uFEFFdo\u00A00410\u3000a18n", "\u00a0DO-0410-A18N\u3000", "\uFEFF0410A18N", "DO\u20090410\u202FA18N",
+        ).forEach { typed ->
             val read = ok(typed)
-            assertEquals(typed, "0410A1CT", read.raw)
+            assertEquals(typed, "0410A18N", read.raw)
             assertEquals(typed, listOf(0, 2), read.payload.ordinals)
         }
     }
 
     @Test
+    fun at2EachIgnoredSpacingCharacterReadsAsExampleB() {
+        // LIST-FORMAT section 3 (cadb6ce): exactly U+0009 to U+000D, U+0020, U+00A0, U+1680,
+        // U+2000 to U+200B, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF, plus dashes and underscores.
+        val ignored = (0x09..0x0D) + 0x20 + 0xA0 + 0x1680 + (0x2000..0x200B) + 0x2028 + 0x2029 + 0x202F + 0x205F + 0x3000 + 0xFEFF
+        for (code in ignored) {
+            val c = code.toChar()
+            assertTrue("U+%04X".format(code), ListCode.isSpace(c))
+            val read = ListCode.decode("${c}DO$c-0410${c}A18N$c")
+            assertTrue("U+%04X".format(code), read is ListCodeResult.Ok && read.raw == "0410A18N")
+        }
+        // And nothing else: some lookalikes that are not on the list are refused.
+        for (code in listOf(0x85, 0x200C, 0x200D, 0x2060, 0x180E, 0x2011, 0x2013, 0xFF0D)) {
+            assertFalse("U+%04X".format(code), ListCode.isSpace(code.toChar()))
+            assertTrue("U+%04X".format(code), ListCode.decode("0410${code.toChar()}A18N") !is ListCodeResult.Ok)
+        }
+        assertEquals(listOf(0, 2), ok("DO-0410-AI8N").payload.ordinals)
+    }
+
+    @Test
     fun at2AnUnknownVersionIsRefusedAsNeedingANewerDo() {
         val body = byteArrayOf(2, 2, 5, 5)
-        val code = ListCode.base32Encode(body + ListCode.crc8(body).toByte())
+        val code = ListCode.base32Encode(body + ListCode.check(body).toByte())
         assertEquals(ListCodeResult.Error(ListCodeError.VERSION, 2), ListCode.decode(code))
     }
 
@@ -165,7 +217,7 @@ class Spec16ListImportTest {
         assertTrue(inWa.items.any { it.id == "money-tax-return" })
         assertTrue(inWa.items.first { it.id == "money-tax-return" }.why.contains("31 October"))
         // Example (d): the retired ordinal alone gives nothing to add and no "newer Do" note.
-        val d = ListImports.resolve(ok("DO-0450-0000-0000-0000-23V0").payload, catalogue, Region.OUTSIDE, emptySet())
+        val d = ListImports.resolve(ok("DO-0450-0000-0000-0000-23VG").payload, catalogue, Region.OUTSIDE, emptySet())
         assertTrue(d.items.isEmpty() && d.unknownOrdinals.isEmpty())
     }
 
@@ -213,6 +265,20 @@ class Spec16ListImportTest {
         assertNull(lateCheck.check())
         assertEquals("0410A1CT", lateCheck.check())
         assertNull(lateCheck.check())
+    }
+
+    @Test
+    fun at4TheListIsStoredBeforeTheReferrerIsMarkedRead() = runBlocking {
+        // After QA (finding 1): the code is kept first; if keeping it fails, the referrer is read again next launch.
+        val store = MemoryStore()
+        val kept = ArrayList<String>()
+        val check = InstallReferrerImport(store) { ReferrerRead.Ok("sysd=0410A18N") }
+        assertEquals("0410A18N", check.check { kept += it; assertNull("kept before it is marked read", store.state) })
+        assertEquals(listOf("0410A18N"), kept)
+        assertEquals(InstallReferrerImport.DONE, store.state)
+        val failing = MemoryStore()
+        assertTrue(runCatching { InstallReferrerImport(failing) { ReferrerRead.Ok("sysd=0410A18N") }.check { error("disk full") } }.isFailure)
+        assertNull(failing.state)
     }
 
     @Test
@@ -271,7 +337,7 @@ class Spec16ListImportTest {
         val fx = schedulerFixture()
         fx.paid = true
         val actions = CatalogueActions(commands = { fx.commands }, dao = { fx.dao }, events = { fx.events })
-        val start = ImportStarts.start(ok("DO-0410-A1CT").payload, catalogue, waSetting, emptySet(), emptySet(), 0, false, 5)
+        val start = ImportStarts.start(ok("DO-0410-A18N").payload, catalogue, waSetting, emptySet(), emptySet(), 0, false, 5)
         // Working out the screen adds nothing.
         assertTrue(fx.dao.all().isEmpty())
         val chosen = start.groups.flatMap { (_, lines) -> lines.flatMap { it.items } }.filter { it.id in start.preTicked }
@@ -291,7 +357,7 @@ class Spec16ListImportTest {
 
     @Test
     fun at7RegionAndAreasAreOfferedOnlyWhenUnset() {
-        val b = ok("DO-0410-A1CT").payload
+        val b = ok("DO-0410-A18N").payload
         // Outside Australia by time zone, nothing chosen: both offered.
         val unset = RegionSetting(Region.OUTSIDE, RegionSource.AUTO, needsChoice = false)
         assertEquals(ListImportOffer(Region("AU-WA"), setOf("home", "car")), ListImports.offer(b, unset, emptySet()))
@@ -303,7 +369,7 @@ class Spec16ListImportTest {
         assertNull(ListImports.offer(b, RegionSetting(Region.OUTSIDE, RegionSource.USER, false), emptySet()).region)
         assertNull(ListImports.offer(b, unset, setOf("pets")).areas)
         // A region this build cannot use (GB) is not offered; no areas in the code, none offered.
-        val c = ok("DO-0450-0000-0000-0000-12Z0").payload
+        val c = ok("DO-0450-0000-0000-0000-12ZG").payload
         assertEquals(ListImportOffer(null, null), ListImports.offer(c, unset, emptySet()))
         // Switching the offer off shows the list for the person's own region.
         val on = ImportStarts.start(b, catalogue, unset, emptySet(), emptySet(), 0, false, 5, useRegionOffer = true)
@@ -336,12 +402,14 @@ class Spec16ListImportTest {
         // Wiring: the referrer is read once at launch; where step 3 would start, a waiting list goes
         // to the import screen instead of the areas screen, and confirming ends first run.
         val app = sourceFile("ui/RemindersUi.kt")
-        assertTrue(app.contains("container.installReferrer.check()"))
+        assertTrue(app.contains("container.installReferrer.check"))
         val step3 = app.substringAfter("fun startStep3(").substringBefore("fun finishImport(")
         assertTrue(step3.contains("sysd.waitingImport") && step3.contains("Screens.IMPORT") && step3.contains("Screens.AREAS"))
         assertTrue(app.substringAfter("// First run steps 3 and 4 (Spec 11)").substringBefore("var addEntry").contains("startStep3("))
         val vm = sourceFile("ui/SysdViewModel.kt")
-        assertTrue(vm.substringAfter("fun openImport(").substringBefore("fun submitCode(").contains("ImportRoutes.replacesSteps3And4(onboardingPending())"))
+        // After QA: only a list shown with something to add takes over first run (findings 9 and 10).
+        assertTrue(vm.substringAfter("fun submitCode(").substringBefore("fun nothingForFirstRunSeen(").contains("ImportRoutes.replacesSteps3And4(onboardingPending())"))
+        assertTrue(vm.substringAfter("fun submitCode(").substringBefore("fun nothingForFirstRunSeen(").contains("start.import.toAdd.isEmpty()"))
         assertTrue(vm.substringAfter("fun finishImport(").substringBefore("fun cancelImport(").contains("ONBOARDING_DONE"))
         assertTrue(vm.substringAfter("fun cancelImport(").contains("skipOnboarding()"))
     }

@@ -281,7 +281,8 @@ fun ReminderApp(
             (!container.settings.firstRunIntroDone() && sysd.onboardingPending())
         when (ImportRoutes.onArrival(firstRunSteps)) {
             // Shown where first run step 3 would start; it then replaces steps 3 and 4.
-            ImportRoute.AFTER_FIRST_REMINDER -> sysd.waitingImport = code ?: ""
+            // Kept in settings until it is shown and then added or dismissed (QA finding 1).
+            ImportRoute.AFTER_FIRST_REMINDER -> if (code != null) sysd.waitingImport = code
             ImportRoute.NOW -> openImport(code)
         }
     }
@@ -291,7 +292,7 @@ fun ReminderApp(
         val waiting = sysd.waitingImport
         if (waiting != null) {
             sysd.waitingImport = null
-            sysd.openImport(waiting.ifEmpty { null })
+            sysd.openImport(waiting)
             if (replace) nav.replace(Screens.IMPORT) else nav.go(Screens.IMPORT)
         } else {
             sysd.startOnboarding()
@@ -299,19 +300,38 @@ fun ReminderApp(
         }
     }
 
+    // As Spec 15's finishPicks: adding stops quietly at the free cap. The paywall is only ever
+    // opened before this (over the cap on Add), so "Keep 5 for free" never brings it back (QA finding 2).
     fun finishImport(plans: List<PlannedAdd>) {
-        sysd.finishImport(plans) { blocked -> if (blocked) openUnlock() }
+        sysd.finishImport(plans)
         nav.selectTab(DoTab.TODAY)
     }
 
     // Spec 16: the Play install referrer, read once on first launch; silent when there is none.
     LaunchedEffect(Unit) {
-        val code = try {
-            container.installReferrer.check()
-        } catch (error: Throwable) {
-            null
+        try {
+            // The code is stored before the referrer is marked read (QA finding 1).
+            container.installReferrer.check { code -> container.settings.setPendingList(code) }
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            // Silent: no list.
         }
-        if (code != null) listArrived(code)
+        // A list kept from the referrer, or from before the process was stopped (QA findings 1 and 5).
+        val pending = sysd.waitingImport
+        if (pending != null) {
+            if (nav.current == Screens.IMPORT) sysd.openImport(pending) else listArrived(pending)
+        }
+    }
+
+    // A list with nothing to add arrived in place of first run steps 3 and 4: carry on to them.
+    val importUi by sysd.importState.collectAsStateWithLifecycle()
+    LaunchedEffect(importUi) {
+        if (importUi == ImportUi.NothingForFirstRun) {
+            sysd.nothingForFirstRunSeen()
+            sysd.startOnboarding()
+            nav.replace(Screens.AREAS)
+        }
     }
 
     // A Done on a catalogue reminder (from the list or a notification) can bring a related card.
@@ -647,6 +667,7 @@ fun ReminderApp(
             )
         }
         Screens.AREAS -> AreasScreen(
+            note = if (sysd.firstRunNote) stringResource(R.string.import_nothing_first_run) else null,
             initial = sysd.areas.collectAsStateWithLifecycle().value,
             onNext = { areas ->
                 sysd.setAreas(areas)

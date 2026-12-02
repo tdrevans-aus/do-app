@@ -93,10 +93,19 @@ class Spec16QaTest {
 
     @Test
     fun qaZeroPaddingAndExtraCharactersBehaveAsTheWebsiteDoes() {
-        // Pinned from listcode.js: non-zero padding bits are ignored, a single extra character
-        // that does not complete a byte is ignored. Same on both sides (see the report on "00").
-        assertEquals(ListCode.decode("04000TR"), ListCode.decode("04000TS").let { (it as ListCodeResult.Ok).copy(raw = "04000TR") })
-        assertEquals(listOf(0, 2), (ListCode.decode("0410A1CT0") as ListCodeResult.Ok).payload.ordinals)
+        // Updated by the builder for the shared format change of 2 Dec 2026 (QA finding 3, coordinator's decision,
+        // binding on both sides): a code must be canonical. Non-zero padding bits and an extra
+        // character that does not complete a byte were ignored before; now both are refused, and
+        // extra zero bytes fail the CRC (it covers the payload length). Stricter than before.
+        val a = ListCode.encode(null, emptyList(), emptyList())
+        val b = ListCode.encode("AU-WA", listOf("home", "car"), listOf(0, 2))
+        assertTrue(ListCode.decode(a) is ListCodeResult.Ok)
+        val nonZeroPadding = a.dropLast(1) + ListCode.CROCKFORD[ListCode.CROCKFORD.indexOf(a.last()) or 1]
+        assertEquals(ListCodeError.NONCANONICAL, (ListCode.decode(nonZeroPadding) as ListCodeResult.Error).error)
+        assertEquals(ListCodeError.NONCANONICAL, (ListCode.decode(b + "0") as ListCodeResult.Error).error)
+        assertEquals(ListCodeError.CRC, (ListCode.decode(b + "00") as ListCodeResult.Error).error)
+        assertEquals(ListCodeError.CRC, (ListCode.decode(a + "0") as ListCodeResult.Error).error)
+        assertEquals(listOf(0, 2), (ListCode.decode(b) as ListCodeResult.Ok).payload.ordinals)
     }
 
     // QA: fails until a code far longer than any real list is refused before it is decoded. A
@@ -116,7 +125,9 @@ class Spec16QaTest {
 
     @Test
     fun qaExampleDReadsAsRetiredOnlyAndUnknownOrdinalsAreReported() {
-        val d = (ListCode.decode("DO-0450-0000-0000-0000-23V0") as ListCodeResult.Ok).payload
+        // Updated by the builder for the revised format (LIST-FORMAT 03674ba): example (d)'s code
+        // changes with the CRC framing; what it must read as is unchanged.
+        val d = (ListCode.decode("DO-0450-0000-0000-0000-23VG") as ListCodeResult.Ok).payload
         val wa = Region("AU-WA")
         val r = ListImports.resolve(d, catalogue, wa, emptySet())
         assertEquals(listOf(60), r.retired)

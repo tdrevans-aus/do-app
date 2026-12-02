@@ -83,11 +83,17 @@ fun ImportContent(
     onClose: () -> Unit,
 ) {
     when (state) {
-        null -> Surface(color = DoLook.Ground, modifier = Modifier.fillMaxSize()) {}
+        // After the process was stopped the screen comes back before any list: the code field,
+        // with Not now (QA finding 5). The app reopens a kept list over it.
+        null -> EnterCode(ImportUi.Enter(null), onSubmit, onClose)
+        ImportUi.NothingForFirstRun -> Surface(color = DoLook.Ground, modifier = Modifier.fillMaxSize()) {}
         is ImportUi.Enter -> EnterCode(state, onSubmit, onClose)
         is ImportUi.Ready -> ConfirmList(state, ticked, dates, topicOpen, onUseRegion, onUseAreas, onAdd, onClose)
     }
 }
+
+/** Real codes are at most 103 characters, plus "DO-" and dashes. */
+private const val MAX_CODE_FIELD = 160
 
 @Composable
 private fun EnterCode(state: ImportUi.Enter, onSubmit: (String) -> Unit, onClose: () -> Unit) {
@@ -110,7 +116,7 @@ private fun EnterCode(state: ImportUi.Enter, onSubmit: (String) -> Unit, onClose
             }
             OutlinedTextField(
                 value = typed,
-                onValueChange = { typed = it },
+                onValueChange = { typed = it.take(MAX_CODE_FIELD) },
                 label = { Text(stringResource(R.string.import_code_label)) },
                 placeholder = { Text(stringResource(R.string.import_code_hint)) },
                 singleLine = true,
