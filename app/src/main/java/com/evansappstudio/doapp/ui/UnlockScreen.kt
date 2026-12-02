@@ -47,6 +47,8 @@ fun paywallTemplates(): PaywallTemplates = PaywallTemplates(
  * The Do Unlimited paywall (design pass paywall screen). Prices come only from
  * [SubscriptionUiState.price]; [PaywallCopy] picks the text. "Keep 5 for free"
  * closes the screen. With an active subscription it shows Manage subscription.
+ * Spec 17 section E: it opens only for your own Dos (never from a catalogue flow), and
+ * after renaming a catalogue job its keep button reads "Keep as it was".
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,11 +58,10 @@ fun UnlockScreen(
     onBuy: () -> Unit,
     onRestore: () -> Unit,
     onManage: () -> Unit,
-    /**
-     * Spec 11: from first run picks, "Keep 5 for free" adds only what fits. Null (every
-     * other entry point) keeps Spec 10's behaviour: the button just closes the screen.
-     */
+    /** What the keep button does. Null keeps Spec 10's behaviour: the button just closes the screen. */
     onKeepFree: (() -> Unit)? = null,
+    /** Spec 17 section E: the keep button's label in place of "Keep 5 for free" ("Keep as it was" after a rename). */
+    keepLabel: String? = null,
 ) {
     val text: PaywallText = PaywallCopy.build(state, paywallTemplates())
     Scaffold(
@@ -95,6 +96,8 @@ fun UnlockScreen(
                     style = MaterialTheme.typography.titleLarge,
                 )
                 Text(text = stringResource(R.string.paywall_line))
+                // Spec 17 section E6.
+                Text(text = stringResource(R.string.free_tier_line), style = MaterialTheme.typography.bodyMedium)
                 for (tick in listOf(
                     R.string.paywall_tick_unlimited,
                     R.string.paywall_tick_free,
@@ -114,7 +117,7 @@ fun UnlockScreen(
                     Text(text.buyLabel)
                 }
                 OutlinedButton(onClick = onKeepFree ?: onBack, modifier = Modifier.fillMaxWidth()) {
-                    Text(text.keepFree)
+                    Text(keepLabel ?: text.keepFree)
                 }
                 text.smallPrint?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
             }

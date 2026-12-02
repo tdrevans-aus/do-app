@@ -149,7 +149,7 @@ class SubscriptionLogicTest {
         val withIntro = PaywallCopy.build(free, t)
         assertEquals("A$3.99 for your first year", withIntro.priceHeadline)
         assertEquals("then A$9.99 a year. Cancel any time in Google Play.", withIntro.priceDetail)
-        assertEquals("Renews at A$9.99 a year after the first year unless cancelled.", withIntro.smallPrint)
+        assertEquals("Renews at A$9.99 a year after the first year unless canceled.", withIntro.smallPrint)
         assertEquals("Get Do Unlimited", withIntro.buyLabel)
         assertEquals("Keep 5 for free", withIntro.keepFree)
         assertTrue(withIntro.buyEnabled)
@@ -184,7 +184,9 @@ class SubscriptionLogicTest {
         val strings = stringsXml()
         for (line in listOf(
             "Keep everything on track",
-            "Do Unlimited removes the limit, for reminders you add, pick from the catalogue, or get from your assistant.",
+            "Do Unlimited removes the limit on your own Dos: the ones you type, share, say or get from an assistant.",
+            // Spec 17 E: the free tier line on the paywall and in Settings.
+            "5 of your own Dos free. Stuff You Should Do is always free.",
             "Unlimited reminders and repeats",
             "Everything else stays free, AI assistants included",
             "If you stop paying, your reminders keep nagging",

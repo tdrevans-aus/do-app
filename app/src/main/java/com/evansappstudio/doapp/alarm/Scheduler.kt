@@ -18,6 +18,9 @@ import java.util.UUID
 enum class EditResult {
     SAVED,
     UNCHANGED,
+
+    /** Spec 17 section E: renaming a catalogue job would pass the free limit; nothing was saved. */
+    BLOCKED_BY_CAP,
 }
 
 /**
@@ -85,10 +88,14 @@ class Scheduler(
         alignRoomLocked(zone())
         val cleanTitle = title.trim()
         require(cleanTitle.isNotEmpty()) { "title is required" }
-        val active = dao().activeCount()
-        if (FreeTier.blocksAdd(active, paidUnlocked())) {
-            DoAlarmLog.unlockBlocked(active, FreeTier.capLabel())
-            return@guarded null
+        // Spec 17 section E: a Stuff You Should Do job never counts and is never blocked.
+        val catalogueJob = FreeTier.isCatalogueJob(origin.source)
+        if (!catalogueJob) {
+            val own = dao().activeOwnCount()
+            if (FreeTier.blocksAdd(own, paidUnlocked())) {
+                DoAlarmLog.unlockBlocked(own, FreeTier.capLabel())
+                return@guarded null
+            }
         }
         val nag = NagSchedule.normalize(nagMinutes)
         val now = clock()
@@ -111,6 +118,7 @@ class Scheduler(
             version = 1,
             approval = approval.name,
             requestedAlertLevel = requestedAlertLevel?.name,
+            catalogueJob = catalogueJob,
         ).withRepeat(rule, pattern)
         val id = tx {
             val inserted = dao().insert(row)
@@ -354,14 +362,26 @@ class Scheduler(
                 else -> existing.patternDueAt
             }
         }
+        val titleChanged = cleanTitle != existing.title
+        // Spec 17 section E: renaming a catalogue job makes it one of your own Dos, so it counts.
+        // Over the free limit nothing is saved (the screen opens the paywall). Changing how often,
+        // the date, the nag or the level never changes it.
+        val becomesOwn = titleChanged && existing.catalogueJob
+        if (becomesOwn) {
+            val own = dao().activeOwnCount()
+            if (FreeTier.blocksAdd(own, paidUnlocked())) {
+                DoAlarmLog.unlockBlocked(own, FreeTier.capLabel())
+                return@guarded EditResult.BLOCKED_BY_CAP
+            }
+        }
         val stored = existing.copy(
             title = cleanTitle,
             dueAt = finalDue,
             nagMinutes = nag,
             alertLevel = alertLevel.name,
+            catalogueJob = existing.catalogueJob && !becomesOwn,
         ).withRepeat(finalRule, finalPattern)
         val nagChanged = nag != existing.nagMinutes
-        val titleChanged = cleanTitle != existing.title
         val scheduleChanged = finalDue != existing.dueAt
         val levelChanged = stored.alertLevel != existing.alertLevel
         if (!scheduleChanged && !nagChanged && !titleChanged && !levelChanged && sameSeries(existing, stored)) {
@@ -369,7 +389,12 @@ class Scheduler(
         }
         tx {
             if (dao().updateDetails(stored, clock()) > 0) {
-                record(existing.uuid, EventType.EDITED, origin, describe(stored))
+                val detail = if (becomesOwn) {
+                    EventLog.clipDetail(listOfNotNull(describe(stored), "catalogue=own").joinToString(" "))
+                } else {
+                    describe(stored)
+                }
+                record(existing.uuid, EventType.EDITED, origin, detail)
             }
         }
         if (scheduleChanged) {
@@ -528,10 +553,11 @@ class Scheduler(
         val deletedAt = existing.deletedAt ?: return@guarded RestoreResult.REFUSED
         val now = clock()
         if (!SoftDelete.canRestore(deletedAt, now)) return@guarded RestoreResult.REFUSED
-        if (!existing.isDone && !SoftDelete.isUndo(deletedAt, now)) {
-            val active = dao().activeCount()
-            if (FreeTier.blocksAdd(active, paidUnlocked())) {
-                DoAlarmLog.unlockBlocked(active, FreeTier.capLabel())
+        // Spec 17 section E: a catalogue job never counts, so its restore is never blocked.
+        if (!existing.isDone && !existing.catalogueJob && !SoftDelete.isUndo(deletedAt, now)) {
+            val own = dao().activeOwnCount()
+            if (FreeTier.blocksAdd(own, paidUnlocked())) {
+                DoAlarmLog.unlockBlocked(own, FreeTier.capLabel())
                 return@guarded RestoreResult.BLOCKED_BY_CAP
             }
         }
@@ -579,6 +605,34 @@ class Scheduler(
         notifications.refreshIfShowing(id, clean, stored.dueAt, stored.alert())
         changed()
         liveById(id) ?: stored
+    }
+
+    /**
+     * Spec 17 section E: Undo after a rename made a catalogue job one of your own Dos. Puts
+     * [title] back and makes it a catalogue job again, logged as an edit (catalogue=restored).
+     * Never blocked: a catalogue job does not count. Returns false when the row is gone, done,
+     * or already a catalogue job.
+     */
+    internal suspend fun restoreCatalogueJob(id: Long, title: String, origin: Origin = Origin(Actor.USER)): Boolean = guarded {
+        check(unlocked()) { "Cannot save a reminder before unlock" }
+        val clean = title.trim()
+        if (clean.isEmpty()) return@guarded false
+        val existing = liveById(id) ?: return@guarded false
+        if (existing.isDone || existing.catalogueJob || existing.source != ReminderSource.CATALOGUE.name) return@guarded false
+        val stored = existing.copy(title = clean, catalogueJob = true)
+        var saved = false
+        tx {
+            if (dao().updateDetails(stored, clock()) > 0) {
+                record(existing.uuid, EventType.EDITED, origin, EventLog.detail("field" to "title", "catalogue" to "restored"))
+                saved = true
+            }
+        }
+        if (!saved) return@guarded false
+        val entry = mirror.get(id)
+        if (entry != null) mirror.upsert(entry.copy(title = clean))
+        notifications.refreshIfShowing(id, clean, stored.dueAt, stored.alert())
+        changed()
+        true
     }
 
     /**

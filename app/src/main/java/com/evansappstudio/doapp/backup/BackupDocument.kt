@@ -36,9 +36,8 @@ data class PortableSettings(
     val quietEndMinute: Int? = null,
     val quietFollowDnd: Boolean? = null,
     val quietCriticalPauses: Boolean? = null,
-    /** Spec 11 optional keys: catalogue region token ("AU-WA", "AU", "none") and its source. */
-    val sysdRegion: String? = null,
-    val sysdRegionSource: String? = null,
+    // Spec 17: the Spec 11 region keys ("sysdRegion", "sysdRegionSource") are no longer written;
+    // an older file's are skipped on read.
     /** Spec 11 optional key: the onboarding profile (life areas). */
     val sysdAreas: List<String>? = null,
 )
@@ -84,7 +83,15 @@ data class PortableReminder(
     val version: Int = 1,
     val approval: String = Approval.DEFAULT.name,
     val requestedAlertLevel: String? = null,
+    /**
+     * Spec 17 section E: a Stuff You Should Do job (never counts towards the free limit). Null when
+     * the file has no such key (older files): import then uses the migration rule, [source] CATALOGUE.
+     */
+    val catalogueJob: Boolean? = null,
 )
+
+/** Spec 17 section E: the rule for a file with no catalogueJob key, the same as migration 5 to 6. */
+fun PortableReminder.isCatalogueJob(): Boolean = catalogueJob ?: (source == ReminderSource.CATALOGUE.name)
 
 data class BackupDocument(
     val schemaVersion: Int,
@@ -119,6 +126,7 @@ fun Reminder.toPortable(): PortableReminder = PortableReminder(
     version = version,
     approval = approval,
     requestedAlertLevel = requestedAlertLevel,
+    catalogueJob = catalogueJob,
 )
 
 /** Soft-deleted rows are never exported, and deletedAt is never written. */
@@ -150,6 +158,7 @@ fun PortableReminder.toReminder(id: Long): Reminder = Reminder(
     deletedAt = null,
     approval = approval,
     requestedAlertLevel = requestedAlertLevel,
+    catalogueJob = isCatalogueJob(),
 )
 
 object BackupNames {

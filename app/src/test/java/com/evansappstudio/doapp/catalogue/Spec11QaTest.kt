@@ -47,7 +47,7 @@ class Spec11QaTest {
     private val cap = 5
 
     private val catalogue: Catalogue by lazy { bundled() }
-    private val wa: List<LocalItem> by lazy { CatalogueFilter.forRegion(catalogue, Region("AU-WA")) }
+    private val wa: List<LocalItem> by lazy { CatalogueFilter.all(catalogue) }
 
     private fun at(zone: ZoneId, dateTime: String): Long =
         LocalDateTime.parse(dateTime).atZone(zone).toInstant().toEpochMilli()
@@ -140,11 +140,9 @@ class Spec11QaTest {
         catalogue.items.filter { it.suggestedMonth != null }.forEach { assertEquals(it.id, RepeatFrom.DUE_DATE, it.repeatFrom) }
         // State rules and hiddenIn name real states, only on items flagged rulesVary.
         // Spec 15: local rules may also name the country (AU).
+        // Spec 17: schema 3 has no local rules, hiding or rulesVary at all.
         catalogue.items.forEach { item ->
-            (item.localRules.keys - "AU" + item.hiddenIn).forEach { state ->
-                assertTrue("${item.id} $state", state in RegionResolver.STATES)
-                assertTrue("${item.id} has a state rule but is not rulesVary", item.rulesVary)
-            }
+            assertTrue(item.id, item.localRules.isEmpty() && item.hiddenIn.isEmpty() && !item.rulesVary)
         }
         // The 19 low-confidence starter items rank below every other item.
         val low = starter().filter { it.s("confidence") == "low" }.map { it.s("id")!! }.toSet()
@@ -165,87 +163,38 @@ class Spec11QaTest {
     }
 
     // ---- Check 4: region -----------------------------------------------------------
-
-    @Test
-    fun everyAustraliaZoneInTzdataResolvesInsideAustralia() {
-        val zones = ZoneId.getAvailableZoneIds().filter { it.startsWith("Australia/") }.sorted()
-        assertTrue(zones.toString(), zones.size >= 20)
-        val expected = mapOf(
-            "Australia/Perth" to "AU-WA", "Australia/West" to "AU-WA", "Australia/Eucla" to "AU-WA",
-            "Australia/Brisbane" to "AU-QLD", "Australia/Queensland" to "AU-QLD", "Australia/Lindeman" to "AU-QLD",
-            "Australia/Adelaide" to "AU-SA", "Australia/South" to "AU-SA",
-            "Australia/Darwin" to "AU-NT", "Australia/North" to "AU-NT",
-            "Australia/Hobart" to "AU-TAS", "Australia/Tasmania" to "AU-TAS", "Australia/Currie" to "AU-TAS",
-            "Australia/Melbourne" to "AU-VIC", "Australia/Victoria" to "AU-VIC",
-            "Australia/Canberra" to "AU-ACT", "Australia/ACT" to "AU-ACT",
-            "Australia/Broken_Hill" to "AU-NSW", "Australia/Yancowinna" to "AU-NSW",
-            "Australia/Sydney" to "AU", "Australia/NSW" to "AU",
-            // Changed after QA by the coordinator's call: Lord Howe Island is in NSW, so no question.
-            "Australia/Lord_Howe" to "AU-NSW", "Australia/LHI" to "AU-NSW",
-        )
-        zones.forEach { zone ->
-            val guess = RegionResolver.resolve(zone)
-            assertNotNull("$zone resolved outside Australia", guess.region.code)
-            assertEquals(zone, expected[zone], guess.region.code)
-            assertEquals(zone, guess.region.code == "AU", guess.needsChoice)
-        }
-    }
-
-    @Test
-    fun nonAustralianZonesAndLookalikesAreOutside() {
-        listOf(
-            "Asia/Singapore", "Asia/Shanghai", "Etc/GMT-8", "GMT+08:00", "Pacific/Auckland", "Pacific/Norfolk",
-            "Antarctica/Macquarie", "Antarctica/Casey", "Indian/Christmas", "Indian/Cocos", "America/New_York",
-            "australia/perth", " Australia/Perth ".trim() + "x", "Z",
-        ).forEach { zone ->
-            assertEquals(zone, Region.OUTSIDE, RegionResolver.resolve(zone).region)
-        }
-        // Whitespace around a real id is tolerated.
-        assertEquals("AU-WA", RegionResolver.resolve(" Australia/Perth ").region.code)
-        // ZoneId.of normalises nothing for Australia; ids reach the resolver as set on the phone.
-        assertEquals("Australia/Canberra", ZoneId.of("Australia/Canberra").id)
-    }
+    // Spec 17: Do has no region, so the time zone checks went with RegionResolver
+    // (Spec17AppTest checks that no time-zone lookup is left).
 
     @Test
     fun regionSettingRules() {
-        // USER "AU" (NSW or ACT not yet chosen) still needs the tap.
-        assertTrue(RegionSetting.effective("AU", "USER", "Australia/Perth").needsChoice)
-        // USER outside sticks on a Perth phone.
-        assertEquals(Region.OUTSIDE, RegionSetting.effective("none", "USER", "Australia/Perth").region)
-        // Garbage stored values fall back to the zone.
-        assertEquals("AU-WA", RegionSetting.effective("AU-XX", "USER", "Australia/Perth").region.code)
-        assertEquals("AU-WA", RegionSetting.effective(null, "SOMETIMES", "Australia/Perth").region.code)
-        // Sydney with no state: AU and * items show, AU-NSW state rule does not apply.
-        val au = CatalogueFilter.forRegion(catalogue, Region("AU"))
+        // Spec 17: every item shows, with the one default.
+        val au = CatalogueFilter.all(catalogue)
         assertEquals(60, au.size)
         assertEquals(3, au.first { it.id == "home-safety-switch-test" }.interval.every)
         // Spec 17: no NSW rule and no hiding in WA any more.
-        val nsw = CatalogueFilter.forRegion(catalogue, Region("AU-NSW"))
+        val nsw = CatalogueFilter.all(catalogue)
         assertEquals(3, nsw.first { it.id == "home-safety-switch-test" }.interval.every)
         assertEquals(60, wa.size)
         assertTrue(wa.any { it.id == "money-energy-plan-compare" })
-        assertTrue(CatalogueFilter.forRegion(catalogue, Region.OUTSIDE).all { "*" in it.item.regions })
+        assertTrue(CatalogueFilter.all(catalogue).all { "*" in it.item.regions })
     }
 
     // ---- Check 5: pre-tick, free cap and first due -----------------------------------
 
     @Test
     fun preTickNeverPassesTheFreeSlotsForAnyAreaChoice() {
+        // Spec 17 section E: catalogue jobs never count, so the pre-tick has no free-slot limit
+        // and no limit of 5; it is Spec 15's rule (preTick leads only, never a needsDate job).
         val areaSets = ReminderCategory.ALL.map { setOf(it) } + listOf(emptySet(), setOf("home", "renter"), setOf("car", "kids", "pets"))
         for (areas in areaSets) {
             val items = Picks.grouped(wa, areas, emptySet(), ReminderCategory.ALL).flatMap { it.second }
-            for (active in 0..7) {
-                val ticked = Picks.preTicked(items, active, unlocked = false, cap = cap)
-                assertTrue("$areas active=$active ${ticked.size}", active + ticked.size <= maxOf(cap, active))
-                assertTrue(ticked.all { id -> items.any { it.id == id } })
-                assertTrue(ticked.none { id -> items.first { it.id == id }.item.needsDate })
-                // The counter agrees with the pre-tick.
-                val left = Picks.freeLeft(active, ticked.size, unlocked = false, cap = cap)!!
-                assertTrue(left >= 0)
-                if (active <= cap) assertFalse(Picks.overCap(active, ticked.size, unlocked = false, cap = cap))
-            }
-            assertTrue(Picks.preTicked(items, 30, unlocked = true, cap = cap).size <= Picks.PRE_TICK_CAP)
+            val ticked = Picks.preTicked(items)
+            assertTrue(ticked.all { id -> items.any { it.id == id } })
+            assertTrue(ticked.none { id -> items.first { it.id == id }.item.needsDate })
+            assertTrue(ticked.all { id -> items.first { it.id == id }.item.preTick })
         }
+        assertTrue(Picks.preTicked(Picks.grouped(wa, emptySet(), emptySet(), ReminderCategory.ALL).flatMap { it.second }).size > cap)
     }
 
     @Test
@@ -254,18 +203,18 @@ class Spec11QaTest {
         val hidden = ArrayList<String>()
         val areaSets = ReminderCategory.ALL.map { setOf(it) } + listOf(emptySet())
         for (areas in areaSets) {
-            for ((active, unlocked) in listOf(1 to false, 0 to true)) {
-                val groups = Picks.grouped(wa, areas, emptySet(), ReminderCategory.ALL)
-                val ticked = Picks.preTicked(groups.flatMap { it.second }, active, unlocked, cap)
-                val visible = groups.flatMap { it.second.take(Picks.SHOWN_PER_AREA) }.map { it.id }.toSet()
-                (ticked - visible).forEach { hidden += "$areas active=$active unlocked=$unlocked: $it" }
-            }
+            val groups = Picks.grouped(wa, areas, emptySet(), ReminderCategory.ALL)
+            val ticked = Picks.preTicked(groups.flatMap { it.second }, areas)
+            val visible = groups.flatMap { it.second.take(Picks.SHOWN_PER_AREA) }.map { it.id }.toSet()
+            (ticked - visible).forEach { hidden += "$areas: $it" }
         }
         assertEquals("pre-ticked but hidden: $hidden", emptyList<String>(), hidden)
     }
 
     @Test
     fun keepFiveForFreeAddsOnlyWhatFitsAndLeavesExistingRemindersAlone() = runBlocking {
+        // Spec 17 E: catalogue jobs never count, so the whole batch goes in on the free tier
+        // and the person's own reminders are left alone.
         val fx = schedulerFixture()
         fx.paid = false
         val actions = CatalogueActions(commands = { fx.commands }, dao = { fx.dao }, events = { fx.events })
@@ -273,14 +222,11 @@ class Spec11QaTest {
         val before = fx.dao.all().sortedBy { it.id }
         val items = Picks.ordered(wa.filter { !it.item.needsDate }).take(4)
         val result = actions.add(FirstDue.plan(items, fx.clockMillis, perth), nagMinutes = 5)
-        assertTrue(result.blocked)
-        assertEquals(2, result.ids.size)
-        assertEquals(5, fx.dao.activeCount())
+        assertFalse(result.blocked)
+        assertEquals(4, result.ids.size)
+        assertEquals(7, fx.dao.activeCount())
+        assertEquals(3, fx.dao.activeOwnCount())
         assertEquals(before, fx.dao.all().filter { it.templateId == null }.sortedBy { it.id })
-        // At the cap, nothing more goes in.
-        val again = actions.add(FirstDue.plan(items.drop(2), fx.clockMillis, perth), nagMinutes = 5)
-        assertTrue(again.blocked)
-        assertTrue(again.ids.isEmpty())
         // Removing touches only catalogue rows.
         actions.remove(items[0].id)
         assertEquals(before, fx.dao.all().filter { it.templateId == null }.sortedBy { it.id })
@@ -320,7 +266,7 @@ class Spec11QaTest {
         val year = FirstDue.plan(items, at(perth, "2026-12-31T23:30"), perth)
         assertEquals(listOf("2027-01-01", "2027-01-02", "2027-01-03"), year.map { local(perth, it.dueAt).toLocalDate().toString() })
         // A picked 29 Feb is kept as picked.
-        val rego = CatalogueFilter.localise(catalogue.item("car-rego-renewal")!!, Region("AU-WA"))
+        val rego = CatalogueFilter.localise(catalogue.item("car-rego-renewal")!!)
         val picked = FirstDue.plan(listOf(rego), at(perth, "2027-11-27T12:00"), perth, mapOf(rego.id to LocalDate.parse("2028-02-29"))).single()
         assertEquals(LocalDateTime.parse("2028-02-29T19:00"), local(perth, picked.dueAt))
         assertEquals(RepeatUnit.YEAR, picked.rule!!.unit)
@@ -328,8 +274,8 @@ class Spec11QaTest {
 
     @Test
     fun suggestedMonthEdges() {
-        val tax = CatalogueFilter.localise(catalogue.item("money-tax-return")!!, Region("AU-WA"))
-        val school = CatalogueFilter.localise(catalogue.item("kids-school-forms")!!, Region("AU-WA"))
+        val tax = CatalogueFilter.localise(catalogue.item("money-tax-return")!!)
+        val school = CatalogueFilter.localise(catalogue.item("kids-school-forms")!!)
         // 31 Dec, late: school forms 1 Jan next year (tomorrow).
         assertEquals(LocalDateTime.parse("2027-01-01T19:00"), local(perth, FirstDue.plan(listOf(school), at(perth, "2026-12-31T23:00"), perth).single().dueAt))
         // 30 June: tax is tomorrow.
@@ -341,7 +287,7 @@ class Spec11QaTest {
     @Test
     fun anItemOfferedInItsOwnMonthIsNotDueElevenMonthsLater() {
         // QA: fails until an item added during its suggested month gets a near first due (the seasonal card offers it "around now").
-        val items = CatalogueFilter.forRegion(catalogue, Region("AU-WA"))
+        val items = CatalogueFilter.all(catalogue)
         val today = LocalDate.parse("2026-07-02")
         val decision = SuggestionPolicy.decide(
             SuggestionInput(today, setOf("money"), emptySet(), emptyList(), items, SuggestionState.DEFAULT),
@@ -435,7 +381,7 @@ class Spec11QaTest {
     fun spec11FilesNeverNotifyOrScheduleAlarms() {
         val root = listOf(File("src/main/java/com/evansappstudio/doapp"), File("app/src/main/java/com/evansappstudio/doapp")).first { it.isDirectory }
         val files = listOf(
-            "catalogue/Catalogue.kt", "catalogue/Region.kt", "catalogue/Picks.kt", "catalogue/SuggestionPolicy.kt",
+            "catalogue/Catalogue.kt", "catalogue/LocalItem.kt", "catalogue/Picks.kt", "catalogue/SuggestionPolicy.kt",
             "catalogue/CatalogueActions.kt", "catalogue/CatalogueService.kt", "ui/SysdScreens.kt", "ui/SysdViewModel.kt", "ui/DoLook.kt",
         )
         val banned = listOf("NotificationManager", "NotificationCompat", ".notify(", "AlarmManager", "setExact", "setAlarmClock", "rescheduleAll", "PendingIntent", "scheduler.")
@@ -462,14 +408,14 @@ class Spec11QaTest {
         assertTrue(text.contains("\"schemaVersion\": 1"))
         assertFalse(text.contains("sysd"))
         val decoded = (BackupCodec.decode(text) as BackupDecode.Ok).document.settings
-        assertNull(decoded.sysdRegion)
-        assertNull(decoded.sysdRegionSource)
         assertNull(decoded.sysdAreas)
         assertEquals(10, decoded.defaultNagMinutes)
-        // A schema 1 file that does carry the keys (written by this build with an old schema stamp) keeps them.
-        val withKeys = BackupCodec.encode(BackupDocument(1, BackupNames.APP_ID, "0.9", 10L, settings.copy(sysdRegion = "AU", sysdRegionSource = "USER", sysdAreas = listOf("pets")), emptyList()))
+        // A schema 1 file that does carry the keys keeps the areas. Spec 17: an older file's
+        // region keys are read without harm and dropped.
+        val withKeys = BackupCodec.encode(BackupDocument(1, BackupNames.APP_ID, "0.9", 10L, settings.copy(sysdAreas = listOf("pets")), emptyList()))
+            .replace("\"sysdAreas\"", "\"sysdRegion\": \"AU\", \"sysdRegionSource\": \"USER\", \"sysdAreas\"")
+        assertTrue(withKeys.contains("\"sysdRegion\": \"AU\""))
         val back = (BackupCodec.decode(withKeys) as BackupDecode.Ok).document.settings
-        assertEquals("AU", back.sysdRegion)
         assertEquals(listOf("pets"), back.sysdAreas)
     }
 
@@ -485,11 +431,12 @@ class Spec11QaTest {
             defaultAlertLevel = AlertLevel.STANDARD,
             repeatPromptMode = RepeatPromptMode.PROMPT,
         )
-        val withKeys = BackupCodec.encode(BackupDocument(1, BackupNames.APP_ID, "0.9", 10L, settings.copy(sysdRegion = "AU", sysdRegionSource = "USER", sysdAreas = listOf("pets")), emptyList()))
-        val typed = withKeys.replace("\"sysdAreas\": [\"pets\"]", "\"sysdAreas\": \"pets\"").replace("\"sysdRegion\": \"AU\"", "\"sysdRegion\": 7")
+        val withKeys = BackupCodec.encode(BackupDocument(1, BackupNames.APP_ID, "0.9", 10L, settings.copy(sysdAreas = listOf("pets")), emptyList()))
+        // Spec 17: an older file's region key, wrongly typed, is still harmless (it is not read).
+        val typed = withKeys.replace("\"sysdAreas\": [\"pets\"]", "\"sysdRegion\": 7, \"sysdAreas\": \"pets\"")
+        assertTrue(typed.contains("\"sysdRegion\": 7"))
         val odd = (BackupCodec.decode(typed) as BackupDecode.Ok).document.settings
         assertNull(odd.sysdAreas)
-        assertNull(odd.sysdRegion)
     }
 
     // ---- Check 9 (AT-9): keyword match -----------------------------------------------------

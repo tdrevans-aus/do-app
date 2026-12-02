@@ -92,3 +92,25 @@ val MIGRATION_4_5: Migration = object : Migration(4, 5) {
         MetaSchema.V4_TO_V5.forEach { statement -> db.execSQL(statement) }
     }
 }
+
+/**
+ * Spec 17 section E: which reminders are Stuff You Should Do jobs, so they never count towards
+ * the free limit. The backfill rule: a row counts as a catalogue job when its [Reminder.source]
+ * is CATALOGUE. That is set once at create by every catalogue path (picks, the Catalogue tab,
+ * Today cards, typing suggestions and list imports) and kept by backup import, so it is the
+ * record of where the row came from. Renaming never happened before this build, so no
+ * existing row needs the event log to tell. Every other row (typed, shared, spoken, widget,
+ * tile, deep link, assistant) stays an own Do.
+ */
+object CatalogueJobSchema {
+    const val ADD_COLUMN = "ALTER TABLE reminder ADD COLUMN catalogueJob INTEGER NOT NULL DEFAULT 0"
+    const val BACKFILL = "UPDATE reminder SET catalogueJob = 1 WHERE source = 'CATALOGUE'"
+
+    val V5_TO_V6: List<String> = listOf(ADD_COLUMN, BACKFILL)
+}
+
+val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        CatalogueJobSchema.V5_TO_V6.forEach { statement -> db.execSQL(statement) }
+    }
+}

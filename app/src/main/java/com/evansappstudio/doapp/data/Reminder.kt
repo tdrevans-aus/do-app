@@ -48,6 +48,13 @@ data class Reminder(
     val approval: String = "NONE",
     /** The level an agent asked for, kept beside [alertLevel], which is what is in force. Stored only. */
     val requestedAlertLevel: String? = null,
+    /**
+     * Spec 17 section E: a Stuff You Should Do job, which never counts towards the free limit.
+     * Set at create for a CATALOGUE origin; cleared only when the title is renamed in Edit
+     * (Undo sets it again). Migration 5 to 6 backfills it from [source] (see [CatalogueJobSchema]).
+     */
+    @ColumnInfo(defaultValue = "0")
+    val catalogueJob: Boolean = false,
 ) {
     fun repeatRule(): RepeatRule? = RepeatRule.fromColumns(
         interval = repeatInterval,

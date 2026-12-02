@@ -25,7 +25,7 @@ async function fill(assistant: Assistant, phone: Phone, count: number) {
 }
 
 describe("AT-4 errors over MCP and REST", () => {
-  it("limit_reached (free cap of 5) over MCP and REST", async () => {
+  it("limit_reached (free cap of 5 own Dos) over MCP and REST", async () => {
     const phone = await Phone.create();
     const assistant = await pair(phone);
     await fill(assistant, phone, 5);
@@ -34,7 +34,9 @@ describe("AT-4 errors over MCP and REST", () => {
       expect(mcp.isError).toBe(true);
       expect(mcp.status).toBe("error");
       expect(mcp.error.code).toBe("limit_reached");
-      expect(mcp.error.message).toContain("5 active reminders");
+      // Spec 17 E: the limit counts own Dos only; catalogue jobs never count.
+      expect(mcp.error.message).toContain("5 of the person's own active reminders");
+      expect(mcp.error.message).toContain("Stuff You Should Do jobs never count");
       const rest = await assistant.rest("create_reminder", { text: title("Seventh reminder") });
       expect(rest.status).toBe(409);
       expect(rest.body.error.code).toBe("limit_reached");

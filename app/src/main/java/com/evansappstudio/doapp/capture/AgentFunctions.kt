@@ -22,7 +22,8 @@ sealed class AgentError(message: String) : Exception(message) {
     class Disabled : AgentError("Do's assistant functions are switched off in this build")
 
     class LimitReached(cap: Int?) : AgentError(
-        "Limit reached: the free version of Do keeps ${FreeTier.capLabel(cap)} active reminders. " +
+        "Limit reached: the free version of Do keeps ${FreeTier.capLabel(cap)} of the person's own active reminders " +
+            "(Stuff You Should Do jobs never count). " +
             "Ask the person to mark one done or unlock Do, then try again.",
     )
 

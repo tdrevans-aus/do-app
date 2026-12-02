@@ -125,6 +125,8 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions, padding: androidx.c
                     // The renewal price always sits beside an intro price (priceDetail), as on the paywall.
                     Text(copy.statusLine ?: copy.priceHeadline, color = DoLook.Ink, style = MaterialTheme.typography.bodyMedium)
                     if (copy.statusLine == null) copy.priceDetail?.let { Text(it, color = DoLook.Secondary, style = MaterialTheme.typography.bodySmall) }
+                    // Spec 17 section E6.
+                    Text(stringResource(R.string.free_tier_line), color = DoLook.Secondary, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

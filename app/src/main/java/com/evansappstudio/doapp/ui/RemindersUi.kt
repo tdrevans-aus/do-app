@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import com.evansappstudio.doapp.alarm.EditResult
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -243,6 +244,7 @@ fun ReminderApp(
 
     DoBackHandler(nav)
     UndoDeleteSnackbar(snackbar, pendingUndo, onUndo = viewModel::restore, onDone = { pendingUndo = null })
+    UndoRenameSnackbar(snackbar, viewModel.renamedForUndo, onUndo = viewModel::undoRename, onDone = { viewModel.renamedForUndo = null })
 
     fun openUnlock() {
         // Paused before the screen opens, so no date question flashes over the paywall.
@@ -250,12 +252,14 @@ fun ReminderApp(
         nav.go(Screens.UNLOCK)
     }
 
+    // Spec 17 section E: catalogue jobs never count towards the free limit, so no catalogue
+    // flow opens the paywall.
     fun catalogueAdd(item: LocalItem, date: java.time.LocalDate?, kind: CardKind? = null) {
-        sysd.addOne(item, date, kind) { blocked -> if (blocked) openUnlock() }
+        sysd.addOne(item, date, kind)
     }
 
     fun catalogueAddAll(items: List<LocalItem>, kind: CardKind? = null) {
-        sysd.addAll(items, kind) { blocked -> if (blocked) openUnlock() }
+        sysd.addAll(items, kind)
     }
 
     // Spec 15 (after QA): date questions from the Catalogue tab and the Today card, asked here so
@@ -300,8 +304,7 @@ fun ReminderApp(
         }
     }
 
-    // As Spec 15's finishPicks: adding stops quietly at the free cap. The paywall is only ever
-    // opened before this (over the cap on Add), so "Keep 5 for free" never brings it back (QA finding 2).
+    // As Spec 15's finishPicks. Spec 17 section E: catalogue jobs never count, so no paywall.
     fun finishImport(plans: List<PlannedAdd>) {
         sysd.finishImport(plans)
         nav.selectTab(DoTab.TODAY)
@@ -552,6 +555,7 @@ fun ReminderApp(
             now = now,
             onBack = { nav.back() },
             onSaved = { nav.home() },
+            onRenameBlocked = { openUnlock() },
             onDone = { id ->
                 viewModel.markDone(id)
                 nav.home()
@@ -610,15 +614,23 @@ fun ReminderApp(
                 onDispose { sysd.dateQueue.resume() }
             }
             LaunchedEffect(unlock.active) { if (unlock.active) sysd.dateQueue.resume() }
-            // First run picks waiting on the paywall (kept in the view model across rotation).
-            val waiting = sysd.pendingPlans
-            // Back never adds. From picks it returns to step 4 with the ticks as they were. Spec 15
-            // (Claude's call for Gareth): Back also drops the date questions waiting behind the
-            // paywall, like "Keep 5 for free", so picking a date never bounces back to the paywall.
+            // Spec 17 section E: an Edit rename of a catalogue job waiting on the paywall (kept in
+            // the view model across rotation). Catalogue flows never open the paywall.
+            val rename = viewModel.pendingRename?.takeIf { it.onPaywall }
+            // Back never saves. Spec 15 (Claude's call for Gareth): Back also drops the date
+            // questions waiting behind the paywall, so picking a date never bounces back to it.
             val leaveUnlock: () -> Unit = {
-                sysd.pendingPlans = null
+                viewModel.pendingRename = null
                 sysd.dateQueue.keepFree()
                 nav.back()
+            }
+            // Bought while a rename waited: save it now (it no longer counts against a limit).
+            LaunchedEffect(unlock.active, rename) {
+                if (unlock.active && rename != null) {
+                    viewModel.saveRename(rename.copy(onPaywall = false)) { result ->
+                        if (result != EditResult.BLOCKED_BY_CAP) nav.home()
+                    }
+                }
             }
             // System Back does the same as the Back button (registered after DoBackHandler, so it wins).
             BackHandler { leaveUnlock() }
@@ -628,19 +640,20 @@ fun ReminderApp(
                 onBuy = { if (activity != null) container.startPurchase(activity) },
                 onRestore = { container.billing.restore() },
                 onManage = { openSubscriptionPage(context) },
-                onKeepFree = if (waiting == null) {
+                onKeepFree = if (rename == null) {
                     {
-                        // Nothing more fits, so the jobs still waiting for a date will not be added.
                         sysd.dateQueue.keepFree()
                         nav.back()
                     }
                 } else {
                     {
-                        sysd.pendingPlans = null
+                        // "Keep as it was": nothing is saved; the job stays a catalogue job.
+                        viewModel.pendingRename = null
                         sysd.dateQueue.keepFree()
-                        if (sysd.pendingFromImport) finishImport(waiting) else finishPicks(waiting)
+                        nav.home()
                     }
                 },
+                keepLabel = if (rename == null) null else stringResource(R.string.rename_keep_as_it_was),
             )
         }
         Screens.IMPORT -> {
@@ -651,15 +664,7 @@ fun ReminderApp(
             }
             ImportScreen(
                 viewModel = sysd,
-                onAdd = { plans, overCap ->
-                    if (overCap) {
-                        sysd.pendingPlans = plans
-                        sysd.pendingFromImport = true
-                        openUnlock()
-                    } else {
-                        finishImport(plans)
-                    }
-                },
+                onAdd = { plans -> finishImport(plans) },
                 onClose = {
                     sysd.cancelImport()
                     nav.selectTab(DoTab.TODAY)
@@ -680,14 +685,7 @@ fun ReminderApp(
         )
         Screens.PICKS -> PicksScreen(
             viewModel = sysd,
-            onAdd = { plans, overCap ->
-                if (overCap) {
-                    sysd.pendingPlans = plans
-                    openUnlock()
-                } else {
-                    finishPicks(plans)
-                }
-            },
+            onAdd = { plans -> finishPicks(plans) },
             onSkip = {
                 sysd.skipOnboarding()
                 nav.selectTab(DoTab.TODAY)
@@ -967,6 +965,8 @@ private fun EditReminderScreen(
     onSaved: () -> Unit,
     onDone: (Long) -> Unit,
     onDelete: (Reminder) -> Unit,
+    /** Spec 17 section E: renaming a catalogue job would pass the free limit; open the paywall. */
+    onRenameBlocked: () -> Unit = {},
 ) {
     var reminder by remember(editId) { mutableStateOf<Reminder?>(null) }
     var history by remember(editId) { mutableStateOf<List<HistoryLine>>(emptyList()) }
@@ -998,8 +998,13 @@ private fun EditReminderScreen(
                 saveEnabled = !current.isDone,
                 onBack = onBack,
                 onSave = { title, dueAt, nagMinutes, rule, shift, alert ->
-                    viewModel.update(current.id, title, dueAt, nagMinutes, rule, shift, alert)
-                    onSaved()
+                    if (renamesCatalogueJob(current, title)) {
+                        // Spec 17 section E: say so first; the save waits on the confirm.
+                        viewModel.pendingRename = PendingRename(current.id, current.title, title.trim(), dueAt, nagMinutes, rule, shift, alert)
+                    } else {
+                        viewModel.update(current.id, title, dueAt, nagMinutes, rule, shift, alert)
+                        onSaved()
+                    }
                 },
                 shortcuts = shortcuts,
                 postpone = postpone,
@@ -1019,7 +1024,51 @@ private fun EditReminderScreen(
                     )
                 },
             )
+            val waiting = viewModel.pendingRename?.takeIf { it.id == current.id && !it.onPaywall }
+            if (waiting != null) {
+                RenameConfirmDialog(
+                    onConfirm = {
+                        viewModel.saveRename(waiting) { result ->
+                            if (result == EditResult.BLOCKED_BY_CAP) onRenameBlocked() else onSaved()
+                        }
+                    },
+                    onCancel = { viewModel.pendingRename = null },
+                )
+            }
         }
+    }
+}
+
+/** Spec 17 section E: shown before a catalogue job's renamed title is saved. */
+@Composable
+fun RenameConfirmDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.rename_confirm_title)) },
+        text = { Text(stringResource(R.string.rename_confirm_body)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** Spec 17 section E: after a rename made a catalogue job one of your own Dos, Undo puts it back. */
+@Composable
+fun UndoRenameSnackbar(
+    snackbar: SnackbarHostState,
+    renamed: RenamedJob?,
+    onUndo: (RenamedJob) -> Unit,
+    onDone: () -> Unit,
+    windowMs: Long = com.evansappstudio.doapp.alarm.SoftDelete.UNDO_WINDOW_MS,
+) {
+    val message = renamed?.let { stringResource(R.string.rename_now_own, it.newTitle) }
+    val undo = stringResource(R.string.undo)
+    LaunchedEffect(renamed) {
+        val job = renamed ?: return@LaunchedEffect
+        val result = withTimeoutOrNull(windowMs) {
+            snackbar.showSnackbar(message!!, actionLabel = undo, duration = SnackbarDuration.Indefinite)
+        }
+        if (result == SnackbarResult.ActionPerformed) onUndo(job)
+        onDone()
     }
 }
 

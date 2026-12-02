@@ -157,17 +157,14 @@ class Spec16QaTest {
             val ordinals = (0..61).filter { random.nextInt(3) == 0 }
             val payload = ListPayload(2, emptyList(), ordinals)
             val added = catalogue.items.filter { random.nextInt(8) == 0 }.map { it.id }.toSet()
-            val active = random.nextInt(8)
-            val unlocked = random.nextInt(4) == 0
-            val start = ImportStarts.start(payload, catalogue, emptySet(), added, active, unlocked, 5)
-            val limit = if (unlocked) Picks.PRE_TICK_CAP else minOf(Picks.PRE_TICK_CAP, maxOf(0, 5 - active))
-            assertTrue(start.preTicked.size <= limit)
+            // Spec 17 section E: no free-slot limit, whatever is active or paid for.
+            val start = ImportStarts.start(payload, catalogue, emptySet(), added)
             val byId = start.import.toAdd.associateBy { it.id }
             assertTrue(start.preTicked.all { it in byId && it !in added })
             val topics = start.preTicked.map { byId.getValue(it).item.topic.id }
             assertEquals(topics.size, topics.toSet().size)
             assertTrue(start.preTicked.none { byId.getValue(it).item.needsDate || !byId.getValue(it).item.preTick })
-            assertEquals(Picks.preTicked(start.import.toAdd, active, unlocked, 5), start.preTicked)
+            assertEquals(Picks.preTicked(start.import.toAdd, shownPerArea = null), start.preTicked)
         }
     }
 
@@ -245,14 +242,14 @@ class Spec16QaTest {
     // path, finishPicks, has no such callback).
     @Test
     fun qaKeepFiveForFreeFromAnImportDoesNotReopenThePaywall() {
+        // Spec 17 E: catalogue flows never open the paywall at all, so there is no
+        // "Keep 5 for free" round trip left to loop.
         val app = sourceFile("ui/RemindersUi.kt")
         val finishImport = app.substringAfter("fun finishImport(plans: List<PlannedAdd>)").substringBefore("LaunchedEffect(Unit)")
-        val keepFree = app.substringAfter("onKeepFree = if (waiting == null)").substringBefore("Screens.IMPORT ->")
-        assertTrue(keepFree.contains("finishImport(waiting)"))
-        assertFalse(
-            "Keep 5 for free -> finishImport -> blocked -> openUnlock(): the paywall comes straight back",
-            finishImport.contains("openUnlock()"),
-        )
+        val importScreen = app.substringAfter("Screens.IMPORT ->").substringBefore("Screens.AREAS ->")
+        assertFalse(finishImport.contains("openUnlock"))
+        assertFalse(importScreen.contains("openUnlock"))
+        assertFalse(app.contains("finishImport(waiting)"))
     }
 
     // QA: fails until a list that arrives during first run steps 1 and 2 survives the app's process

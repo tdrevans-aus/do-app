@@ -4,7 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.evansappstudio.doapp.AppContainer
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.evansappstudio.doapp.alarm.Actor
+import com.evansappstudio.doapp.alarm.EditResult
 import com.evansappstudio.doapp.alarm.EventLog
 import com.evansappstudio.doapp.alarm.ReminderSource
 import com.evansappstudio.doapp.alarm.AlertLevel
@@ -159,10 +163,35 @@ class ReminderViewModel(
         rule: RepeatRule?,
         dueShift: DueShiftMode?,
         alert: AlertLevel,
+        onResult: (EditResult) -> Unit = {},
     ) {
         viewModelScope.launch {
-            container.commands.update(USER, id, title, dueAt, nagMinutes, rule, dueShift, alert)
+            onResult(container.commands.update(USER, id, title, dueAt, nagMinutes, rule, dueShift, alert))
         }
+    }
+
+    /**
+     * Spec 17 section E: an Edit save that renames a catalogue job, waiting on the confirm
+     * ("This becomes one of your own Dos ...") or, over the free limit, on the paywall. Kept
+     * here so a rotation keeps it. Null when nothing is waiting.
+     */
+    var pendingRename by mutableStateOf<PendingRename?>(null)
+
+    /** Spec 17 section E: the last rename that made a catalogue job one of your own Dos, for Undo. */
+    var renamedForUndo by mutableStateOf<RenamedJob?>(null)
+
+    /** Saves [edit]. Over the free limit it waits on the paywall instead ([PendingRename.onPaywall]). */
+    fun saveRename(edit: PendingRename, onResult: (EditResult) -> Unit) {
+        update(edit.id, edit.title, edit.dueAt, edit.nagMinutes, edit.rule, edit.shift, edit.alert) { result ->
+            pendingRename = if (result == EditResult.BLOCKED_BY_CAP) edit.copy(onPaywall = true) else null
+            if (result == EditResult.SAVED) renamedForUndo = RenamedJob(edit.id, edit.oldTitle, edit.title)
+            onResult(result)
+        }
+    }
+
+    /** Undo: the old title back, and a catalogue job again. */
+    fun undoRename(job: RenamedJob) {
+        viewModelScope.launch { container.commands.restoreCatalogueJob(USER, job.id, job.oldTitle) }
     }
 
     fun setAlertLevel(id: Long, level: AlertLevel) {
@@ -233,6 +262,27 @@ class ReminderViewModel(
 }
 
 private val USER = Origin(Actor.USER)
+
+/** Spec 17 section E: an Edit save that renames a catalogue job, waiting on the confirm or the paywall. */
+data class PendingRename(
+    val id: Long,
+    val oldTitle: String,
+    val title: String,
+    val dueAt: Long,
+    val nagMinutes: Int?,
+    val rule: RepeatRule?,
+    val shift: DueShiftMode?,
+    val alert: AlertLevel,
+    /** True once saving hit the free limit and the paywall opened. */
+    val onPaywall: Boolean = false,
+)
+
+/** Spec 17 section E: a catalogue job just renamed into an own Do, for the Undo snackbar. */
+data class RenamedJob(val id: Long, val oldTitle: String, val newTitle: String)
+
+/** Spec 17 section E: true when saving [newTitle] on [reminder] renames a catalogue job (it then counts). */
+fun renamesCatalogueJob(reminder: Reminder, newTitle: String): Boolean =
+    reminder.catalogueJob && newTitle.trim() != reminder.title
 
 class ReminderViewModelFactory(
     private val container: AppContainer,

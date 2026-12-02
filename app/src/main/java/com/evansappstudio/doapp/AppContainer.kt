@@ -49,6 +49,7 @@ import com.evansappstudio.doapp.data.MIGRATION_1_2
 import com.evansappstudio.doapp.data.MIGRATION_2_3
 import com.evansappstudio.doapp.data.MIGRATION_3_4
 import com.evansappstudio.doapp.data.MIGRATION_4_5
+import com.evansappstudio.doapp.data.MIGRATION_5_6
 import com.evansappstudio.doapp.data.ReminderDao
 import com.evansappstudio.doapp.data.ReminderEventDao
 import com.evansappstudio.doapp.data.SettingsStore
@@ -87,7 +88,7 @@ class AppContainer(context: Context) {
     private val database: AppDatabase by lazy {
         check(UserUnlock.isUnlocked(appContext)) { "Room is unavailable before unlock" }
         Room.databaseBuilder(appContext, AppDatabase::class.java, "do.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
     }
 
