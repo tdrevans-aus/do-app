@@ -115,3 +115,38 @@ AT-7's "saved only on confirm" and AT-8's first-run wiring are checked at the pu
 2. `do://import?list=0410A1CT` from the browser with Do installed; then `do://import?list=0410A1CV` (the error).
 3. Catalogue tab, "Enter a code from the website": `do-o410-alct` works; a mistyped code shows the error.
 4. Add: the microphone, "bins out every Thursday at 7pm", the Do understood card, Undo; a phone or profile without a recogniser shows no microphone.
+
+## Fixes after QA (2 Dec 2026)
+
+Against `specs/16-QA-REPORT.md` (QA at `3665bbd`, merged from `qa/spec-16` at `724ed55`), with the coordinator's instructions and the shared format revision. All QA tests pass.
+
+### The list format, revised in place (still version 1; nothing was live)
+`docs/web/LIST-FORMAT.md` is now copied into this branch from `origin/web/sysd-site` at `cadb6ce` (sections 2, 3, 7 and the revision note). `catalogue/ListCode.kt` follows it:
+- **Check byte:** CRC-8 (polynomial 0x07, init 0, no reflection, no final xor) over one leading byte equal to the payload length without the CRC (n - 1), then bytes 0 to n - 2 (`ListCode.check`). The length byte is not sent. Extra zero bytes on the end now fail the check (QA finding 3). The plain `crc8` stays (check value `f4`); the list check byte for "123456789" is `d5`.
+- **Limits:** a payload is at most 64 bytes, CRC included (ordinals up to 479; the encoder refuses more). A code of more than 103 characters after normalising is refused (`LONG`) before decoding (QA finding 6). The typed field keeps at most 160 characters and an error keeps at most 200.
+- **Canonical codes only:** the bits after the last whole byte must be fewer than 5 and all zero (`NONCANONICAL`, the website's error name), so each list has exactly one code. Order of checks as section 3: empty, long, characters, non-canonical, short or more than 64 bytes, CRC, version.
+- **Ignored characters:** exactly dashes, underscores and U+0009 to U+000D, U+0020, U+00A0, U+1680, U+2000 to U+200B, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF (`ListCode.isSpace`, an explicit list, not a whitespace class) (QA finding 8).
+- **Section 7 values pinned** in `Spec16ListImportTest`: (a) `01 00 00 51`, `DO-0400-0M8`; (b) `01 02 05 05 15`, `DO-0410-A18N`; (c) `... 08 bf`, `DO-0450-0000-0000-0000-12ZG`; (d) `... 10 f7`, `DO-0450-0000-0000-0000-23VG` (retired, ignored); the must-fail codes (`DO-0410-A18P`, `04000M80`, `04000M800`, `0410A18N0`, `0410A18N00`, `045000000000000012ZH`, a 104-character code, the old `DO-0410-A1CT`); the longest valid code (103 characters, ordinal 479, GB, 64 bytes, CRC `56`); every typed form of (b) including `DO-0410-AI8N` and the byte order mark, no-break space and ideographic space form; a test per ignored character, and lookalikes that are not ignored (U+0085, U+200C, U+200D, U+2060, U+180E, U+2011, U+2013, U+FF0D).
+- **QA's parity fixture** (`app/src/test/resources/qa16/listcode-parity.json`) is regenerated with QA's `listcode-parity.mjs` from the website's `listcode.js` at `03674ba` (unchanged at `cadb6ce`). The generator now works out the CRC framing from the codec, and adds the four section 7 lists as that codec encodes them, with appended zeros, lower case and Unicode spaces. App and website agree on all 135 decode inputs and 200 encodes.
+- **QA tests updated only for the new codes and CRC framing** (noted in the file): `qaExampleDReadsAsRetiredOnlyAndUnknownOrdinalsAreReported` uses (d)'s new code; `qaZeroPaddingAndExtraCharactersBehaveAsTheWebsiteDoes` now pins the revised rule (non-zero padding and an extra character are refused, extra zeros fail the CRC), which is stricter than the behaviour it pinned before.
+
+### App fixes
+1. **A waiting list is kept (finding 1).** The clean code is stored in settings (`pendingListCode`) from the moment it arrives until it is added or dismissed (`SysdViewModel.waitingImport` reads and writes it). The referrer check stores the code through `check(keep)` before it marks the referrer read, so a failure in between reads it again next launch. On launch, a kept list goes to the import screen (or waits for first run steps 1 and 2, as before).
+2. **"Keep 5 for free" from an import (finding 2)** adds what fits and goes to Today, as Spec 15's picks path does; `finishImport` in `ReminderApp` no longer opens the paywall when the add stops at the cap (the paywall is only ever opened before, over the cap on Add).
+4. **Not in Android's backup (finding 4).** The referrer state and the waiting list are in their own prefs file, `do_install.xml`, which neither `backup_rules.xml` nor `data_extraction_rules.xml` includes (both are allowlists, for Android 11 and earlier and for 12 and later). A comment there says so. No `exclude` was added: lint refuses an exclude outside an included path.
+5. **No empty import screen (finding 5).** With no state, the import screen shows the code field with Not now; on launch a kept list is reopened over it.
+7. **Cancellation (finding 7)** passes through `InstallReferrerImport.check` and `PlayReferrerSource`, so a rotation or the activity closing spends no try; the launch effect stops.
+9. **The empty code field never takes over first run (finding 9).** Only a list shown with something to add does: `openImport` takes over only for a code (and only as stored with the kept list), and `submitCode` decides once the list is worked out. Not now on an empty field leaves steps 3 and 4 due.
+10. **A list with nothing to add (finding 10)** no longer replaces first run: the kept list is dropped and first run carries on to step 3, which shows "Nothing on your list from the website can be added here, so pick what you look after instead."
+
+### Tests added or changed by the builder
+- `Spec16ListImportTest`: the section 7 table and must-fail codes, the longest code, the check value `d5`, the per-character test, typed forms of the revised (b), `at4TheListIsStoredBeforeTheReferrerIsMarkedRead`; `at8` now checks that `submitCode` (not `openImport`) decides the takeover and that a list with nothing to add does not take over; `at6` and `at7` use (b)'s new code.
+- QA's 8 failing tests now pass without change to their assertions, apart from the two code updates above.
+
+### For Gareth (from the QA report, unchanged)
+- A bad code in the Play referrer still opens the code field with the error on first launch (the person can act on it).
+- A second list link while a first-run import is open: the second opens without taking over first run if first run has already been taken over by the first; narrow, as QA notes.
+- After buying from a paywall opened by an import, the confirm screen still counts against the free cap until reopened (as Spec 15's picks).
+- The format's 8-bit check: LIST-FORMAT's revision note records the trade-off (a mistyped code has about a 1 in 256 chance of reading as some other list; nothing is added without a tap).
+
+Suite after the fixes: 552 tests, 0 failures, 1 skipped (as before); `assembleDebug testDebugUnitTest lintDebug checkAlarmManifests` in USE and SCHEDULE modes, and `assembleRelease`, all pass.

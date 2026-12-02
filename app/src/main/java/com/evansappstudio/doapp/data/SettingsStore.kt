@@ -55,12 +55,41 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_FIRST_RUN_INTRO, true).commit()
     }
 
-    /** Spec 16: how far the one-time install referrer check got (see InstallReferrerImport). Never backed up. */
-    fun installReferrerState(): String? = prefs.getString(KEY_INSTALL_REFERRER, null)
+    /**
+     * Spec 16: install-time state in its own prefs file, [INSTALL_PREFS], which the backup rules
+     * do not include (they are allowlists), so neither Android's backup nor device transfer
+     * restores it: a reinstall from a Play link reads its referrer afresh (QA finding 4).
+     */
+    private val installPrefs by lazy {
+        appContext.getSharedPreferences(INSTALL_PREFS, Context.MODE_PRIVATE)
+    }
+
+    /** Spec 16: how far the one-time install referrer check got (see InstallReferrerImport). */
+    fun installReferrerState(): String? = installPrefs.getString(KEY_INSTALL_REFERRER, null)
 
     @SuppressLint("ApplySharedPref")
     fun setInstallReferrerState(state: String) {
-        prefs.edit().putString(KEY_INSTALL_REFERRER, state).commit()
+        installPrefs.edit().putString(KEY_INSTALL_REFERRER, state).commit()
+    }
+
+    /**
+     * Spec 16 (after QA): a website list waiting to be confirmed, as its clean code, kept until it
+     * is added or dismissed so it survives the process being stopped. [replacesFirstRun] records
+     * that it took over first run steps 3 and 4.
+     */
+    fun pendingListCode(): String? = installPrefs.getString(KEY_PENDING_LIST, null)
+
+    fun pendingListReplacesFirstRun(): Boolean = installPrefs.getBoolean(KEY_PENDING_LIST_FIRST_RUN, false)
+
+    @SuppressLint("ApplySharedPref")
+    fun setPendingList(code: String?, replacesFirstRun: Boolean = false) {
+        val edit = installPrefs.edit()
+        if (code == null) {
+            edit.remove(KEY_PENDING_LIST).remove(KEY_PENDING_LIST_FIRST_RUN)
+        } else {
+            edit.putString(KEY_PENDING_LIST, code).putBoolean(KEY_PENDING_LIST_FIRST_RUN, replacesFirstRun)
+        }
+        edit.commit()
     }
 
     /** Keys that travel in a backup. Entitlement, purchase tokens and one-shot flags stay out. */
@@ -339,7 +368,11 @@ class SettingsStore(context: Context) {
         private const val KEY_PARSE_DATES = "parse_dates"
         private const val KEY_ALERT_DEFAULT = "alert_default"
         private const val KEY_FIRST_RUN_INTRO = "first_run_intro"
+        /** Not in backup_rules.xml or data_extraction_rules.xml (both allowlists): never backed up. */
+        const val INSTALL_PREFS = "do_install"
         private const val KEY_INSTALL_REFERRER = "install_referrer_state"
+        private const val KEY_PENDING_LIST = "pending_list_code"
+        private const val KEY_PENDING_LIST_FIRST_RUN = "pending_list_first_run"
         private const val DEFAULT_NAG_MINUTES = 5
     }
 }

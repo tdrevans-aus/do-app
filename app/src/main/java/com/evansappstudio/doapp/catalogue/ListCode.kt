@@ -89,6 +89,9 @@ object ListCode {
         add('_')
     }
 
+    /** True for the spacing characters section 3 ignores (not "-" or "_"); the website drops the same. */
+    fun isSpace(c: Char): Boolean = c in IGNORED && c != '-' && c != '_'
+
     /** CRC-8: polynomial 0x07, init 0x00, no reflection, no final xor. */
     fun crc8(bytes: ByteArray): Int {
         var crc = 0

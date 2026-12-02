@@ -363,7 +363,7 @@ private fun StepHeader(step: Int, title: String, body: String) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AreasScreen(initial: Set<String>, onNext: (Set<String>) -> Unit, onSkip: () -> Unit) {
+fun AreasScreen(initial: Set<String>, onNext: (Set<String>) -> Unit, onSkip: () -> Unit, note: String? = null) {
     DoLookTheme {
         var picked by rememberSaveable { mutableStateOf(ReminderCategory.ALL.filter { it in initial }) }
         Scaffold(
@@ -396,6 +396,8 @@ fun AreasScreen(initial: Set<String>, onNext: (Set<String>) -> Unit, onSkip: () 
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 StepHeader(3, stringResource(R.string.sysd_areas_title), stringResource(R.string.sysd_areas_body))
+                // Spec 16: a website list with nothing to add came in place of these steps.
+                if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = DoLook.Secondary)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),

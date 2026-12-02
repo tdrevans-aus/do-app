@@ -2,48 +2,6 @@
  "source": "web/src/lib/listcode.js (LIST-FORMAT version 2)",
  "decode": [
   {
-   "input": "",
-   "ok": false,
-   "error": "empty",
-   "version": null
-  },
-  {
-   "input": "   ",
-   "ok": false,
-   "error": "empty",
-   "version": null
-  },
-  {
-   "input": "DO",
-   "ok": false,
-   "error": "empty",
-   "version": null
-  },
-  {
-   "input": "DO-",
-   "ok": false,
-   "error": "empty",
-   "version": null
-  },
-  {
-   "input": "do--",
-   "ok": false,
-   "error": "empty",
-   "version": null
-  },
-  {
-   "input": "-",
-   "ok": false,
-   "error": "empty",
-   "version": null
-  },
-  {
-   "input": "_",
-   "ok": false,
-   "error": "empty",
-   "version": null
-  },
-  {
    "input": "08001V0",
    "ok": true,
    "raw": "08001V0",
@@ -54,6 +12,42 @@
   },
   {
    "input": "DO-0800-1V0",
+   "ok": true,
+   "raw": "08001V0",
+   "version": 2,
+   "areas": [],
+   "ordinals": [],
+   "choices": {}
+  },
+  {
+   "input": "08001V00",
+   "ok": false,
+   "error": "crc",
+   "version": null
+  },
+  {
+   "input": "08001V000",
+   "ok": false,
+   "error": "noncanonical",
+   "version": null
+  },
+  {
+   "input": "08001V00000",
+   "ok": false,
+   "error": "noncanonical",
+   "version": null
+  },
+  {
+   "input": "08001v0",
+   "ok": true,
+   "raw": "08001V0",
+   "version": 2,
+   "areas": [],
+   "ordinals": [],
+   "choices": {}
+  },
+  {
+   "input": " DO-0800-1V0　",
    "ok": true,
    "raw": "08001V0",
    "version": 2,
@@ -78,6 +72,54 @@
   },
   {
    "input": "DO-082G-21BD",
+   "ok": true,
+   "raw": "082G21BD",
+   "version": 2,
+   "areas": [
+    "home",
+    "car"
+   ],
+   "ordinals": [
+    0,
+    2
+   ],
+   "choices": {}
+  },
+  {
+   "input": "082G21BD0",
+   "ok": false,
+   "error": "noncanonical",
+   "version": null
+  },
+  {
+   "input": "082G21BD00",
+   "ok": false,
+   "error": "crc",
+   "version": null
+  },
+  {
+   "input": "082G21BD0000",
+   "ok": false,
+   "error": "crc",
+   "version": null
+  },
+  {
+   "input": "082g21bd",
+   "ok": true,
+   "raw": "082G21BD",
+   "version": 2,
+   "areas": [
+    "home",
+    "car"
+   ],
+   "ordinals": [
+    0,
+    2
+   ],
+   "choices": {}
+  },
+  {
+   "input": " DO-082G-21BD　",
    "ok": true,
    "raw": "082G21BD",
    "version": 2,
@@ -126,6 +168,58 @@
    }
   },
   {
+   "input": "082G21800JWG0",
+   "ok": false,
+   "error": "crc",
+   "version": null
+  },
+  {
+   "input": "082G21800JWG00",
+   "ok": false,
+   "error": "noncanonical",
+   "version": null
+  },
+  {
+   "input": "082G21800JWG0000",
+   "ok": false,
+   "error": "crc",
+   "version": null
+  },
+  {
+   "input": "082g21800jwg",
+   "ok": true,
+   "raw": "082G21800JWG",
+   "version": 2,
+   "areas": [
+    "home",
+    "car"
+   ],
+   "ordinals": [
+    0,
+    2
+   ],
+   "choices": {
+    "0": 4
+   }
+  },
+  {
+   "input": " DO-082G-2180-0JWG　",
+   "ok": true,
+   "raw": "082G21800JWG",
+   "version": 2,
+   "areas": [
+    "home",
+    "car"
+   ],
+   "ordinals": [
+    0,
+    2
+   ],
+   "choices": {
+    "0": 4
+   }
+  },
+  {
    "input": "0800G0000000000010ERHK0",
    "ok": true,
    "raw": "0800G0000000000010ERHK0",
@@ -152,6 +246,50 @@
    }
   },
   {
+   "input": "0800G0000000000010ERHK00",
+   "ok": false,
+   "error": "crc",
+   "version": null
+  },
+  {
+   "input": "0800G0000000000010ERHK000",
+   "ok": false,
+   "error": "noncanonical",
+   "version": null
+  },
+  {
+   "input": "0800G0000000000010ERHK00000",
+   "ok": false,
+   "error": "noncanonical",
+   "version": null
+  },
+  {
+   "input": "0800g0000000000010erhk0",
+   "ok": true,
+   "raw": "0800G0000000000010ERHK0",
+   "version": 2,
+   "areas": [],
+   "ordinals": [
+    59
+   ],
+   "choices": {
+    "59": 8
+   }
+  },
+  {
+   "input": " DO-0800-G000-0000-0000-10ER-HK0　",
+   "ok": true,
+   "raw": "0800G0000000000010ERHK0",
+   "version": 2,
+   "areas": [],
+   "ordinals": [
+    59
+   ],
+   "choices": {
+    "59": 8
+   }
+  },
+  {
    "input": "0800G0000000000020F09B8",
    "ok": true,
    "raw": "0800G0000000000020F09B8",
@@ -165,6 +303,105 @@
    }
   },
   {
+   "input": "DO-0800-G000-0000-0000-20F0-9B8",
+   "ok": true,
+   "raw": "0800G0000000000020F09B8",
+   "version": 2,
+   "areas": [],
+   "ordinals": [
+    60
+   ],
+   "choices": {
+    "60": 4
+   }
+  },
+  {
+   "input": "0800G0000000000020F09B80",
+   "ok": false,
+   "error": "crc",
+   "version": null
+  },
+  {
+   "input": "0800G0000000000020F09B800",
+   "ok": false,
+   "error": "noncanonical",
+   "version": null
+  },
+  {
+   "input": "0800G0000000000020F09B80000",
+   "ok": false,
+   "error": "noncanonical",
+   "version": null
+  },
+  {
+   "input": "0800g0000000000020f09b8",
+   "ok": true,
+   "raw": "0800G0000000000020F09B8",
+   "version": 2,
+   "areas": [],
+   "ordinals": [
+    60
+   ],
+   "choices": {
+    "60": 4
+   }
+  },
+  {
+   "input": " DO-0800-G000-0000-0000-20F0-9B8　",
+   "ok": true,
+   "raw": "0800G0000000000020F09B8",
+   "version": 2,
+   "areas": [],
+   "ordinals": [
+    60
+   ],
+   "choices": {
+    "60": 4
+   }
+  },
+  {
+   "input": "",
+   "ok": false,
+   "error": "empty",
+   "version": null
+  },
+  {
+   "input": "   ",
+   "ok": false,
+   "error": "empty",
+   "version": null
+  },
+  {
+   "input": "DO",
+   "ok": false,
+   "error": "empty",
+   "version": null
+  },
+  {
+   "input": "DO-",
+   "ok": false,
+   "error": "empty",
+   "version": null
+  },
+  {
+   "input": "do--",
+   "ok": false,
+   "error": "empty",
+   "version": null
+  },
+  {
+   "input": "-",
+   "ok": false,
+   "error": "empty",
+   "version": null
+  },
+  {
+   "input": "_",
+   "ok": false,
+   "error": "empty",
+   "version": null
+  },
+  {
    "input": "082G21BZ",
    "ok": false,
    "error": "crc",
@@ -172,18 +409,6 @@
   },
   {
    "input": "DO-082G-21BZ",
-   "ok": false,
-   "error": "crc",
-   "version": null
-  },
-  {
-   "input": "082G21BD0",
-   "ok": false,
-   "error": "noncanonical",
-   "version": null
-  },
-  {
-   "input": "082G21BD00",
    "ok": false,
    "error": "crc",
    "version": null
@@ -478,12 +703,6 @@
    "input": "082G21BD000",
    "ok": false,
    "error": "noncanonical",
-   "version": null
-  },
-  {
-   "input": "082G21BD0000",
-   "ok": false,
-   "error": "crc",
    "version": null
   },
   {

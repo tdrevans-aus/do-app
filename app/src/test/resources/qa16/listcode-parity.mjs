@@ -17,7 +17,20 @@ const longest = L.encodeList({
   ordinals: Array.from({ length: 16 }, (_, i) => 464 + i),
   choices: Object.fromEntries(Array.from({ length: 16 }, (_, i) => [464 + i, i])),
 });
+// The section 7 lists as this codec encodes them, each with appended zeros, lower case and
+// Unicode spaces around it (as QA's 2 Dec version of this file did for version 1).
+const lists = [
+  {},
+  { areas: ['home', 'car'], ordinals: [0, 2] },
+  { areas: ['home', 'car'], ordinals: [0, 2], choices: { 0: 4 } },
+  { ordinals: [59], choices: { 59: 8 } },
+  { ordinals: [60], choices: { 60: 4 } },
+];
+const fromEncoder = lists.map((l) => L.encodeList(l)).flatMap((raw) => [
+  raw, L.formatCode(raw), raw + '0', raw + '00', raw + '0000', raw.toLowerCase(), U(0xa0) + L.formatCode(raw) + U(0x3000),
+]);
 const inputs = [
+  ...fromEncoder,
   '', '   ', 'DO', 'DO-', 'do--', '-', '_',
   // Section 7 examples and must-fail codes.
   '08001V0', 'DO-0800-1V0', B, 'DO-082G-21BD', '082G21800JWG', 'DO-082G-2180-0JWG', C, 'DO-0800-G000-0000-0000-10ER-HK0',

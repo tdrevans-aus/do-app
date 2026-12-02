@@ -131,6 +131,26 @@ class Spec16ListImportTest {
     }
 
     @Test
+    fun at2EachIgnoredSpacingCharacterReadsAsExampleB() {
+        // LIST-FORMAT section 3: exactly U+0009 to U+000D, U+0020, U+00A0, U+1680, U+2000 to U+200B,
+        // U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF, plus dashes and underscores.
+        // Spec 17: kept from the Spec 16 fix; only the code changed to version 2's (b).
+        val ignored = (0x09..0x0D) + 0x20 + 0xA0 + 0x1680 + (0x2000..0x200B) + 0x2028 + 0x2029 + 0x202F + 0x205F + 0x3000 + 0xFEFF
+        for (code in ignored) {
+            val c = code.toChar()
+            assertTrue("U+%04X".format(code), ListCode.isSpace(c))
+            val read = ListCode.decode("${c}DO$c-082G${c}21BD$c")
+            assertTrue("U+%04X".format(code), read is ListCodeResult.Ok && read.raw == "082G21BD")
+        }
+        // And nothing else: some lookalikes that are not on the list are refused.
+        for (code in listOf(0x85, 0x200C, 0x200D, 0x2060, 0x180E, 0x2011, 0x2013, 0xFF0D)) {
+            assertFalse("U+%04X".format(code), ListCode.isSpace(code.toChar()))
+            assertTrue("U+%04X".format(code), ListCode.decode("082G${code.toChar()}21BD") !is ListCodeResult.Ok)
+        }
+        assertEquals(listOf(0, 2), ok("DO-082G-2IBD").payload.ordinals)
+    }
+
+    @Test
     fun at2AnUnknownVersionIsRefusedAsNeedingANewerDo() {
         val body = byteArrayOf(3, 5, 1, 5)
         val code = ListCode.base32Encode(body + ListCode.listCrc(body).toByte())
@@ -215,6 +235,20 @@ class Spec16ListImportTest {
         assertNull(lateCheck.check())
         assertEquals("082G21BD", lateCheck.check())
         assertNull(lateCheck.check())
+    }
+
+    @Test
+    fun at4TheListIsStoredBeforeTheReferrerIsMarkedRead() = runBlocking {
+        // After QA (finding 1): the code is kept first; if keeping it fails, the referrer is read again next launch.
+        val store = MemoryStore()
+        val kept = ArrayList<String>()
+        val check = InstallReferrerImport(store) { ReferrerRead.Ok("sysd=082G21BD") }
+        assertEquals("082G21BD", check.check { kept += it; assertNull("kept before it is marked read", store.state) })
+        assertEquals(listOf("082G21BD"), kept)
+        assertEquals(InstallReferrerImport.DONE, store.state)
+        val failing = MemoryStore()
+        assertTrue(runCatching { InstallReferrerImport(failing) { ReferrerRead.Ok("sysd=082G21BD") }.check { error("disk full") } }.isFailure)
+        assertNull(failing.state)
     }
 
     @Test
@@ -326,12 +360,14 @@ class Spec16ListImportTest {
         // Wiring: the referrer is read once at launch; where step 3 would start, a waiting list goes
         // to the import screen instead of the areas screen, and confirming ends first run.
         val app = sourceFile("ui/RemindersUi.kt")
-        assertTrue(app.contains("container.installReferrer.check()"))
+        assertTrue(app.contains("container.installReferrer.check"))
         val step3 = app.substringAfter("fun startStep3(").substringBefore("fun finishImport(")
         assertTrue(step3.contains("sysd.waitingImport") && step3.contains("Screens.IMPORT") && step3.contains("Screens.AREAS"))
         assertTrue(app.substringAfter("// First run steps 3 and 4 (Spec 11)").substringBefore("var addEntry").contains("startStep3("))
         val vm = sourceFile("ui/SysdViewModel.kt")
-        assertTrue(vm.substringAfter("fun openImport(").substringBefore("fun submitCode(").contains("ImportRoutes.replacesSteps3And4(onboardingPending())"))
+        // After QA: only a list shown with something to add takes over first run (findings 9 and 10).
+        assertTrue(vm.substringAfter("fun submitCode(").substringBefore("fun nothingForFirstRunSeen(").contains("ImportRoutes.replacesSteps3And4(onboardingPending())"))
+        assertTrue(vm.substringAfter("fun submitCode(").substringBefore("fun nothingForFirstRunSeen(").contains("start.import.toAdd.isEmpty()"))
         assertTrue(vm.substringAfter("fun finishImport(").substringBefore("fun cancelImport(").contains("ONBOARDING_DONE"))
         assertTrue(vm.substringAfter("fun cancelImport(").contains("skipOnboarding()"))
     }
