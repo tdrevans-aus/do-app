@@ -149,12 +149,14 @@ class Spec11QaTest {
         catalogue.items.forEach { item ->
             assertTrue(item.id, item.localRules.isEmpty() && item.hiddenIn.isEmpty() && !item.rulesVary)
         }
-        // The 19 low-confidence starter items rank below every other item.
+        // The 19 low-confidence starter items rank below every other starter item.
+        // Expansion jobs have their own priorities and may sit below that band.
+        val starterIds = starter().map { it.s("id")!! }.toSet()
         val low = starter().filter { it.s("confidence") == "low" }.map { it.s("id")!! }.toSet()
         assertEquals(19, low.size)
         val maxLow = catalogue.items.filter { it.id in low }.maxOf { it.priority }
-        val minOther = catalogue.items.filter { it.id !in low }.minOf { it.priority }
-        assertTrue("low $maxLow vs other $minOther", maxLow < minOther)
+        val minOtherStarter = catalogue.items.filter { it.id in starterIds && it.id !in low }.minOf { it.priority }
+        assertTrue("low $maxLow vs other starter $minOtherStarter", maxLow < minOtherStarter)
     }
 
     @Test
