@@ -13,10 +13,16 @@ import android.content.SharedPreferences
  * only the debug fake clears it. This file is never in Do's own backup file,
  * so importing a Do backup never grants anything.
  */
-class EntitlementStore internal constructor(private val prefs: SharedPreferences) {
-    constructor(context: Context) : this(
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
-    )
+class EntitlementStore private constructor(open: () -> SharedPreferences) {
+    internal constructor(prefs: SharedPreferences) : this({ prefs })
+
+    // Opened on first use: credential storage does not exist before the first unlock after boot,
+    // and AppContainer builds this store during the direct-boot (LOCKED_BOOT_COMPLETED) start.
+    constructor(context: Context) : this({
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    })
+
+    private val prefs: SharedPreferences by lazy(open)
 
     private val lock = Any()
 
