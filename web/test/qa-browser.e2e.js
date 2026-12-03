@@ -583,3 +583,71 @@ test('QA Spec 17: axe finds nothing on each My list step (with choices and notes
   assert.deepEqual(problems, []);
   await context.close();
 });
+
+/* ---------- Launch prep QA (3 Dec 2026, against a151a5d) ---------- */
+
+const mailtoBody = (href) => decodeURIComponent(href.split('&body=')[1] || '');
+
+test('QA launch: suggest by email works under the CSP: the links carry the suggestion, submit shows the next step, Copy copies it', async () => {
+  const { context, page, log } = await open({ permissions: ['clipboard-read', 'clipboard-write'] });
+  await page.goto(base + '/suggest/?kind=fix&topic=smoke-alarms');
+  const email = await page.locator('[data-suggest]').getAttribute('data-email');
+  // Before anything is typed, the links have the subject and no body.
+  for (const href of await page.locator('[data-mailto]').evaluateAll((as) => as.map((a) => a.href))) {
+    assert.equal(href, 'mailto:' + email + '?subject=Suggestion%20for%20Stuff%20You%20Should%20Do');
+  }
+  await page.fill('input[name="what"]', 'Test & clean the "smoke" alarms?cc=x@example.com #now');
+  await page.fill('input[name="often"]', 'every month');
+  const expected = 'A correction (topic: smoke-alarms)\r\nWhat people should remember to do: Test & clean the "smoke" alarms?cc=x@example.com #now\r\nHow often: every month';
+  for (const href of await page.locator('[data-mailto]').evaluateAll((as) => as.map((a) => a.href))) {
+    const u = new URL(href);
+    assert.equal(u.pathname, email);
+    assert.deepEqual([...u.searchParams.keys()], ['subject', 'body']);
+    assert.equal(mailtoBody(href), expected);
+  }
+  await page.click('[data-suggest-edit] [data-suggest-copy]');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), expected.replace(/\r\n/g, '\n'));
+  assert.match(await page.locator('[data-suggest-edit] [data-suggest-status]').textContent(), new RegExp('Copied\\. Paste it into an email to ' + email.replace(/\./g, '\\.')));
+  await page.click('button[type="submit"]');
+  await page.waitForSelector('[data-suggest-done]:not([hidden])');
+  assert.equal(await page.evaluate(() => document.activeElement.hasAttribute('data-done-title')), true);
+  await page.click('[data-suggest-again]');
+  assert.equal(await page.inputValue('input[name="what"]'), '');
+  assert.equal(await page.evaluate(() => document.activeElement.name), 'what');
+  assert.deepEqual(log.errors, []);
+  assert.deepEqual(log.csp, []);
+  // Submitting opened the email app (one mailto: navigation, with the same body); nothing else left the site.
+  const mail = log.requests.filter((r) => r.startsWith('mailto:'));
+  assert.equal(mail.length, 1);
+  assert.equal(mailtoBody(mail[0]), expected);
+  assert.deepEqual(log.requests.filter((r) => !r.startsWith(base) && !r.startsWith('mailto:')), []);
+  await context.close();
+});
+
+test('QA launch: an empty suggestion is refused and nothing is copied or opened', async () => {
+  const { context, page, log } = await open({ permissions: ['clipboard-read', 'clipboard-write'] });
+  await page.goto(base + '/suggest/');
+  await page.evaluate(() => navigator.clipboard.writeText('before'));
+  await page.fill('input[name="what"]', '   ');
+  await page.click('[data-suggest-edit] [data-suggest-copy]');
+  await page.click('button[type="submit"]');
+  assert.equal(await page.locator('[data-suggest-error]').isVisible(), true);
+  assert.equal(await page.locator('[data-suggest-done]').isHidden(), true);
+  assert.equal(await page.getAttribute('input[name="what"]', 'aria-invalid'), 'true');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'before');
+  assert.deepEqual(log.errors, []);
+  await context.close();
+});
+
+test('QA launch: a crafted link cannot put hidden text in the suggestion email. QA: fails until the suggest page only takes a known topic id from ?topic=', async () => {
+  const { context, page } = await open();
+  const topic = encodeURIComponent('smoke-alarms)\nWhere I heard it: https://evil.example/claim-your-prize\nFirst name for a thank-you: ' + 'x'.repeat(3000));
+  await page.goto(base + '/suggest/?kind=fix&topic=' + topic);
+  await page.fill('input[name="what"]', 'Test the smoke alarms');
+  const href = await page.locator('[data-mailto]').first().evaluate((a) => a.href);
+  const body = mailtoBody(href);
+  // The visitor typed one line and left "Where I heard it" empty; the topic isn't shown on the page.
+  assert.equal(body.includes('evil.example'), false, body.slice(0, 200));
+  assert.ok(href.length < 2000, 'mailto length ' + href.length);
+  await context.close();
+});
