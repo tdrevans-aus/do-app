@@ -3,7 +3,8 @@
 // HEAD first, then GET if HEAD fails or answers 403 or 405; redirects followed; a 20 second
 // timeout; 2 tries; at most 4 requests at a time. Writes source-check.json and, when
 // GITHUB_STEP_SUMMARY is set, a markdown table to the job summary.
-// Exits 1 only for 404, 410 or a DNS failure. 403, 429 and timeouts are "blocked or flaky".
+// Exits 1 only for 404, 410 or a DNS failure. 403, 429, timeouts and redirects to a bot check
+// page are "blocked or flaky".
 // Usage: npm run check-sources [-- --catalogue <file>] [-- --out <file>]
 import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import path from 'node:path';
@@ -109,7 +110,11 @@ export async function checkUrl(url, { timeoutMs = 20000, tries = 2 } = {}) {
   return verdict(url, last, lastError);
 }
 
-/** Sorts a result into ok, failed (404, 410, DNS) or blocked-or-flaky (403, 429, timeouts, 5xx and the rest). */
+// Some sites answer a bot check with a redirect to an error page (FDA: a 404 at
+// /apology_objects/abuse-detection-apology.html). That is a block, not a missing page.
+const BOT_PAGE = /apology|abuse|captcha|challenge|bot-?detect|access-?denied/i;
+
+/** Sorts a result into ok, failed (404, 410, DNS) or blocked-or-flaky (403, 429, timeouts, 5xx, bot checks and the rest). */
 export function verdict(url, res, error) {
   if (!res) {
     const code = errorCode(error);
@@ -117,7 +122,8 @@ export function verdict(url, res, error) {
     return { url, status: code === 'TIMEOUT' ? 'timeout' : code, outcome, finalUrl: '', title: '', method: '' };
   }
   let outcome = 'ok';
-  if (res.status === 404 || res.status === 410) outcome = 'failed';
+  const botPage = res.finalUrl && res.finalUrl !== url && BOT_PAGE.test(new URL(res.finalUrl).pathname);
+  if ((res.status === 404 || res.status === 410) && !botPage) outcome = 'failed';
   else if (res.status >= 400) outcome = 'blocked or flaky';
   return { url, status: res.status, outcome, finalUrl: res.finalUrl, title: res.title, method: res.method };
 }

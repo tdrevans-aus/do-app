@@ -24,6 +24,11 @@ before(async () => {
       return res.end();
     }
     if (req.url === '/gone') return html(404, 'Not found');
+    if (req.url === '/guarded') {
+      res.writeHead(302, { location: '/apology_objects/abuse-detection-apology.html' });
+      return res.end();
+    }
+    if (req.url === '/apology_objects/abuse-detection-apology.html') return html(404, 'Sorry');
     if (req.url === '/no-head') return req.method === 'HEAD' ? html(405, '') : html(200, 'Needs GET');
     if (req.url === '/forbidden-head') return req.method === 'HEAD' ? html(403, '') : html(200, 'Forbidden to HEAD');
     if (req.url === '/busy') {
@@ -67,6 +72,8 @@ test('check-sources: GET after a 405 or 403 to HEAD; 429 and timeouts are blocke
   assert.deepEqual([busy.status, busy.outcome], [429, 'blocked or flaky']);
   const slow = await checkUrl(base + '/slow', { timeoutMs: 300, tries: 1 });
   assert.deepEqual([slow.status, slow.outcome], ['timeout', 'blocked or flaky']);
+  const guarded = await checkUrl(base + '/guarded', { timeoutMs: 1000 });
+  assert.deepEqual([guarded.status, guarded.outcome], [404, 'blocked or flaky'], 'a 404 bot check page is not a missing source');
   const pdf = await checkUrl(base + '/file.pdf', { timeoutMs: 1000 });
   assert.deepEqual([pdf.status, pdf.outcome, pdf.title], [200, 'ok', '']);
 });
