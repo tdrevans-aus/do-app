@@ -26,7 +26,7 @@
   Print the plan without changing the phone.
 
 .PARAMETER Only
-  Optional test ID filter, e.g. -Only AT-02,AT-14
+  Optional test ID filter, e.g. -Only AT-02,AT-20
 
 .PARAMETER Ref
   Git commit, short SHA, or branch. Default is the Spec 8 branch.
@@ -54,11 +54,9 @@ $SnoozeAction = 'com.evansappstudio.doapp.debug.SNOOZE'
 $SetRepeatAction = 'com.evansappstudio.doapp.debug.SET_REPEAT'
 $DumpRepeatAction = 'com.evansappstudio.doapp.debug.DUMP_REPEAT'
 $FakeAction = 'com.evansappstudio.doapp.debug.FAKE_PURCHASE'
-$DumpUnlockAction = 'com.evansappstudio.doapp.debug.DUMP_UNLOCK'
 $ExportAction = 'com.evansappstudio.doapp.debug.EXPORT'
 $ImportAction = 'com.evansappstudio.doapp.debug.IMPORT'
 $ConfigSnoozeAction = 'com.evansappstudio.doapp.debug.CONFIG_SNOOZE'
-$ConfigParseAction = 'com.evansappstudio.doapp.debug.CONFIG_PARSE'
 $SetQuietAction = 'com.evansappstudio.doapp.debug.SET_QUIET_HOURS'
 $DumpQuietAction = 'com.evansappstudio.doapp.debug.DUMP_QUIET'
 $ResultsPath = 'C:\Users\tdrev\do-qa\results-spec-08.md'
@@ -103,8 +101,6 @@ $script:SnoozeSnapshot = @()
 $script:DndPath = 'sim'
 $script:DndNote = ''
 $script:RealDndTouched = $false
-$script:ParseTouched = $false
-$script:CapReady = $false
 
 function Write-Log {
     [CmdletBinding()]
@@ -474,45 +470,12 @@ function Finish-TrackedReminders {
     $script:CreatedIds.Clear()
 }
 
-function Clear-LeftoverRows {
-    [CmdletBinding()]
-    param()
-    if ($DryRun) { return }
-    $query = "SELECT id, title FROM reminder WHERE isDone=0;"
-    $listed = Invoke-AdbShell -Command "run-as $Pkg sqlite3 databases/do.db '$query'" -AllowFail
-    $text = [string]$listed.Output
-    if ($text -notmatch '^\d+\|') {
-        Write-Log 'Could not list leftover rows with sqlite3. Cap tests record the starting DUMP_UNLOCK counts.'
-        return
-    }
-    foreach ($line in ($text -split "`n")) {
-        if ($line -notmatch '^(\d+)\|(.*)$') { continue }
-        $id = [int64]$Matches[1]
-        $title = $Matches[2]
-        if ($title -like 'T_s4_*' -or $title -like 'T_s8_*' -or $title -like 'T_off*') {
-            Write-Log "Leftover done: $id $title"
-            Finish-OneReminder -Id $id
-        }
-    }
-}
-
 function Set-FakeState {
     [CmdletBinding()]
     param([string]$State)
     $before = Get-LogLen
     Send-Broadcast -Command "am broadcast -a $FakeAction -n $Recv --es state $State"
     if ($DryRun) { return "DoAlarm unlock state=$State source=fake" }
-    $m = Wait-ForMatch -Pattern 'DoAlarm unlock state=\S+ source=\S+[^\r\n]*' -BeforeLen $before -WaitSeconds 15
-    if ($m) { return $m.Value }
-    return ''
-}
-
-function Get-UnlockDump {
-    [CmdletBinding()]
-    param()
-    $before = Get-LogLen
-    Send-Broadcast -Command "am broadcast -a $DumpUnlockAction -n $Recv"
-    if ($DryRun) { return 'DoAlarm unlock state=unlocked source=fake pending=false product=do_unlock price=none active=0 cap=5' }
     $m = Wait-ForMatch -Pattern 'DoAlarm unlock state=\S+ source=\S+[^\r\n]*' -BeforeLen $before -WaitSeconds 15
     if ($m) { return $m.Value }
     return ''
@@ -696,11 +659,6 @@ function Restore-PhoneState {
     try { Restore-QuietDefaults } catch { Write-Log $_.Exception.Message }
     try { Set-FakeState -State 'unlocked' | Out-Null } catch { Write-Log $_.Exception.Message }
     try { Restore-Snooze } catch { Write-Log $_.Exception.Message }
-    try {
-        if ($script:ParseTouched) {
-            Send-Broadcast -Command "am broadcast -a $ConfigParseAction -n $Recv --es value ON"
-        }
-    } catch { Write-Log $_.Exception.Message }
     try {
         if ($script:DndPath -eq 'real' -and $script:RealDndTouched) {
             Invoke-AdbShell -Command 'cmd notification set_dnd off' -AllowFail | Out-Null
@@ -955,122 +913,6 @@ function Run-AT13 {
     else { Record-Result -Id $tid -Status 'FAIL' -Detail $detail }
 }
 
-function Ensure-CapBaseline {
-    [CmdletBinding()]
-    param()
-    if ($script:CapReady) { return }
-    Set-FakeState -State 'unlocked' | Out-Null
-    Clear-LeftoverRows
-    $start = Get-UnlockDump
-    Write-Log ("Cap baseline " + $start)
-    Save-Text -Name 'cap-baseline.txt' -Text $start
-    Set-FakeState -State 'locked' | Out-Null
-    $script:R1 = Add-StampedReminder -Name 'r1' -InSeconds 3600 -NagMinutes 0 -Unit 'DAY'
-    $script:R2 = Add-StampedReminder -Name 'r2' -InSeconds 3600 -NagMinutes 0 -Unit 'DAY'
-    $script:CapReady = $true
-}
-
-function Run-AT14 {
-    [CmdletBinding()]
-    param()
-    $tid = 'Do-AT-14'
-    if (-not (Should-Run -Id $tid)) { return }
-    if ($DryRun) { Record-Result -Id $tid -Status 'SKIP' -Detail 'DryRun'; return }
-    Ensure-CapBaseline
-    $third = Add-StampedReminder -Name 'r3' -InSeconds 3600 -NagMinutes 0 -Unit 'WEEK' -WeekDays 'MON'
-    $plain = Add-StampedReminder -Name 'plain' -InSeconds 3600 -NagMinutes 0
-    $script:Plain = $plain
-    $dump = Get-UnlockDump
-    $ok = ($script:R1.Id -gt 0) -and ($script:R2.Id -gt 0) -and $third.Blocked -and ($third.BlockText -match 'repeating=2') -and ($third.BlockText -match 'repeatCap=2') -and ($plain.Id -gt 0) -and ($dump -match 'repeating=2 repeatCap=2')
-    $detail = "third=$($third.BlockText) plain=$($plain.Id) dump=$dump. WEEK includes weekDays=MON so Spec 4 accepts the rule."
-    if ($ok) { Record-Result -Id $tid -Status 'PASS' -Detail $detail } else { Record-Result -Id $tid -Status 'FAIL' -Detail $detail }
-}
-
-function Run-AT15 {
-    [CmdletBinding()]
-    param()
-    $tid = 'Do-AT-15'
-    if (-not (Should-Run -Id $tid)) { return }
-    if ($DryRun) { Record-Result -Id $tid -Status 'SKIP' -Detail 'DryRun'; return }
-    Ensure-CapBaseline
-    if (-not (Should-Run -Id 'Do-AT-14')) { Run-AT14 }
-    $script:ParseTouched = $true
-    Send-Broadcast -Command "am broadcast -a $ConfigParseAction -n $Recv --es value ON"
-    $title = "T_s8_nl_$($script:RunStamp) every day 9am"
-    $before = Get-LogLen
-    $blocked = Add-StampedReminder -Name 'nl' -InSeconds 3600 -NagMinutes 0 -Parse -RawTitle $title
-    $text = Get-LogcatText
-    $slice = ''
-    if ($text.Length -ge $before) { $slice = $text.Substring($before) }
-    $parsed = $slice -match 'DoAlarm parse match='
-    Send-Broadcast -Command "am broadcast -a $ConfigParseAction -n $Recv --es value OFF"
-    $literal = Add-StampedReminder -Name 'nlfull' -InSeconds 3600 -NagMinutes 0 -RawTitle $title
-    Send-Broadcast -Command "am broadcast -a $ConfigParseAction -n $Recv --es value ON"
-    $ok = $blocked.Blocked -and ($blocked.BlockText -match 'repeating=2') -and (-not $parsed) -and ($literal.Id -gt 0)
-    $detail = "blocked=$($blocked.BlockText) parsed=$parsed literal=$($literal.Id)"
-    if ($ok) { Record-Result -Id $tid -Status 'PASS' -Detail $detail } else { Record-Result -Id $tid -Status 'FAIL' -Detail $detail }
-}
-
-function Run-AT16 {
-    [CmdletBinding()]
-    param()
-    $tid = 'Do-AT-16'
-    if (-not (Should-Run -Id $tid)) { return }
-    if ($DryRun) { Record-Result -Id $tid -Status 'SKIP' -Detail 'DryRun'; return }
-    Ensure-CapBaseline
-    $before = Get-LogLen
-    Send-Broadcast -Command "am broadcast -a $SetRepeatAction -n $Recv --el id $($script:Plain.Id) --es unit DAY"
-    $blocked = Wait-ForMatch -Pattern 'DoAlarm unlock blocked repeating=[^\r\n]+' -BeforeLen $before -WaitSeconds 15
-    $off = Get-RepeatDump -Id $script:Plain.Id
-    $before2 = Get-LogLen
-    Send-Broadcast -Command "am broadcast -a $SetRepeatAction -n $Recv --el id $($script:R2.Id) --es unit WEEK --es weekDays MON"
-    $allowed = Wait-ForMatch -Pattern ("DoAlarm repeat id={0}[^\r\n]+" -f $script:R2.Id) -BeforeLen $before2 -WaitSeconds 15
-    Send-Broadcast -Command "am broadcast -a $DoneAction -n $Recv --el id $($script:R1.Id)"
-    Start-Sleep -Seconds 1
-    $still = Get-UnlockDump
-    Send-Broadcast -Command "am broadcast -a $SetRepeatAction -n $Recv --el id $($script:R1.Id) --es unit OFF"
-    Start-Sleep -Seconds 1
-    $freed = Get-UnlockDump
-    Send-Broadcast -Command "am broadcast -a $SetRepeatAction -n $Recv --el id $($script:Plain.Id) --es unit DAY"
-    Start-Sleep -Seconds 1
-    $plainDump = Get-RepeatDump -Id $script:Plain.Id
-    $ok = $blocked -and ($off -match 'rule=OFF') -and $allowed -and ($still -match 'repeating=2') -and ($freed -match 'repeating=1') -and ($plainDump -match 'DAY')
-    $detail = "blocked=$($blocked.Value) still=$still freed=$freed plain=$plainDump"
-    if ($ok) { Record-Result -Id $tid -Status 'PASS' -Detail $detail } else { Record-Result -Id $tid -Status 'FAIL' -Detail $detail }
-}
-
-function Run-AT17 {
-    [CmdletBinding()]
-    param()
-    $tid = 'Do-AT-17'
-    if (-not (Should-Run -Id $tid)) { return }
-    if ($DryRun) { Record-Result -Id $tid -Status 'SKIP' -Detail 'DryRun'; return }
-    Set-FakeState -State 'unlocked' | Out-Null
-    $a = Add-StampedReminder -Name 'imp1' -InSeconds 3600 -NagMinutes 0 -Unit 'DAY'
-    $b = Add-StampedReminder -Name 'imp2' -InSeconds 3600 -NagMinutes 0 -Unit 'DAY'
-    $c = Add-StampedReminder -Name 'imp3' -InSeconds 3600 -NagMinutes 0 -Unit 'DAY'
-    $pwd = ([string](Invoke-AdbShell -Command "run-as $Pkg pwd" -AllowFail).Output).Trim()
-    $remote = 'files/qa-spec08-imp.json'
-    $abs = ($pwd.TrimEnd('/') + '/' + $remote)
-    Send-Broadcast -Command "am broadcast -a $ExportAction -n $Recv --es path '$abs'"
-    Start-Sleep -Seconds 2
-    Set-FakeState -State 'locked' | Out-Null
-    Send-Broadcast -Command "am broadcast -a $ImportAction -n $Recv --es path '$abs' --es mode replace"
-    Start-Sleep -Seconds 2
-    $dump = Get-UnlockDump
-    $plain = Add-StampedReminder -Name 'impplain' -InSeconds 3600 -NagMinutes 0
-    $before = Get-LogLen
-    Send-Broadcast -Command "am broadcast -a $SetRepeatAction -n $Recv --el id $($plain.Id) --es unit DAY"
-    $blocked = Wait-ForMatch -Pattern 'DoAlarm unlock blocked repeating=[^\r\n]+' -BeforeLen $before -WaitSeconds 15
-    $fake = Set-FakeState -State 'unlocked'
-    Send-Broadcast -Command "am broadcast -a $SetRepeatAction -n $Recv --el id $($plain.Id) --es unit DAY"
-    Start-Sleep -Seconds 1
-    $after = Get-RepeatDump -Id $plain.Id
-    $ok = ($a.Id -gt 0) -and ($b.Id -gt 0) -and ($c.Id -gt 0) -and ($dump -match 'repeating=3') -and $blocked -and ($fake -match 'repeatCap=2') -and ($after -match 'DAY')
-    $detail = "dump=$dump blocked=$($blocked.Value) fake=$fake after=$after"
-    if ($ok) { Record-Result -Id $tid -Status 'PASS' -Detail $detail } else { Record-Result -Id $tid -Status 'FAIL' -Detail $detail }
-}
-
 function Run-AT20 {
     [CmdletBinding()]
     param()
@@ -1315,17 +1157,7 @@ function Run-AT28 {
     if ($ok) { Record-Result -Id $tid -Status 'PASS' -Detail $detail } else { Record-Result -Id $tid -Status 'FAIL' -Detail $detail }
 }
 
-# The repeating cap was removed from Spec 8 on 27 Nov 2026 (one free-tier limit: 5 active).
-# AT-14 to AT-18 are withdrawn. Their Run-AT functions are kept for the record but not called.
-function Record-WithdrawnCapRows {
-    [CmdletBinding()]
-    param()
-    foreach ($n in 14..18) {
-        $id = "Do-AT-$n"
-        if (-not (Should-Run -Id $id)) { continue }
-        Record-Result -Id $id -Status 'NOT RUN' -Detail 'Withdrawn 27 Nov 2026: repeating cap removed from Spec 8.'
-    }
-}
+# AT-14 to AT-18 (repeating cap) were withdrawn on 27 Nov 2026; Tim confirmed that decision on 3 Dec 2026.
 
 function Record-ManualRows {
     [CmdletBinding()]
@@ -1399,7 +1231,7 @@ try {
     Write-Log 'Sleeping / EVERY_NIGHT_DEFAULT_RULE snapshot saved. This run does not set a screen-lock PIN.'
     Ensure-Checkout
     if ($DryRun) {
-        Write-Log 'DryRun command plan: checkout, assembleDebug, downgrade guard, quiet hours, repeating cap, Do Not Disturb.'
+        Write-Log 'DryRun command plan: checkout, assembleDebug, downgrade guard, quiet hours, Do Not Disturb.'
         Record-Result -Id 'Do-runner' -Status 'SKIP' -Detail 'DryRun only.'
         Record-ManualRows
         return
@@ -1417,7 +1249,6 @@ try {
     Run-AT08
     Run-AT09
     Run-AT13
-    Record-WithdrawnCapRows
     Run-AT20
     Run-AT21
     Run-AT22
