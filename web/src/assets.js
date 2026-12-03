@@ -1,4 +1,4 @@
-// Fingerprinted asset paths (launch prep). The stylesheet and browser scripts are served from
+// Fingerprinted asset paths (launch prep). The stylesheet, browser scripts and store badges are served from
 // /assets/v/<hash>/, where the hash covers all of them, so vercel.json can cache that folder
 // for a year: any change to a file gives every page a new folder name. Node only.
 
@@ -22,6 +22,8 @@ export function fingerprintedFiles() {
     ['site.css', path.join(WEB, 'assets/site.css')],
     ...files(path.join(WEB, 'assets/js')).map((f) => ['js/' + path.relative(path.join(WEB, 'assets/js'), f).split(path.sep).join('/'), f]),
     ...files(path.join(WEB, 'src/lib')).map((f) => ['js/lib/' + path.relative(path.join(WEB, 'src/lib'), f).split(path.sep).join('/'), f]),
+    // The official store badges, unmodified (Google Play and Apple).
+    ...files(path.join(WEB, 'assets/badges')).map((f) => ['badges/' + path.relative(path.join(WEB, 'assets/badges'), f).split(path.sep).join('/'), f]),
   ];
 }
 

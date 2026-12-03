@@ -142,10 +142,14 @@ a.card:hover .card-title { color: var(--accent); }
 .price-copy p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--on-dark); }
 
 /* Google Play badge slot: Tim replaces this with Google's official badge artwork. */
-.play-slot { display: inline-flex; flex-direction: column; justify-content: center; align-items: center; width: 180px; min-height: 54px; padding: 4px 8px; border-radius: 10px; background: #000000; color: #FFFFFF; text-decoration: none; border: 1px dashed #9CA3AF; text-align: center; line-height: 1.25; }
-.play-slot:hover { color: #FFFFFF; border-color: #FFFFFF; }
-.play-slot .p1 { font-size: 12px; font-weight: 600; }
-.play-slot .p2 { font-size: 11px; color: var(--on-dark); }
+.store-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.play-badge { display: inline-block; line-height: 0; border-radius: 8px; }
+.play-badge img { display: block; width: 155px; height: 60px; }
+/* The App Store badge is shown exactly as Apple supplies it: no filter, opacity or recolouring. */
+.app-store-soon { display: inline-flex; align-items: center; gap: 10px; }
+.app-store-soon img { display: block; width: 120px; height: 40px; }
+.app-store-soon .soon { font-size: 14px; color: var(--muted); }
+.dark .app-store-soon .soon { color: var(--on-dark); }
 
 /* Footer */
 .site-footer { display: flex; flex-wrap: wrap; gap: 12px 28px; padding-top: 32px; padding-bottom: 48px; font-size: 14px; color: var(--muted); }

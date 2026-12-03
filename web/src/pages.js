@@ -61,9 +61,20 @@ function footer(kind) {
 }
 
 /** The Google Play badge slot. TIM: replace with Google's official badge artwork. */
-export function playSlot({ href = SITE.playUrl, note = "(Google's badge goes here)", attrs = '' } = {}) {
-  // When the real badge is in: <a ...><img src="/assets/google-play-badge.png" alt="Get it on Google Play" width="180" height="54"></a>
-  return html`<a class="play-slot" href="${href}" data-placeholder="google-play-badge"${raw(attrs)}><span class="p1">Get it on Google Play</span><span class="p2">${note}</span></a>`;
+/**
+ * The store badges: Google Play's official badge (a link to the Play listing, or with
+ * data-play-link the listing with the list as referrer), and Apple's App Store badge beside
+ * it with "Coming soon to iPhone". Both images are unmodified and served from this site.
+ * The App Store badge is a plain image, not a link (Do isn't on iPhone yet).
+ * Sizing: the Play PNG (646 by 250) has Google's transparent padding built in; at 60 px tall
+ * its visible badge is about 40 px, the same height as the App Store badge (Google asks for
+ * the Play badge to be the same size or larger than other stores' badges, padding kept).
+ */
+export function storeBadges({ href = SITE.playUrl, attrs = '' } = {}) {
+  return html`<div class="store-badges">
+<a class="play-badge" href="${href}"${raw(attrs)}><img src="${ASSET_BASE}/badges/google-play-badge.png" alt="Get it on Google Play" width="155" height="60"></a>
+<span class="app-store-soon"><img src="${ASSET_BASE}/badges/app-store-badge.svg" alt="Download on the App Store (coming soon)" width="120" height="40"><span class="soon">Coming soon to iPhone</span></span>
+</div>`;
 }
 
 export function layout({ path, title, description, body, current = null, footerKind = 'guide', scripts = ['site.js'], jsonLd = [], noindex = false, ogType = 'website', canonicalUrl = true }) {
@@ -152,10 +163,10 @@ export function homePage(model) {
 <h1 class="display h-hero">Do. It won't let you forget.</h1>
 <p class="lede">Do rings on time and keeps nagging until you mark it done. Add things yourself, let your AI assistant add them, or start with the stuff most people forget.</p>
 <div id="get" class="row">
-${playSlot()}
+${storeBadges()}
 <a class="btn btn-outline btn-lg" href="${GUIDE_PATH}">Browse Stuff You Should Do</a>
 </div>
-<p class="small">For Android phones. iPhone coming later.</p>
+<p class="small">For Android phones.</p>
 </div>
 <div class="hero-phone">
 <div class="phone" role="img" aria-label="A Do nag on a phone lock screen: Pick up the prescription, nagging every 5 minutes until you mark it done.">
@@ -196,10 +207,10 @@ ${popular.map((t) => html`<a class="card" href="${t.items.length > 1 ? t.path + 
 <section id="price" class="price dark" aria-labelledby="price-h">
 <div class="wrap section">
 <div class="price-copy">
-<h2 id="price-h" class="display h-section" data-pricing-line>Stuff You Should Do is always free. Your own reminders: 5 free, or go Unlimited.</h2>
-<p>See Google Play for the Unlimited price where you are. No ads, ever. AI assistants are free for everyone. If you stop paying, your reminders keep nagging.</p>
+<h2 id="price-h" class="display h-section" data-pricing-line>Free to download. Stuff You Should Do is always free. Do Unlimited is an optional yearly subscription on Google Play.</h2>
+<p>See Google Play for the Unlimited price where you are. No ads, ever. AI assistants are included for everyone. If you stop paying, your reminders keep nagging.</p>
 </div>
-${playSlot()}
+${storeBadges()}
 </div>
 </section>
 </main>`;
@@ -525,7 +536,7 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 <h2>Send it to Do</h2>
 <p>Install Do and your list is waiting when you open it. You confirm each item before anything is added.</p>
 <div class="row gap-10">
-${playSlot({ note: '(badge goes here; links with your list)', attrs: ' data-play-link' })}
+${storeBadges({ attrs: ' data-play-link' })}
 <a class="btn btn-on-dark btn-lg" href="#" data-app-link>Already have Do? Open it</a>
 </div>
 <div class="code-row">
@@ -570,7 +581,7 @@ export function landingPage() {
 <h2>Send it to Do</h2>
 <p>Install Do and your list is waiting when you open it. You confirm each item before anything is added.</p>
 <div class="row gap-10">
-${playSlot({ note: '(badge goes here; links with this list)', attrs: ' data-play-link' })}
+${storeBadges({ attrs: ' data-play-link' })}
 <a class="btn btn-on-dark btn-lg" href="#" data-app-link>Already have Do? Open it</a>
 </div>
 <div class="code-row">

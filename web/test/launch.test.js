@@ -3,7 +3,7 @@
 // assets, the sitemap and robots.txt.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, mkdtempSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { loadModel, buildModel, loadJson, CATALOGUE_PATH, ORDINALS_PATH, FREQUENCIES_PATH, GUIDE_PATH, isIsoDate } from '../src/catalogue.js';
@@ -125,7 +125,7 @@ test('launch: the home page has no search box, so no button can look attached to
   const h = mainOf(byPath.get('/').html);
   assert.equal(/<form|<input|role="search"/.test(h), false);
   // Its buttons sit in their own row under the intro, not beside a field.
-  assert.match(h, /<div id="get" class="row">\s*<a class="play-slot"[\s\S]*?<a class="btn btn-outline btn-lg" href="\/stuff-you-should-do\/">Browse Stuff You Should Do<\/a>\s*<\/div>/);
+  assert.match(h, /<div id="get" class="row">\s*<div class="store-badges">[\s\S]*?<a class="btn btn-outline btn-lg" href="\/stuff-you-should-do\/">Browse Stuff You Should Do<\/a>\s*<\/div>/);
 });
 
 /* ---------- Share image and tags ---------- */
@@ -210,8 +210,64 @@ test('launch (QA L1): only a known topic id goes into the suggestion; the fields
 
 test('launch: the go-live guard lists what is left, and passes once it is all done', () => {
   const left = goLiveProblems(pages).map((l) => l.what);
-  assert.equal(left.length, 5, left.join('; '));
-  for (const re of [/DRAFT/, /\[DATE\]/, /Governing law/, /Play badge/, /contact mailbox/]) assert.ok(left.some((w) => re.test(w)), String(re));
+  assert.equal(left.length, 4, left.join('; '));
+  for (const re of [/DRAFT/, /\[DATE\]/, /Governing law/, /contact mailbox/]) assert.ok(left.some((w) => re.test(w)), String(re));
+  assert.equal(left.some((w) => /badge/i.test(w)), false, 'the real store badges are in');
   const clean = [{ path: '/', html: '<p>Ready</p>' }];
   assert.deepEqual(goLiveProblems(clean, { ...SITE, contactEmailConfirmed: true }), []);
+});
+
+/* ---------- Store badges ---------- */
+
+test('launch: the official store badges replace the placeholder: Play links to the listing, App Store is a plain image, coming soon', () => {
+  const sha = (f) => readFileSync(new URL('../assets/badges/' + f, import.meta.url));
+  const play = sha('google-play-badge.png');
+  assert.deepEqual([play.readUInt32BE(16), play.readUInt32BE(20)], [646, 250], 'Google\'s badge with its padding, not cropped');
+  assert.match(sha('app-store-badge.svg').toString(), /^<svg[^>]*width="119\.66407" height="40"/);
+  let count = 0;
+  for (const p of pages) {
+    assert.equal(/data-placeholder="google-play-badge"|play-slot|badge goes here/.test(p.html), false, p.path);
+    for (const [block] of p.html.matchAll(/<div class="store-badges">[\s\S]*?<\/div>/g)) {
+      count++;
+      const a = block.match(/<a class="play-badge" href="([^"]+)"( data-play-link)?><img src="([^"]+)" alt="Get it on Google Play" width="155" height="60"><\/a>/);
+      assert.ok(a, p.path + ' Play badge');
+      assert.equal(a[3], ASSET_BASE + '/badges/google-play-badge.png');
+      if (!a[2]) assert.equal(unescape(a[1]), SITE.playUrl);
+      assert.ok(block.includes(`<span class="app-store-soon"><img src="${ASSET_BASE}/badges/app-store-badge.svg" alt="Download on the App Store (coming soon)" width="120" height="40"><span class="soon">Coming soon to iPhone</span></span>`), p.path);
+      // Not a link, not focusable, not changed.
+      assert.equal((block.match(/<a /g) || []).length, 1, p.path);
+      assert.equal(/tabindex|aria-disabled|opacity|filter|grayscale/.test(block), false, p.path);
+    }
+  }
+  assert.equal(count, 4, 'home (twice), My list and the list landing page');
+  const css = readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8');
+  const appCss = css.split('\n').filter((l) => /app-store-soon img/.test(l)).join(' ');
+  assert.equal(/opacity|filter|mix-blend|background/.test(appCss), false, appCss);
+});
+
+/* ---------- No free limit anywhere (Tim, 3 Dec 2026) ---------- */
+
+test('launch: no built page (text, meta, share tags) or visitor-facing script mentions a reminder limit', () => {
+  const LIMIT = /\b(5|five)\b[^.<"]{0,40}\b(free|active|reminders?)\b|\b(free|active|reminders?)\b[^.<"]{0,40}\b(5|five)\b|free limit|free tier|free for|active reminders|\blimit\w*\b[^.<"]{0,40}\breminders?\b|\breminders?\b[^.<"]{0,40}\blimit/i;
+  for (const p of pages) {
+    // The whole page, so meta descriptions, og text and alt text count too.
+    const m = unescape(p.html.replace(/<!--[\s\S]*?-->/g, ' ')).match(LIMIT);
+    assert.equal(m, null, p.path + ': ' + (m && m[0]));
+  }
+  const dir = mkdtempSync(path.join(tmpdir(), 'do-web-limit-'));
+  try {
+    build(dir);
+    const scripts = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? scripts(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []));
+    for (const f of scripts(path.join(dir, ASSET_BASE))) {
+      const strings = (readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').match(/'[^'\n]*'|"[^"\n]*"|`[^`]*`/g) || []).join(' ');
+      const m = strings.match(LIMIT);
+      assert.equal(m, null, f + ': ' + (m && m[0]));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\. Do Unlimited is an optional yearly subscription on Google Play\.</);
+  assert.match(SITE.ogImageAlt + ' ' + readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8'), /always free/);
+  assert.equal(LIMIT.test(readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8')), false, 'share image text');
+  assert.match('Your own reminders: 5 free, or go Unlimited.', LIMIT);
 });

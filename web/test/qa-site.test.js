@@ -1,3 +1,9 @@
+// Pricing (3 Dec 2026): updated by the website build agent. Tim decided the website never
+// mentions the free limit, the pricing line included, so "the free limit appears only in the
+// home pricing line" now checks that it appears nowhere, with the new pricing line pinned.
+// Store badges (3 Dec 2026): updated by the website build agent. The Play badge placeholder is
+// replaced by Google's official badge (Tim's request), so "placeholders are visibly marked" now
+// checks the real badge link instead of the dashed placeholder.
 // Launch prep (3 Dec 2026): updated by the website build agent where the launch work changed
 // what a check pinned. (1) "placeholders are visibly marked": privacy and terms are now
 // drafts for Tim's review, marked by an HTML comment (as the coordinator asked) instead of a
@@ -96,9 +102,10 @@ test('QA: placeholders are visibly marked (privacy, terms, sources, Play badge)'
     if (t.sourcesChecked) assert.ok(h.includes('<time datetime="' + t.sourcesChecked + '">'), t.id);
     else assert.equal(/Last checked/.test(h), false, t.id);
   }
-  const play = pages.flatMap((p) => [...p.html.matchAll(/<a class="play-slot"[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]));
+  const play = pages.flatMap((p) => [...p.html.matchAll(/<a class="play-badge"[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]));
   assert.ok(play.length >= 2);
-  for (const a of play) assert.match(a, /data-placeholder="google-play-badge"[\s\S]*badge goes here/);
+  for (const a of play) assert.match(a, /<img src="\/assets\/v\/[0-9a-f]{10}\/badges\/google-play-badge\.png" alt="Get it on Google Play"/);
+  assert.equal(pages.some((p) => /data-placeholder="google-play-badge"/.test(p.html)), false);
   assert.match(byPath.get('/suggest/').html, /<a href="mailto:([^"?]+)\?subject=[^"]*" data-mailto>\1<\/a>/);
 });
 
@@ -282,16 +289,16 @@ test('QA Spec 17: no region text, picker or data anywhere on the built site', ()
   for (const item of catalogue.items) for (const k of ['localRules', 'rulesVary', 'regions', 'hiddenIn']) assert.equal(k in item, false, item.id + ' ' + k);
 });
 
-test('QA Spec 17: the free limit appears only in the home pricing line', () => {
+test('QA Spec 17 (as changed 3 Dec 2026): the free limit appears nowhere, the home pricing line included', () => {
   const limit = /\b(5|five)\b[^.]{0,40}\b(free|reminders?|active|pre-?tick|slots?)\b|\b(free|pre-?tick)[^.]{0,30}\b(5|five)\b|\bfree limit\b|\bA\$/i;
   const hits = [];
   for (const p of pages) {
-    const text = visible(p.html.replace(/<h2 [^>]*data-pricing-line>[^<]*<\/h2>/, ' '));
+    const text = visible(p.html);
     const m = text.match(limit);
     if (m) hits.push(p.path + ': ' + m[0]);
   }
   assert.deepEqual(hits, []);
-  assert.match(byPath.get('/').html, /data-pricing-line>Stuff You Should Do is always free\. Your own reminders: 5 free, or go Unlimited\.</);
+  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\. Do Unlimited is an optional yearly subscription on Google Play\.</);
 });
 
 test('QA Spec 17: customer-facing text is US English (no tyre, colour, rego, licence, organise, centre, favour, metre, cheque, kerb, aluminium)', () => {

@@ -232,7 +232,8 @@ test('Spec 17: every page is US English: lang="en-US" and og:locale en_US', () =
   }
 });
 
-const PRICING_LINE = 'Stuff You Should Do is always free. Your own reminders: 5 free, or go Unlimited.';
+// Tim, 3 Dec 2026: the website never mentions the free limit, the pricing line included.
+const PRICING_LINE = 'Free to download. Stuff You Should Do is always free. Do Unlimited is an optional yearly subscription on Google Play.';
 
 test('Spec 17: the home page pricing line, no A$, and Google Play for the price', () => {
   const home = byPath.get('/').html;
@@ -242,13 +243,13 @@ test('Spec 17: the home page pricing line, no A$, and Google Play for the price'
   for (const [f, src] of jsFiles) assert.equal(/A\$|\$\d/.test(jsStrings(src)), false, f);
 });
 
-test('Spec 17 AT 8: no page or script mentions a limit of 5 apart from the pricing line', () => {
-  const LIMIT = /\b(5|five)\b[^.]{0,40}\b(free|active|reminders?|pre-?tick\w*|slots?)\b|\b(free|active|pre-?tick\w*|keep|up to|at most)\b[^.]{0,40}\b(5|five)\b|free limit|free tier/i;
+test('Spec 17 AT 8 (as changed 3 Dec 2026): no page or script mentions a reminder limit, the pricing line included', () => {
+  const LIMIT = /\b(5|five)\b[^.]{0,40}\b(free|active|reminders?|pre-?tick\w*|slots?)\b|\b(free|active|pre-?tick\w*|keep|up to|at most)\b[^.]{0,40}\b(5|five)\b|free limit|free tier|free for|active reminders|\blimit\w*\b[^.]{0,40}\breminders?\b|\breminders?\b[^.]{0,40}\blimit/i;
   let pricing = 0;
   for (const p of pages) {
     const text = readerText(p.html);
     pricing += text.split(PRICING_LINE).length - 1;
-    const m = text.split(PRICING_LINE).join(' ').match(LIMIT);
+    const m = text.match(LIMIT);
     assert.equal(m, null, p.path + ': ' + (m && m[0]));
   }
   assert.equal(pricing, 1, 'the pricing line appears once, on the home page');
@@ -259,6 +260,10 @@ test('Spec 17 AT 8: no page or script mentions a limit of 5 apart from the prici
   assert.match('so we pre-tick up to 5', LIMIT);
   assert.match('Free for 5 active reminders', LIMIT);
   assert.match('Keep 5 for free', LIMIT);
+  assert.match('Your own reminders: 5 free, or go Unlimited.', LIMIT);
+  assert.match('a limit on active reminders', LIMIT);
+  assert.match('AI assistants are free for everyone', LIMIT);
+  assert.equal(LIMIT.test(PRICING_LINE), false);
 });
 
 /* ---------- 6. Section F fixes ---------- */

@@ -1,7 +1,7 @@
 // The go-live guard: fails while anything marked for Tim is still in the site. Not part of
 // npm test (the site is meant to carry these until launch); run it before the production deploy.
 // It renders every page and lists what's left: DRAFT comments on privacy and terms, the
-// "[DATE]" placeholders, the placeholder contact mailbox and the Google Play badge placeholder.
+// "[DATE]" placeholders and the placeholder contact mailbox. (The store badges are the real ones.)
 // Usage: npm run check-golive
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +14,6 @@ const CHECKS = [
   { what: 'DRAFT comment (privacy and terms drafts not yet signed off; remove DRAFT and TERMS_DRAFT in src/pages.js)', test: (h) => /<!--\s*DRAFT\b/.test(h) },
   { what: '"[DATE]" placeholder (set the "Last updated" date)', test: (h) => h.includes('[DATE]') },
   { what: 'Governing law placeholder in the terms', test: (h) => h.includes('[Governing law') },
-  { what: 'Google Play badge placeholder (see playSlot in src/pages.js)', test: (h) => h.includes('data-placeholder="google-play-badge"') },
 ];
 
 /** What's left before going live, as [{ what, pages }]. Empty when ready. */

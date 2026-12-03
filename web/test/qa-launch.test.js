@@ -1,3 +1,7 @@
+// Store badges (3 Dec 2026): updated by the website build agent. The official store badges
+// (PNG and SVG) are fingerprinted with the stylesheet and scripts, as the coordinator asked, so
+// "never long-lived" for images now excepts the content-hashed folder only; everything else
+// is unchanged.
 // QA, launch prep (3 Dec 2026, against a151a5d). Independent checks of caching, fingerprinted
 // assets, the suggest email, share tags, the Source links workflow and check-sources, and the
 // "Last checked" dates. Tests marked "QA: fails until ..." expose real bugs and fail on purpose.
@@ -43,7 +47,7 @@ test('QA launch: every built file gets exactly one Cache-Control; only fingerpri
       assert.equal(cache.length, 1, p + ': ' + JSON.stringify(cache));
       const long = p.startsWith(ASSET_BASE + '/') || p.startsWith('/assets/fonts/');
       assert.equal(cache[0], long ? YEAR : FRESH, p);
-      if (/\.(html|xml|txt|json|png|svg)$/.test(p) && !p.startsWith('/assets/fonts/')) assert.equal(cache[0], FRESH, p + ' must revalidate');
+      if (/\.(html|xml|txt|json|png|svg)$/.test(p) && !p.startsWith('/assets/fonts/') && !p.startsWith(ASSET_BASE + '/badges/')) assert.equal(cache[0], FRESH, p + ' must revalidate');
     }
     // Pretty URLs, /l/ links and the 404 are HTML too.
     for (const p of ['/', '/my-list/', '/stuff-you-should-do/', '/l/082G21BD', '/l/082G21BD/', '/nope/', '/privacy']) assert.deepEqual(values(p, 'Cache-Control'), [FRESH], p);
