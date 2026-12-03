@@ -80,7 +80,7 @@
   {
     "id": "home-hot-water-check",
     "category": "home",
-    "title": "Check the water heater",
+    "title": "Check the water heater (hot water system)",
     "why": "Look around the unit for leaks, rust or scorch marks. If the manufacturer's instructions say to test the relief valve lever, lift it gently and keep clear of the hot water. Leave gas, electrical and valve repairs to a licensed plumber or electrician, and call your gas company's emergency line if you smell gas.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
@@ -133,7 +133,7 @@
     "id": "home-leak-check",
     "category": "home",
     "title": "Check for leaks around the house",
-    "why": "Look under sinks, around toilets and faucets, and at the water heater's overflow pipe for drips, damp, stains or a musty smell. Call a licensed plumber to fix what you find.",
+    "why": "Look under sinks, around toilets and faucets (taps), and at the water heater's overflow pipe for drips, damp, stains or a musty smell. Call a licensed plumber to fix what you find.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
@@ -146,7 +146,7 @@
     "id": "home-water-meter-test",
     "category": "home",
     "title": "Do a water meter leak test",
-    "why": "Turn off every faucet and water-using appliance, including sprinklers, and let toilets finish filling. Read the water meter, then again after an hour without using water. If it has moved, or its small leak indicator is turning, call a licensed plumber.",
+    "why": "Turn off every faucet (tap) and water-using appliance, including sprinklers, and let toilets finish filling. Read the water meter, then again after an hour without using water. If it has moved, or its small leak indicator is turning, call a licensed plumber.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
@@ -184,7 +184,7 @@
   {
     "id": "renter-contents-insurance",
     "category": "renter",
-    "title": "Review your renters insurance",
+    "title": "Review your renters (contents) insurance",
     "why": "Your landlord's insurance usually won't cover your belongings, so check your renters (contents) insurance still fits.",
     "repeatFrom": "DUE_DATE",
     "suggestedMonth": null,
@@ -535,7 +535,7 @@
   {
     "id": "health-eye-test",
     "category": "health",
-    "title": "Book an eye exam",
+    "title": "Book an eye exam or sight test",
     "why": "Eye exams check your vision and eye health. Ask your eye doctor how often.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
@@ -574,7 +574,7 @@
   {
     "id": "health-prescriptions-check",
     "category": "health",
-    "title": "Check your prescriptions and repeats",
+    "title": "Check your prescription refills (repeats)",
     "why": "Checking early means you won't run out. Ask your doctor or pharmacist about your medicines.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,

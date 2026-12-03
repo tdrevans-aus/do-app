@@ -283,13 +283,13 @@ class Spec15CatalogueTest {
         assertEquals(RepeatFrom.COMPLETION, leak.repeatFrom)
         assertEquals(listOf("home"), leak.areas)
         assertEquals(listOf("*"), leak.regions)
-        listOf("sinks", "toilets", "faucets", "water heater", "damp", "stains", "musty").forEach { assertTrue(it, leak.why.contains(it)) }
+        listOf("sinks", "toilets", "faucets (taps)", "water heater", "damp", "stains", "musty").forEach { assertTrue(it, leak.why.contains(it)) }
 
         val meter = catalogue.item("home-water-meter-test")!!
         assertEquals("Do a water meter leak test", meter.title)
         assertEquals("water-leaks", meter.topic.id)
         assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), meter.interval)
-        listOf("faucet", "meter", "an hour").forEach { assertTrue(it, meter.why.contains(it)) }
+        listOf("faucet (tap)", "meter", "an hour").forEach { assertTrue(it, meter.why.contains(it)) }
 
         val report = catalogue.item("renter-report-problems")!!
         assertEquals("Report leaks, roof or gutter problems to your landlord or property manager", report.title)

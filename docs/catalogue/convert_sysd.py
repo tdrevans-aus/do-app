@@ -151,13 +151,13 @@ TOPICS = {
     "roof-gutters": ("Roof and gutters", ["home-gutters-clean", "home-roof-check"]),
     "air-conditioning": ("Air conditioning", ["home-aircon-filter-clean", "home-aircon-service"]),
     "water-leaks": ("Water leaks", ["home-leak-check", "home-water-meter-test"]),
-    "water-heater": ("Water heater", ["home-hot-water-check"]),
+    "water-heater": ("Water heater (hot water system)", ["home-hot-water-check"]),
     "termites": ("Termites", ["home-termite-inspection"]),
     "clothes-dryer": ("Clothes dryer", ["home-dryer-vent-clean"]),
     "rental-inspections": ("Inspections and condition", ["renter-inspection-prep", "renter-condition-photos"]),
     "rental-repairs": ("Repairs", ["renter-report-problems", "renter-repairs-list"]),
     "lease": ("Your lease", ["renter-lease-end-check"]),
-    "renters-insurance": ("Renters insurance", ["renter-contents-insurance"]),
+    "renters-insurance": ("Renters (contents) insurance", ["renter-contents-insurance"]),
     "car-registration": ("Car registration", ["car-rego-renewal"]),
     "car-service": ("Car service", ["car-service"]),
     "tires": ("Tires", ["car-tyre-pressure", "car-tyre-rotation"]),
@@ -418,7 +418,15 @@ SPEC17_CHANGED = {
 
 # 3 Dec 2026 (Tim): global phrasing where a US-only term would not be understood
 # elsewhere, for example GFCI → "electrical safety switches (RCD/GFCI)".
-GLOBAL_NAMES_CHANGED = {"home-safety-switch-test"}
+GLOBAL_NAMES_CHANGED = {
+    "home-safety-switch-test",
+    "home-hot-water-check",
+    "home-leak-check",
+    "home-water-meter-test",
+    "renter-contents-insurance",
+    "health-eye-test",
+    "health-prescriptions-check",
+}
 
 
 def item_version(item_id):
@@ -637,10 +645,10 @@ KEYWORDS = {
     "pets-council-registration": ["pet license", "dog license", "pet registration", "dog registration", "cat registration"],
     "health-dentist": ["dentist", "dental"],
     "health-skin-check": ["skin check"],
-    "health-eye-test": ["eye exam", "eye test", "eye doctor", "optometrist", "new glasses"],
+    "health-eye-test": ["eye exam", "eye test", "sight test", "eye doctor", "optometrist", "new glasses"],
     "health-gp-checkup": ["physical", "annual physical", "doctor appointment", "checkup", "health check-up", "gp appointment"],
     "health-flu-vaccine": ["flu shot", "flu vaccine", "flu jab"],
-    "health-prescriptions-check": ["prescription", "prescriptions", "refill", "repeat script"],
+    "health-prescriptions-check": ["prescription", "prescriptions", "refill", "refills", "repeats", "repeat script"],
     "health-first-aid-kit": ["first aid", "first aid kit"],
     "money-tax-return": ["tax return", "file taxes", "do my taxes", "lodge tax"],
     "money-insurance-renewals": ["insurance renewal", "home insurance", "insurance renewals"],

@@ -82,7 +82,7 @@
     },
     {
       "id": "water-heater",
-      "name": "Water heater",
+      "name": "Water heater (hot water system)",
       "sources": [
         {
           "label": "U.S. Department of Energy: Home energy checklist",
@@ -182,7 +182,7 @@
     },
     {
       "id": "renters-insurance",
-      "name": "Renters insurance",
+      "name": "Renters (contents) insurance",
       "sources": [
         {
           "label": "NAIC: Protect your belongings with renters insurance",
@@ -910,16 +910,16 @@
     },
     {
       "id": "home-hot-water-check",
-      "version": 3,
+      "version": 4,
       "category": "home",
       "areas": [
         "home"
       ],
       "topic": {
         "id": "water-heater",
-        "name": "Water heater"
+        "name": "Water heater (hot water system)"
       },
-      "title": "Check the water heater",
+      "title": "Check the water heater (hot water system)",
       "why": "Look around the unit for leaks, rust or scorch marks. If the manufacturer's instructions say to test the relief valve lever, lift it gently and keep clear of the hot water. Leave gas, electrical and valve repairs to a licensed plumber or electrician, and call your gas company's emergency line if you smell gas.",
       "every": "year",
       "choices": [
@@ -1083,7 +1083,7 @@
     },
     {
       "id": "home-leak-check",
-      "version": 2,
+      "version": 3,
       "category": "home",
       "areas": [
         "home"
@@ -1093,7 +1093,7 @@
         "name": "Water leaks"
       },
       "title": "Check for leaks around the house",
-      "why": "Look under sinks, around toilets and faucets, and at the water heater's overflow pipe for drips, damp, stains or a musty smell. Call a licensed plumber to fix what you find.",
+      "why": "Look under sinks, around toilets and faucets (taps), and at the water heater's overflow pipe for drips, damp, stains or a musty smell. Call a licensed plumber to fix what you find.",
       "every": "6months",
       "choices": [
         "3months",
@@ -1129,7 +1129,7 @@
     },
     {
       "id": "home-water-meter-test",
-      "version": 2,
+      "version": 3,
       "category": "home",
       "areas": [
         "home"
@@ -1139,7 +1139,7 @@
         "name": "Water leaks"
       },
       "title": "Do a water meter leak test",
-      "why": "Turn off every faucet and water-using appliance, including sprinklers, and let toilets finish filling. Read the water meter, then again after an hour without using water. If it has moved, or its small leak indicator is turning, call a licensed plumber.",
+      "why": "Turn off every faucet (tap) and water-using appliance, including sprinklers, and let toilets finish filling. Read the water meter, then again after an hour without using water. If it has moved, or its small leak indicator is turning, call a licensed plumber.",
       "every": "6months",
       "choices": [
         "3months",
@@ -1257,16 +1257,16 @@
     },
     {
       "id": "renter-contents-insurance",
-      "version": 2,
+      "version": 3,
       "category": "renter",
       "areas": [
         "renter"
       ],
       "topic": {
         "id": "renters-insurance",
-        "name": "Renters insurance"
+        "name": "Renters (contents) insurance"
       },
-      "title": "Review your renters insurance",
+      "title": "Review your renters (contents) insurance",
       "why": "Your landlord's insurance usually won't cover your belongings, so check your renters (contents) insurance still fits.",
       "every": "year",
       "choices": [
@@ -2373,7 +2373,7 @@
     },
     {
       "id": "health-eye-test",
-      "version": 2,
+      "version": 3,
       "category": "health",
       "areas": [
         "health"
@@ -2382,7 +2382,7 @@
         "id": "eye-tests",
         "name": "Eye exams"
       },
-      "title": "Book an eye exam",
+      "title": "Book an eye exam or sight test",
       "why": "Eye exams check your vision and eye health. Ask your eye doctor how often.",
       "every": "2years",
       "choices": [
@@ -2408,6 +2408,7 @@
       "keywords": [
         "eye exam",
         "eye test",
+        "sight test",
         "eye doctor",
         "optometrist",
         "new glasses"
@@ -2508,7 +2509,7 @@
     },
     {
       "id": "health-prescriptions-check",
-      "version": 2,
+      "version": 3,
       "category": "health",
       "areas": [
         "health"
@@ -2517,7 +2518,7 @@
         "id": "medicines",
         "name": "Medicines and first aid"
       },
-      "title": "Check your prescriptions and repeats",
+      "title": "Check your prescription refills (repeats)",
       "why": "Checking early means you won't run out. Ask your doctor or pharmacist about your medicines.",
       "every": "3months",
       "choices": [
@@ -2544,6 +2545,8 @@
         "prescription",
         "prescriptions",
         "refill",
+        "refills",
+        "repeats",
         "repeat script"
       ],
       "health": true,
