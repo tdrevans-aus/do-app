@@ -4333,7 +4333,7 @@
         "name": "Gas appliances"
       },
       "title": "Book a check of other gas appliances",
-      "why": "Have a qualified technician check gas stoves, dryers, and water heaters to the maker's instructions. This is separate from a furnace or heating-system service.",
+      "why": "Have a qualified professional check gas stoves, dryers, and water heaters to the maker's instructions. This is separate from a furnace or heating-system service.",
       "every": "year",
       "choices": [
         "year",
@@ -4378,7 +4378,7 @@
         "name": "Gas appliances"
       },
       "title": "Book a furnace or heating system service",
-      "why": "ENERGY STAR recommends a contractor do a pre-season check of the heating system before winter. This covers a furnace, boiler, or gas heater.",
+      "why": "ENERGY STAR recommends a professional contractor do a pre-season check of the heating system before winter. This covers a furnace, boiler, or gas heater.",
       "every": "year",
       "choices": [
         "6months",
@@ -4927,7 +4927,7 @@
         "name": "Solar systems"
       },
       "title": "Book a solar system service",
-      "why": "A service should be done by a qualified installer or electrician, or follow the maintenance schedule from your installer.",
+      "why": "A service should be done by a licensed electrician or qualified installer, or follow the maintenance schedule from your installer.",
       "every": "2years",
       "choices": [
         "year",
@@ -5417,7 +5417,7 @@
         "name": "Pool and spa safety"
       },
       "title": "Close the pool for the season",
-      "why": "Balance the water, add winter chemicals as directed, lower the level as required, and fit the cover after the swimming season.",
+      "why": "Balance the water, add winter chemicals as directed, lower the level as required, and fit the cover after the swimming season. Follow the product or a pool professional.",
       "every": "year",
       "choices": [
         "6months",
@@ -5508,7 +5508,7 @@
         "name": "Decks, fences and drains"
       },
       "title": "Book a pressure wash of siding and hard surfaces",
-      "why": "A periodic wash can remove algae, mildew, and dirt from siding, decks, and driveways. Keep pressure off windows, painted surfaces that are flaking, and electrical fittings.",
+      "why": "A periodic wash can remove algae, mildew, and dirt from siding, decks, and driveways. Keep pressure off windows, painted surfaces that are flaking, and electrical fittings. Hire a professional when the work is at height or near electrics.",
       "every": "year",
       "choices": [
         "6months",
@@ -5774,7 +5774,7 @@
         "name": "Rental admin"
       },
       "title": "Check rental utilities and plans",
-      "why": "Confirm electricity, gas, and internet are in the right name and that the plan still suits you. Energy plan choice is limited in some places.",
+      "why": "Confirm power, heating, and internet are in the right name and that the plan still suits you. Energy plan choice is limited in some places.",
       "every": "year",
       "choices": [
         "6months",
@@ -5995,7 +5995,7 @@
         "name": "Other car services"
       },
       "title": "Flush and replace the coolant",
-      "why": "Coolant intervals vary a lot by car and coolant type. Use the service book when you have one.",
+      "why": "Coolant intervals vary a lot by car and coolant type. Use the service book when you have one, or a mechanic.",
       "every": "3years",
       "choices": [
         "year",

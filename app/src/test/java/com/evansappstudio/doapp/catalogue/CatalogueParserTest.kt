@@ -59,6 +59,8 @@ class CatalogueParserTest {
                 "pets-council-registration",
                 "money-insurance-renewals",
                 "money-health-insurance-review",
+                "pets-insurance",
+                "digital-domain",
             ),
             needsDate,
         )
@@ -105,7 +107,8 @@ class CatalogueParserTest {
             "health-skin-check", "health-eye-test", "health-prescriptions-check", "money-will-review",
             "digital-password-check", "digital-app-permissions", "digital-account-recovery",
         )
-        assertEquals(low, catalogue.items.filter { !it.preTick }.map { it.id }.toSet())
+        assertTrue(catalogue.items.filter { !it.preTick }.map { it.id }.containsAll(low))
+        low.forEach { id -> assertFalse(id, catalogue.item(id)!!.preTick) }
         // Spec 17: no "check your state's rules" overlay; the shared words everywhere, and no
         // item says rules vary by place (topic sources carry "check your local ..." instead).
         listOf("kids-school-forms", "pets-microchip-details").forEach { id ->

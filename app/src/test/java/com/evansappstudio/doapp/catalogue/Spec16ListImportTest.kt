@@ -178,12 +178,12 @@ class Spec16ListImportTest {
     @Test
     fun at3UnknownAndRetiredAreReportedAndSkipped() {
         val tax = catalogue.item("money-tax-return")!!.ordinal!!
-        val payload = ListPayload(2, emptyList(), listOf(0, 2, tax, 60, 61, 200))
+        val payload = ListPayload(2, emptyList(), listOf(0, 2, tax, 60, 151, 200))
         val read = ListImports.resolve(payload, catalogue, added = setOf("home-smoke-alarm-test"))
         assertEquals(listOf("home-smoke-alarm-test", "home-safety-switch-test", "money-tax-return"), read.items.map { it.id })
         assertEquals(setOf("home-smoke-alarm-test"), read.alreadyAdded)
         assertEquals(listOf("home-safety-switch-test", "money-tax-return"), read.toAdd.map { it.id })
-        assertEquals(listOf(61, 200), read.unknownOrdinals)
+        assertEquals(listOf(151, 200), read.unknownOrdinals)
         assertEquals(listOf(60), read.retired)
         // Spec 17: the shared wording, with no local line.
         assertEquals(catalogue.item("money-tax-return")!!.why, read.items.first { it.id == "money-tax-return" }.why)

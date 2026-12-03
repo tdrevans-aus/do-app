@@ -121,7 +121,8 @@ class Spec17CatalogueTest {
     fun ordinalsAreUnchanged() {
         val table = (parseJson(repoFile("docs/catalogue/ordinals.json").readText()) as JsonValue.Obj).fields
         val ordinals = (table["ordinals"] as JsonValue.Obj).fields.mapValues { (it.value as JsonValue.Num).value.toInt() }
-        catalogue.items.forEachIndexed { index, item -> assertEquals(item.id, index, ordinals[item.id]) }
+        catalogue.items.forEach { item -> assertEquals(item.id, item.ordinal, ordinals[item.id]) }
+        assertEquals((0..59).toList() + (61..150).toList(), catalogue.items.map { it.ordinal })
         assertEquals(60, ordinals["renter-smoke-alarm-test"])
     }
 

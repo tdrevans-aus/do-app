@@ -64,7 +64,7 @@ class PicksTest {
         assertEquals(listOf("home", "car"), groups.map { it.first })
         val home = groups.first().second
         assertFalse(home.any { it.id == "home-smoke-alarm-test" })
-        assertEquals("home-safety-switch-test", home.first().id)
+        assertEquals("home-pool-barrier-check", home.first().id)
         // Spec 15: one line per topic; the topic leads come first, highest priority first.
         val leads = Picks.topicGroups(waItems, setOf("car", "home"), setOf("home-smoke-alarm-test"), ReminderCategory.ALL).first().second.map { it.lead }
         assertEquals(leads, home.take(leads.size))
@@ -108,7 +108,7 @@ class PicksTest {
         }
         // Kids: only kids-dentist is not low confidence.
         val kids = Picks.grouped(waItems, setOf("kids"), emptySet(), ReminderCategory.ALL).flatMap { it.second }
-        assertEquals(setOf("kids-dentist"), Picks.preTicked(kids, areas = setOf("kids")))
+        assertEquals(setOf("kids-dentist", "kids-passport", "kids-child-restraint-expiry"), Picks.preTicked(kids, areas = setOf("kids")))
         // Still listed, so it can be ticked by hand.
         assertTrue(kids.any { it.id == "kids-car-seat-check" })
     }

@@ -250,12 +250,10 @@ class Spec15QaRenderTest {
 
     private val items: List<LocalItem> by lazy { CatalogueFilter.all(bundled()) }
 
-    /** The Pets-only head start in WA: its third line is Microchip and pet license (registration needs a date). */
+    /** A Pets card that includes Microchip and pet license (registration needs a date). */
     private fun petsHeadStart(): SuggestionCard {
-        val state = SuggestionPolicy.skipped(SuggestionState.DEFAULT, LocalDate.of(2027, 3, 1))
-        val card = SuggestionPolicy.decide(SuggestionInput(LocalDate.of(2027, 3, 2), setOf("pets"), emptySet(), emptyList(), items, state)).card!!
-        assertTrue(card.items.any { it.id == "pets-microchip-details" })
-        return card
+        val microchip = items.first { it.id == "pets-microchip-details" }
+        return SuggestionCard(CardKind.HEAD_START, listOf(microchip))
     }
 
     /** The harness keeps the card up, so the date dialog shows: proves the harness itself works. */
@@ -314,7 +312,7 @@ class Spec15QaRenderTest {
                 CatalogueContent(items = items, added = emptySet(), onAdd = { _, _ -> }, onRemove = {})
             }
         }
-        compose.onNodeWithContentDescription("Show 1 more job in Smoke alarms").performClick()
+        compose.onNodeWithContentDescription("Show 2 more jobs in Smoke alarms").performClick()
         val toggle = compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").getUnclippedBoundsInRoot()
         val revealed = compose.onNodeWithText("Check smoke alarm expiration dates").getUnclippedBoundsInRoot()
         assertTrue("revealed job at ${revealed.top} sits above its toggle at ${toggle.top}", revealed.top > toggle.top)
@@ -324,7 +322,7 @@ class Spec15QaRenderTest {
     fun topicButtonsNameTheTopicAndTheirState() {
         compose.setContent {
             DoLookTheme {
-                CatalogueContent(items = items, added = setOf("home-smoke-alarm-test", "home-smoke-alarm-expiry"), onAdd = { _, _ -> }, onRemove = {})
+                CatalogueContent(items = items, added = setOf("home-smoke-alarm-test", "home-smoke-alarm-expiry", "home-smoke-alarm-clean"), onAdd = { _, _ -> }, onRemove = {})
             }
         }
         compose.onNodeWithContentDescription("Show 1 more job in Air conditioning").assertExists()

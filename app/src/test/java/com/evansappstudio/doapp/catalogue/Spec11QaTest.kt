@@ -123,12 +123,13 @@ class Spec11QaTest {
     fun healthNeedsDateStateRulesAndLowConfidenceAreSensible() {
         val health = catalogue.items.filter { it.health }.map { it.id }.toSet()
         val expectedHealth = catalogue.items.filter { it.category == "health" }.map { it.id }.toSet() +
-            setOf("kids-health-check", "kids-dentist", "kids-immunisation-check")
+            setOf("kids-health-check", "kids-dentist", "kids-immunisation-check", "kids-hearing-vision", "kids-health-plans")
         assertEquals(expectedHealth, health)
         assertEquals(
             setOf(
                 "renter-lease-end-check", "renter-contents-insurance", "car-rego-renewal", "car-insurance-renewal",
                 "pets-council-registration", "money-insurance-renewals", "money-health-insurance-review",
+                "pets-insurance", "digital-domain",
             ),
             catalogue.items.filter { it.needsDate }.map { it.id }.toSet(),
         )
@@ -309,18 +310,19 @@ class Spec11QaTest {
 
     @Test
     fun backoffsAreExactly14Then60Days() {
+        val car = setOf("car")
         val skipped = SuggestionPolicy.skipped(SuggestionState.DEFAULT, LocalDate.parse("2026-11-27"))
-        assertNull(SuggestionPolicy.decide(input("2026-11-27", skipped)).card)
-        assertEquals(CardKind.HEAD_START, SuggestionPolicy.decide(input("2026-11-28", skipped)).card!!.kind)
+        assertNull(SuggestionPolicy.decide(input("2026-11-27", skipped, areas = car)).card)
+        assertEquals(CardKind.HEAD_START, SuggestionPolicy.decide(input("2026-11-28", skipped, areas = car)).card!!.kind)
         val once = SuggestionPolicy.dismiss(skipped, CardKind.HEAD_START, LocalDate.parse("2026-11-28"))
-        // Day 13 hidden; nothing else qualifies in late November for a WA user with all areas except... seasonal.
-        val d13 = SuggestionPolicy.decide(input("2026-12-11", once)).card
+        // Day 13 hidden. Car only, so December school forms do not take the card.
+        val d13 = SuggestionPolicy.decide(input("2026-12-11", once, areas = car)).card
         assertTrue(d13 == null || d13.kind != CardKind.HEAD_START)
-        assertEquals(CardKind.HEAD_START, SuggestionPolicy.decide(input("2026-12-12", once)).card!!.kind)
+        assertEquals(CardKind.HEAD_START, SuggestionPolicy.decide(input("2026-12-12", once, areas = car)).card!!.kind)
         val twice = SuggestionPolicy.dismiss(once, CardKind.HEAD_START, LocalDate.parse("2026-12-12"))
         assertEquals(LocalDate.parse("2027-02-10"), SuggestionPolicy.hiddenUntil(twice, CardKind.HEAD_START))
-        assertTrue(SuggestionPolicy.decide(input("2027-02-09", twice)).card?.kind != CardKind.HEAD_START)
-        assertEquals(CardKind.HEAD_START, SuggestionPolicy.decide(input("2027-02-10", twice)).card!!.kind)
+        assertTrue(SuggestionPolicy.decide(input("2027-02-09", twice, areas = car)).card?.kind != CardKind.HEAD_START)
+        assertEquals(CardKind.HEAD_START, SuggestionPolicy.decide(input("2027-02-10", twice, areas = car)).card!!.kind)
         val thrice = SuggestionPolicy.dismiss(twice, CardKind.HEAD_START, LocalDate.parse("2027-02-10"))
         assertEquals(LocalDate.parse("2027-04-11"), SuggestionPolicy.hiddenUntil(thrice, CardKind.HEAD_START))
         // A dismissal of one kind does not hide another.
