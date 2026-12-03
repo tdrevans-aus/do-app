@@ -21,9 +21,9 @@ Do has never been released, so there are no real `do_unlock` buyers to migrate. 
 - One subscription product. One base plan, id `annual` (already named in the decision), auto-renewing, 1 year, A$9.99.
 - One introductory offer on that base plan, for new customers only: one billing period of 1 year at A$3.99, then the base plan price. Play introductory pricing is once per user.
 - Other countries' prices are Tim's call; Play converts by default. The app never hard-codes an amount.
-- **Recommended product and offer ids**, already used on the unreviewed Spec 10 branch so work is not forked without cause: product `do_unlimited`, intro offer `first-year`. The decision itself only names the `annual` base plan and says Spec 7's `do_unlock` is replaced. Tim confirms the ids when he creates the product. Those ids live only in `FreeTier` (replace `PRODUCT_ID = "do_unlock"`; add `BASE_PLAN_ID = "annual"` and `INTRO_OFFER_ID` for the intro offer).
+- **Recommended product and offer ids**, already used on the unreviewed Spec 10 branch so work is not forked without cause: product `do_unlimited`, intro offer `first-year`. **The product's public name "Do Unlimited" was approved by Tim on 3 Dec 2026.** The decision itself only names the `annual` base plan and says Spec 7's `do_unlock` is replaced. Tim confirms the ids when he creates the product. Those ids live only in `FreeTier` (replace `PRODUCT_ID = "do_unlock"`; add `BASE_PLAN_ID = "annual"` and `INTRO_OFFER_ID` for the intro offer).
 - Play Console for this base plan, already decided 28 Nov 2026: **Resubscribe on**, **Pause off**. Grace period may stay at Play's default; the app handles it as in section 3C. Account hold may stay at Play's default.
-- This spec has **no server** and no Play Developer API. Decision 11 notes that a future Do Cloud could acknowledge a Play Store resubscribe sooner. Do Cloud is not approved, and no hosting account may be used until Tim names one. Until then, the app acknowledges when it next runs after a purchase, including a resubscribe from the Play Store. If the user never opens Do within three days of a new purchase, Play may refund it. That risk is accepted here and must be called out in QA, not papered over with an unapproved server.
+- This spec's PR has **no server** and no Play Developer API. **Update 3 Dec 2026:** Tim put Do Cloud (Spec 13) into v1, so a server will exist before release, but it is built and merged separately (see `docs/roadmap/v1.md`) and no hosting account is named or may be used yet. Decision 11 notes that Do Cloud can acknowledge a Play Store resubscribe sooner; that comes with Spec 13/Spec 10, not here. Until then, the app acknowledges when it next runs after a purchase, including a resubscribe from the Play Store. If the user never opens Do within three days of a new purchase, Play may refund it. That risk is accepted here and must be called out in QA, not papered over with an unapproved server.
 
 ### B. Migration from Spec 7 code on `main`
 These are the real files on `main` today. Rename and rework them; do not leave a second INAPP purchase path.
@@ -119,7 +119,7 @@ Ship unit tests (fake billing only) for every policy case in section 5 that does
 Any test that talks to a real Play Billing flow, including an introductory price, a renewal, a cancel, a grace period or an account hold, is a **licence-tester** pass on an internal testing track, and only with Tim's go-ahead. **No real Play purchases. No spending. No licence-tester purchase without that go-ahead.** Those rows are not required to sign off the code PR.
 
 ## 4. Out of scope
-A lifetime option. A monthly plan. A free trial. Promo-code UI (Play can add offers later without a code change; assumed). Price experiments. Family Library. Ads. A server, the Play Developer API, or real-time developer notifications. Do Cloud. Creating the Play Console product or setting prices (Tim, with his go-ahead). Publishing, Data safety form changes, or a Play Console declaration. The website. The Stuff You Should Do catalogue, capture surfaces, and the new UI, except that this spec states the cap rules they must later honour. Changing backup, Auto Backup, or the alarm scheduler APIs. Building a 30-second undo if `main` does not already have one. iPhone billing. Any real or paid purchase.
+A lifetime option. A monthly plan. A free trial. Promo-code UI (Play can add offers later without a code change; assumed). Price experiments. Family Library. Ads. A server, the Play Developer API, or real-time developer notifications (Do Cloud is in v1 as of 3 Dec 2026 but is Spec 13, not this PR). Creating the Play Console product or setting prices (Tim, with his go-ahead). Publishing, Data safety form changes, or a Play Console declaration. The website. The Stuff You Should Do catalogue, capture surfaces, and the new UI, except that this spec states the cap rules they must later honour. Changing backup, Auto Backup, or the alarm scheduler APIs. Building a 30-second undo if `main` does not already have one. iPhone billing. Any real or paid purchase.
 
 ## 5. Acceptance tests (Mark)
 Setup, package, tolerance and the existing debug add / done hooks are as in Spec 7. New or updated: `FAKE_PURCHASE` and `DUMP_UNLOCK` as in section 3B. Capture `adb logcat -s DoAlarm`. The PR includes the unit tests and a small runner or an add-on to the Spec 7 runner for the scripted phone rows. Restore leftover `T_s7b_*` reminders and the fake billing state (back to `active`). Do not add a PIN on Tim's phone without his ok. Do not run a real Play purchase. Licence-tester rows are listed as later / MANUAL and are not part of this PR's sign-off.
@@ -148,19 +148,29 @@ Setup, package, tolerance and the existing debug add / done hooks are as in Spec
 
 12. **Licence testers only, later, Tim's go-ahead only.** On an internal testing track, with a Play licence tester and no real money: buy at the intro offer, confirm acknowledgement, restore after a reinstall, cancel in the Play subscriptions page and confirm the app stays `ACTIVE` until the test period ends, then `EXPIRED`, with existing reminders still firing. Grace period and account hold, if they can be produced on the test track, follow section 3C. **This row is not part of this PR's sign-off. No real Play purchases.**
 
+### 3F. Do Cloud and the obfuscated account id (added 3 Dec 2026, not part of this PR)
+Spec 13's server (`cloud/CONTRACT.md`, "Binding a purchase to this installation") will not entitle a Play purchase unless it carries `obfuscatedAccountId = base64url(SHA-256("do-account:" + uid))`, where `uid` is the Firebase Anonymous Auth id Do Cloud gives the phone. So once Do Cloud is in v1, a purchase can be bound to an obfuscated account id without any user account. That is **not** built by this spec. The rules for whoever builds it (Spec 10 rebased, or a follow-up):
+
+- The local Play query stays the fast path. Nothing in 7b depends on the server.
+- Billing still starts only after the user has unlocked the phone (section 3D). Do not sign in to Do Cloud or start a `BillingClient` during direct boot or before `UserUnlock.isUnlocked`.
+- Signing in (at most 10 seconds, as Spec 13's client does) happens when the user starts a purchase, never at app start for everyone.
+- Offline, or with Do Cloud switched off, a purchase goes ahead unbound and 7b's local result is all there is.
+- After a reinstall the anonymous id changes, so Spec 13 reports an existing subscription as `other_device` and only the local Play result applies. Do Unlimited must stay on in that case. Spec 13's build notes say this is tested.
+- Do not store the raw anonymous id in `do_entitlement` or in any backup file.
+
 ## 6. Risks
 - **Unacknowledged new purchases are refunded after three days.** Same risk as Spec 7, now also for a resubscribe started in the Play Store while Do is closed. Mitigation: acknowledge on the next start or resume. A server would close the gap; it is out of scope until Tim approves Do Cloud and names a host.
 - **Account hold and pause.** Pause is off in Console. Account hold reads as `EXPIRED` in a client-only app. Existing reminders still fire, which is the product rule. If Play's behaviour changes, AT-12 is where it is checked.
 - **Offline cache versus a refund.** A cached `ACTIVE` can outlast a refund until the next successful query. Accepted, as Spec 7.
 - **Price jump at year 2.** The paywall must show the renewal price next to the intro price. Play also sends its own renewal notice.
 - **Direct boot on current `main`.** Building this spec against `main` without the PR #8 lazy-prefs fix would reintroduce a credential-storage crash. Take that fix, or land after PR #8.
-- **Unreviewed Spec 10 code.** Reusing it without checking the 2 Dec catalogue rule, the undo rule, and this spec's direct-boot and "no server" requirements would ship the wrong product.
+- **Unreviewed Spec 10 code.** Reusing it without checking the 2 Dec catalogue rule, the undo rule, and this spec's direct-boot requirement, and (since 3 Dec 2026) Spec 13's obfuscated account id binding, would ship the wrong product.
 
 ## 7. Gareth calls
 Defaults the builder should use, unless Tim walks them back:
 
 1. **Product ids.** Use `do_unlimited`, base plan `annual`, intro offer `first-year`, unless Tim has already created different ids in Play Console. Tell him those ids before he creates the product.
-2. **No server in this PR.** "Active" means a successful `queryPurchasesAsync` for this `SUBS` product returned a `PURCHASED` purchase, or the cache still says so after a failed query.
+2. **No server in this PR** (Do Cloud is in v1 but separate, section 3F). "Active" means a successful `queryPurchasesAsync` for this `SUBS` product returned a `PURCHASED` purchase, or the cache still says so after a failed query.
 3. **`EXPIRED` is the free cap plus different copy.** Nothing stops nagging. Nothing is deleted.
 4. **Debug fake starts `ACTIVE`.** Tests that need the cap lock it first.
 5. **The old `do_unlock` INAPP path is removed**, not kept beside the subscription.

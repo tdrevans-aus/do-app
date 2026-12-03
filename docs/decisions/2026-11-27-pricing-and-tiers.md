@@ -48,13 +48,32 @@ The 28 Nov and 2 Dec additions in this document still stand, including: Resubscr
 
 Housekeeping on "Still open" below: the free-trial bullet is already settled by the 2 Dec "No trial" decision. The bullet on where the repeating cap is removed: PR #8 already drops it in commit `ce9048a` (and `FreeTier` on that branch keeps only `ACTIVE_REMINDER_CAP = 5`). That can stay the place it is removed, once Tim says to merge.
 
+## Decided 3 Dec 2026 (Tim)
+
+Tim answered four questions (AWST, 3 Dec 2026). The support email was corrected a few minutes after the first answer; the corrected address is the one that counts.
+
+1. **Do Cloud (the server) is IN v1.** This reverses the earlier PM plan of a no-server v1. Do Cloud is Spec 13 (`specs/13-do-cloud-v1.md`, draft PR #14, branch `do/spec-13-android-client`): Firebase Cloud Functions and Firestore, Firebase Anonymous Auth, FCM data pushes, MCP and REST with OAuth for assistants, and server-side Play purchase checks. It is not deployed. Tim has not yet named a Firebase or Google Cloud account or approved any account setup. See `docs/roadmap/v1.md`.
+2. **The paid product is named "Do Unlimited".** Play product id `do_unlimited`, base plan `annual`, intro offer `first-year`, as in Spec 7b and Spec 10.
+3. **The website is in US English** (and so is the Play listing copy). Internal docs stay in Australian English.
+4. **Support email: `evansappstudio@gmail.com`.** It is used on the website (privacy, terms, suggest page) and the Play listing. `evans.studio@gmail.com` was a mistake in Tim's first message and must not be used anywhere. `hello@evansappstudio.co.uk` was a placeholder in the website config and is replaced.
+
+Unchanged and still standing: A$3.99 the first year then A$9.99 a year, no lifetime option, no trial, the repeating cap dropped, the free limit is 5 active reminders and **the website never mentions it**.
+
+Knock-on effects of decision 1 (details in `docs/roadmap/v1.md` and `docs/play/listing-plan.md`):
+
+- Decision 3 above ("all AI assistant features are free", rate limits for everyone) and decision 5 (agent-made reminders count towards the 5) are now v1 behaviour, not v2.
+- Spec 13's server only entitles a Play purchase that carries an obfuscated account id derived from the Do Cloud anonymous ID. Spec 7b's client-only billing is still the first step; the binding arrives with the Do Cloud client (see Spec 7b section 3F).
+- "No account" can still be said in the sense of no sign-up or login (Anonymous Auth), but "your data never leaves your phone" and "no server" can no longer be said. The privacy policy and the Play Data safety form change.
+- Hosting and accounts: Spec 13 uses Firebase in Sydney (`australia-southeast1`) on the Blaze plan. Tim must name the account before anything is created.
+
 ## Still open
 
 - **Free trial:** whether to add a short free trial of the paid tier on top of the A$3.99 first year. **Settled 2 Dec 2026: no trial.** Revisit only if too few people pay after launch, as that day's note says.
 - **Where the repeating cap is removed:** from open PR #8 before it merges, or in a later spec after it merges. **Update 3 Dec 2026:** PR #8 already removes it in `ce9048a`. Tim has confirmed the cap is dropped. Merge of PR #8 still needs his OK after the remaining quiet-hours tests.
-- **Name:** "Stuff You Should Do" or "Stuff You Can Do". A trademark check is needed either way ("Stuff You Should Know" is a well-known podcast).
+- **Name of the paid product:** settled 3 Dec 2026, "Do Unlimited".
+- **Name of the catalogue:** "Stuff You Should Do" or "Stuff You Can Do". A trademark check is needed either way ("Stuff You Should Know" is a well-known podcast).
 - **Catalogue scope:** Australian-first (rego, state smoke alarm rules) or global.
-- **Spec 9 groundwork and the cloud agent API** are still not approved, and no hosting account may be used until Tim names one.
+- **Spec 9 groundwork and the cloud agent API:** settled 3 Dec 2026, Do Cloud is in v1. Still open: which Firebase / Google Cloud account hosts it. No hosting account may be used or created until Tim names it.
 
 ## What this changes in the code (for a later spec, not done here)
 
