@@ -103,6 +103,10 @@
         {
           "label": "University of Florida IFAS: Termite prevention and control",
           "url": "https://ask.ifas.ufl.edu/publication/IN1277"
+        },
+        {
+          "label": "University of Florida IFAS: Termite prevention and control",
+          "url": "https://edis.ifas.ufl.edu/publication/IN1277"
         }
       ],
       "sourcesNote": "Advice varies by place; check your local pest control licensing authority."
@@ -525,8 +529,12 @@
       "name": "Bills and subscriptions",
       "sources": [
         {
-          "label": "FTC: Free trials, auto-renewals and subscriptions",
-          "url": "https://consumer.ftc.gov/articles/getting-and-out-free-trials-auto-renewals-and-negative-option-subscriptions"
+          "label": "FTC: Tried to cancel a service but couldn't?",
+          "url": "https://consumer.ftc.gov/consumer-alerts/2022/11/tried-cancel-service-couldnt-learn-steps-take"
+        },
+        {
+          "label": "FTC: The pros and cons of free trials, auto-renewals and subscriptions",
+          "url": "https://consumer.ftc.gov/consumer-alerts/2023/03/pros-cons-free-trials-auto-renewals-subscriptions"
         },
         {
           "label": "Energy Made Easy (Australia): Compare energy plans",
@@ -555,16 +563,16 @@
       "name": "Your will",
       "sources": [
         {
-          "label": "American Bar Association",
-          "url": "https://www.americanbar.org/"
+          "label": "State Bar of Wisconsin: Wills and estate planning",
+          "url": "https://www.wisbar.org/forPublic/INeedInformation/Pages/Wills-Estate-Planning.aspx"
         },
         {
-          "label": "GOV.UK: Update your will",
-          "url": "https://www.gov.uk/make-will/updating-your-will"
+          "label": "American Bar Association: Wills",
+          "url": "https://www.americanbar.org/groups/public_education/resources/law_issues_for_consumers/wills.html"
         },
         {
-          "label": "Moneysmart (Australia): Wills and powers of attorney",
-          "url": "https://moneysmart.gov.au/plan-for-your-retirement/wills-and-powers-of-attorney"
+          "label": "National Institute on Aging: Getting your affairs in order",
+          "url": "https://www.nia.nih.gov/health/advance-care-planning/getting-your-affairs-order-checklist-documents-prepare-future"
         }
       ],
       "sourcesNote": "Advice varies by place; check your local legal aid service or a lawyer."

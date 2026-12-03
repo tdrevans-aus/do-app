@@ -47,7 +47,10 @@ const DNS_CODES = new Set(['ENOTFOUND', 'EAI_AGAIN', 'EAI_NONAME', 'EAI_NODATA']
 function errorCode(e) {
   if (e?.name === 'TimeoutError' || e?.name === 'AbortError' || e?.cause?.name === 'TimeoutError') return 'TIMEOUT';
   const code = e?.cause?.code || e?.code;
-  return typeof code === 'string' ? code : e?.name || 'ERROR';
+  if (typeof code === 'string') return code;
+  // No code (for example too many redirects): keep the reason so the summary says something.
+  const why = e?.cause?.message || e?.message;
+  return why ? `${e?.name || 'Error'}: ${String(why).slice(0, 80)}` : e?.name || 'ERROR';
 }
 
 async function request(url, method, timeoutMs) {

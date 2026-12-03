@@ -220,6 +220,7 @@ SOURCES = {
     "termites": ("pest control licensing authority", [
         ("EPA: Termites, how to identify and control them", "https://www.epa.gov/safepestcontrol/termites-how-identify-and-control-them"),
         ("University of Florida IFAS: Termite prevention and control", "https://ask.ifas.ufl.edu/publication/IN1277"),
+        ("University of Florida IFAS: Termite prevention and control", "https://edis.ifas.ufl.edu/publication/IN1277"),
     ]),
     "clothes-dryer": ("fire department or fire service", [
         ("U.S. Fire Administration: Clothes dryer fire safety", "https://www.usfa.fema.gov/downloads/pdf/publications/clothes_dryer_fire_safety_flyer.pdf"),
@@ -332,7 +333,8 @@ SOURCES = {
         ("GOV.UK: Driving and transport", "https://www.gov.uk/browse/driving"),
     ]),
     "bills": ("consumer protection agency", [
-        ("FTC: Free trials, auto-renewals and subscriptions", "https://consumer.ftc.gov/articles/getting-and-out-free-trials-auto-renewals-and-negative-option-subscriptions"),
+        ("FTC: Tried to cancel a service but couldn't?", "https://consumer.ftc.gov/consumer-alerts/2022/11/tried-cancel-service-couldnt-learn-steps-take"),
+        ("FTC: The pros and cons of free trials, auto-renewals and subscriptions", "https://consumer.ftc.gov/consumer-alerts/2023/03/pros-cons-free-trials-auto-renewals-subscriptions"),
         ("Energy Made Easy (Australia): Compare energy plans", "https://www.energymadeeasy.gov.au/"),
     ]),
     "retirement": ("retirement savings regulator", [
@@ -340,9 +342,9 @@ SOURCES = {
         ("U.S. Department of Labor: Retirement Savings Lost and Found", "https://lostandfound.dol.gov/"),
     ]),
     "will": ("legal aid service or a lawyer", [
-        ("American Bar Association", "https://www.americanbar.org/"),
-        ("GOV.UK: Update your will", "https://www.gov.uk/make-will/updating-your-will"),
-        ("Moneysmart (Australia): Wills and powers of attorney", "https://moneysmart.gov.au/plan-for-your-retirement/wills-and-powers-of-attorney"),
+        ("State Bar of Wisconsin: Wills and estate planning", "https://www.wisbar.org/forPublic/INeedInformation/Pages/Wills-Estate-Planning.aspx"),
+        ("American Bar Association: Wills", "https://www.americanbar.org/groups/public_education/resources/law_issues_for_consumers/wills.html"),
+        ("National Institute on Aging: Getting your affairs in order", "https://www.nia.nih.gov/health/advance-care-planning/getting-your-affairs-order-checklist-documents-prepare-future"),
     ]),
     "backups": ("cyber security agency", [
         ("CISA: Individuals and families", "https://www.cisa.gov/audiences/individuals-and-families"),
