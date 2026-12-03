@@ -2,7 +2,7 @@
 // guide search and the suggest form. The pages work as plain HTML without it; this adds the list.
 import { getList, addItems, removeItems, onListChange, loadCatalogue } from './store.js';
 import { howText, addAllLabel } from './lib/text.js';
-import { suggestionText, suggestionMailto } from './lib/suggest.js';
+import { suggestionText, suggestionMailto, knownTopic, MAILTO_MAX } from './lib/suggest.js';
 import { copyText } from './share.js';
 
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -156,11 +156,14 @@ function bindSuggest() {
   const done = document.querySelector('[data-suggest-done]');
   const err = document.querySelector('[data-suggest-error]');
   const params = new URL(window.location.href).searchParams;
+  // Only a known topic id goes into the email: the topic isn't shown on the page, so a crafted
+  // link must not be able to add text the visitor never sees (QA launch prep L1).
+  const topic = knownTopic(params.get('topic'), (main.dataset.topics || '').split(' '));
   if (params.get('kind') === 'fix') form.querySelector('input[value="fix"]').checked = true;
-  if (params.get('what')) form.elements.what.value = params.get('what');
+  if (params.get('what')) form.elements.what.value = params.get('what').slice(0, form.elements.what.maxLength > 0 ? form.elements.what.maxLength : 1500);
   const text = () => suggestionText({
     kind: form.elements.kind.value, what: form.elements.what.value, often: form.elements.often.value,
-    source: form.elements.source.value, name: form.elements.name.value, topic: params.get('topic') || '',
+    source: form.elements.source.value, name: form.elements.name.value, topic,
   });
   const valid = () => {
     if (!form.elements.what.value.trim()) {
@@ -185,10 +188,16 @@ function bindSuggest() {
     e.preventDefault();
     if (!valid()) return;
     syncLinks();
+    const href = suggestionMailto(email, text());
+    // Too long for some email apps: ask for a copy and paste instead of opening one.
+    const tooLong = href.length > MAILTO_MAX;
+    done.querySelector('[data-sent-note]').hidden = tooLong;
+    done.querySelector('[data-too-long]').hidden = !tooLong;
+    done.querySelector('[data-done-title]').textContent = tooLong ? 'Copy your suggestion' : 'Almost there';
     edit.hidden = true;
     done.hidden = false;
     done.querySelector('[data-done-title]').focus();
-    window.location.href = suggestionMailto(email, text());
+    if (!tooLong) window.location.href = href;
   });
   document.querySelectorAll('[data-suggest-copy]').forEach((b) => b.addEventListener('click', () => {
     if (!done.hidden || valid()) {

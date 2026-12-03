@@ -7,6 +7,7 @@ import { GUIDE_PATH } from './catalogue.js';
 import {
   howText, questionFor, joinAnd, splitWhy, lowerFirst, intervalPhrase, sentences, addAllLabel, choicesPhrase, usDate,
 } from './lib/text.js';
+import { SUGGEST_LIMITS } from './lib/suggest.js';
 
 /** The standard share icon (three linked dots), drawn inline: no icon library. */
 export const SHARE_ICON = raw('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"></path></svg>');
@@ -611,10 +612,11 @@ ${playSlot({ note: '(badge goes here; links with this list)', attrs: ' data-play
  * suggestion filled in (a mailto: link), and "Copy my suggestion" copies the same text. The
  * address is shown as text too, so it works without either.
  */
-export function suggestPage() {
+export function suggestPage(model) {
   const email = SITE.contactEmail;
+  const topicIds = model.topics.map((t) => t.id).join(' ');
   const mailto = 'mailto:' + email + '?subject=' + encodeURIComponent('Suggestion for Stuff You Should Do');
-  const body = html`<main id="main" class="wrap wrap-form page gap-24" data-suggest data-email="${email}">
+  const body = html`<main id="main" class="wrap wrap-form page gap-24" data-suggest data-email="${email}" data-topics="${topicIds}">
 <div class="stack gap-24" data-suggest-edit>
 <div class="stack gap-10">
 <h1 class="display h-flow">Suggest something</h1>
@@ -630,16 +632,16 @@ export function suggestPage() {
 </div>
 </fieldset>
 <label>What should people remember to do?
-<input class="text-input" name="what" placeholder="For example: flush the water heater" required>
+<input class="text-input" name="what" placeholder="For example: flush the water heater" required maxlength="${SUGGEST_LIMITS.what}">
 </label>
 <label>How often, if you know
-<input class="text-input" name="often" placeholder="For example: every 2 years">
+<input class="text-input" name="often" placeholder="For example: every 2 years" maxlength="${SUGGEST_LIMITS.often}">
 </label>
 <label>Where did you hear that? (a link helps)
-<input class="text-input" name="source" type="url" inputmode="url" placeholder="https://">
+<input class="text-input" name="source" type="url" inputmode="url" placeholder="https://" maxlength="${SUGGEST_LIMITS.source}">
 </label>
 <label>Your first name, if you'd like a thank-you on the page
-<input class="text-input" name="name" placeholder="Optional" autocomplete="given-name">
+<input class="text-input" name="name" placeholder="Optional" autocomplete="given-name" maxlength="${SUGGEST_LIMITS.name}">
 </label>
 <p class="notice notice-error" data-suggest-error hidden role="alert">Tell us what people should remember to do.</p>
 <div class="row gap-10">
@@ -652,7 +654,8 @@ export function suggestPage() {
 </div>
 <div class="form-card" data-suggest-done hidden>
 <h1 class="display h-flow" tabindex="-1" data-done-title>Almost there</h1>
-<p class="body-copy">Your email app should now be open with your suggestion in it. Press send there and it comes to us. If it didn't open, copy your suggestion and email it to <a href="${mailto}" data-mailto>${email}</a>.</p>
+<p class="body-copy" data-sent-note>Your email app should now be open with your suggestion in it. Press send there and it comes to us. If it didn't open, copy your suggestion and email it to <a href="${mailto}" data-mailto>${email}</a>.</p>
+<p class="body-copy" data-too-long hidden>Your suggestion is too long to open in an email app. Copy it, then paste it into an email to ${email}.</p>
 <div class="row gap-10">
 <button type="button" class="btn btn-outline" data-suggest-copy>Copy my suggestion</button>
 <button type="button" class="btn btn-outline" data-suggest-again>Suggest another</button>
@@ -696,25 +699,28 @@ ${DRAFT}
 <ul>
 <li><strong>Your reminders stay on your phone.</strong> Do has no account. Your reminders, settings and history are stored on your phone and are not sent to us, apart from the optional Do Cloud features below.</li>
 <li><strong>Backups.</strong> Android's own backup can include Do's data in your Google account backup, if you have backup turned on in your phone's settings; Google handles that backup. You can also export or back up your reminders to a file or folder you choose. Those copies are yours, and we can't see them.</li>
-<li><strong>Payments.</strong> Do Unlimited is a subscription sold through Google Play. Google Play handles the payment, and we never see your card or payment details. Do checks with Google Play whether your subscription is active.</li>
+<li><strong>Payments.</strong> Do Unlimited is a subscription sold through Google Play. Google Play handles the payment, and we never see your card or payment details. Do checks with Google Play whether your subscription is active. So that a purchase belongs to this installation of Do, Google Play receives a one-way hash of Do's anonymous device ID (see Do Cloud below), which can't be turned back into the ID.</li>
 <li><strong>Saying a reminder.</strong> The microphone button uses your phone's own speech recognition app, which may be provided by Google or your phone maker under their terms. Do only receives the text it hears.</li>
 <li><strong>Opening a list from this site.</strong> If you install Do from a list link, Google Play passes the list code to Do so your list is waiting when you open it. You confirm each item before anything is added.</li>
 <li><strong>No ads or analytics</strong> in the app either.</li>
 </ul>
 
 <h2 id="cloud">Do Cloud (optional, for AI assistants)</h2>
-<p>Do Cloud is a small service that lets an AI assistant you connect (such as ChatGPT or Claude) add and complete reminders in Do. You don't need it to use Do. It is only used if you connect an assistant, or when you subscribe, so the purchase can be checked with Google Play.</p>
+<p>Do Cloud is a small service that lets an AI assistant you connect (such as ChatGPT or Claude) add and complete reminders in Do. You don't need it to use Do. It is only used if you connect an assistant, or when you start a Do Unlimited purchase (even if you then cancel it), so the purchase can be checked with Google Play.</p>
 <ul>
 <li><strong>An anonymous device ID, not an account.</strong> Do Cloud knows your phone by a random ID. It never asks for your name, email or phone number.</li>
 <li><strong>Push messages.</strong> To wake Do when an assistant sends something, Do Cloud uses Firebase Cloud Messaging (a Google service) and stores your phone's messaging token. The push itself carries nothing about your reminders.</li>
-<li><strong>What passes through.</strong> Requests from a connected assistant (for example a reminder title and time) pass through Do Cloud to your phone. Do Cloud keeps a copy of the reminders each assistant created, so that assistant can list them and see when they are done. An assistant sees only the reminders it created, never the rest of your list. Reminder titles are never written to our server logs.</li>
-<li><strong>Subscriptions.</strong> When you subscribe, Do Cloud checks the purchase with Google Play and keeps a record of whether it is active.</li>
-<li><strong>Where it is kept.</strong> Do Cloud runs on Google Cloud (Firebase) in Sydney, Australia (region australia-southeast1).</li>
+<li><strong>What passes through.</strong> Requests from a connected assistant (for example a reminder title and time) pass through Do Cloud to your phone. Do Cloud keeps a copy of the reminders each assistant created, so that assistant can list them and see when they are done. Reminder titles are never written to our server logs.</li>
+<li><strong>What an assistant sees.</strong> A connected assistant sees what you ask it to do, plus the reminders it created and whether each is done. It never sees the rest of your list. What you tell the assistant, and what it gets back from Do, is handled by the assistant's own provider (such as OpenAI or Anthropic) under that provider's privacy policy, not ours.</li>
+<li><strong>Purchases.</strong> When you start a Do Unlimited purchase, Do signs in to Do Cloud with its anonymous ID so the purchase can be checked with Google Play. Do Cloud then keeps a record of whether your subscription is active.</li>
+<li><strong>Where it is kept.</strong> Do Cloud's database and functions run on Google Cloud in Sydney, Australia (region australia-southeast1). Sign-in (the anonymous ID), push messages and the pages you see when connecting an assistant use Google's global Firebase services, so they are not limited to Australia.</li>
+<li><strong>Request logs.</strong> Like any web service, Google Cloud keeps standard logs of requests to Do Cloud, such as the IP address, the time and the address asked for, to run the service and keep it secure. We don't use them to identify you.</li>
 <li><strong>How long it is kept.</strong> Requests are deleted 7 days after they finish or expire. Activity records (such as "done" or "snoozed", without titles) are kept for 30 days. An assistant's copy of its reminders is kept while it is connected. If a phone hasn't checked in for 180 days, everything about it is deleted.</li>
-<li><strong>Deleting it.</strong> Disconnecting an assistant in Do (Assistants screen) deletes its access and everything Do Cloud holds for it straight away. You can also turn assistants off. If you uninstall Do, its Do Cloud data is deleted after 180 days, or sooner if you email us.</li>
+<li><strong>Deleting it.</strong> Do Cloud deletes data automatically after the periods above. To remove it yourself: disconnecting an assistant in Do (Assistants screen) deletes its reminders, activity and requests straight away, and ends its access; a record that its access was revoked, with no reminder details, is kept for 30 days. Disconnect your assistants before you uninstall Do. After you uninstall, whatever is left is deleted once your phone hasn't checked in for 180 days.</li>
 </ul>
 
 <h2 id="children">Children</h2>
+<!-- TIM: this line must match the target audience set in the Play Console (App content, Target audience and content). Change it if that setting changes. -->
 <p>Do and this website are not directed at children under 13, and we don't knowingly collect information from them.</p>
 
 <h2 id="changes">Changes</h2>
@@ -727,10 +733,13 @@ ${DRAFT}
   return layout({ path: '/privacy/', title: 'Privacy: Do', description: 'How the Do website and app handle your information: no accounts, no ads, no analytics, and your reminders stay on your phone.', body });
 }
 
+// Terms only: a governing law clause is still to be decided. It stays in the comment, not on the page.
+const TERMS_DRAFT = raw('<!-- DRAFT for Tim to review before launch (launch prep, 3 Dec 2026). Check every point against the live app, Do Cloud and Vercel, and set the date. [Governing law: to be decided by Tim] -->');
+
 export function termsPage() {
   const email = SITE.contactEmail;
   const body = html`<main id="main" class="wrap wrap-form page legal">
-${DRAFT}
+${TERMS_DRAFT}
 <h1 class="display h-flow">Terms</h1>
 <p>These terms cover this website and the Do app, made by ${SITE.publisher}. By using them you agree to these terms.</p>
 
