@@ -28,8 +28,9 @@ import com.evansappstudio.doapp.backup.BackupController
 import com.evansappstudio.doapp.backup.BackupHealth
 import com.evansappstudio.doapp.backup.BackupStore
 import com.evansappstudio.doapp.billing.EntitlementStore
-import com.evansappstudio.doapp.billing.UnlockBilling
-import com.evansappstudio.doapp.billing.createUnlockBilling
+import com.evansappstudio.doapp.billing.SubscriptionBilling
+import com.evansappstudio.doapp.billing.SubscriptionState
+import com.evansappstudio.doapp.billing.createSubscriptionBilling
 import com.evansappstudio.doapp.data.AppDatabase
 import com.evansappstudio.doapp.data.MIGRATION_1_2
 import com.evansappstudio.doapp.data.MIGRATION_2_3
@@ -56,8 +57,8 @@ class AppContainer(context: Context) {
     val zones = ZoneMemory(appContext)
     val entitlement = EntitlementStore(appContext)
     val backupStore = BackupStore(appContext)
-    /** Built on first use after unlock: both implementations read [entitlement] when created. */
-    val billing: UnlockBilling by lazy { createUnlockBilling(appContext, entitlement) }
+    /** Built on first use after unlock: it reads [entitlement] when created. */
+    val billing: SubscriptionBilling by lazy { createSubscriptionBilling(appContext, entitlement) }
     private val billingStarted = java.util.concurrent.atomic.AtomicBoolean(false)
     val health = HealthMonitor(
         appContext,
@@ -89,7 +90,8 @@ class AppContainer(context: Context) {
             unlocked = { UserUnlock.isUnlocked(appContext) },
             zones = zones,
             weekStart = { settings.weekStart() },
-            paidUnlocked = { entitlement.read().unlocked },
+            // The entitlement cache is credential-protected: never read it before the first unlock.
+            paidUnlocked = { UserUnlock.isUnlocked(appContext) && SubscriptionState.of(entitlement.read()).liftsCap },
             inTransaction = { body -> database.withTransaction { body() } },
             onCommitted = { backup.noteChange() },
             quietConfig = { quiet.read() },
