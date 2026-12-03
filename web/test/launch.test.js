@@ -11,7 +11,8 @@ import { renderSite, build } from '../src/build.js';
 import { notFoundPage } from '../src/pages.js';
 import { SITE } from '../src/config.js';
 import { ASSET_BASE, ASSET_VERSION, assetVersion } from '../src/assets.js';
-import { suggestionText, suggestionMailto } from '../src/lib/suggest.js';
+import { suggestionText, suggestionMailto, knownTopic, SUGGEST_LIMITS, MAILTO_MAX } from '../src/lib/suggest.js';
+import { goLiveProblems } from '../scripts/check-golive.js';
 import { usDate } from '../src/lib/text.js';
 
 const model = loadModel();
@@ -37,13 +38,21 @@ test('launch: the privacy page is a real draft covering the website, the app, Do
     /Google Play handles the payment/,
     /anonymous|random ID/i,
     /Firebase Cloud Messaging/,
-    /An assistant sees only the reminders it created/,
+    /plus the reminders it created and whether each is done\. It never sees the rest of your list/,
     /Sydney, Australia \(region australia-southeast1\)/,
     /deleted 7 days after/, /30 days/, /180 days/,
-    /Disconnecting an assistant in Do \(Assistants screen\) deletes/,
+    /disconnecting an assistant in Do \(Assistants screen\) deletes its reminders, activity and requests straight away/,
+    // QA launch prep P1 to P6: only what the code supports.
+    /a record that its access was revoked, with no reminder details, is kept for 30 days/,
+    /database and functions run on Google Cloud in Sydney/, /Google's global Firebase services/,
+    /Google Cloud keeps standard logs of requests to Do Cloud, such as the IP address/,
+    /handled by the assistant's own provider/,
+    /when you start a Do Unlimited purchase/, /one-way hash of Do's anonymous device ID/,
     /never asks or works out where you live/,
   ];
   for (const re of must) assert.match(text, re);
+  assert.equal(/email us|sooner if|on request/i.test(text.split('Contact')[0]), false, 'no deletion by email promise (QA P1)');
+  assert.match(h, /<!-- TIM: this line must match the target audience set in the Play Console/);
   assert.ok(mainOf(h).includes(`<a href="mailto:${SITE.contactEmail}">${SITE.contactEmail}</a>`));
   // Marked as a draft for Tim in a comment, not on the page.
   assert.match(h, /<!-- DRAFT for Tim to review before launch/);
@@ -55,8 +64,8 @@ test('launch: the terms page covers general information, local rules, no warrant
   const text = visible(mainOf(h));
   for (const re of [/general information/, /not professional, legal, financial, medical or safety advice/, /check your local rules/,
     /without warranties of any kind/, /subscription billed by Google Play/, /Cancel any time in Google Play/]) assert.match(text, re);
-  assert.match(h, /<!-- DRAFT for Tim to review before launch/);
-  assert.equal(/placeholder|draft|\[Tim/i.test(text), false);
+  assert.match(h, /<!-- DRAFT for Tim to review before launch[^>]*\[Governing law: to be decided by Tim\] -->/);
+  assert.equal(/placeholder|draft|\[Tim|Governing law/i.test(text), false);
   assert.ok(mainOf(h).includes(`href="mailto:${SITE.contactEmail}"`));
 });
 
@@ -180,4 +189,29 @@ test('launch: pages load the stylesheet and scripts from the fingerprinted folde
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+/* ---------- QA launch prep fixes ---------- */
+
+test('launch (QA L1): only a known topic id goes into the suggestion; the fields have limits', () => {
+  const ids = model.topics.map((t) => t.id);
+  assert.equal(knownTopic('smoke-alarms', ids), 'smoke-alarms');
+  for (const bad of ['smoke-alarms)\nWhere I heard it: x', 'nope', '', null, undefined, 'smoke']) assert.equal(knownTopic(bad, ids), '', String(bad));
+  const h = mainOf(byPath.get('/suggest/').html);
+  assert.ok(h.includes(`data-topics="${ids.join(' ')}"`));
+  for (const [name, max] of Object.entries(SUGGEST_LIMITS)) assert.match(h, new RegExp(`name="${name}"[^>]*maxlength="${max}"`), name);
+  assert.equal(SUGGEST_LIMITS.what, 1500);
+  assert.match(h, /<p class="body-copy" data-too-long hidden>Your suggestion is too long to open in an email app\. Copy it/);
+  // A lone surrogate doesn't break the link.
+  assert.doesNotThrow(() => suggestionMailto('a@example.com', 'half \uD83D emoji'));
+  // At the limit the link is too long for some email apps, so the page offers Copy instead.
+  assert.ok(suggestionMailto(SITE.contactEmail, suggestionText({ what: 'é'.repeat(SUGGEST_LIMITS.what) })).length > MAILTO_MAX);
+});
+
+test('launch: the go-live guard lists what is left, and passes once it is all done', () => {
+  const left = goLiveProblems(pages).map((l) => l.what);
+  assert.equal(left.length, 5, left.join('; '));
+  for (const re of [/DRAFT/, /\[DATE\]/, /Governing law/, /Play badge/, /contact mailbox/]) assert.ok(left.some((w) => re.test(w)), String(re));
+  const clean = [{ path: '/', html: '<p>Ready</p>' }];
+  assert.deepEqual(goLiveProblems(clean, { ...SITE, contactEmailConfirmed: true }), []);
 });

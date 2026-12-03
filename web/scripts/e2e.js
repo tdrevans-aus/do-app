@@ -363,6 +363,23 @@ await check('suggest: opens an email with the suggestion, shows the address, and
   assert.equal(await page.locator('input[name="what"]').inputValue(), '');
 }, { permissions: ['clipboard-read', 'clipboard-write'] });
 
+await check('suggest: an unknown ?topic= is dropped; a suggestion too long for an email app asks for a copy instead', async (page) => {
+  const requests = [];
+  page.on('request', (r) => requests.push(r.url()));
+  await page.goto(base + '/suggest/?kind=fix&topic=' + encodeURIComponent('nope)\nWhere I heard it: https://evil.example'));
+  await page.fill('input[name="what"]', 'x'.repeat(2000));
+  assert.equal((await page.inputValue('input[name="what"]')).length, 1500, 'maxlength');
+  await page.fill('input[name="what"]', 'é'.repeat(1500));
+  const href = await page.locator('[data-suggest-edit] [data-mailto]').getAttribute('href');
+  assert.match(decodeURIComponent(href.split('&body=')[1]), /^A correction\r\n/);
+  await page.click('[data-suggest-form] button[type="submit"]');
+  await page.locator('[data-suggest-done]').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('[data-done-title]').textContent(), 'Copy your suggestion');
+  assert.equal(await page.locator('[data-too-long]').isVisible(), true);
+  assert.equal(await page.locator('[data-sent-note]').isVisible(), false);
+  assert.equal(requests.some((u) => u.startsWith('mailto:')), false, 'no email app opened');
+});
+
 await check('keyboard: skip link and add button work from the keyboard', async (page) => {
   await page.goto(base + '/stuff-you-should-do/dentist/');
   await page.keyboard.press('Tab');
