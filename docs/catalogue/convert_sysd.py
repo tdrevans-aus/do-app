@@ -361,8 +361,20 @@ SOURCES = {
 # an organisation home page where no page turned up, and a collection page whose sub-page
 # was found.
 UNCHECKED_SOURCES = {
-    "https://www.americanbar.org/",
     "https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online",
+}
+
+
+# Launch prep, 3 Dec 2026: topics whose every source answered ok (200 after redirects) in
+# the Source links run on GitHub Actions (run 47015022897). A topic with any link that was
+# blocked or flaky there (403, a bot check, a timeout) has no date, so its page shows no
+# "Last checked" line. Rerun .github/workflows/source-links.yml before changing a date.
+SOURCES_CHECKED_ON = "2026-12-03"
+SOURCES_CHECKED = {
+    "smoke-alarms", "air-conditioning", "water-leaks", "water-heater", "termites", "clothes-dryer",
+    "rental-inspections", "rental-repairs", "lease", "car-registration", "kids-teeth", "school",
+    "growing-kids", "pet-parasites", "skin-checks", "eye-tests", "check-ups", "tax", "bills",
+    "backups", "accounts", "updates",
 }
 
 
@@ -714,7 +726,10 @@ def check_sources(topic_id):
     hits = banned_in(note)
     if hits:
         sys.exit(f"topic {topic_id}: sources note has {hits}")
-    return {"sources": [{"label": label, "url": url} for label, url in links], "sourcesNote": note}
+    out = {"sources": [{"label": label, "url": url} for label, url in links], "sourcesNote": note}
+    if topic_id in SOURCES_CHECKED:
+        out["sourcesChecked"] = SOURCES_CHECKED_ON
+    return out
 
 
 def convert(starter, frequencies):
@@ -732,6 +747,10 @@ def convert(starter, frequencies):
         extra = set(table) - known
         if missing or extra:
             sys.exit(f"table mismatch: missing={sorted(missing)} extra={sorted(extra)}")
+    if not SOURCES_CHECKED <= set(TOPICS):
+        sys.exit(f"sourcesChecked for unknown topics: {sorted(SOURCES_CHECKED - set(TOPICS))}")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", SOURCES_CHECKED_ON):
+        sys.exit(f"bad SOURCES_CHECKED_ON {SOURCES_CHECKED_ON!r}")
     if set(SOURCES) != set(TOPICS):
         sys.exit(f"sources and topics differ: {sorted(set(SOURCES) ^ set(TOPICS))}")
     for item_id, related in RELATED.items():

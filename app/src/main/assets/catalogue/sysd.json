@@ -15,7 +15,8 @@
           "url": "https://www.nfpa.org/education-and-research/home-fire-safety/smoke-alarms/installing-and-maintaining-smoke-alarms"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local fire department or fire service."
+      "sourcesNote": "Advice varies by place; check your local fire department or fire service.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "safety-switches",
@@ -60,7 +61,8 @@
           "url": "https://www.energy.gov/sites/default/files/2022-08/energy-saver-guide-2022.pdf"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local energy agency."
+      "sourcesNote": "Advice varies by place; check your local energy agency.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "water-leaks",
@@ -75,7 +77,8 @@
           "url": "https://www.epa.gov/watersense/home-maintenance"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local water utility."
+      "sourcesNote": "Advice varies by place; check your local water utility.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "water-heater",
@@ -90,7 +93,8 @@
           "url": "https://www.energy.gov/sites/default/files/2022-08/energy-saver-guide-2022.pdf"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local energy agency or a licensed plumber."
+      "sourcesNote": "Advice varies by place; check your local energy agency or a licensed plumber.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "termites",
@@ -109,7 +113,8 @@
           "url": "https://npic.orst.edu/pest/termite.html"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local pest control licensing authority."
+      "sourcesNote": "Advice varies by place; check your local pest control licensing authority.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "clothes-dryer",
@@ -124,7 +129,8 @@
           "url": "https://www.cpsc.gov/s3fs-public/5022.pdf"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local fire department or fire service."
+      "sourcesNote": "Advice varies by place; check your local fire department or fire service.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "rental-inspections",
@@ -139,7 +145,8 @@
           "url": "https://www.gov.uk/government/publications/guide-to-the-renters-rights-act/guide-to-the-renters-rights-act"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local tenant rights agency."
+      "sourcesNote": "Advice varies by place; check your local tenant rights agency.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "rental-repairs",
@@ -154,7 +161,8 @@
           "url": "https://www.gov.uk/renting-out-a-property/making-repairs"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local tenant rights agency."
+      "sourcesNote": "Advice varies by place; check your local tenant rights agency.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "lease",
@@ -169,7 +177,8 @@
           "url": "https://www.gov.uk/government/publications/guide-to-the-renters-rights-act/guide-to-the-renters-rights-act"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local tenant rights agency."
+      "sourcesNote": "Advice varies by place; check your local tenant rights agency.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "renters-insurance",
@@ -199,7 +208,8 @@
           "url": "https://www.gov.uk/vehicle-tax"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local motor vehicle agency."
+      "sourcesNote": "Advice varies by place; check your local motor vehicle agency.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "car-service",
@@ -289,7 +299,8 @@
           "url": "https://www.aapd.org/resources/parent/faq/"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local health service."
+      "sourcesNote": "Advice varies by place; check your local health service.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "school",
@@ -304,7 +315,8 @@
           "url": "https://www.redcross.org/about-us/news-and-events/news/2021/disasters-plan-on-how-to-get-in-touch-with-loved-ones.html"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local school or emergency management office."
+      "sourcesNote": "Advice varies by place; check your local school or emergency management office.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "car-seats",
@@ -334,7 +346,8 @@
           "url": "https://www.healthychildren.org/English/ages-stages/toddler/Pages/Shoes-for-Active-Toddlers.aspx"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local health service."
+      "sourcesNote": "Advice varies by place; check your local health service.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "pet-parasites",
@@ -349,7 +362,8 @@
           "url": "https://www.avma.org/resources-tools/pet-owners/petcare/external-parasites"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local vet."
+      "sourcesNote": "Advice varies by place; check your local vet.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "vet-visits",
@@ -413,7 +427,8 @@
           "url": "https://www.cancer.org/cancer/risk-prevention/sun-and-uv/skin-exams.html"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local health service."
+      "sourcesNote": "Advice varies by place; check your local health service.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "eye-tests",
@@ -428,7 +443,8 @@
           "url": "https://www.nhs.uk/nhs-services/opticians/how-often-can-i-have-a-free-nhs-eye-test/"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local health service."
+      "sourcesNote": "Advice varies by place; check your local health service.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "check-ups",
@@ -443,7 +459,8 @@
           "url": "https://odphp.health.gov/myhealthfinder/doctor-visits/screening-tests/get-screened"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local health service."
+      "sourcesNote": "Advice varies by place; check your local health service.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "flu-vaccine",
@@ -488,7 +505,8 @@
           "url": "https://www.irs.gov/individuals/get-ready-to-file-your-taxes"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local tax authority."
+      "sourcesNote": "Advice varies by place; check your local tax authority.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "insurance",
@@ -537,7 +555,8 @@
           "url": "https://www.energymadeeasy.gov.au/"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local consumer protection agency."
+      "sourcesNote": "Advice varies by place; check your local consumer protection agency.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "retirement",
@@ -582,7 +601,8 @@
           "url": "https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online/always-back-up-your-most-important-data"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local cyber security agency."
+      "sourcesNote": "Advice varies by place; check your local cyber security agency.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "accounts",
@@ -597,7 +617,8 @@
           "url": "https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local cyber security agency."
+      "sourcesNote": "Advice varies by place; check your local cyber security agency.",
+      "sourcesChecked": "2026-12-03"
     },
     {
       "id": "updates",
@@ -612,7 +633,8 @@
           "url": "https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online"
         }
       ],
-      "sourcesNote": "Advice varies by place; check your local cyber security agency."
+      "sourcesNote": "Advice varies by place; check your local cyber security agency.",
+      "sourcesChecked": "2026-12-03"
     }
   ],
   "items": [

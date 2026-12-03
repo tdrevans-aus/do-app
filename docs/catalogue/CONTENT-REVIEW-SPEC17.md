@@ -14,7 +14,7 @@ There is no separate "how" field in the catalogue: each job's how-to and safety 
 - 20 local rules (Australian overlay lines), 1 hidden-by-place entry and 7 Australia-only availabilities removed.
 - New: `every` and `choices` on all 60 jobs, `recommendNote` on 7 safety jobs, and sources on all 40 topics.
 - Keywords: US words added (tire, GFCI, HVAC filter, water heater, deworm, pet license, eye exam, 401k, DMV and so on); "rego", "car rego", "ato" and "logbook service" removed. Australian spellings stay as extra matches, as keywords are never shown.
-- Sources: 2 or 3 per topic, US first. I could not open any page from the build machine (its network blocks these sites), so each link was checked against a web search index instead (the page appears in the index at that address). Two are flagged: the American Bar Association home page (`https://www.americanbar.org/`) for "Your will", used because no suitable US page turned up, and the NCSC "Top tips for staying secure online" collection page (`https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online`), whose sub-page was found but not the page itself. Please click through every link before release.
+- Sources: 2 or 3 per topic, US first. I could not open any page from the build machine (its network blocks these sites), so each link was checked against a web search index instead (the page appears in the index at that address). Two were flagged: the American Bar Association home page for "Your will" (replaced on 3 Dec 2026, see "Launch prep" under Sources), and the NCSC "Top tips for staying secure online" collection page (`https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online`), whose sub-page was found but not the page itself. Please click through every link before release.
 
 ## Things to decide
 
@@ -215,7 +215,7 @@ Label change (QA, 2 Dec 2026): a source from outside the US names its country in
 | Air conditioning | [U.S. Department of Energy: Home cooling](https://www.energy.gov/sites/default/files/2016/11/f34/HomeCooling101.pdf)<br>[U.S. Department of Energy: Energy Saver guide](https://www.energy.gov/sites/default/files/2022-08/energy-saver-guide-2022.pdf) | Advice varies by place; check your local energy agency. | Yes (search index) |
 | Water leaks | [EPA WaterSense: Fix a Leak Week](https://www.epa.gov/watersense/fix-leak-week)<br>[EPA WaterSense: Home maintenance](https://www.epa.gov/watersense/home-maintenance) | Advice varies by place; check your local water utility. | Yes (search index) |
 | Water heater | [U.S. Department of Energy: Home energy checklist](https://www.energy.gov/cmei/femp/home-energy-checklist)<br>[U.S. Department of Energy: Energy Saver guide](https://www.energy.gov/sites/default/files/2022-08/energy-saver-guide-2022.pdf) | Advice varies by place; check your local energy agency or a licensed plumber. | Yes (search index) |
-| Termites | [EPA: Termites, how to identify and control them](https://www.epa.gov/safepestcontrol/termites-how-identify-and-control-them)<br>[University of Florida IFAS: Termite prevention and control](https://ask.ifas.ufl.edu/publication/IN1277) | Advice varies by place; check your local pest control licensing authority. | Yes (search index) |
+| Termites | [EPA: Termites, how to identify and control them](https://www.epa.gov/safepestcontrol/termites-how-identify-and-control-them)<br>[University of California IPM: Subterranean and other termites](https://ipm.ucanr.edu/home-and-landscape/subterranean-and-other-termites/)<br>[National Pesticide Information Center: Termites](https://npic.orst.edu/pest/termite.html) | Advice varies by place; check your local pest control licensing authority. | Yes (Source links run, 3 Dec 2026) |
 | Clothes dryer | [U.S. Fire Administration: Clothes dryer fire safety](https://www.usfa.fema.gov/downloads/pdf/publications/clothes_dryer_fire_safety_flyer.pdf)<br>[U.S. Consumer Product Safety Commission: Overheated clothes dryers](https://www.cpsc.gov/s3fs-public/5022.pdf) | Advice varies by place; check your local fire department or fire service. | Yes (search index) |
 | Inspections and condition | [USA.gov: Tenant rights](https://www.usa.gov/tenant-rights)<br>[GOV.UK: Guide to the Renters' Rights Act](https://www.gov.uk/government/publications/guide-to-the-renters-rights-act/guide-to-the-renters-rights-act) | Advice varies by place; check your local tenant rights agency. | Yes (search index) |
 | Repairs | [USA.gov: Tenant rights](https://www.usa.gov/tenant-rights)<br>[GOV.UK: Making repairs (renting out a property)](https://www.gov.uk/renting-out-a-property/making-repairs) | Advice varies by place; check your local tenant rights agency. | Yes (search index) |
@@ -243,12 +243,46 @@ Label change (QA, 2 Dec 2026): a source from outside the US names its country in
 | Tax return | [IRS: When to file](https://www.irs.gov/filing/individuals/when-to-file)<br>[IRS: Get ready to file your taxes](https://www.irs.gov/individuals/get-ready-to-file-your-taxes) | Advice varies by place; check your local tax authority. | Yes (search index) |
 | Insurance | [NAIC: How does insurance work?](https://content.naic.org/consumer/how-does-insurance-work)<br>[HealthCare.gov: Compare plans every year](https://www.healthcare.gov/comparing-plans-to-re-enroll/) | Advice varies by place; check your local insurance regulator. | Yes (search index) |
 | Driver's license and passport | [U.S. State Department: Passports](https://travel.state.gov/en/passports.html)<br>[USA.gov: State motor vehicle services](https://www.usa.gov/state-motor-vehicle-services)<br>[GOV.UK: Driving and transport](https://www.gov.uk/browse/driving) | Advice varies by place; check your local motor vehicle agency or passport office. | Yes (search index) |
-| Bills and subscriptions | [FTC: Free trials, auto-renewals and subscriptions](https://consumer.ftc.gov/articles/getting-and-out-free-trials-auto-renewals-and-negative-option-subscriptions)<br>[Energy Made Easy (Australia): Compare energy plans](https://www.energymadeeasy.gov.au/) | Advice varies by place; check your local consumer protection agency. | Yes (search index) |
+| Bills and subscriptions | [CFPB: How do I stop automatic payments from my bank account?](https://www.consumerfinance.gov/ask-cfpb/how-do-i-stop-automatic-payments-from-my-bank-account-en-2023/)<br>[Energy Made Easy (Australia): Compare energy plans](https://www.energymadeeasy.gov.au/) | Advice varies by place; check your local consumer protection agency. | Yes (Source links run, 3 Dec 2026) |
 | Retirement savings | [U.S. Department of Labor: A look at 401(k) plan fees](https://www.dol.gov/sites/dolgov/files/ebsa/about-ebsa/our-activities/resource-center/publications/401k-plan-fees.pdf)<br>[U.S. Department of Labor: Retirement Savings Lost and Found](https://lostandfound.dol.gov/) | Advice varies by place; check your local retirement savings regulator. | Yes (search index) |
-| Your will | [American Bar Association](https://www.americanbar.org/)<br>[GOV.UK: Update your will](https://www.gov.uk/make-will/updating-your-will)<br>[Moneysmart (Australia): Wills and powers of attorney](https://moneysmart.gov.au/plan-for-your-retirement/wills-and-powers-of-attorney) | Advice varies by place; check your local legal aid service or a lawyer. | Flag, not found at this exact address: https://www.americanbar.org/ |
+| Your will | [State Bar of Wisconsin: Wills and estate planning](https://www.wisbar.org/forPublic/INeedInformation/Pages/Wills-Estate-Planning.aspx)<br>[Moneysmart (Australia): Wills and powers of attorney](https://moneysmart.gov.au/plan-for-your-retirement/wills-and-powers-of-attorney) | Advice varies by place; check your local legal aid service or a lawyer. | State Bar of Wisconsin ok; Moneysmart blocked (403, Cloudflare) in the Source links run, 3 Dec 2026 |
 | Backups | [CISA: Individuals and families](https://www.cisa.gov/audiences/individuals-and-families)<br>[NCSC (UK): Back up your most important data](https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online/always-back-up-your-most-important-data) | Advice varies by place; check your local cyber security agency. | Yes (search index) |
 | Account security | [CISA: Secure yourself and your family](https://www.cisa.gov/secure-our-world/secure-yourself-your-family)<br>[NCSC (UK): Top tips for staying secure online](https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online) | Advice varies by place; check your local cyber security agency. | Flag, not found at this exact address: https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online |
 | Updates and permissions | [CISA: Secure Our World](https://www.cisa.gov/secure-our-world)<br>[NCSC (UK): Top tips for staying secure online](https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online) | Advice varies by place; check your local cyber security agency. | Flag, not found at this exact address: https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online |
+
+### Launch prep: source links checked from GitHub Actions (3 Dec 2026)
+
+The Source links workflow (`.github/workflows/source-links.yml`, `npm run check-sources` in `web/`) opens every source from a GitHub Actions runner. Its first runs found three problems, now fixed in `convert_sysd.py` and the regenerated asset. Only source lists changed: no job text, `version` or ordinal.
+
+| Topic | Removed | Added | Why |
+| --- | --- | --- | --- |
+| Bills and subscriptions | FTC: Free trials, auto-renewals and subscriptions (`consumer.ftc.gov/articles/getting-and-out-free-trials-auto-renewals-and-negative-option-subscriptions`) | [CFPB: How do I stop automatic payments from my bank account?](https://www.consumerfinance.gov/ask-cfpb/how-do-i-stop-automatic-payments-from-my-bank-account-en-2023/) | The FTC page answered 404 to the runner. Two other consumer.ftc.gov pages on cancelling (2022 and 2023 consumer alerts) also answered 404, though all three are in the search index, so consumer.ftc.gov looks closed to automated requests. The CFPB page answered 200 and covers stopping recurring charges and cancelling the service. Energy Made Easy stays (the app QA test pins it). |
+| Your will | American Bar Association home page; GOV.UK: Update your will | [State Bar of Wisconsin: Wills and estate planning](https://www.wisbar.org/forPublic/INeedInformation/Pages/Wills-Estate-Planning.aspx) first | The ABA link was only a home page. The State Bar of Wisconsin consumer page answered 200 (its page title is the generic "I Need Information"). Also tried: the ABA's wills page (403, Cloudflare) and the National Institute on Aging's "Getting your affairs in order" (405, human verification). Moneysmart (Australia) stays as the one non-US example; `Spec17QaFixesTest` pins it. GOV.UK was dropped to keep one non-US link. |
+| Termites | University of Florida IFAS (`ask.ifas.ufl.edu/publication/IN1277`) | [University of California IPM: Subterranean and other termites](https://ipm.ucanr.edu/home-and-landscape/subterranean-and-other-termites/); [National Pesticide Information Center: Termites](https://npic.orst.edu/pest/termite.html) | The UF page, and the same publication on `edis.ifas.ufl.edu`, loop on redirects ("redirect count exceeded") from the runner. The page exists for browsers, but it can't be checked. Both new pages answered 200; UC IPM advises a professional inspection every 3 to 5 years. |
+
+Final run: https://github.com/tdrevans-aus/do-app/actions/runs/47015022897 (75 URLs: 54 ok, 0 failed, 21 blocked or flaky).
+
+**`sourcesChecked`.** The converter (`SOURCES_CHECKED`) sets `"sourcesChecked": "2026-12-03"` on the 22 topics whose every source answered ok in that run. The website shows "Last checked December 3, 2026." on those pages. These 22 topics are: smoke-alarms, air-conditioning, water-leaks, water-heater, termites, clothes-dryer, rental-inspections, rental-repairs, lease, car-registration, kids-teeth, school, growing-kids, pet-parasites, skin-checks, eye-tests, check-ups, tax, bills, backups, accounts and updates.
+
+The other 18 topics have no date, because at least one source was blocked or flaky. Bot walls answer 403 to the runner; FDA redirects to its bot check page, which answers 404. These links probably work in a browser but can't be checked automatically:
+
+| Topic | Blocked host (status) |
+| --- | --- |
+| safety-switches | www.esfi.org (403) |
+| roof-gutters | onsafety.cpsc.gov (403) |
+| renters-insurance | content.naic.org (403, 2 links) |
+| car-service, tires, car-checks, car-seats | www.nhtsa.gov (403) |
+| car-insurance | content.naic.org (403, 2 links) |
+| insurance | content.naic.org (403) |
+| kids-check-ups, dentist | www.cdc.gov (403) |
+| flu-vaccine | www.cdc.gov (403, 2 links) |
+| vet-visits, pet-id | www.aaha.org (403) |
+| medicines | www.fda.gov (bot check page, 404) |
+| id-documents | travel.state.gov (403) |
+| retirement | www.dol.gov (403) |
+| will | moneysmart.gov.au (403) |
+
+To date these topics, someone needs to open the links by hand and then add the topics to `SOURCES_CHECKED`, or swap in sources that the runner can reach.
 
 ## Keywords
 
