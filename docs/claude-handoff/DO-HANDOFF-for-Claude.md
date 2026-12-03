@@ -165,7 +165,7 @@ Dates are Australia/Perth (AWST). Where a decision was recorded as "earlier" rat
 | 28 Nov 2026 | Play Console for the `annual` base plan: Resubscribe on, Pause off. Immediate undo of a delete (within 30 seconds) always works; a later restore respects the free 5. Auto Backup restoring "has subscribed before" is acceptable. |
 | 2 Dec 2026 | Stuff You Should Do is always free: catalogue jobs never count towards the 5, unless the user edits the title. No trial. **The website never mentions the limit.** |
 | 3 Dec 2026 | Tim confirmed that the subscription pricing and dropping the repeating cap are his decisions. Spec 7b (`specs/07b-play-subscription.md`) is the approved Play subscription spec. The A$12.99 one-time unlock is no longer the plan. |
-| 3 Dec 2026 (later) | Tim decided: **Do Cloud (server, Spec 13) is IN v1**; the paid product is named **"Do Unlimited"**; the **website and Play listing copy are US English**; the **support email is `evansappstudio@gmail.com`** (never `evans.studio@gmail.com`). Roadmap and merge order: `docs/roadmap/v1.md`. Play listing plan: `docs/play/listing-plan.md`. Nothing is deployed and no hosting account is named yet. |
+| 3 Dec 2026 (later) | Tim decided: **Do Cloud (server, Spec 13) is IN v1**; the paid product is named **"Do Unlimited"**; the **website and Play listing copy are US English**; the **support email is `evansappstudio@gmail.com`**. Roadmap and merge order: `docs/roadmap/v1.md`. Play listing plan: `docs/play/listing-plan.md`. Nothing is deployed and no hosting account is named yet. |
 
 ---
 
