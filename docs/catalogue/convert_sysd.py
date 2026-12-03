@@ -28,11 +28,14 @@ TARGET = ROOT / "app" / "src" / "main" / "assets" / "catalogue" / "sysd.json"
 ORDINALS = ROOT / "docs" / "catalogue" / "ordinals.json"
 # Spec 17: the shared, append-only frequency table (index to key), read by both sides.
 FREQUENCIES = ROOT / "docs" / "catalogue" / "frequencies.json"
+# SYSD v3: topics (and their sources) for the expansion items in the starter file.
+EXPANSION_TOPICS = ROOT / "docs" / "catalogue" / "sysd-expansion-topics.json"
 
 # Spec 17: schema 3 (every, choices, recommendNote, topic sources; no local rules or
-# regions); catalogue version 3.
+# regions). Catalogue version 4 adds the SYSD v3 expansion items, paidService and
+# serviceType, and turns the live flu item into a general vaccines reminder.
 SCHEMA = 3
-CATALOGUE_VERSION = 3
+CATALOGUE_VERSION = 4
 
 # The starter file uses today's stored names; the asset uses Do's names.
 ALERT_NAMES = {"STANDARD": "NORMAL", "CRITICAL": "LOUD", "PROMINENT": "ALARM"}
@@ -110,9 +113,9 @@ FREQUENCY = {
     "health-skin-check": ("year", ["6months", "year", "2years"], None),
     "health-eye-test": ("2years", ["year", "2years", "3years", "5years"], None),
     "health-gp-checkup": ("year", ["6months", "year", "2years", "3years"], None),
-    # The flu vaccine changes every year; less often is still allowed, with the advice shown.
-    "health-flu-vaccine": ("year", ["year", "2years", "3years"],
-                           "Health services advise a flu vaccine every year."),
+    # v3: general vaccines reminder. Yearly default kept from the live flu item; no
+    # recommendNote, because frequency does not belong in the item text.
+    "health-flu-vaccine": ("year", ["year", "2years", "3years"], None),
     "health-prescriptions-check": ("3months", ["month", "2months", "3months", "6months"], None),
     "health-first-aid-kit": ("year", ["6months", "year", "2years"], None),
     # More often suits people who pay estimated tax or want to start early.
@@ -175,7 +178,6 @@ TOPICS = {
     "skin-checks": ("Skin checks", ["health-skin-check"]),
     "eye-tests": ("Eye exams", ["health-eye-test"]),
     "check-ups": ("Checkups", ["health-gp-checkup"]),
-    "flu-vaccine": ("Flu vaccine", ["health-flu-vaccine"]),
     "medicines": ("Medicines and first aid", ["health-prescriptions-check", "health-first-aid-kit"]),
     "tax": ("Tax return", ["money-tax-return"]),
     "insurance": ("Insurance", ["money-insurance-renewals", "money-health-insurance-review"]),
@@ -311,10 +313,6 @@ SOURCES = {
         ("MyHealthfinder: Preventive care for you", "https://odphp.health.gov/myhealthfinder"),
         ("MyHealthfinder: Get screened", "https://odphp.health.gov/myhealthfinder/doctor-visits/screening-tests/get-screened"),
     ]),
-    "flu-vaccine": ("health service", [
-        ("CDC: Who needs a flu vaccine", "https://www.cdc.gov/flu/vaccines/vaccinations.html"),
-        ("CDC: Key facts about the flu vaccine", "https://www.cdc.gov/flu/vaccines/keyfacts.html"),
-    ]),
     "medicines": ("pharmacy or health service", [
         ("FDA: Disposing of unused medicines", "https://www.fda.gov/consumers/consumer-updates/where-and-how-dispose-unused-medicines"),
         ("American Red Cross: Make a first aid kit", "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/anatomy-of-a-first-aid-kit.html"),
@@ -428,11 +426,17 @@ GLOBAL_NAMES_CHANGED = {
     "health-prescriptions-check",
 }
 
+# v3: the live flu item becomes a general vaccines reminder.
+SYSD_V3_CHANGED = {
+    "health-flu-vaccine",
+}
+
 
 def item_version(item_id):
     before = 3 if item_id in VERSION_3 else 2 if item_id in VERSION_2 else 1
     v = before + 1 if item_id in SPEC17_CHANGED else before
-    return v + 1 if item_id in GLOBAL_NAMES_CHANGED else v
+    v = v + 1 if item_id in GLOBAL_NAMES_CHANGED else v
+    return v + 1 if item_id in SYSD_V3_CHANGED else v
 
 
 # Spec 15: shared words must be true anywhere. These never appear in a title, why,
@@ -582,7 +586,7 @@ RELATED = {
     "health-skin-check": ["health-gp-checkup"],
     "health-eye-test": ["health-gp-checkup"],
     "health-gp-checkup": ["health-prescriptions-check", "health-skin-check"],
-    "health-flu-vaccine": ["health-gp-checkup"],
+    "health-flu-vaccine": ["health-gp-checkup", "health-tetanus", "health-vaccination-record"],
     "health-prescriptions-check": ["health-first-aid-kit"],
     "health-first-aid-kit": ["health-prescriptions-check"],
     "money-tax-return": ["money-super-check"],
@@ -647,7 +651,7 @@ KEYWORDS = {
     "health-skin-check": ["skin check"],
     "health-eye-test": ["eye exam", "eye test", "sight test", "eye doctor", "optometrist", "new glasses"],
     "health-gp-checkup": ["physical", "annual physical", "doctor appointment", "checkup", "health check-up", "gp appointment"],
-    "health-flu-vaccine": ["flu shot", "flu vaccine", "flu jab"],
+    "health-flu-vaccine": ["flu shot", "flu vaccine", "flu jab", "vaccines due", "covid vaccine", "immunization check"],
     "health-prescriptions-check": ["prescription", "prescriptions", "refill", "refills", "repeats", "repeat script"],
     "health-first-aid-kit": ["first aid", "first aid kit"],
     "money-tax-return": ["tax return", "file taxes", "do my taxes", "lodge tax"],
@@ -703,12 +707,27 @@ def days(table, key):
     return every * UNIT_DAYS[unit]
 
 
-def check_frequency(item_id, frequencies):
+def load_expansion_topics():
+    """Topics and sources for SYSD v3 expansion items. Missing file means none."""
+    if not EXPANSION_TOPICS.is_file():
+        return {}
+    rows = json.loads(EXPANSION_TOPICS.read_text(encoding="utf-8"))
+    if not isinstance(rows, list):
+        sys.exit("sysd-expansion-topics.json: expected a list of topics")
+    out = {}
+    for topic in rows:
+        topic_id = topic.get("id")
+        if not isinstance(topic_id, str) or not topic_id or topic_id in out:
+            sys.exit(f"sysd-expansion-topics.json: bad or repeated id {topic_id!r}")
+        if not isinstance(topic.get("name"), str) or not topic["name"].strip():
+            sys.exit(f"topic {topic_id}: no name")
+        out[topic_id] = topic
+    return out
+
+
+def check_frequency(item_id, every, choices, note, frequencies):
     """Spec 17 section A5: the default is among 3 to 5 known choices, most often first."""
-    if item_id not in FREQUENCY:
-        sys.exit(f"{item_id}: no every and choices")
-    every, choices, note = FREQUENCY[item_id]
-    for key in [every] + choices:
+    for key in [every] + list(choices):
         if key not in frequencies:
             sys.exit(f"{item_id}: {key} is not in frequencies.json")
     if every not in choices:
@@ -720,7 +739,19 @@ def check_frequency(item_id, frequencies):
         sys.exit(f"{item_id}: choices must run from most to least often, no repeats")
     if note is not None and (not note.strip() or len(note) > 90):
         sys.exit(f"{item_id}: a recommendNote must be one short line")
-    return every, choices, note
+    return every, list(choices), note
+
+
+def frequency_for(item, frequencies):
+    item_id = item["id"]
+    if "every" in item or "choices" in item:
+        if "every" not in item or "choices" not in item:
+            sys.exit(f"{item_id}: every and choices must be provided together")
+        return check_frequency(item_id, item["every"], item["choices"], item.get("recommendNote"), frequencies)
+    if item_id not in FREQUENCY:
+        sys.exit(f"{item_id}: no every and choices")
+    every, choices, note = FREQUENCY[item_id]
+    return check_frequency(item_id, every, choices, note, frequencies)
 
 
 def check_sources(topic_id):
@@ -746,40 +777,122 @@ def check_sources(topic_id):
     return out
 
 
+def expansion_sources(topic):
+    """Expansion topics may have 0 to 3 sources and their own sourcesNote (common practice)."""
+    topic_id = topic["id"]
+    links = topic.get("sources") or []
+    if not isinstance(links, list):
+        sys.exit(f"topic {topic_id}: bad sources list")
+    note = topic.get("sourcesNote") or ""
+    if len(links) == 0 and not str(note).strip():
+        sys.exit(f"topic {topic_id}: no sources and no sourcesNote")
+    out_links = []
+    for row in links:
+        label, url = row.get("label"), row.get("url")
+        if not isinstance(label, str) or not label.strip() or not isinstance(url, str) or not re.fullmatch(r"https://[a-z0-9.-]+\.[a-z]{2,}/\S*", url):
+            sys.exit(f"topic {topic_id}: bad source {label!r} {url!r}")
+        hits = banned_in(label, LABEL_BANNED)
+        if hits:
+            sys.exit(f"topic {topic_id}: source label {label!r} has {hits}")
+        out_links.append({"label": label, "url": url})
+    if note:
+        hits = banned_in(note)
+        if hits:
+            sys.exit(f"topic {topic_id}: sources note has {hits}")
+    out = {"sources": out_links, "sourcesNote": note}
+    # Expansion sourcesChecked dates are kept in the sidecar and research files only.
+    # The website's "Last checked" line is reserved for topics in the official
+    # Source links run (SOURCES_CHECKED).
+    return out
+
+
+def sources_for(topic_id, expansion):
+    if topic_id in SOURCES:
+        return check_sources(topic_id)
+    if topic_id in expansion:
+        return expansion_sources(expansion[topic_id])
+    sys.exit(f"topic {topic_id} has no sources")
+
+
 def convert(starter, frequencies):
     starter = [item for item in starter if item["id"] not in MERGED]
     ids = [item["id"] for item in starter]
     known = set(ids)
+    expansion = load_expansion_topics()
+
     topic_of = {}
-    for topic_id, (name, members) in TOPICS.items():
+    topic_name = {topic_id: name for topic_id, (name, _) in TOPICS.items()}
+    topic_members = {topic_id: list(members) for topic_id, (_, members) in TOPICS.items()}
+    for topic_id, (_, members) in TOPICS.items():
         for member in members:
             if member in topic_of:
                 sys.exit(f"{member} is in two topics")
             topic_of[member] = topic_id
-    for table in (PRIORITY, RELATED, KEYWORDS, topic_of, FREQUENCY):
-        missing = known - set(table)
+
+    for item in starter:
+        if "topic" not in item:
+            continue
+        topic = item["topic"]
+        if not isinstance(topic, dict) or not topic.get("id") or not topic.get("name"):
+            sys.exit(f"{item['id']}: bad topic")
+        tid, tname = topic["id"], topic["name"]
+        if tid in topic_name and topic_name[tid] != tname:
+            sys.exit(f"{item['id']}: topic {tid} name {tname!r} does not match {topic_name[tid]!r}")
+        topic_name[tid] = tname
+        topic_members.setdefault(tid, [])
+        if item["id"] not in topic_members[tid]:
+            topic_members[tid].append(item["id"])
+        if item["id"] in topic_of and topic_of[item["id"]] != tid:
+            sys.exit(f"{item['id']} is in two topics")
+        topic_of[item["id"]] = tid
+
+    def check_table(name, table, field):
+        needed = {item["id"] for item in starter if field not in item}
+        missing = needed - set(table)
         extra = set(table) - known
         if missing or extra:
-            sys.exit(f"table mismatch: missing={sorted(missing)} extra={sorted(extra)}")
-    if not SOURCES_CHECKED <= set(TOPICS):
-        sys.exit(f"sourcesChecked for unknown topics: {sorted(SOURCES_CHECKED - set(TOPICS))}")
+            sys.exit(f"{name} mismatch: missing={sorted(missing)} extra={sorted(extra)}")
+    check_table("FREQUENCY", FREQUENCY, "every")
+    check_table("PRIORITY", PRIORITY, "priority")
+    check_table("RELATED", RELATED, "related")
+    check_table("KEYWORDS", KEYWORDS, "keywords")
+    missing_topic = known - set(topic_of)
+    extra_topic = set(topic_of) - known
+    if missing_topic or extra_topic:
+        sys.exit(f"topic mismatch: missing={sorted(missing_topic)} extra={sorted(extra_topic)}")
+    if not SOURCES_CHECKED <= set(topic_name):
+        sys.exit(f"sourcesChecked for unknown topics: {sorted(SOURCES_CHECKED - set(topic_name))}")
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", SOURCES_CHECKED_ON):
         sys.exit(f"bad SOURCES_CHECKED_ON {SOURCES_CHECKED_ON!r}")
     if set(SOURCES) != set(TOPICS):
         sys.exit(f"sources and topics differ: {sorted(set(SOURCES) ^ set(TOPICS))}")
-    for item_id, related in RELATED.items():
-        for other in related:
-            if other not in known or other == item_id or other in MERGED:
-                sys.exit(f"bad related {item_id} -> {other}")
+    # New topic ids must appear in the sidecar. A sidecar entry may also join a live
+    # topic (for example smoke-alarms); live sources win in that case.
+    new_topics = set(topic_name) - set(TOPICS)
+    sidecar_new = set(expansion) - set(TOPICS)
+    if new_topics != sidecar_new:
+        sys.exit(f"expansion topics differ from sidecar: {sorted(new_topics ^ sidecar_new)}")
+
+    def related_of(item):
+        return item["related"] if "related" in item else RELATED[item["id"]]
+
+    def keywords_of(item):
+        return item["keywords"] if "keywords" in item else KEYWORDS[item["id"]]
+
+    for item in starter:
+        for other in related_of(item):
+            if other not in known or other == item["id"] or other in MERGED:
+                sys.exit(f"bad related {item['id']} -> {other}")
     by_id = {item["id"]: item for item in starter}
-    for topic_id, (name, members) in TOPICS.items():
+    for topic_id, members in topic_members.items():
         categories = {by_id[m]["category"] for m in members}
         if len(categories) != 1:
             sys.exit(f"topic {topic_id} spans {sorted(categories)}")
-        hits = banned_in(name)
+        hits = banned_in(topic_name[topic_id])
         if hits:
             sys.exit(f"topic {topic_id}: name has {hits}")
-    for item_id in VERSION_2 | VERSION_3 | NEW_IN_V2 | SPEC17_CHANGED:
+    versioned = VERSION_2 | VERSION_3 | NEW_IN_V2 | SPEC17_CHANGED | GLOBAL_NAMES_CHANGED | SYSD_V3_CHANGED
+    for item_id in versioned:
         if item_id not in known:
             sys.exit(f"unknown version entry {item_id}")
     items = []
@@ -788,20 +901,37 @@ def convert(starter, frequencies):
         for key in ("regions", "rulesVary", "localRules", "hiddenIn", "interval"):
             if key in item:
                 sys.exit(f"{item_id}: the starter still has {key} (Spec 17 removed it)")
-        every, choices, note = check_frequency(item_id, frequencies)
+        every, choices, note = frequency_for(item, frequencies)
         hits = banned_in(item["title"]) + banned_in(item["why"]) + (banned_in(note) if note else [])
         if hits:
             sys.exit(f"{item_id}: text has {hits}")
-        if any("rego" in k.split() for k in KEYWORDS[item_id]):
+        keywords = keywords_of(item)
+        if any("rego" in k.split() for k in keywords):
             sys.exit(f"{item_id}: keyword uses rego")
+        paid = bool(item.get("paidService", False))
+        service_type = (item.get("serviceType") or None) if paid else None
+        if item.get("health") and paid:
+            sys.exit(f"{item_id}: health items cannot have paidService")
+        if paid and not service_type:
+            sys.exit(f"{item_id}: paidService needs serviceType")
+        if not paid and item.get("serviceType"):
+            sys.exit(f"{item_id}: serviceType set but paidService is false")
         topic_id = topic_of[item_id]
         _, n, unit = frequencies[every]
+        if "preTick" in item:
+            pre_tick = bool(item["preTick"])
+        else:
+            pre_tick = item["confidence"] != "low"
+        if "needsDate" in item:
+            needs_date = bool(item["needsDate"])
+        else:
+            needs_date = item_id in NEEDS_DATE
         out = {
             "id": item_id,
             "version": item_version(item_id),
             "category": item["category"],
-            "areas": AREAS.get(item_id, [item["category"]]),
-            "topic": {"id": topic_id, "name": TOPICS[topic_id][0]},
+            "areas": item["areas"] if "areas" in item else AREAS.get(item_id, [item["category"]]),
+            "topic": {"id": topic_id, "name": topic_name[topic_id]},
             "title": item["title"],
             "why": item["why"],
             # Spec 17: the default frequency key and its choices; interval spells out `every`.
@@ -812,19 +942,23 @@ def convert(starter, frequencies):
             "suggestedMonth": item["suggestedMonth"],
             "suggestedTime": item["suggestedTime"],
             "alertLevel": ALERT_NAMES[item["alertLevel"]],
-            "needsDate": item_id in NEEDS_DATE,
-            "priority": PRIORITY[item_id],
+            "needsDate": needs_date,
+            "priority": item["priority"] if "priority" in item else PRIORITY[item_id],
             # Tim, 28 Nov 2026: low-confidence items are never pre-ticked (they can be ticked by hand).
-            "preTick": item["confidence"] != "low",
-            "related": RELATED[item_id],
-            "keywords": KEYWORDS[item_id],
+            "preTick": pre_tick,
+            "related": related_of(item),
+            "keywords": keywords,
             "health": item["health"],
             "link": item["link"],
+            "paidService": paid,
+            "serviceType": service_type,
         }
         if note:
             out["recommendNote"] = note
         items.append(out)
-    topics = [{"id": topic_id, "name": name, **check_sources(topic_id)} for topic_id, (name, _) in TOPICS.items()]
+    # Live topics first (stable order from TOPICS), then expansion topics in sidecar order.
+    topic_order = list(TOPICS) + [tid for tid in expansion if tid not in TOPICS]
+    topics = [{"id": topic_id, "name": topic_name[topic_id], **sources_for(topic_id, expansion)} for topic_id in topic_order]
     return {"schema": SCHEMA, "catalogueVersion": CATALOGUE_VERSION, "topics": topics, "items": items}
 
 

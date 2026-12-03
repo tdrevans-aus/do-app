@@ -561,15 +561,34 @@
   {
     "id": "health-flu-vaccine",
     "category": "health",
-    "title": "Get your flu vaccine",
-    "why": "The vaccine is updated each year for new strains. Talk to your doctor or pharmacist.",
+    "title": "Check whether you are due for any vaccines (for example flu or COVID)",
+    "why": "Vaccine advice changes with age, health, and current programs. Check current official advice or ask your doctor.",
     "repeatFrom": "DUE_DATE",
-    "suggestedMonth": 4,
+    "suggestedMonth": null,
     "suggestedTime": "10:00",
     "alertLevel": "STANDARD",
     "health": true,
     "link": null,
-    "confidence": "high"
+    "confidence": "high",
+    "topic": {
+      "id": "adult-vaccines",
+      "name": "Adult vaccines"
+    },
+    "keywords": [
+      "flu shot",
+      "flu vaccine",
+      "flu jab",
+      "vaccines due",
+      "covid vaccine",
+      "immunization check"
+    ],
+    "related": [
+      "health-gp-checkup",
+      "health-tetanus",
+      "health-vaccination-record"
+    ],
+    "paidService": false,
+    "serviceType": null
   },
   {
     "id": "health-prescriptions-check",
@@ -791,5 +810,3591 @@
     "health": false,
     "link": null,
     "confidence": "low"
+  },
+  {
+    "id": "home-bore-pump",
+    "category": "home",
+    "title": "Service the well or bore pump",
+    "why": "Book a service for a well, rainwater, or pressure pump, and check for leaks or a drop in pressure. Intervals vary by pump and maker.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "garden-irrigation",
+      "name": "Garden irrigation"
+    },
+    "keywords": [
+      "well pump",
+      "bore pump",
+      "garden pump",
+      "pressure pump"
+    ],
+    "priority": 46,
+    "related": [
+      "home-retic-service"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "appliance repair"
+  },
+  {
+    "id": "home-chimney-sweep",
+    "category": "home",
+    "title": "Sweep the chimney or flue",
+    "why": "CSIA cites NFPA 211, which calls for chimneys, fireplaces, and vents to be inspected for soundness, deposits, and clearances, with cleaning and repairs when needed. Ready.gov also covers inspecting and cleaning woodstove pipes and chimneys.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": 4,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": true,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "chimney-and-flues",
+      "name": "Chimneys and flues"
+    },
+    "keywords": [
+      "chimney sweep",
+      "flue clean",
+      "wood stove",
+      "fireplace"
+    ],
+    "priority": 80,
+    "related": [
+      "home-gas-heater-service"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "chimney sweep"
+  },
+  {
+    "id": "home-co-alarm-expiry",
+    "category": "home",
+    "title": "Check carbon monoxide alarm expiration dates",
+    "why": "CO alarms do not last forever. Check the replace-by date on each unit and follow the maker's life span. MedlinePlus covers the value of having a detector.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "carbon-monoxide",
+      "name": "Carbon monoxide alarms"
+    },
+    "keywords": [
+      "co alarm expiration",
+      "replace co alarm",
+      "carbon monoxide expiration"
+    ],
+    "priority": 75,
+    "related": [
+      "home-co-alarm-test",
+      "home-smoke-alarm-expiry"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-co-alarm-test",
+    "category": "home",
+    "title": "Test the carbon monoxide alarms",
+    "why": "Press the test button and follow the maker's instructions. A detector is a backup, not a substitute for servicing fuel-burning appliances. MedlinePlus covers carbon monoxide risks.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "month",
+    "choices": [
+      "month",
+      "3months",
+      "6months"
+    ],
+    "topic": {
+      "id": "carbon-monoxide",
+      "name": "Carbon monoxide alarms"
+    },
+    "keywords": [
+      "carbon monoxide alarm",
+      "co alarm",
+      "co detector"
+    ],
+    "priority": 87,
+    "related": [
+      "home-gas-heater-service",
+      "home-co-alarm-expiry",
+      "home-smoke-alarm-test"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-deck-inspect",
+    "category": "home",
+    "title": "Check decks, balconies and handrails",
+    "why": "Look for loose posts, rusty fixings, rot, and movement in decks and balconies. Book a professional when anything looks unsafe.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "outdoor-and-structure",
+      "name": "Decks, fences and drains"
+    },
+    "keywords": [
+      "deck inspection",
+      "balcony",
+      "handrail"
+    ],
+    "priority": 52,
+    "related": [],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-downpipes",
+    "category": "home",
+    "title": "Clear storm drains and downspouts (downpipes)",
+    "why": "Blocked downspouts (downpipes) and yard drains can flood eaves and overflow toward the house. This is separate from a gutter clean.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": 9,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "outdoor-and-structure",
+      "name": "Decks, fences and drains"
+    },
+    "keywords": [
+      "downspouts",
+      "downpipes",
+      "stormwater",
+      "yard drain"
+    ],
+    "priority": 60,
+    "related": [
+      "home-gutters-clean"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-exhaust-fans",
+    "category": "home",
+    "title": "Clean bathroom exhaust fans",
+    "why": "Dust in an exhaust fan can cut airflow and hold moisture in the room.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "household-appliances",
+      "name": "Household appliances"
+    },
+    "keywords": [
+      "exhaust fan",
+      "bathroom fan"
+    ],
+    "priority": 32,
+    "related": [
+      "home-mould-check"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-fire-blanket",
+    "category": "home",
+    "title": "Check the fire blanket is in place",
+    "why": "Check that a fire blanket is still where you expect it, in easy reach of the cooktop, and that the packaging is intact.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "fire-equipment",
+      "name": "Fire extinguishers and blankets"
+    },
+    "keywords": [
+      "fire blanket",
+      "kitchen fire blanket"
+    ],
+    "priority": 58,
+    "related": [
+      "home-fire-extinguisher-check"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-fire-escape-plan",
+    "category": "home",
+    "title": "Practice the home fire escape plan",
+    "why": "Agree two ways out of each room when you can, a meeting place outside, and who will help children or pets. Ready.gov covers home fire escape plans and practicing them.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": true,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "fire-plans",
+      "name": "Home fire plans"
+    },
+    "keywords": [
+      "fire escape plan",
+      "home evacuation",
+      "meeting place"
+    ],
+    "priority": 73,
+    "related": [
+      "home-smoke-alarm-test"
+    ],
+    "areas": [
+      "home",
+      "kids"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-fire-extinguisher-check",
+    "category": "home",
+    "title": "Check the fire extinguishers",
+    "why": "Take a dry-powder or household extinguisher off its bracket, check the gauge, seal, and mounting, and shake a dry-powder unit gently. Ready.gov says to keep an extinguisher in the kitchen and to ask the local fire department about use and maintenance.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "fire-equipment",
+      "name": "Fire extinguishers and blankets"
+    },
+    "keywords": [
+      "fire extinguisher",
+      "extinguisher gauge"
+    ],
+    "priority": 77,
+    "related": [
+      "home-fire-blanket"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-fridge-coils",
+    "category": "home",
+    "title": "Clean the fridge coils and door seals",
+    "why": "Dust on the coils can make a fridge work harder, and dirty seals can waste power and spoil food.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "household-appliances",
+      "name": "Household appliances"
+    },
+    "keywords": [
+      "fridge coils",
+      "refrigerator coils",
+      "fridge seal",
+      "door gasket"
+    ],
+    "priority": 36,
+    "related": [
+      "home-fridge-filter"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-fridge-filter",
+    "category": "home",
+    "title": "Replace the fridge water filter",
+    "why": "Replace a fridge water or ice filter on the schedule in the manual. The default here is only a common practice suggestion, not a standard for every model.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "household-appliances",
+      "name": "Household appliances"
+    },
+    "keywords": [
+      "fridge filter",
+      "ice filter",
+      "water filter fridge"
+    ],
+    "priority": 34,
+    "related": [
+      "home-fridge-coils",
+      "home-water-filter"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-garage-door",
+    "category": "home",
+    "title": "Service the garage door and auto-reverse",
+    "why": "Test that the door reverses on an obstacle, listen for rough running, and book a technician when it is off track or the springs look damaged.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "garage-and-access",
+      "name": "Garage and access"
+    },
+    "keywords": [
+      "garage door",
+      "auto reverse",
+      "garage springs"
+    ],
+    "priority": 50,
+    "related": [],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "garage door service"
+  },
+  {
+    "id": "home-gas-appliance-check",
+    "category": "home",
+    "title": "Book a check of other gas appliances",
+    "why": "Have a qualified professional check gas stoves, dryers, and water heaters to the maker's instructions. This is separate from a furnace or heating-system service.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "year",
+      "2years",
+      "3years"
+    ],
+    "topic": {
+      "id": "gas-appliances",
+      "name": "Gas appliances"
+    },
+    "keywords": [
+      "gas appliance service",
+      "gas stove service",
+      "gas water heater service"
+    ],
+    "priority": 80,
+    "related": [
+      "home-gas-heater-service",
+      "home-co-alarm-test"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "appliance repair"
+  },
+  {
+    "id": "home-gas-heater-service",
+    "category": "home",
+    "title": "Book a furnace or heating system service",
+    "why": "ENERGY STAR recommends a professional contractor do a pre-season check of the heating system before winter. This covers a furnace, boiler, or gas heater.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": 10,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": true,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "gas-appliances",
+      "name": "Gas appliances"
+    },
+    "keywords": [
+      "furnace service",
+      "heating system service",
+      "gas heater service",
+      "hvac tune-up"
+    ],
+    "priority": 86,
+    "related": [
+      "home-aircon-service",
+      "home-co-alarm-test",
+      "home-chimney-sweep"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "hvac service"
+  },
+  {
+    "id": "home-inventory-photos",
+    "category": "home",
+    "title": "Update home inventory photos for insurance",
+    "why": "Dated photos of rooms and higher-value items can help an insurance claim. Walk through the house and store the photos offsite or in the cloud.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "home-inventory",
+      "name": "Home inventory"
+    },
+    "keywords": [
+      "home inventory",
+      "contents photos",
+      "insurance photos"
+    ],
+    "priority": 58,
+    "related": [
+      "money-contents-sum"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-mould-check",
+    "category": "home",
+    "title": "Check for mold (mould) and damp",
+    "why": "Look at wet rooms, window frames, closets, and the ceiling for mold (mould), staining, or a musty smell, and fix leaks and ventilation.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "mold-damp",
+      "name": "Mold and damp"
+    },
+    "keywords": [
+      "mold",
+      "mould",
+      "damp",
+      "musty",
+      "condensation"
+    ],
+    "priority": 54,
+    "related": [
+      "home-leak-check",
+      "home-exhaust-fans"
+    ],
+    "areas": [
+      "home",
+      "renter"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-pest-inspection",
+    "category": "home",
+    "title": "Book a general pest inspection",
+    "why": "A general pest check looks for rodents, cockroaches, and other pests, which is separate from a termite inspection already in Do.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "general-pest",
+      "name": "General pests"
+    },
+    "keywords": [
+      "pest inspection",
+      "rodents",
+      "cockroaches",
+      "pest control"
+    ],
+    "priority": 50,
+    "related": [
+      "home-termite-inspection",
+      "home-pest-treatment"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "pest control"
+  },
+  {
+    "id": "home-pool-barrier-check",
+    "category": "home",
+    "title": "Check the pool safety barrier",
+    "why": "Check gates, latches, and fences, and do not prop a gate open. The gate should close and latch by itself.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": true,
+    "every": "3months",
+    "choices": [
+      "month",
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "pool-safety",
+      "name": "Pool and spa safety"
+    },
+    "keywords": [
+      "pool fence",
+      "pool barrier",
+      "spa barrier",
+      "pool safety"
+    ],
+    "priority": 91,
+    "related": [
+      "home-pool-filter"
+    ],
+    "areas": [
+      "home",
+      "kids"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-pool-filter",
+    "category": "home",
+    "title": "Service the pool filter and pump",
+    "why": "A working filter and pump help keep pool water clean. How you time a service depends on the system and how much you use the pool.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "pool-safety",
+      "name": "Pool and spa safety"
+    },
+    "keywords": [
+      "pool filter",
+      "pool pump",
+      "pool service",
+      "spa filter"
+    ],
+    "priority": 48,
+    "related": [
+      "home-pool-barrier-check",
+      "home-pool-open",
+      "home-pool-close"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "pool service"
+  },
+  {
+    "id": "home-rangehood",
+    "category": "home",
+    "title": "Clean the range hood filters",
+    "why": "Greasy filters are a fire load over the cooktop and cut airflow.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "3months",
+    "choices": [
+      "month",
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "household-appliances",
+      "name": "Household appliances"
+    },
+    "keywords": [
+      "range hood",
+      "rangehood",
+      "extractor fan",
+      "cooker hood"
+    ],
+    "priority": 44,
+    "related": [
+      "home-fire-extinguisher-check"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-retic-battery",
+    "category": "home",
+    "title": "Replace the irrigation (reticulation) controller battery",
+    "why": "A backup battery in a watering controller can keep your programs when the power drops. Replace it on a regular schedule.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "garden-irrigation",
+      "name": "Garden irrigation"
+    },
+    "keywords": [
+      "irrigation controller battery",
+      "retic battery",
+      "sprinkler timer battery"
+    ],
+    "priority": 40,
+    "related": [
+      "home-retic-service"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-retic-service",
+    "category": "home",
+    "title": "Check the irrigation (reticulation) system for leaks",
+    "why": "Walk the stations, look for broken heads, leaks, and dry patches, and adjust the controller for the season. This is especially useful in dry climates.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": 9,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "garden-irrigation",
+      "name": "Garden irrigation"
+    },
+    "keywords": [
+      "irrigation",
+      "reticulation",
+      "sprinkler heads",
+      "garden watering"
+    ],
+    "priority": 50,
+    "related": [
+      "home-retic-battery",
+      "home-irrigation-winterize"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-security-system",
+    "category": "home",
+    "title": "Test the security system and backup battery",
+    "why": "Test sensors, sirens, and the backup battery, and check that alerts still reach your phone.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "security",
+      "name": "Home security"
+    },
+    "keywords": [
+      "security alarm",
+      "alarm battery",
+      "security camera",
+      "alarm test"
+    ],
+    "priority": 48,
+    "related": [],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-smoke-alarm-clean",
+    "category": "home",
+    "title": "Clean the smoke alarms",
+    "why": "Gently clean dust and cobwebs from smoke alarms, and leave mains-powered work to a licensed electrician. The US Fire Administration covers testing, batteries, and replacement; it does not set a cleaning interval.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "smoke-alarms",
+      "name": "Smoke alarms"
+    },
+    "keywords": [
+      "clean smoke alarm",
+      "smoke alarm dust",
+      "vacuum smoke alarm"
+    ],
+    "priority": 82,
+    "related": [
+      "home-smoke-alarm-test",
+      "home-smoke-alarm-expiry"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-solar-output",
+    "category": "home",
+    "title": "Check the solar inverter and output",
+    "why": "Use monitoring to spot a drop in output on sunny days or a fault code on the inverter.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "3months",
+    "choices": [
+      "month",
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "solar",
+      "name": "Solar systems"
+    },
+    "keywords": [
+      "solar inverter",
+      "solar output",
+      "solar monitoring",
+      "inverter fault"
+    ],
+    "priority": 54,
+    "related": [
+      "home-solar-service"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-solar-service",
+    "category": "home",
+    "title": "Book a solar system service",
+    "why": "A service should be done by a licensed electrician or qualified installer, or follow the maintenance schedule from your installer.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "2years",
+    "choices": [
+      "year",
+      "2years",
+      "3years",
+      "5years"
+    ],
+    "topic": {
+      "id": "solar",
+      "name": "Solar systems"
+    },
+    "keywords": [
+      "solar service",
+      "solar panels clean",
+      "inverter service",
+      "pv service"
+    ],
+    "priority": 62,
+    "related": [
+      "home-solar-output"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "solar service"
+  },
+  {
+    "id": "home-water-filter",
+    "category": "home",
+    "title": "Replace household water filters",
+    "why": "Change cartridge filters for drinking water, under-sink, or whole-house units on the schedule in the manual.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "household-appliances",
+      "name": "Household appliances"
+    },
+    "keywords": [
+      "water filter",
+      "filter cartridge",
+      "under sink filter"
+    ],
+    "priority": 38,
+    "related": [
+      "home-fridge-filter"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-evaporative-service",
+    "category": "home",
+    "title": "Service an evaporative (swamp) cooler",
+    "why": "Before the hot weather, check pads, water, and the pump on an evaporative (swamp) cooler. This is separate from a refrigerated air conditioner service already in Do.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": 4,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "evaporative-cooling",
+      "name": "Evaporative cooling"
+    },
+    "keywords": [
+      "evaporative cooler",
+      "swamp cooler",
+      "evap cooler",
+      "cooler pads"
+    ],
+    "priority": 64,
+    "related": [
+      "home-aircon-service"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "hvac service"
+  },
+  {
+    "id": "home-carpet-clean",
+    "category": "home",
+    "title": "Book a carpet cleaning",
+    "why": "Professional cleaning can lift soil that a vacuum leaves behind, especially in rooms that get heavy use or have pets.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "carpet-and-windows",
+      "name": "Carpets and windows"
+    },
+    "keywords": [
+      "carpet cleaning",
+      "steam clean carpets"
+    ],
+    "priority": 44,
+    "related": [],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "carpet cleaning"
+  },
+  {
+    "id": "home-dishwasher-clean",
+    "category": "home",
+    "title": "Clean the dishwasher",
+    "why": "Clean the filter, then run an empty hot cycle with dishwasher cleaner. Maker manuals do not all agree on timing, so follow yours when it differs.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "month",
+    "choices": [
+      "2weeks",
+      "month",
+      "3months",
+      "6months"
+    ],
+    "topic": {
+      "id": "household-appliances",
+      "name": "Household appliances"
+    },
+    "keywords": [
+      "clean dishwasher",
+      "dishwasher filter",
+      "dishwasher cleaner"
+    ],
+    "priority": 44,
+    "related": [
+      "home-washer-clean"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-dryer-lint-filter",
+    "category": "home",
+    "title": "Deep clean the dryer lint filter",
+    "why": "Detergent and fabric-softener residue can clog the screen even after the usual lint peel. Wash the screen with hot water and a nylon brush, then dry it fully before putting it back. This is separate from cleaning the dryer vent and duct, which is already in Do. Whirlpool tells people not to wash the screen just to remove loose lint.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": true,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "household-appliances",
+      "name": "Household appliances"
+    },
+    "keywords": [
+      "dryer lint filter",
+      "lint screen wash",
+      "lint trap deep clean"
+    ],
+    "priority": 62,
+    "related": [
+      "home-dryer-vent-clean",
+      "home-washer-clean"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-house-cleaning",
+    "category": "home",
+    "title": "Book a house cleaning",
+    "why": "A regular professional clean can cover floors, bathrooms, and kitchens when you do not do that work yourself.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "month",
+    "choices": [
+      "week",
+      "2weeks",
+      "month",
+      "3months"
+    ],
+    "topic": {
+      "id": "house-cleaning",
+      "name": "House cleaning"
+    },
+    "keywords": [
+      "house cleaning",
+      "maid service",
+      "home cleaning"
+    ],
+    "priority": 38,
+    "related": [],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "house cleaning"
+  },
+  {
+    "id": "home-irrigation-winterize",
+    "category": "home",
+    "title": "Winterize the irrigation (reticulation) system",
+    "why": "Blow out or drain lines before freezing weather so pipes and heads are less likely to burst. Skip this in climates that do not freeze.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": 10,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "garden-irrigation",
+      "name": "Garden irrigation"
+    },
+    "keywords": [
+      "irrigation winterize",
+      "blow out sprinklers",
+      "reticulation winterize"
+    ],
+    "priority": 58,
+    "related": [
+      "home-retic-service",
+      "home-retic-battery"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "lawn care"
+  },
+  {
+    "id": "home-lawn-aeration",
+    "category": "home",
+    "title": "Aerate the lawn",
+    "why": "Aeration can reduce compacted soil and help water and nutrients reach the roots. In many climates this is a seasonal job in the fall or at another peak growing time.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": 9,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "year",
+      "2years",
+      "3years"
+    ],
+    "topic": {
+      "id": "lawn-care",
+      "name": "Lawn care"
+    },
+    "keywords": [
+      "lawn aeration",
+      "core aeration",
+      "lawn dethatch"
+    ],
+    "priority": 34,
+    "related": [
+      "home-lawn-care"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "lawn care"
+  },
+  {
+    "id": "home-lawn-care",
+    "category": "home",
+    "title": "Book a lawn care service",
+    "why": "A lawn service can cover mowing, feeding, and seasonal work during the growing season. Skip this when you do the work yourself.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "month",
+    "choices": [
+      "week",
+      "2weeks",
+      "month",
+      "3months"
+    ],
+    "topic": {
+      "id": "lawn-care",
+      "name": "Lawn care"
+    },
+    "keywords": [
+      "lawn care",
+      "lawn mowing",
+      "lawn service"
+    ],
+    "priority": 42,
+    "related": [
+      "home-lawn-aeration",
+      "home-irrigation-winterize"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "lawn care"
+  },
+  {
+    "id": "home-pest-treatment",
+    "category": "home",
+    "title": "Book a pest control treatment",
+    "why": "A recurring treatment can reduce insects and other pests around the house. This is separate from a general pest inspection and from the existing termite inspection.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "3months",
+    "choices": [
+      "month",
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "general-pest",
+      "name": "General pests"
+    },
+    "keywords": [
+      "pest control",
+      "pest treatment",
+      "pest spray"
+    ],
+    "priority": 68,
+    "related": [
+      "home-pest-inspection",
+      "home-termite-inspection"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "pest control"
+  },
+  {
+    "id": "home-pool-close",
+    "category": "home",
+    "title": "Close the pool for the season",
+    "why": "Balance the water, add winter chemicals as directed, lower the level as required, and fit the cover after the swimming season. Follow the product or a pool professional.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": 10,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "pool-safety",
+      "name": "Pool and spa safety"
+    },
+    "keywords": [
+      "pool closing",
+      "winterize pool",
+      "pool cover"
+    ],
+    "priority": 60,
+    "related": [
+      "home-pool-open",
+      "home-pool-filter"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "pool service"
+  },
+  {
+    "id": "home-pool-open",
+    "category": "home",
+    "title": "Open the pool for the season",
+    "why": "Remove the cover, restart the pump and filter, balance the water, and check the safety barrier before the swimming season.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": 4,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "pool-safety",
+      "name": "Pool and spa safety"
+    },
+    "keywords": [
+      "pool opening",
+      "open the pool",
+      "spring pool"
+    ],
+    "priority": 60,
+    "related": [
+      "home-pool-close",
+      "home-pool-filter",
+      "home-pool-barrier-check"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "pool service"
+  },
+  {
+    "id": "home-pressure-wash",
+    "category": "home",
+    "title": "Book a pressure wash of siding and hard surfaces",
+    "why": "A periodic wash can remove algae, mildew, and dirt from siding, decks, and driveways. Keep pressure off windows, painted surfaces that are flaking, and electrical fittings. Hire a professional when the work is at height or near electrics.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": 5,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "outdoor-and-structure",
+      "name": "Decks, fences and drains"
+    },
+    "keywords": [
+      "pressure washing",
+      "power washing",
+      "siding wash"
+    ],
+    "priority": 40,
+    "related": [
+      "home-deck-inspect"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "pressure washing"
+  },
+  {
+    "id": "home-septic-pump",
+    "category": "home",
+    "title": "Inspect or pump the septic tank",
+    "why": "The US EPA says the average household septic system should be inspected by a professional, and that tanks are typically pumped on a multi-year cycle. Household size and tank size change the timing.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": true,
+    "every": "3years",
+    "choices": [
+      "year",
+      "2years",
+      "3years",
+      "5years"
+    ],
+    "topic": {
+      "id": "septic",
+      "name": "Septic systems"
+    },
+    "keywords": [
+      "septic pump",
+      "septic tank",
+      "septic inspection"
+    ],
+    "priority": 78,
+    "related": [],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "septic pumping"
+  },
+  {
+    "id": "home-washer-clean",
+    "category": "home",
+    "title": "Clean the washing machine",
+    "why": "Run an empty hot or tub-clean cycle, clean the door seal and dispenser, and clean the pump filter on a front-loader. Whirlpool publishes a clean-washer procedure and front-load filter advice. Leave the door ajar afterward so the tub can dry.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "month",
+    "choices": [
+      "2weeks",
+      "month",
+      "3months"
+    ],
+    "topic": {
+      "id": "household-appliances",
+      "name": "Household appliances"
+    },
+    "keywords": [
+      "clean washing machine",
+      "washer clean cycle",
+      "washer seal",
+      "washer dispenser",
+      "washer filter"
+    ],
+    "priority": 46,
+    "related": [
+      "home-dryer-lint-filter",
+      "home-dishwasher-clean",
+      "home-dryer-vent-clean"
+    ],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "home-window-clean",
+    "category": "home",
+    "title": "Book a window cleaning",
+    "why": "A professional clean can reach upper stories and tracks that are hard to do safely from a ladder.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "carpet-and-windows",
+      "name": "Carpets and windows"
+    },
+    "keywords": [
+      "window cleaning",
+      "window washer"
+    ],
+    "priority": 36,
+    "related": [],
+    "areas": [
+      "home"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "window cleaning"
+  },
+  {
+    "id": "renter-contents-sum",
+    "category": "renter",
+    "title": "Check renters insurance sum insured",
+    "why": "This is more specific than a general renters insurance review: walk through what you own and check the sum insured still covers it.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "renter-sums-insured",
+      "name": "Renters sums insured"
+    },
+    "keywords": [
+      "renters sum insured",
+      "contents underinsurance",
+      "renter contents value"
+    ],
+    "priority": 64,
+    "related": [
+      "renter-contents-insurance",
+      "home-inventory-photos"
+    ],
+    "areas": [
+      "renter"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "renter-keys",
+    "category": "renter",
+    "title": "Check you have all keys and fobs listed",
+    "why": "Count keys, fobs, remotes, and mailbox keys against the condition report or lease, and report a missing one.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "rental-admin",
+      "name": "Rental admin"
+    },
+    "keywords": [
+      "rental keys",
+      "fob",
+      "garage remote",
+      "mailbox key"
+    ],
+    "priority": 40,
+    "related": [
+      "renter-lease-end-check"
+    ],
+    "areas": [
+      "renter"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "renter-utilities",
+    "category": "renter",
+    "title": "Check rental utilities and plans",
+    "why": "Confirm power, heating, and internet are in the right name and that the plan still suits you. Energy plan choice is limited in some places.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "rental-admin",
+      "name": "Rental admin"
+    },
+    "keywords": [
+      "rental utilities",
+      "electricity plan rental",
+      "gas account"
+    ],
+    "priority": 48,
+    "related": [
+      "money-energy-plan-compare",
+      "money-bank-fees"
+    ],
+    "areas": [
+      "renter"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "car-air-filter",
+    "category": "car",
+    "title": "Replace the engine air filter",
+    "why": "A dirty engine air filter can affect running and fuel use. Follow the service book when you have one.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "car-filters",
+      "name": "Car filters"
+    },
+    "keywords": [
+      "engine air filter",
+      "air filter car"
+    ],
+    "priority": 40,
+    "related": [
+      "car-service"
+    ],
+    "areas": [
+      "car"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "car-alignment",
+    "category": "car",
+    "title": "Check wheel alignment and balancing",
+    "why": "Uneven tire wear, a pull to one side, or a vibration can mean the alignment or balance is off. Recheck sooner after a curb or pothole hit.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "car-other-service",
+      "name": "Other car services"
+    },
+    "keywords": [
+      "wheel alignment",
+      "tracking",
+      "wheel balance",
+      "tire wear"
+    ],
+    "priority": 50,
+    "related": [
+      "car-tyre-rotation",
+      "car-tyre-pressure"
+    ],
+    "areas": [
+      "car"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "car service"
+  },
+  {
+    "id": "car-battery-test",
+    "category": "car",
+    "title": "Test the car battery",
+    "why": "A simple battery test before a long trip or the first cold morning can catch a weak battery.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "car-battery-brakes",
+      "name": "Battery and brakes"
+    },
+    "keywords": [
+      "car battery",
+      "battery test"
+    ],
+    "priority": 60,
+    "related": [
+      "car-fluids-check",
+      "car-service"
+    ],
+    "areas": [
+      "car"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "car-brake-fluid",
+    "category": "car",
+    "title": "Change the brake fluid",
+    "why": "Brake fluid absorbs moisture over time. Many makers give an interval in the service book. Follow your service book when you have one.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "2years",
+    "choices": [
+      "year",
+      "2years",
+      "3years"
+    ],
+    "topic": {
+      "id": "car-battery-brakes",
+      "name": "Battery and brakes"
+    },
+    "keywords": [
+      "brake fluid",
+      "brake fluid change"
+    ],
+    "priority": 64,
+    "related": [
+      "car-service"
+    ],
+    "areas": [
+      "car"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "car service"
+  },
+  {
+    "id": "car-coolant-flush",
+    "category": "car",
+    "title": "Flush and replace the coolant",
+    "why": "Coolant intervals vary a lot by car and coolant type. Use the service book when you have one, or a mechanic.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "3years",
+    "choices": [
+      "year",
+      "2years",
+      "3years",
+      "5years"
+    ],
+    "topic": {
+      "id": "car-other-service",
+      "name": "Other car services"
+    },
+    "keywords": [
+      "coolant flush",
+      "antifreeze",
+      "radiator coolant"
+    ],
+    "priority": 48,
+    "related": [
+      "car-fluids-check",
+      "car-service"
+    ],
+    "areas": [
+      "car"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "car service"
+  },
+  {
+    "id": "car-recalls",
+    "category": "car",
+    "title": "Check for vehicle safety recalls",
+    "why": "Look up your car on the official recalls register or ask a dealer, even when the car is older.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "car-other-service",
+      "name": "Other car services"
+    },
+    "keywords": [
+      "car recall",
+      "vehicle recall",
+      "safety recall"
+    ],
+    "priority": 58,
+    "related": [
+      "car-service"
+    ],
+    "areas": [
+      "car"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "car-detailing",
+    "category": "car",
+    "title": "Book a car detail",
+    "why": "A periodic interior and exterior detail can remove dirt and protect paint and upholstery between regular washes.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "car-other-service",
+      "name": "Other car services"
+    },
+    "keywords": [
+      "car detailing",
+      "car detail",
+      "auto detailing"
+    ],
+    "priority": 28,
+    "related": [
+      "car-service"
+    ],
+    "areas": [
+      "car"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "car detailing"
+  },
+  {
+    "id": "kids-device-controls",
+    "category": "kids",
+    "title": "Review parental controls and screen time",
+    "why": "Check device time limits, app store approvals, and family sharing, and talk with your child about the rules.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "3months",
+    "choices": [
+      "month",
+      "3months",
+      "6months"
+    ],
+    "topic": {
+      "id": "kids-online",
+      "name": "Kids online"
+    },
+    "keywords": [
+      "parental controls",
+      "screen time",
+      "family sharing",
+      "app approvals"
+    ],
+    "priority": 66,
+    "related": [
+      "kids-online-safety",
+      "digital-family-sharing"
+    ],
+    "areas": [
+      "kids",
+      "digital"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "kids-hearing-vision",
+    "category": "kids",
+    "title": "Book hearing or vision checks for the kids",
+    "why": "Ask the child's doctor about hearing and vision checks, especially when there is a concern at school.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": true,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "kids-health-checks",
+      "name": "Kids' health checks"
+    },
+    "keywords": [
+      "kids hearing",
+      "kids vision",
+      "child eye test"
+    ],
+    "priority": 58,
+    "related": [
+      "kids-health-check"
+    ],
+    "areas": [
+      "kids"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "kids-helmet",
+    "category": "kids",
+    "title": "Check bike and scooter helmet fit",
+    "why": "A helmet should sit level and snug, and be replaced after a crash or when it is cracked. Children grow, so the fit changes.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "kids-safety-gear",
+      "name": "Kids' safety gear"
+    },
+    "keywords": [
+      "bike helmet",
+      "scooter helmet",
+      "helmet fit"
+    ],
+    "priority": 64,
+    "related": [
+      "kids-clothes-shoes-sizes"
+    ],
+    "areas": [
+      "kids"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "kids-holiday-care",
+    "category": "kids",
+    "title": "Book holiday, camp, or after-school care",
+    "why": "Programs can fill early. Set a reminder ahead of the breaks you use.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": 11,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "kids-care-admin",
+      "name": "Childcare and admin"
+    },
+    "keywords": [
+      "holiday care",
+      "vacation care",
+      "after school care",
+      "summer camp"
+    ],
+    "priority": 52,
+    "related": [
+      "kids-school-forms"
+    ],
+    "areas": [
+      "kids"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "kids-online-safety",
+    "category": "kids",
+    "title": "Review the kids' online accounts and settings",
+    "why": "Walk through the apps and games your children use, update privacy settings, and talk about what to do when something feels wrong.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "3months",
+    "choices": [
+      "month",
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "kids-online",
+      "name": "Kids online"
+    },
+    "keywords": [
+      "kids online safety",
+      "child social media",
+      "kids apps"
+    ],
+    "priority": 70,
+    "related": [
+      "kids-device-controls",
+      "digital-privacy-settings"
+    ],
+    "areas": [
+      "kids",
+      "digital"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "kids-passport",
+    "category": "kids",
+    "title": "Check children's passport expiration dates",
+    "why": "Children's passports can have a shorter validity than an adult passport. Check the date well before travel. This reminder is to look at the date, not the passport's life span.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": true,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "kids-care-admin",
+      "name": "Childcare and admin"
+    },
+    "keywords": [
+      "child passport",
+      "kids passport",
+      "passport expiration children"
+    ],
+    "priority": 68,
+    "related": [
+      "money-passport-expiry"
+    ],
+    "areas": [
+      "kids"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "kids-swim",
+    "category": "kids",
+    "title": "Book or renew swimming lessons",
+    "why": "Water safety matters around pools, beaches, and inland water. Book or continue lessons when that is right for your child.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": 9,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "kids-activities",
+      "name": "Lessons and clubs"
+    },
+    "keywords": [
+      "swimming lessons",
+      "water safety",
+      "learn to swim"
+    ],
+    "priority": 58,
+    "related": [
+      "home-pool-barrier-check"
+    ],
+    "areas": [
+      "kids"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "kids-child-restraint-expiry",
+    "category": "kids",
+    "title": "Check child car seat dates and condition",
+    "why": "Check the date of manufacture and the overall condition, and do not use a seat that has been in a crash. Follow the maker's instructions and current official child-passenger advice where you live.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "09:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": true,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "child-restraints-expiry",
+      "name": "Child car seat dates"
+    },
+    "keywords": [
+      "car seat expiration",
+      "car seat date",
+      "child restraint",
+      "date of manufacture"
+    ],
+    "priority": 80,
+    "related": [
+      "kids-car-seat-check"
+    ],
+    "areas": [
+      "kids",
+      "car"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "kids-health-plans",
+    "category": "kids",
+    "title": "Check your child's health plans (for example asthma or allergy action plans)",
+    "why": "Keep current written plans with any inhalers or adrenaline injectors at home and anywhere the child spends time, and review them with the child's doctor when a new prescription is written.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": true,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "kids-allergy-asthma",
+      "name": "Kids' allergies and asthma"
+    },
+    "keywords": [
+      "child health plan",
+      "asthma action plan",
+      "allergy action plan",
+      "anaphylaxis plan",
+      "kids inhaler"
+    ],
+    "priority": 88,
+    "related": [
+      "kids-emergency-contacts"
+    ],
+    "areas": [
+      "kids"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "pets-dental",
+    "category": "pets",
+    "title": "Book a pet dental check",
+    "why": "Dental disease is common in dogs and cats. Ask your vet whether a clean is needed.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "pet-dental",
+      "name": "Pet dental care"
+    },
+    "keywords": [
+      "pet dental",
+      "dog teeth",
+      "cat teeth"
+    ],
+    "priority": 62,
+    "related": [
+      "pets-vet-check"
+    ],
+    "areas": [
+      "pets"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "vet care"
+  },
+  {
+    "id": "pets-heartworm",
+    "category": "pets",
+    "title": "Give heartworm prevention",
+    "why": "Heartworm prevention may be a tablet, a spot-on, or an injection given by a vet. Ask your vet which is right, because this is not a single standard. Intestinal worming is a separate reminder already in Do.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "18:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "month",
+    "choices": [
+      "month",
+      "3months",
+      "year"
+    ],
+    "topic": {
+      "id": "pet-heartworm",
+      "name": "Heartworm"
+    },
+    "keywords": [
+      "heartworm",
+      "heart worm",
+      "heartworm prevention"
+    ],
+    "priority": 84,
+    "related": [
+      "pets-worming",
+      "pets-flea-tick"
+    ],
+    "areas": [
+      "pets"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "pets-id-tag",
+    "category": "pets",
+    "title": "Check ID tags and collar details",
+    "why": "The tag should still be readable and have a current phone number, as a backup to the microchip.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "18:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "pet-care",
+      "name": "Everyday pet care"
+    },
+    "keywords": [
+      "dog tag",
+      "pet id tag",
+      "collar tag"
+    ],
+    "priority": 56,
+    "related": [
+      "pets-microchip-details"
+    ],
+    "areas": [
+      "pets"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "pets-insurance",
+    "category": "pets",
+    "title": "Review pet insurance",
+    "why": "Check the renewal, waiting periods, exclusions, and whether the cover still matches your pet's age and conditions.",
+    "repeatFrom": "DUE_DATE",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "pet-insurance",
+      "name": "Pet insurance"
+    },
+    "keywords": [
+      "pet insurance",
+      "vet insurance",
+      "pet cover"
+    ],
+    "priority": 58,
+    "related": [
+      "money-insurance-renewals"
+    ],
+    "areas": [
+      "pets"
+    ],
+    "needsDate": true,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "pets-grooming",
+    "category": "pets",
+    "title": "Book a pet grooming",
+    "why": "Nails, coat, and sanitary trims often need attention between vet visits, especially for long-haired pets.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "3months",
+    "choices": [
+      "month",
+      "3months",
+      "6months"
+    ],
+    "topic": {
+      "id": "pet-care",
+      "name": "Everyday pet care"
+    },
+    "keywords": [
+      "pet grooming",
+      "dog groomer",
+      "cat grooming"
+    ],
+    "priority": 46,
+    "related": [
+      "pets-dental"
+    ],
+    "areas": [
+      "pets"
+    ],
+    "needsDate": false,
+    "paidService": true,
+    "serviceType": "pet grooming"
+  },
+  {
+    "id": "health-blood-pressure",
+    "category": "health",
+    "title": "Check your blood pressure",
+    "why": "High blood pressure often has no symptoms and is found by a check. MedlinePlus covers blood pressure. Ask your doctor what is right for you.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": true,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "heart-and-metabolic",
+      "name": "Blood pressure and metabolic health"
+    },
+    "keywords": [
+      "blood pressure",
+      "hypertension",
+      "bp check"
+    ],
+    "priority": 66,
+    "related": [
+      "health-heart-check",
+      "health-gp-checkup"
+    ],
+    "areas": [
+      "health"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "health-hearing-test",
+    "category": "health",
+    "title": "Book a hearing test",
+    "why": "Book a hearing check, especially when you have noticed a change or your doctor has suggested regular tests.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": true,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "2years",
+    "choices": [
+      "year",
+      "2years",
+      "3years",
+      "5years"
+    ],
+    "topic": {
+      "id": "hearing",
+      "name": "Hearing"
+    },
+    "keywords": [
+      "hearing test",
+      "audiology",
+      "hearing check"
+    ],
+    "priority": 48,
+    "related": [
+      "health-gp-checkup"
+    ],
+    "areas": [
+      "health"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "health-heart-check",
+    "category": "health",
+    "title": "Book a heart health check",
+    "why": "Ask your doctor about a cardiovascular risk assessment, based on your age, history, and current advice.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": true,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "2years",
+    "choices": [
+      "year",
+      "2years",
+      "3years",
+      "5years"
+    ],
+    "topic": {
+      "id": "heart-health",
+      "name": "Heart health checks"
+    },
+    "keywords": [
+      "heart health check",
+      "cardiovascular risk",
+      "heart check"
+    ],
+    "priority": 70,
+    "related": [
+      "health-gp-checkup",
+      "health-blood-pressure"
+    ],
+    "areas": [
+      "health"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "health-tetanus",
+    "category": "health",
+    "title": "Check whether you are due a tetanus booster",
+    "why": "MedlinePlus says adults should get a tetanus shot, or booster. Ask your doctor what is right for your record and any wounds.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": true,
+    "link": null,
+    "confidence": "medium",
+    "preTick": true,
+    "every": "10years",
+    "choices": [
+      "3years",
+      "5years",
+      "10years"
+    ],
+    "topic": {
+      "id": "adult-vaccines",
+      "name": "Adult vaccines"
+    },
+    "keywords": [
+      "tetanus booster",
+      "tetanus vaccine",
+      "tdap"
+    ],
+    "priority": 60,
+    "related": [
+      "health-gp-checkup",
+      "health-vaccination-record"
+    ],
+    "areas": [
+      "health"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "health-vaccination-record",
+    "category": "health",
+    "title": "Check your immunization record",
+    "why": "Download or request your immunization record and check it is complete before travel, work, or study requirements. Ask your doctor or clinic for a copy.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": true,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "adult-vaccines",
+      "name": "Adult vaccines"
+    },
+    "keywords": [
+      "immunization record",
+      "immunization history",
+      "vaccination record"
+    ],
+    "priority": 44,
+    "related": [
+      "health-tetanus",
+      "kids-immunisation-check"
+    ],
+    "areas": [
+      "health"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "health-bowel-screen",
+    "category": "health",
+    "title": "Check your colorectal cancer screening",
+    "why": "The US Preventive Services Task Force describes several screening strategies for colorectal cancer, and the right test and interval depend on your situation. This is a reminder to review what applies to you, not medical advice. See a doctor about bowel symptoms.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": true,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "year",
+      "2years",
+      "3years",
+      "5years",
+      "10years"
+    ],
+    "topic": {
+      "id": "bowel-screening",
+      "name": "Colorectal screening"
+    },
+    "keywords": [
+      "colorectal screening",
+      "bowel screening",
+      "colonoscopy",
+      "fit test"
+    ],
+    "priority": 86,
+    "related": [
+      "health-gp-checkup"
+    ],
+    "areas": [
+      "health"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "health-breast-screen",
+    "category": "health",
+    "title": "Book a screening mammogram",
+    "why": "The US Preventive Services Task Force recommends screening mammography for women aged 40 to 74. This is a reminder to book or review what applies to you, not medical advice. People with symptoms should see a doctor rather than wait for a screen.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": true,
+    "link": null,
+    "confidence": "medium",
+    "preTick": true,
+    "every": "2years",
+    "choices": [
+      "year",
+      "2years",
+      "3years"
+    ],
+    "topic": {
+      "id": "breast-screening",
+      "name": "Breast screening"
+    },
+    "keywords": [
+      "breast screen",
+      "mammogram",
+      "breast screening"
+    ],
+    "priority": 84,
+    "related": [
+      "health-gp-checkup"
+    ],
+    "areas": [
+      "health"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "health-cervical-screen",
+    "category": "health",
+    "title": "Book a cervical cancer screening",
+    "why": "The US Preventive Services Task Force describes more than one screening strategy, depending on age and test type. This is a reminder to review what applies to you, not medical advice. Talk to your doctor.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": true,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "3years",
+    "choices": [
+      "3years",
+      "5years",
+      "10years"
+    ],
+    "topic": {
+      "id": "cervical-screening",
+      "name": "Cervical screening"
+    },
+    "keywords": [
+      "cervical screening",
+      "hpv test",
+      "pap smear",
+      "pap test"
+    ],
+    "priority": 85,
+    "related": [
+      "health-gp-checkup"
+    ],
+    "areas": [
+      "health"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "health-cholesterol",
+    "category": "health",
+    "title": "Check your cholesterol",
+    "why": "Blood lipid tests are not a one-size screening program. MedlinePlus covers cholesterol. Ask your doctor whether you need a test.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "10:00",
+    "alertLevel": "STANDARD",
+    "health": true,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "2years",
+    "choices": [
+      "year",
+      "2years",
+      "3years",
+      "5years"
+    ],
+    "topic": {
+      "id": "heart-and-metabolic",
+      "name": "Blood pressure and metabolic health"
+    },
+    "keywords": [
+      "cholesterol",
+      "lipids",
+      "blood lipids",
+      "cholesterol test"
+    ],
+    "priority": 50,
+    "related": [
+      "health-heart-check",
+      "health-gp-checkup"
+    ],
+    "areas": [
+      "health"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "money-bank-fees",
+    "category": "money",
+    "title": "Review bank fees and accounts",
+    "why": "Look for account fees, unused accounts, and better-value everyday banking.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "loans-savings",
+      "name": "Loans and savings"
+    },
+    "keywords": [
+      "bank fees",
+      "account fees",
+      "everyday account"
+    ],
+    "priority": 46,
+    "related": [
+      "money-subscriptions-review"
+    ],
+    "areas": [
+      "money"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "money-beneficiaries",
+    "category": "money",
+    "title": "Review insurance beneficiaries",
+    "why": "Check who is listed on life and other insurance held outside retirement accounts, and that their details are current. This is separate from retirement-account nominations.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "year",
+      "2years",
+      "3years"
+    ],
+    "topic": {
+      "id": "insurance-beneficiaries",
+      "name": "Insurance beneficiaries"
+    },
+    "keywords": [
+      "insurance beneficiary",
+      "life insurance beneficiary",
+      "policy beneficiary"
+    ],
+    "priority": 62,
+    "related": [
+      "money-retirement-beneficiaries",
+      "money-insurance-renewals",
+      "money-will-review"
+    ],
+    "areas": [
+      "money"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "money-budget",
+    "category": "money",
+    "title": "Review your budget and spending",
+    "why": "Look at what is going out, including subscriptions and buy-now-pay-later, and adjust as needed.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "loans-savings",
+      "name": "Loans and savings"
+    },
+    "keywords": [
+      "budget review",
+      "spending review",
+      "household budget"
+    ],
+    "priority": 50,
+    "related": [
+      "money-subscriptions-review"
+    ],
+    "areas": [
+      "money"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "money-contents-sum",
+    "category": "money",
+    "title": "Review home insurance sums insured",
+    "why": "Check that building and contents sums still cover rebuild costs and what you own, including recent purchases or renovations. This is more specific than a general insurance renewal reminder.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": true,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "insurance-cover",
+      "name": "Sums insured"
+    },
+    "keywords": [
+      "sum insured",
+      "underinsurance",
+      "rebuild cost",
+      "coverage limits"
+    ],
+    "priority": 72,
+    "related": [
+      "money-insurance-renewals",
+      "home-inventory-photos"
+    ],
+    "areas": [
+      "money"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "money-documents",
+    "category": "money",
+    "title": "Check where important documents are kept",
+    "why": "Make sure someone you trust can find your will, insurance, property titles, and password instructions when needed.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "year",
+      "2years",
+      "3years"
+    ],
+    "topic": {
+      "id": "legal-documents",
+      "name": "Important documents"
+    },
+    "keywords": [
+      "important documents",
+      "document safe",
+      "will location"
+    ],
+    "priority": 54,
+    "related": [
+      "money-will-review"
+    ],
+    "areas": [
+      "money"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "money-loan-review",
+    "category": "money",
+    "title": "Review your mortgage or home loan and interest rate",
+    "why": "Compare your rate, extra-payment options, and whether the loan still suits you.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "loans-savings",
+      "name": "Loans and savings"
+    },
+    "keywords": [
+      "mortgage review",
+      "home loan review",
+      "interest rate review",
+      "refinance"
+    ],
+    "priority": 70,
+    "related": [],
+    "areas": [
+      "money"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "money-salary-sacrifice",
+    "category": "money",
+    "title": "Review payroll contributions to retirement accounts (401(k), pension or super)",
+    "why": "Check whether paycheck contributions still fit your income, contribution limits, and cash needs. Look up the current official limits rather than a remembered number.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": 11,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "retirement-contributions",
+      "name": "Retirement contributions"
+    },
+    "keywords": [
+      "payroll contribution",
+      "salary deferral",
+      "salary sacrifice",
+      "401k contribution",
+      "pension contribution"
+    ],
+    "priority": 50,
+    "related": [
+      "money-super-check"
+    ],
+    "areas": [
+      "money"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "money-retirement-beneficiaries",
+    "category": "money",
+    "title": "Check beneficiary nominations on retirement accounts (401(k), pension or super)",
+    "why": "Check who is listed on retirement accounts and that their details are current. A missing or outdated nomination can send money to the wrong person. This is separate from insurance beneficiaries.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": true,
+    "every": "year",
+    "choices": [
+      "year",
+      "2years",
+      "3years"
+    ],
+    "topic": {
+      "id": "retirement-beneficiaries",
+      "name": "Retirement beneficiaries"
+    },
+    "keywords": [
+      "retirement beneficiary",
+      "401k beneficiary",
+      "pension nomination",
+      "super beneficiary"
+    ],
+    "priority": 80,
+    "related": [
+      "money-super-check",
+      "money-will-review",
+      "money-beneficiaries"
+    ],
+    "areas": [
+      "money"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "digital-breach",
+    "category": "digital",
+    "title": "Check your emails against known data breaches",
+    "why": "Periodically check whether your addresses have appeared in a known breach and change passwords that were reused.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "20:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "3months",
+    "choices": [
+      "month",
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "data-breaches",
+      "name": "Data breaches"
+    },
+    "keywords": [
+      "data breach",
+      "have i been pwned",
+      "email breach"
+    ],
+    "priority": 70,
+    "related": [
+      "digital-password-check"
+    ],
+    "areas": [
+      "digital"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "digital-cloud-sharing",
+    "category": "digital",
+    "title": "Review cloud storage and sharing links",
+    "why": "Remove old shared links, check who still has access to folders, and confirm that important files are in the right account.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "20:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "privacy-settings",
+      "name": "Privacy settings"
+    },
+    "keywords": [
+      "cloud sharing",
+      "shared links",
+      "drive sharing"
+    ],
+    "priority": 42,
+    "related": [
+      "digital-photo-offsite",
+      "digital-app-permissions"
+    ],
+    "areas": [
+      "digital"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "digital-domain",
+    "category": "digital",
+    "title": "Renew domain names and web hosting",
+    "why": "Put the renewal date in Do so a domain or personal website cannot silently expire. Use the real due date.",
+    "repeatFrom": "DUE_DATE",
+    "suggestedMonth": null,
+    "suggestedTime": "19:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "year",
+    "choices": [
+      "6months",
+      "year",
+      "2years"
+    ],
+    "topic": {
+      "id": "account-renewals",
+      "name": "Account renewals"
+    },
+    "keywords": [
+      "domain renewal",
+      "web hosting",
+      "domain name"
+    ],
+    "priority": 44,
+    "related": [
+      "money-subscriptions-review"
+    ],
+    "areas": [
+      "digital"
+    ],
+    "needsDate": true,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "digital-family-sharing",
+    "category": "digital",
+    "title": "Review family sharing and child accounts",
+    "why": "Check who is in the family group, payment methods, and which child accounts can buy or download.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "20:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "privacy-settings",
+      "name": "Privacy settings"
+    },
+    "keywords": [
+      "family sharing",
+      "family group",
+      "child account"
+    ],
+    "priority": 48,
+    "related": [
+      "kids-device-controls",
+      "kids-online-safety"
+    ],
+    "areas": [
+      "digital",
+      "kids"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "digital-photo-offsite",
+    "category": "digital",
+    "title": "Check that photos are backed up offsite",
+    "why": "A second copy in the cloud or at another place protects photos when a phone and a home computer are lost together. This sits beside the existing phone and computer backup reminders.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "20:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "3months",
+    "choices": [
+      "month",
+      "3months",
+      "6months"
+    ],
+    "topic": {
+      "id": "device-lifecycle",
+      "name": "Old devices and backups"
+    },
+    "keywords": [
+      "photo backup",
+      "offsite backup",
+      "cloud photos"
+    ],
+    "priority": 64,
+    "related": [
+      "digital-phone-backup",
+      "digital-computer-backup"
+    ],
+    "areas": [
+      "digital"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
+  },
+  {
+    "id": "digital-privacy-settings",
+    "category": "digital",
+    "title": "Review social media and account privacy",
+    "why": "Check who can see posts, phone numbers, and location, and prune old posts you would not want public.",
+    "repeatFrom": "COMPLETION",
+    "suggestedMonth": null,
+    "suggestedTime": "20:00",
+    "alertLevel": "STANDARD",
+    "health": false,
+    "link": null,
+    "confidence": "medium",
+    "preTick": false,
+    "every": "6months",
+    "choices": [
+      "3months",
+      "6months",
+      "year"
+    ],
+    "topic": {
+      "id": "privacy-settings",
+      "name": "Privacy settings"
+    },
+    "keywords": [
+      "privacy settings",
+      "social media privacy"
+    ],
+    "priority": 48,
+    "related": [
+      "digital-app-permissions",
+      "kids-online-safety"
+    ],
+    "areas": [
+      "digital"
+    ],
+    "needsDate": false,
+    "paidService": false,
+    "serviceType": null
   }
 ]

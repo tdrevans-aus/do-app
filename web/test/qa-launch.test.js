@@ -194,7 +194,7 @@ test('QA launch: "Last checked" appears on exactly the 22 topics the Source link
   const dated = ['smoke-alarms', 'air-conditioning', 'water-leaks', 'water-heater', 'termites', 'clothes-dryer', 'rental-inspections',
     'rental-repairs', 'lease', 'car-registration', 'kids-teeth', 'school', 'growing-kids', 'pet-parasites', 'skin-checks', 'eye-tests',
     'check-ups', 'tax', 'bills', 'backups', 'accounts', 'updates'];
-  assert.equal(model.topics.length, 40);
+  assert.equal(model.topics.length, 92);
   const shown = [];
   for (const t of model.topics) {
     const h = pages.find((p) => p.path === t.path).html;

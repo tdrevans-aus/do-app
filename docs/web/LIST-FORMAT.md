@@ -32,7 +32,7 @@ The reference implementation is `docs/catalogue/listcode_v2.py` (Python, standar
 | n-1 | Check byte: CRC-8 (polynomial 0x07, init 0x00, no reflection, no final xor) over one extra leading byte equal to `n-1` (the payload length without the CRC), followed by bytes 0 .. n-2. The length byte is not sent. |
 
 - The payload is at most **96 bytes**, CRC included. An encoder must not produce a longer one; it refuses the list instead. Ordinals run 0 to 479 (60 bitmap bytes).
-- Typical lists stay short, because most people keep the defaults: a list with no changed choices is the same size as in version 1 (the region byte is gone and the length byte is new). Each changed choice adds 2 bytes. With the full 60-byte bitmap there is room for 16 choices; with today's 60 items (8 bitmap bytes), 42.
+- Typical lists stay short, because most people keep the defaults: a list with no changed choices is the same size as in version 1 (the region byte is gone and the length byte is new). Each changed choice adds 2 bytes. With the full 60-byte bitmap there is room for 16 choices; with today's 150 live items (ordinals 0-59 and 61-150, 19 bitmap bytes), 36.
 - An encoder leaves out a choice equal to the item's default. A reader does not have to check that (it needs the catalogue to know), and treats such a choice as the default anyway.
 - Why the length byte: with init 0 and no final xor, a plain CRC-8 over a payload that ends in its own CRC is 0, so adding `0` or `00` to a valid code still checked out and read as a different list. Folding the length in makes each length check differently.
 

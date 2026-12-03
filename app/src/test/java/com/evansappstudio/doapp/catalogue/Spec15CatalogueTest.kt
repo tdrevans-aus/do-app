@@ -56,11 +56,11 @@ class Spec15CatalogueTest {
         assertEquals(emptyList<String>(), parse.skipped)
         // Spec 17: schema 3.
         assertEquals(3, parse.catalogue.schema)
-        assertEquals(3, parse.catalogue.catalogueVersion)
+        assertEquals(4, parse.catalogue.catalogueVersion)
         val ids = parse.catalogue.items.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
         assertTrue("a v1 id went missing: ${v1Ids - ids.toSet()}", ids.containsAll(v1Ids))
-        assertEquals(newIds, ids.toSet() - v1Ids)
+        assertTrue("a spec 15 id went missing: ${newIds - ids.toSet()}", ids.containsAll(newIds))
         parse.catalogue.items.forEach { item ->
             item.related.forEach { assertTrue("${item.id} -> $it", parse.catalogue.item(it) != null) }
         }
@@ -196,7 +196,7 @@ class Spec15CatalogueTest {
             assertEquals(topic, 1, items.map { it.category }.distinct().size)
             assertEquals(topic, 1, items.map { it.topic.name }.distinct().size)
         }
-        assertEquals(setOf("home-smoke-alarm-test", "home-smoke-alarm-expiry"), byTopic.getValue("smoke-alarms").map { it.id }.toSet())
+        assertEquals(setOf("home-smoke-alarm-test", "home-smoke-alarm-expiry", "home-smoke-alarm-clean"), byTopic.getValue("smoke-alarms").map { it.id }.toSet())
         // Spec 17: topic ids and names in US English.
         assertEquals(setOf("home-aircon-filter-clean", "home-aircon-service"), byTopic.getValue("air-conditioning").map { it.id }.toSet())
         assertEquals(setOf("car-tyre-pressure", "car-tyre-rotation"), byTopic.getValue("tires").map { it.id }.toSet())
@@ -207,7 +207,7 @@ class Spec15CatalogueTest {
         assertEquals(wa.size, lines.sumOf { it.items.size })
         val smoke = lines.first { it.topicId == "smoke-alarms" }
         assertEquals("home-smoke-alarm-test", smoke.lead.id)
-        assertEquals(listOf("home-smoke-alarm-expiry"), smoke.others.map { it.id })
+        assertEquals(listOf("home-smoke-alarm-clean", "home-smoke-alarm-expiry"), smoke.others.map { it.id })
         assertEquals("home-aircon-filter-clean", lines.first { it.topicId == "air-conditioning" }.lead.id)
         assertEquals("car-tyre-pressure", lines.first { it.topicId == "tires" }.lead.id)
         assertEquals("Tires", lines.first { it.topicId == "tires" }.name)
@@ -221,7 +221,7 @@ class Spec15CatalogueTest {
         lines.forEach { line -> assertEquals(line.topicId, Picks.displayOrder(line.items), line.items) }
         // Lines run highest-priority lead first.
         assertEquals(lines.map { it.lead.item.priority }.sortedDescending(), lines.map { it.lead.item.priority })
-        assertEquals(listOf("home-smoke-alarm-expiry"), Topics.mates(smoke.lead, wa).map { it.id })
+        assertEquals(listOf("home-smoke-alarm-clean", "home-smoke-alarm-expiry"), Topics.mates(smoke.lead, wa).map { it.id })
     }
 
     // ---- AT-6: picks never show two lines for one topic ----------------------------------------------
@@ -243,14 +243,14 @@ class Spec15CatalogueTest {
         val smoke = both.flatMap { (area, lines) -> lines.filter { it.topicId == "smoke-alarms" }.map { area to it } }
         assertEquals(1, smoke.size)
         assertEquals("home", smoke.single().first)
-        assertEquals(2, smoke.single().second.items.size)
+        assertEquals(3, smoke.single().second.items.size)
         // Renting only: the test alone, under Renting (the expiry check is a Home job).
         val renter = Picks.topicGroups(wa, setOf("renter"), emptySet(), ReminderCategory.ALL).single()
         assertEquals("renter", renter.first)
         assertEquals(listOf("home-smoke-alarm-test"), renter.second.first { it.topicId == "smoke-alarms" }.items.map { it.id })
         // An added lead hands the line to the next job in its topic.
         val added = Picks.topicGroups(wa, setOf("home"), setOf("home-smoke-alarm-test"), ReminderCategory.ALL).single().second
-        assertEquals("home-smoke-alarm-expiry", added.first { it.topicId == "smoke-alarms" }.lead.id)
+        assertEquals("home-smoke-alarm-clean", added.first { it.topicId == "smoke-alarms" }.lead.id)
     }
 
     // ---- AT-7: pre-tick at most one job per topic --------------------------------------------------

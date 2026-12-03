@@ -369,9 +369,9 @@ function choicesLine(item, model) {
 function sourcesSection(topic) {
   return html`<section class="prose" aria-labelledby="sources-h" data-sources>
 <h2 class="h2" id="sources-h">Sources</h2>
-<ul class="sources">
+${topic.sources.length ? html`<ul class="sources">
 ${topic.sources.map((src) => html`<li><a href="${src.url}" rel="noopener noreferrer">${src.label}</a></li>`)}
-</ul>
+</ul>` : ''}
 ${topic.sourcesNote ? html`<p class="small" data-sources-note>${topic.sourcesNote}</p>` : ''}
 <p class="small">${topic.sourcesChecked ? html`<span data-sources-checked>Last checked <time datetime="${topic.sourcesChecked}">${usDate(topic.sourcesChecked)}</time>.</span> ` : ''}<a href="/suggest/?kind=fix&amp;topic=${topic.id}">Spot something wrong? Tell us.</a></p>
 </section>`;

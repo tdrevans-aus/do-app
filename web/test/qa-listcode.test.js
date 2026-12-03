@@ -355,10 +355,11 @@ test('QA Spec 17: the encoder refuses what section 7 says it must, and choice ed
   const r = decodeCode(encodeList({ ordinals: [5, 0, 59], choices: { 59: 127, 0: 0 } }));
   assert.deepEqual(r.choices, { 0: 0, 59: 127 });
   assert.deepEqual(r.ordinals, [0, 5, 59]);
-  // With today's 60 items there is room for 42 choices, as section 2 says.
-  const all = Array.from({ length: 60 }, (_, k) => k);
-  assert.ok(encodeList({ ordinals: all, choices: Object.fromEntries(all.slice(0, 42).map((k) => [k, 2])) }));
-  assert.throws(() => encodeList({ ordinals: all, choices: Object.fromEntries(all.slice(0, 43).map((k) => [k, 2])) }));
+  // With today's 150 live items (ordinals 0-59 and 61-150, 19 bitmap bytes) there is room for 36 choices.
+  const cat = JSON.parse(readFileSync(new URL('../../app/src/main/assets/catalogue/sysd.json', import.meta.url), 'utf8'));
+  const all = cat.items.map((item) => item.ordinal).sort((a, b) => a - b);
+  assert.ok(encodeList({ ordinals: all, choices: Object.fromEntries(all.slice(0, 36).map((k) => [k, 2])) }));
+  assert.throws(() => encodeList({ ordinals: all, choices: Object.fromEntries(all.slice(0, 37).map((k) => [k, 2])) }));
 });
 
 test('QA Spec 17: frequencies.json is the section 1 table, and every item\'s every and choices fit it', () => {

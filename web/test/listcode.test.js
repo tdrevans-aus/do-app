@@ -72,7 +72,8 @@ test('Crockford base32 matches known vectors and round trips', () => {
 test('section 7 examples (a) to (e) encode and decode byte for byte', () => {
   assert.equal(ordinals['home-smoke-alarm-test'], 0);
   assert.equal(ordinals['home-safety-switch-test'], 2);
-  assert.equal(highestLive, 59);
+  assert.equal(ordinals['digital-account-recovery'], 59);
+  assert.equal(highestLive, 150);
   assert.equal(ordinals['renter-smoke-alarm-test'], 60);
   for (const [label, [list, payload, code, raw]] of Object.entries(EXAMPLES)) {
     assert.equal(hex(encodePayload(list)), payload, label);
@@ -205,7 +206,13 @@ test('the three links (section 4)', () => {
 test('ordinals.json is append-only shaped: unique whole numbers from 0 with no gaps', () => {
   const values = Object.values(ordinals).sort((a, b) => a - b);
   assert.deepEqual(values, values.map((_, i) => i));
-  asset.items.forEach((item, i) => assert.equal(ordinals[item.id], i, 'first assignment is asset order'));
+  // Live items keep their first-assigned ordinals. Retired 60 is skipped in the asset,
+  // so file order is 0-59 then 61-150, not 0-149.
+  asset.items.forEach((item) => assert.equal(item.ordinal, ordinals[item.id]));
+  const liveInFile = asset.items.map((item) => ordinals[item.id]);
+  assert.deepEqual(liveInFile, [...Array(60).keys(), ...Array.from({ length: 90 }, (_, i) => 61 + i)]);
+  assert.ok(retired.has('renter-smoke-alarm-test'));
+  assert.equal(ordinals['renter-smoke-alarm-test'], 60);
 });
 
 test('appending zeros to any valid code never reads as a list', () => {

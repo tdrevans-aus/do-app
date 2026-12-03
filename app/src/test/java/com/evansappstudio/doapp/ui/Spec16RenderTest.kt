@@ -99,7 +99,7 @@ class Spec16RenderTest {
     // AT-6 and AT-7: the confirm screen.
     @Test
     fun at6TheConfirmScreenPreTicksMarksAddedAndAddsOnlyOnConfirm() {
-        val payload = ListPayload(2, listOf("home", "car"), listOf(0, 1, 2, 61))
+        val payload = ListPayload(2, listOf("home", "car"), listOf(0, 1, 2, 151))
         val state = ready(payload, added = setOf("home-safety-switch-test"))
         val ticked = mutableStateMapOf<String, Boolean>().apply { state.start.preTicked.forEach { put(it, true) } }
         val adds = ArrayList<List<String>>()

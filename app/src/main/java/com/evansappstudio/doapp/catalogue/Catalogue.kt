@@ -101,6 +101,10 @@ data class CatalogueItem(
     val choices: List<String> = listOfNotNull(every),
     /** Spec 17: one short line for safety jobs, shown when someone picks other than [every]. */
     val recommendNote: String? = null,
+    /** True when a typical household would hire someone for the job. Default false. */
+    val paidService: Boolean = false,
+    /** Short lowercase label such as "pest control" when [paidService] is true, otherwise null. */
+    val serviceType: String? = null,
 )
 
 data class Catalogue(
@@ -289,6 +293,8 @@ object CatalogueParser {
             every = every ?: Frequencies.keyFor(interval),
             choices = choices,
             recommendNote = str(f["recommendNote"])?.trim()?.takeIf { it.isNotEmpty() },
+            paidService = bool(f["paidService"]),
+            serviceType = if (bool(f["paidService"])) str(f["serviceType"])?.trim()?.takeIf { it.isNotEmpty() } else null,
         )
     }
 

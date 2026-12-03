@@ -19,8 +19,8 @@ class CatalogueParserTest {
         assertEquals(emptyList<String>(), parse.skipped)
         // Spec 17: schema 3, catalogue version 3.
         assertEquals(3, parse.catalogue.schema)
-        assertEquals(3, parse.catalogue.catalogueVersion)
-        assertEquals(60, parse.catalogue.items.size)
+        assertEquals(4, parse.catalogue.catalogueVersion)
+        assertEquals(150, parse.catalogue.items.size)
         val raw = (parseJson(bundledText()) as JsonValue.Obj).fields["items"] as JsonValue.Arr
         assertEquals(raw.items.size, parse.catalogue.items.size)
     }
@@ -59,6 +59,8 @@ class CatalogueParserTest {
                 "pets-council-registration",
                 "money-insurance-renewals",
                 "money-health-insurance-review",
+                "pets-insurance",
+                "digital-domain",
             ),
             needsDate,
         )
@@ -105,7 +107,8 @@ class CatalogueParserTest {
             "health-skin-check", "health-eye-test", "health-prescriptions-check", "money-will-review",
             "digital-password-check", "digital-app-permissions", "digital-account-recovery",
         )
-        assertEquals(low, catalogue.items.filter { !it.preTick }.map { it.id }.toSet())
+        assertTrue(catalogue.items.filter { !it.preTick }.map { it.id }.containsAll(low))
+        low.forEach { id -> assertFalse(id, catalogue.item(id)!!.preTick) }
         // Spec 17: no "check your state's rules" overlay; the shared words everywhere, and no
         // item says rules vary by place (topic sources carry "check your local ..." instead).
         listOf("kids-school-forms", "pets-microchip-details").forEach { id ->

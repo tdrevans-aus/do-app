@@ -138,16 +138,18 @@ class Spec16QaTest {
         val r = ListImports.resolve(d, catalogue, emptySet())
         assertEquals(listOf(60), r.retired)
         assertTrue(r.items.isEmpty() && r.unknownOrdinals.isEmpty())
-        val mixed = ListPayload(2, emptyList(), listOf(59, 60, 61, 200, 59))
+        val mixed = ListPayload(2, emptyList(), listOf(59, 60, 151, 200, 59))
         val r2 = ListImports.resolve(mixed, catalogue, setOf("digital-account-recovery"))
         assertEquals(listOf("digital-account-recovery"), r2.items.map { it.item.id })
         assertEquals(setOf("digital-account-recovery"), r2.alreadyAdded)
         assertTrue(r2.toAdd.isEmpty())
-        assertEquals(listOf(61, 200), r2.unknownOrdinals)
+        assertEquals(listOf(151, 200), r2.unknownOrdinals)
         assertEquals(listOf(60), r2.retired)
-        // Every asset item is reachable by its ordinal, and nothing else is.
-        assertEquals(catalogue.items.map { it.id }, (0..59).map { catalogue.byOrdinal(it)?.id })
+        // The original 60 live ordinals are unchanged; 60 stays retired; 61-150 are the v3 expansion.
+        assertEquals((0..59).map { catalogue.items[it].id }, (0..59).map { catalogue.byOrdinal(it)?.id })
         assertNull(catalogue.byOrdinal(60))
+        assertEquals("home-bore-pump", catalogue.byOrdinal(61)!!.id)
+        assertEquals(150, catalogue.byOrdinal(150)!!.ordinal)
     }
 
     @Test
