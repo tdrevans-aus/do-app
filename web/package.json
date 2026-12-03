@@ -14,7 +14,9 @@
     "serve": "node scripts/serve.js",
     "screenshots": "node scripts/screenshots.js",
     "e2e": "node scripts/e2e.js",
-    "verify": "npm run build && npm test && npm run check-links"
+    "verify": "npm run build && npm test && npm run check-links",
+    "og-image": "node scripts/og-image.js",
+    "check-sources": "node scripts/check-sources.js"
   },
   "devDependencies": {
     "axe-core": "^4.14.1"

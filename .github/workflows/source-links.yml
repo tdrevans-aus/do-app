@@ -1,0 +1,49 @@
+name: Source links
+
+# Checks every catalogue source link from a GitHub runner (the build machines can't reach
+# them). Fails only on 404, 410 or a DNS failure; 403, 429 and timeouts are listed as
+# "blocked or flaky" in the job summary.
+
+on:
+  push:
+    paths:
+      - "web/**"
+      - "app/src/main/assets/catalogue/sysd.json"
+      - ".github/workflows/source-links.yml"
+  workflow_dispatch:
+  schedule:
+    # Mondays 21:17 UTC (Tuesday morning in Perth).
+    - cron: "17 21 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Check source links
+        run: npm run check-sources
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-check
+          path: web/source-check.json
+          if-no-files-found: warn
