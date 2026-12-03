@@ -55,7 +55,7 @@ Tim answered four questions (AWST, 3 Dec 2026). The support email was corrected 
 1. **Do Cloud (the server) is IN v1.** This reverses the earlier PM plan of a no-server v1. Do Cloud is Spec 13 (`specs/13-do-cloud-v1.md`, draft PR #14, branch `do/spec-13-android-client`): Firebase Cloud Functions and Firestore, Firebase Anonymous Auth, FCM data pushes, MCP and REST with OAuth for assistants, and server-side Play purchase checks. It is not deployed. Tim has not yet named a Firebase or Google Cloud account or approved any account setup. See `docs/roadmap/v1.md`.
 2. **The paid product is named "Do Unlimited".** Play product id `do_unlimited`, base plan `annual`, intro offer `first-year`, as in Spec 7b and Spec 10.
 3. **The website is in US English** (and so is the Play listing copy). Internal docs stay in Australian English.
-4. **Support email: `evansappstudio@gmail.com`.** It is used on the website (privacy, terms, suggest page) and the Play listing. `evans.studio@gmail.com` was a mistake in Tim's first message and must not be used anywhere. `hello@evansappstudio.co.uk` was a placeholder in the website config and is replaced.
+4. **Support email: `evansappstudio@gmail.com`.** It is used on the website (privacy, terms, suggest page) and the Play listing. The first address Tim typed (with a dot in it) was a typo and must not be used anywhere. The placeholder address on the studio domain in the website config is replaced.
 
 Unchanged and still standing: A$3.99 the first year then A$9.99 a year, no lifetime option, no trial, the repeating cap dropped, the free limit is 5 active reminders and **the website never mentions it**.
 
