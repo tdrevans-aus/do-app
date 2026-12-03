@@ -4,7 +4,8 @@
 // timeout; 2 tries; at most 4 requests at a time. Writes source-check.json and, when
 // GITHUB_STEP_SUMMARY is set, a markdown table to the job summary.
 // Exits 1 only for 404, 410 or a DNS failure. 403, 429, timeouts and redirects to a bot check
-// page are "blocked or flaky".
+// page are "blocked or flaky". A page reached after a redirect to another site or to the home
+// page is "moved, check by hand": it doesn't fail the run, but its topic isn't counted as checked.
 // Usage: npm run check-sources [-- --catalogue <file>] [-- --out <file>]
 import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import path from 'node:path';
@@ -117,7 +118,35 @@ export async function checkUrl(url, { timeoutMs = 20000, tries = 2 } = {}) {
 // /apology_objects/abuse-detection-apology.html). That is a block, not a missing page.
 const BOT_PAGE = /apology|abuse|captcha|challenge|bot-?detect|access-?denied/i;
 
-/** Sorts a result into ok, failed (404, 410, DNS) or blocked-or-flaky (403, 429, timeouts, 5xx, bot checks and the rest). */
+export const MOVED = 'moved, check by hand';
+
+const siteOf = (u) => u.hostname.replace(/^www\./, '');
+const pathOf = (u) => u.pathname.replace(/\/+$/, '') || '/';
+
+/**
+ * A page that answered after a redirect to another site (a sold or parked domain) or to the
+ * site's home page (how many sites "remove" a page) has moved: it may be gone. Other
+ * redirects (http to https, www, a trailing slash, a new path on the same site) are fine.
+ */
+export function movedAway(url, finalUrl) {
+  if (!finalUrl || finalUrl === url) return false;
+  let from;
+  let to;
+  try {
+    from = new URL(url);
+    to = new URL(finalUrl);
+  } catch {
+    return false;
+  }
+  if (siteOf(from) !== siteOf(to)) return true;
+  return pathOf(to) === '/' && pathOf(from) !== '/';
+}
+
+/**
+ * Sorts a result into ok; failed (404, 410, DNS); moved, check by hand (an answer after a
+ * redirect to another site or to the home page); or blocked or flaky (403, 429, timeouts,
+ * 5xx, bot checks and the rest). Only failed fails the run.
+ */
 export function verdict(url, res, error) {
   if (!res) {
     const code = errorCode(error);
@@ -128,6 +157,7 @@ export function verdict(url, res, error) {
   const botPage = res.finalUrl && res.finalUrl !== url && BOT_PAGE.test(new URL(res.finalUrl).pathname);
   if ((res.status === 404 || res.status === 410) && !botPage) outcome = 'failed';
   else if (res.status >= 400) outcome = 'blocked or flaky';
+  else if (movedAway(url, res.finalUrl)) outcome = MOVED;
   return { url, status: res.status, outcome, finalUrl: res.finalUrl, title: res.title, method: res.method };
 }
 
@@ -147,12 +177,21 @@ export async function mapLimit(items, limit, fn) {
 
 const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
+/** Topics whose every source came back ok (the ones that can carry a sourcesChecked date). */
+export function topicsAllOk(rows) {
+  const state = new Map();
+  for (const r of rows) for (const t of r.topics || []) state.set(t, (state.get(t) ?? true) && r.outcome === 'ok');
+  return [...state].filter(([, ok]) => ok).map(([t]) => t);
+}
+
 export function markdownTable(rows) {
   const counts = rows.reduce((acc, r) => ((acc[r.outcome] = (acc[r.outcome] || 0) + 1), acc), {});
   return [
     '## Source links',
     '',
-    `${rows.length} URLs: ${counts.ok || 0} ok, ${counts.failed || 0} failed (404, 410 or DNS), ${counts['blocked or flaky'] || 0} blocked or flaky (403, 429, timeouts and server errors).`,
+    `${rows.length} URLs: ${counts.ok || 0} ok, ${counts.failed || 0} failed (404, 410 or DNS), ${counts[MOVED] || 0} moved (check by hand), ${counts['blocked or flaky'] || 0} blocked or flaky (403, 429, timeouts and server errors).`,
+    '',
+    `Topics with every source ok: ${topicsAllOk(rows).join(', ') || 'none'}.`,
     '',
     '| Result | Status | URL | Final URL | Page title | Topics |',
     '| --- | --- | --- | --- | --- | --- |',
@@ -165,7 +204,7 @@ export async function checkSources({ catalogueFile = DEFAULT_CATALOGUE, outFile 
   const catalogue = JSON.parse(readFileSync(catalogueFile, 'utf8'));
   const urls = sourceUrls(catalogue);
   const rows = await mapLimit(urls, concurrency, async (u) => ({ ...(await checkUrl(u.url, { timeoutMs, tries })), labels: u.labels, topics: u.topics }));
-  const report = { checkedAt: new Date().toISOString(), catalogueVersion: catalogue.catalogueVersion ?? null, total: rows.length, results: rows };
+  const report = { checkedAt: new Date().toISOString(), catalogueVersion: catalogue.catalogueVersion ?? null, total: rows.length, topicsAllOk: topicsAllOk(rows), results: rows };
   writeFileSync(outFile, JSON.stringify(report, null, 2) + '\n');
   const table = markdownTable(rows);
   if (summaryFile) appendFileSync(summaryFile, table + '\n');

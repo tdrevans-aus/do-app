@@ -6,7 +6,7 @@ import http from 'node:http';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { checkUrl, checkSources, sourceUrls, pageTitle, mapLimit } from '../scripts/check-sources.js';
+import { checkUrl, checkSources, sourceUrls, pageTitle, mapLimit, movedAway, topicsAllOk, MOVED } from '../scripts/check-sources.js';
 
 let server;
 let base;
@@ -31,6 +31,11 @@ before(async () => {
     if (req.url === '/apology_objects/abuse-detection-apology.html') return html(404, 'Sorry');
     if (req.url === '/no-head') return req.method === 'HEAD' ? html(405, '') : html(200, 'Needs GET');
     if (req.url === '/forbidden-head') return req.method === 'HEAD' ? html(403, '') : html(200, 'Forbidden to HEAD');
+    if (req.url === '/removed') {
+      res.writeHead(301, { location: '/' });
+      return res.end();
+    }
+    if (req.url === '/') return html(200, 'Home');
     if (req.url === '/busy') {
       res.writeHead(429);
       return res.end();
@@ -74,6 +79,8 @@ test('check-sources: GET after a 405 or 403 to HEAD; 429 and timeouts are blocke
   assert.deepEqual([slow.status, slow.outcome], ['timeout', 'blocked or flaky']);
   const guarded = await checkUrl(base + '/guarded', { timeoutMs: 1000 });
   assert.deepEqual([guarded.status, guarded.outcome], [404, 'blocked or flaky'], 'a 404 bot check page is not a missing source');
+  const removed = await checkUrl(base + '/removed', { timeoutMs: 1000 });
+  assert.deepEqual([removed.status, removed.outcome, removed.finalUrl], [200, MOVED, base + '/']);
   const pdf = await checkUrl(base + '/file.pdf', { timeoutMs: 1000 });
   assert.deepEqual([pdf.status, pdf.outcome, pdf.title], [200, 'ok', '']);
 });
@@ -132,4 +139,23 @@ test('check-sources helpers: titles and the concurrency limit', async () => {
   });
   assert.deepEqual(out, [2, 4, 6, 8, 10, 12, 14, 16, 18]);
   assert.equal(peak, 4);
+});
+
+test('check-sources: moved means another site or the home page; topics count as checked only when every source is ok', () => {
+  const u = 'https://www.example.gov/a/page';
+  assert.equal(movedAway(u, u), false);
+  assert.equal(movedAway(u, 'https://www.example.gov/a/page/'), false, 'trailing slash');
+  assert.equal(movedAway(u, 'https://example.gov/a/page'), false, 'www dropped');
+  assert.equal(movedAway('http://example.gov/a', 'https://www.example.gov/a'), false, 'https and www');
+  assert.equal(movedAway(u, 'https://www.example.gov/b/new-page'), false, 'a new path on the same site');
+  assert.equal(movedAway(u, 'https://www.example.gov/'), true, 'home page');
+  assert.equal(movedAway(u, 'https://parked.example.net/a/page'), true, 'another site');
+  assert.equal(movedAway('https://www.example.gov/', 'https://www.example.gov/'), false, 'a home page source');
+  const rows = [
+    { outcome: 'ok', topics: ['a', 'b'] },
+    { outcome: MOVED, topics: ['b'] },
+    { outcome: 'ok', topics: ['c'] },
+    { outcome: 'blocked or flaky', topics: ['d'] },
+  ];
+  assert.deepEqual(topicsAllOk(rows), ['a', 'c']);
 });
