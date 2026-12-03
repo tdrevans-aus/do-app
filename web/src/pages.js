@@ -151,7 +151,7 @@ export function homePage(model) {
   const pillars = [
     { chip: 'You', cls: 'chip-grey', title: 'Type it the way you say it', body: '"Bins out every Thursday 7pm." Do works out the when, from the app, a widget, or anything you share to it.' },
     { chip: 'Stuff You Should Do', cls: 'chip-amber', title: 'Start with what people forget', body: 'Pick what you look after and Do suggests the rest: smoke alarms, gutters, car registration, the dentist.' },
-    { chip: 'Your AI assistant', cls: 'chip-blue', title: 'Let your assistant set it', body: 'Connect ChatGPT, Claude or Gemini. They add reminders; Do makes sure you actually hear about them.' },
+    { chip: 'Your AI assistant', cls: 'chip-blue', title: 'Let your assistant set it', body: 'Connect an AI assistant such as ChatGPT or Claude. It adds reminders; Do makes sure you actually hear about them.' },
   ];
   // The most important jobs that apply everywhere, one per topic.
   // Spec 17: no region availability any more, so every topic can be popular.
@@ -188,7 +188,7 @@ ${storeBadges()}
 <div class="cards">
 ${pillars.map((p) => html`<div class="pillar"><span class="chip ${p.cls}">${p.chip}</span><h3>${p.title}</h3><p>${p.body}</p></div>`)}
 </div>
-<p class="body-copy maxw-760">Then Do does the part a calendar or an assistant can't: it rings on time, gets through Do Not Disturb when you say it matters, respects your quiet hours, and nags until you mark it done. It works offline and needs no account.</p>
+<p class="body-copy maxw-760">Then Do does the part a calendar or an assistant can't: it rings on time, gets through Do Not Disturb when you say it matters, respects your quiet hours, and nags until you mark it done. The app works offline, and there's no sign-up or login.</p>
 </div>
 </section>
 <section class="wrap section" aria-labelledby="sysd-h">
@@ -208,7 +208,7 @@ ${popular.map((t) => html`<a class="card" href="${t.items.length > 1 ? t.path + 
 <div class="wrap section">
 <div class="price-copy">
 <h2 id="price-h" class="display h-section" data-pricing-line>Free to download. Stuff You Should Do is always free. Do Unlimited is an optional yearly subscription on Google Play.</h2>
-<p>See Google Play for the Unlimited price where you are. No ads, ever. AI assistants are included for everyone. If you stop paying, your reminders keep nagging.</p>
+<p>See Google Play for the Unlimited price where you are. No ads, ever. If you stop paying, your reminders keep nagging.</p>
 </div>
 ${storeBadges()}
 </div>
@@ -693,7 +693,7 @@ export function privacyPage() {
   const body = html`<main id="main" class="wrap wrap-form page legal">
 ${DRAFT}
 <h1 class="display h-flow">Privacy</h1>
-<p>Do is a reminder app for Android, made by ${SITE.publisher}. This page explains what this website and the Do app do with your information. In short: no accounts, no ads, no analytics, and your reminders stay on your phone.</p>
+<p>Do is a reminder app for Android, made by ${SITE.publisher}. This page explains what this website and the Do app do with your information. In short: no sign-up or login, no ads, no analytics, and your reminders stay on your phone unless you connect an AI assistant through Do Cloud.</p>
 
 <h2 id="website">This website</h2>
 <ul>
@@ -708,7 +708,7 @@ ${DRAFT}
 
 <h2 id="app">The Do app</h2>
 <ul>
-<li><strong>Your reminders stay on your phone.</strong> Do has no account. Your reminders, settings and history are stored on your phone and are not sent to us, apart from the optional Do Cloud features below.</li>
+<li><strong>Your reminders stay on your phone.</strong> Do has no sign-up or login. Your reminders, settings and history are stored on your phone and are not sent to us, apart from the optional Do Cloud features below.</li>
 <li><strong>Backups.</strong> Android's own backup can include Do's data in your Google account backup, if you have backup turned on in your phone's settings; Google handles that backup. You can also export or back up your reminders to a file or folder you choose. Those copies are yours, and we can't see them.</li>
 <li><strong>Payments.</strong> Do Unlimited is a subscription sold through Google Play. Google Play handles the payment, and we never see your card or payment details. Do checks with Google Play whether your subscription is active. So that a purchase belongs to this installation of Do, Google Play receives a one-way hash of Do's anonymous device ID (see Do Cloud below), which can't be turned back into the ID.</li>
 <li><strong>Saying a reminder.</strong> The microphone button uses your phone's own speech recognition app, which may be provided by Google or your phone maker under their terms. Do only receives the text it hears.</li>
@@ -723,7 +723,8 @@ ${DRAFT}
 <li><strong>Push messages.</strong> To wake Do when an assistant sends something, Do Cloud uses Firebase Cloud Messaging (a Google service) and stores your phone's messaging token. The push itself carries nothing about your reminders.</li>
 <li><strong>What passes through.</strong> Requests from a connected assistant (for example a reminder title and time) pass through Do Cloud to your phone. Do Cloud keeps a copy of the reminders each assistant created, so that assistant can list them and see when they are done. Reminder titles are never written to our server logs.</li>
 <li><strong>What an assistant sees.</strong> A connected assistant sees what you ask it to do, plus the reminders it created and whether each is done. It never sees the rest of your list. What you tell the assistant, and what it gets back from Do, is handled by the assistant's own provider (such as OpenAI or Anthropic) under that provider's privacy policy, not ours.</li>
-<li><strong>Purchases.</strong> When you start a Do Unlimited purchase, Do signs in to Do Cloud with its anonymous ID so the purchase can be checked with Google Play. Do Cloud then keeps a record of whether your subscription is active.</li>
+<li><strong>Purchases.</strong> When you start a Do Unlimited purchase, Do signs in to Do Cloud with its anonymous ID. Do sends the purchase's Google Play purchase token to Do Cloud, which checks it with Google Play. Do Cloud then keeps a record of whether your subscription is active and when it ends.</li>
+<li><strong>Connecting an assistant.</strong> The pairing code you type into the assistant is stored only as a hash. Do Cloud also keeps the assistant's name and its access tokens (also stored as hashes) until you disconnect it.</li>
 <li><strong>Where it is kept.</strong> Do Cloud's database and functions run on Google Cloud in Sydney, Australia (region australia-southeast1). Sign-in (the anonymous ID), push messages and the pages you see when connecting an assistant use Google's global Firebase services, so they are not limited to Australia.</li>
 <li><strong>Request logs.</strong> Like any web service, Google Cloud keeps standard logs of requests to Do Cloud, such as the IP address, the time and the address asked for, to run the service and keep it secure. We don't use them to identify you.</li>
 <li><strong>How long it is kept.</strong> Requests are deleted 7 days after they finish or expire. Activity records (such as "done" or "snoozed", without titles) are kept for 30 days. An assistant's copy of its reminders is kept while it is connected. If a phone hasn't checked in for 180 days, everything about it is deleted.</li>
@@ -741,7 +742,7 @@ ${DRAFT}
 <p>Questions or requests about privacy: email <a href="mailto:${email}">${email}</a>.</p>
 <p class="small">Last updated: [DATE]</p>
 </main>`;
-  return layout({ path: '/privacy/', title: 'Privacy: Do', description: 'How the Do website and app handle your information: no accounts, no ads, no analytics, and your reminders stay on your phone.', body });
+  return layout({ path: '/privacy/', title: 'Privacy: Do', description: 'How the Do website and app handle your information: no sign-up, no ads, no analytics, and your reminders stay on your phone unless you connect an AI assistant.', body });
 }
 
 // Terms only: a governing law clause is still to be decided. It stays in the comment, not on the page.
