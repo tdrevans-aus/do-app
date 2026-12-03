@@ -64,7 +64,7 @@ async function open(opts = {}) {
 }
 
 const AREAS = ['home', 'renting', 'car', 'kids', 'pets', 'health', 'money', 'digital'].map((a) => '/stuff-you-should-do/' + a + '/');
-const TOPICS = ['smoke-alarms', 'safety-switches', 'dentist', 'flu-vaccine', 'car-registration', 'medicines', 'bills', 'kids-check-ups', 'rental-repairs', 'tax']
+const TOPICS = ['smoke-alarms', 'safety-switches', 'dentist', 'adult-vaccines', 'car-registration', 'medicines', 'bills', 'kids-check-ups', 'rental-repairs', 'tax']
   .map((t) => '/stuff-you-should-do/' + t + '/');
 const OTHER = ['/', '/stuff-you-should-do/', '/stuff-you-should-do/?q=gutters', '/my-list/', '/l/082G21BD', '/l/', '/l/082G21BZ', '/suggest/', '/privacy/', '/terms/', '/no-such-page/'];
 

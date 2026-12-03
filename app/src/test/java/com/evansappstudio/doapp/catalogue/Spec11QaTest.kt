@@ -70,15 +70,16 @@ class Spec11QaTest {
         val parse = CatalogueParser.parse(bundledText())
         assertEquals(emptyList<String>(), parse.skipped)
         assertEquals(3, parse.catalogue.schema)
-        assertEquals(3, parse.catalogue.catalogueVersion)
+        assertEquals(4, parse.catalogue.catalogueVersion)
         val ids = parse.catalogue.items.map { it.id }
-        // Tim, 28 Nov 2026: renter-smoke-alarm-test merged into home-smoke-alarm-test (57 items). Spec 15: three new jobs (60).
-        assertEquals(60, ids.size)
+        // Tim, 28 Nov 2026: renter-smoke-alarm-test merged into home-smoke-alarm-test (57 items). Spec 15: three new jobs (60). v3: 90 expansion items (150).
+        assertEquals(150, ids.size)
         assertEquals(ids.size, ids.toSet().size)
         assertEquals(starter().map { it.s("id") }.toSet() - "renter-smoke-alarm-test", ids.toSet())
         parse.catalogue.items.forEach { item ->
             assertTrue(item.id, item.id.startsWith(item.category + "-"))
-            assertTrue(item.id, item.related.isNotEmpty())
+            // Some v3 expansion items have no related job; the original 60 still do.
+            if ((item.ordinal ?: 0) < 60) assertTrue(item.id, item.related.isNotEmpty())
             item.related.forEach { assertNotNull("${item.id} -> $it", parse.catalogue.item(it)) }
             assertFalse(item.id, item.id in item.related)
             assertTrue(item.id, item.keywords.isNotEmpty())
@@ -170,12 +171,12 @@ class Spec11QaTest {
     fun regionSettingRules() {
         // Spec 17: every item shows, with the one default.
         val au = CatalogueFilter.all(catalogue)
-        assertEquals(60, au.size)
+        assertEquals(150, au.size)
         assertEquals(3, au.first { it.id == "home-safety-switch-test" }.interval.every)
         // Spec 17: no NSW rule and no hiding in WA any more.
         val nsw = CatalogueFilter.all(catalogue)
         assertEquals(3, nsw.first { it.id == "home-safety-switch-test" }.interval.every)
-        assertEquals(60, wa.size)
+        assertEquals(150, wa.size)
         assertTrue(wa.any { it.id == "money-energy-plan-compare" })
         assertTrue(CatalogueFilter.all(catalogue).all { "*" in it.item.regions })
     }

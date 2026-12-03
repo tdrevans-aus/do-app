@@ -47,8 +47,9 @@ class Spec16ListImportTest {
         catalogue.items.forEach { item -> assertEquals(item.id, ordinals[item.id], item.ordinal) }
         val numbers = catalogue.items.map { it.ordinal!! }
         assertEquals(numbers.size, numbers.toSet().size)
-        // LIST-FORMAT section 1: 0 to 59 are the asset's items in file order; 60 is retired.
-        assertEquals((0 until catalogue.items.size).toList(), numbers)
+        // LIST-FORMAT section 1: 0 to 59 are the original items in file order; 60 is retired;
+        // 61 to 150 are the SYSD v3 expansion items.
+        assertEquals((0..59).toList() + (61..150).toList(), numbers)
         assertEquals(setOf(60), catalogue.retiredOrdinals)
         assertEquals(60, ordinals["renter-smoke-alarm-test"])
         assertEquals("digital-account-recovery", catalogue.byOrdinal(59)!!.id)

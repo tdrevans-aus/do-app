@@ -19,8 +19,8 @@ class CatalogueParserTest {
         assertEquals(emptyList<String>(), parse.skipped)
         // Spec 17: schema 3, catalogue version 3.
         assertEquals(3, parse.catalogue.schema)
-        assertEquals(3, parse.catalogue.catalogueVersion)
-        assertEquals(60, parse.catalogue.items.size)
+        assertEquals(4, parse.catalogue.catalogueVersion)
+        assertEquals(150, parse.catalogue.items.size)
         val raw = (parseJson(bundledText()) as JsonValue.Obj).fields["items"] as JsonValue.Arr
         assertEquals(raw.items.size, parse.catalogue.items.size)
     }

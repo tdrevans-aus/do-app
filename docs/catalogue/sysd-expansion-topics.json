@@ -1,0 +1,432 @@
+[
+  {
+    "id": "garden-irrigation",
+    "name": "Garden irrigation",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "chimney-and-flues",
+    "name": "Chimneys and flues",
+    "sources": [
+      {
+        "label": "Chimney Safety Institute of America: Homeowner resources",
+        "url": "https://www.csia.org/homeowner-resources"
+      },
+      {
+        "label": "Ready.gov: Home fires",
+        "url": "https://www.ready.gov/home-fires"
+      }
+    ],
+    "sourcesNote": "The sourced interval is for inspection. Sweeping follows what the inspection finds.",
+    "sourcesChecked": "2026-12-03"
+  },
+  {
+    "id": "carbon-monoxide",
+    "name": "Carbon monoxide alarms",
+    "sources": [
+      {
+        "label": "MedlinePlus: Carbon monoxide poisoning",
+        "url": "https://medlineplus.gov/carbonmonoxidepoisoning.html"
+      }
+    ],
+    "sourcesNote": "The fetched MedlinePlus page supports having a detector, not a test or replacement interval.",
+    "sourcesChecked": "2026-12-03"
+  },
+  {
+    "id": "outdoor-and-structure",
+    "name": "Decks, fences and drains",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "household-appliances",
+    "name": "Household appliances",
+    "sources": [
+      {
+        "label": "Whirlpool: How to clean the dishwasher filters",
+        "url": "https://producthelp.whirlpool.com/Dishwashers/Product_Info/Dishwasher_Cleaning_and_Care/How_to_Clean_the_Dishwasher_Filters"
+      },
+      {
+        "label": "GE Appliances: How to clean Fine and Ultra Fine dishwasher filters",
+        "url": "https://products.geappliances.com/appliance/gea-support-search-content?contentId=35611"
+      },
+      {
+        "label": "Bosch: Dishwasher cleaning and maintenance",
+        "url": "https://www.bosch-home.com/us/owner-support/dishwashers/cleaning-maintenance"
+      },
+      {
+        "label": "Whirlpool: Cleaning the lint screen on a dryer",
+        "url": "https://producthelp.whirlpool.com/Laundry/Dryers/Product_Info/Dryer_Cleaning_and_Care/Cleaning_the_Lint_Screen_on_a_Dryer"
+      },
+      {
+        "label": "Whirlpool: Removing odors from the interior of a washer",
+        "url": "https://producthelp.whirlpool.com/Laundry/Washers/Product_Info/Washer_Cleaning_and_Care/Removing_Odors_from_the_Interior_of_a_Washer"
+      },
+      {
+        "label": "Whirlpool: Cleaning the pump filter on a front-load washer",
+        "url": "https://producthelp.whirlpool.com/Laundry/Washers/Product_Info/Washer_Cleaning_and_Care/Cleaning_the_Pump_Filter_-_Front_Load_Washer"
+      }
+    ],
+    "sourcesNote": "Fetched maker pages do not share one interval for both the filter and the empty cleaner cycle, so this combined reminder is common practice. The monthly default follows Whirlpool's general filter rule; 2-week, 3-month, and 6-month choices cover heavier use and Bosch's longer cleaner-cycle advice.",
+    "sourcesChecked": "2026-12-03"
+  },
+  {
+    "id": "fire-equipment",
+    "name": "Fire extinguishers and blankets",
+    "sources": [
+      {
+        "label": "Ready.gov: Home fires",
+        "url": "https://www.ready.gov/home-fires"
+      }
+    ],
+    "sourcesNote": "Ready.gov does not set a check interval, so this cadence is common practice.",
+    "sourcesChecked": "2026-12-03"
+  },
+  {
+    "id": "fire-plans",
+    "name": "Home fire plans",
+    "sources": [
+      {
+        "label": "Ready.gov: Home fires",
+        "url": "https://www.ready.gov/home-fires"
+      }
+    ],
+    "sourcesNote": "Ready.gov says to practice the plan twice each year. That cadence is stored in the frequency fields, not in the why text.",
+    "sourcesChecked": "2026-12-03"
+  },
+  {
+    "id": "garage-and-access",
+    "name": "Garage and access",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "gas-appliances",
+    "name": "Gas appliances",
+    "sources": [
+      {
+        "label": "ENERGY STAR: Heating and cooling maintenance checklist",
+        "url": "https://www.energystar.gov/saveathome/heating-cooling/maintenance-checklist"
+      }
+    ],
+    "sourcesNote": "ENERGY STAR also recommends a cooling-system check in spring. Do already has Book an air conditioner service.",
+    "sourcesChecked": "2026-12-03"
+  },
+  {
+    "id": "home-inventory",
+    "name": "Home inventory",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "mold-damp",
+    "name": "Mold and damp",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "general-pest",
+    "name": "General pests",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "pool-safety",
+    "name": "Pool and spa safety",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "security",
+    "name": "Home security",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "smoke-alarms",
+    "name": "Smoke alarms",
+    "sources": [
+      {
+        "label": "U.S. Fire Administration: Smoke alarms",
+        "url": "https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/smoke-alarms/"
+      }
+    ],
+    "sourcesNote": "USFA sets test, battery, and replacement advice already covered by live catalogue items. Cleaning remains common practice.",
+    "sourcesChecked": "2026-12-03"
+  },
+  {
+    "id": "solar",
+    "name": "Solar systems",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "evaporative-cooling",
+    "name": "Evaporative cooling",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "carpet-and-windows",
+    "name": "Carpets and windows",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "house-cleaning",
+    "name": "House cleaning",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "lawn-care",
+    "name": "Lawn care",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "septic",
+    "name": "Septic systems",
+    "sources": [
+      {
+        "label": "U.S. EPA: How to care for your septic system",
+        "url": "https://www.epa.gov/septic/how-care-your-septic-system"
+      }
+    ],
+    "sourcesNote": "EPA: inspect at least every 3 years; typically pump every 3 to 5 years. The 3-year default lands at the inspection interval. A 4-year frequency key is not required.",
+    "sourcesChecked": "2026-12-03"
+  },
+  {
+    "id": "renter-sums-insured",
+    "name": "Renters sums insured",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "rental-admin",
+    "name": "Rental admin",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "car-filters",
+    "name": "Car filters",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "car-other-service",
+    "name": "Other car services",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "car-battery-brakes",
+    "name": "Battery and brakes",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "kids-online",
+    "name": "Kids online",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "kids-health-checks",
+    "name": "Kids' health checks",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "kids-safety-gear",
+    "name": "Kids' safety gear",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "kids-care-admin",
+    "name": "Childcare and admin",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "kids-activities",
+    "name": "Lessons and clubs",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "child-restraints-expiry",
+    "name": "Child car seat dates",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "kids-allergy-asthma",
+    "name": "Kids' allergies and asthma",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "pet-dental",
+    "name": "Pet dental care",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "pet-heartworm",
+    "name": "Heartworm",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "pet-care",
+    "name": "Everyday pet care",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "pet-insurance",
+    "name": "Pet insurance",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "heart-and-metabolic",
+    "name": "Blood pressure and metabolic health",
+    "sources": [
+      {
+        "label": "MedlinePlus: High blood pressure",
+        "url": "https://medlineplus.gov/highbloodpressure.html"
+      },
+      {
+        "label": "MedlinePlus: Cholesterol",
+        "url": "https://medlineplus.gov/cholesterol.html"
+      }
+    ],
+    "sourcesNote": "MedlinePlus supports regular checks but does not set a single numeric interval.",
+    "sourcesChecked": "2026-12-03"
+  },
+  {
+    "id": "hearing",
+    "name": "Hearing",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "heart-health",
+    "name": "Heart health checks",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "adult-vaccines",
+    "name": "Adult vaccines",
+    "sources": [
+      {
+        "label": "MedlinePlus: Tetanus",
+        "url": "https://medlineplus.gov/tetanus.html"
+      }
+    ],
+    "sourcesNote": "MedlinePlus states a 10-year adult booster interval. That cadence is stored in the frequency fields, not in the why text.",
+    "sourcesChecked": "2026-12-03"
+  },
+  {
+    "id": "bowel-screening",
+    "name": "Colorectal screening",
+    "sources": [
+      {
+        "label": "U.S. Preventive Services Task Force: Colorectal cancer screening",
+        "url": "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/colorectal-cancer-screening"
+      }
+    ],
+    "sourcesNote": "USPSTF lists more than one strategy, so this reminder is common practice rather than a single standard interval.",
+    "sourcesChecked": "2026-12-03"
+  },
+  {
+    "id": "breast-screening",
+    "name": "Breast screening",
+    "sources": [
+      {
+        "label": "U.S. Preventive Services Task Force: Breast cancer screening",
+        "url": "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/breast-cancer-screening"
+      }
+    ],
+    "sourcesNote": "USPSTF recommends biennial screening for women aged 40 to 74. That cadence is stored in the frequency fields, not in the why text.",
+    "sourcesChecked": "2026-12-03"
+  },
+  {
+    "id": "cervical-screening",
+    "name": "Cervical screening",
+    "sources": [
+      {
+        "label": "U.S. Preventive Services Task Force: Cervical cancer screening",
+        "url": "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/cervical-cancer-screening"
+      }
+    ],
+    "sourcesNote": "USPSTF intervals differ by age and test, so this reminder is common practice rather than a single standard interval.",
+    "sourcesChecked": "2026-12-03"
+  },
+  {
+    "id": "loans-savings",
+    "name": "Loans and savings",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "insurance-beneficiaries",
+    "name": "Insurance beneficiaries",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "insurance-cover",
+    "name": "Sums insured",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "legal-documents",
+    "name": "Important documents",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "retirement-contributions",
+    "name": "Retirement contributions",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "retirement-beneficiaries",
+    "name": "Retirement beneficiaries",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "data-breaches",
+    "name": "Data breaches",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "privacy-settings",
+    "name": "Privacy settings",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "account-renewals",
+    "name": "Account renewals",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  },
+  {
+    "id": "device-lifecycle",
+    "name": "Old devices and backups",
+    "sources": [],
+    "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
+  }
+]

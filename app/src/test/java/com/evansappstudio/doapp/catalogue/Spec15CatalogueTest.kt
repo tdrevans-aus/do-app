@@ -56,11 +56,11 @@ class Spec15CatalogueTest {
         assertEquals(emptyList<String>(), parse.skipped)
         // Spec 17: schema 3.
         assertEquals(3, parse.catalogue.schema)
-        assertEquals(3, parse.catalogue.catalogueVersion)
+        assertEquals(4, parse.catalogue.catalogueVersion)
         val ids = parse.catalogue.items.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
         assertTrue("a v1 id went missing: ${v1Ids - ids.toSet()}", ids.containsAll(v1Ids))
-        assertEquals(newIds, ids.toSet() - v1Ids)
+        assertTrue("a spec 15 id went missing: ${newIds - ids.toSet()}", ids.containsAll(newIds))
         parse.catalogue.items.forEach { item ->
             item.related.forEach { assertTrue("${item.id} -> $it", parse.catalogue.item(it) != null) }
         }

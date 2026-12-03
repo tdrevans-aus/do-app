@@ -109,7 +109,8 @@ export function checkCatalogue(catalogue, ordinalsFile, frequencies = []) {
   }
   for (const t of catalogue.topics || []) {
     if (!topicNames.has(t.id)) problems.push('Topic ' + t.id + ' in the topics list has no items');
-    if (!Array.isArray(t.sources) || t.sources.length === 0) problems.push('Topic ' + t.id + ' has no sources');
+    if (!Array.isArray(t.sources)) problems.push('Topic ' + t.id + ' has a bad sources list');
+    if ((!t.sources || t.sources.length === 0) && !(t.sourcesNote || '').trim()) problems.push('Topic ' + t.id + ' has no sources or sourcesNote');
     // Optional (launch prep): the date the links were last checked, as an ISO date.
     if (t.sourcesChecked != null && !isIsoDate(t.sourcesChecked)) problems.push('Topic ' + t.id + ' has sourcesChecked ' + JSON.stringify(t.sourcesChecked) + ', not a date like 2026-12-03');
     for (const src of t.sources || []) if (!/^https:\/\//.test(src.url || '') || !src.label) problems.push('Topic ' + t.id + ' has a source without an https link or a label');

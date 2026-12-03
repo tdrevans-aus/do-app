@@ -97,9 +97,9 @@ class SuggestionPolicyTest {
         val card = decide(input(june, areas = setOf("money"))).card!!
         assertEquals(CardKind.SEASONAL, card.kind)
         assertEquals(listOf("money-tax-return"), card.items.map { it.id })
-        // March: April's flu vaccine, only for health.
+        // March used to surface April's flu vaccine; the general vaccines item has no suggested month.
         val march = LocalDate.parse("2026-03-03")
-        assertEquals(listOf("health-flu-vaccine"), decide(input(march, areas = setOf("health"))).card!!.items.map { it.id })
+        assertNull(decide(input(march, areas = setOf("health"))).card)
         assertNull(decide(input(march, areas = setOf("car"))).card)
         // Added: no card.
         assertNull(decide(input(june, areas = setOf("money"), added = setOf("money-tax-return"))).card)
