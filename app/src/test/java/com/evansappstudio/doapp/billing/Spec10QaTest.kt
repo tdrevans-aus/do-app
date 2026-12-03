@@ -125,7 +125,8 @@ class Spec10QaTest {
     fun theAppContainerCapWiringUsesTheDerivedState() {
         // AT-5 tests set the fixture's paid flag directly; check the real wiring line.
         val text = source("app/src/main/java/com/evansappstudio/doapp/AppContainer.kt")
-        assertTrue(text.contains("paidUnlocked = { SubscriptionState.of(entitlement.read()).liftsCap }"))
+        // The cache is credential-protected, so the wiring also guards on the user being unlocked.
+        assertTrue(text.contains("paidUnlocked = { UserUnlock.isUnlocked(appContext) && SubscriptionState.of(entitlement.read()).liftsCap }"))
     }
 
     // ---- Offers (AT-4) ----
