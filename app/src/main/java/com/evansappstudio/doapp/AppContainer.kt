@@ -90,7 +90,8 @@ class AppContainer(context: Context) {
             unlocked = { UserUnlock.isUnlocked(appContext) },
             zones = zones,
             weekStart = { settings.weekStart() },
-            paidUnlocked = { SubscriptionState.of(entitlement.read()).liftsCap },
+            // The entitlement cache is credential-protected: never read it before the first unlock.
+            paidUnlocked = { UserUnlock.isUnlocked(appContext) && SubscriptionState.of(entitlement.read()).liftsCap },
             inTransaction = { body -> database.withTransaction { body() } },
             onCommitted = { backup.noteChange() },
             quietConfig = { quiet.read() },
