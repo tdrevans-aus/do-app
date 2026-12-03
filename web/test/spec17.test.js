@@ -21,7 +21,7 @@ const topicPages = pages.filter((p) => p.kind && p.kind.startsWith('topic'));
 const JS_DIR = new URL('../assets/js/', import.meta.url);
 const jsFiles = [
   ...readdirSync(JS_DIR).filter((f) => f.endsWith('.js')).map((f) => ['assets/js/' + f, readFileSync(new URL(f, JS_DIR), 'utf8')]),
-  ...['text.js', 'listcode.js'].map((f) => ['src/lib/' + f, readFileSync(new URL('../src/lib/' + f, import.meta.url), 'utf8')]),
+  ...['text.js', 'listcode.js', 'suggest.js'].map((f) => ['src/lib/' + f, readFileSync(new URL('../src/lib/' + f, import.meta.url), 'utf8')]),
 ];
 
 const unescape = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -67,9 +67,11 @@ test('Spec 17 AT 2: no region code or text in the browser scripts, the shared li
   const dir = mkdtempSync(path.join(tmpdir(), 'do-web-17-'));
   try {
     build(dir);
-    assert.equal(existsSync(path.join(dir, 'assets/js/lib/regions.js')), false);
     const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
-    for (const f of walk(path.join(dir, 'assets/js'))) assert.equal(/\bregion/i.test(readFileSync(f, 'utf8')), false, f);
+    const scripts = walk(path.join(dir, 'assets')).filter((f) => f.endsWith('.js'));
+    assert.ok(scripts.some((f) => f.endsWith('/js/lib/listcode.js')), 'the scripts are in the build');
+    assert.equal(scripts.some((f) => f.endsWith('regions.js')), false);
+    for (const f of scripts) assert.equal(/\bregion/i.test(readFileSync(f, 'utf8')), false, f);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

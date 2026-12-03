@@ -1,12 +1,13 @@
 // Builds the static site into dist/ from the app's catalogue asset.
 // Usage: node src/build.js [outDir]
 
-import { mkdirSync, rmSync, writeFileSync, copyFileSync, readdirSync, statSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { loadModel, GUIDE_PATH } from './catalogue.js';
 import { SITE } from './config.js';
+import { ASSET_BASE, fingerprintedFiles } from './assets.js';
 import { homePage, guidePage, areaPage, topicPage, myListPage, landingPage, suggestPage, privacyPage, termsPage, notFoundPage } from './pages.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -63,15 +64,6 @@ function write(out, rel, content) {
   writeFileSync(file, content);
 }
 
-function copyDir(src, dest) {
-  mkdirSync(dest, { recursive: true });
-  for (const name of readdirSync(src)) {
-    const s = path.join(src, name);
-    const d = path.join(dest, name);
-    if (statSync(s).isDirectory()) copyDir(s, d);
-    else copyFileSync(s, d);
-  }
-}
 
 const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#111827"/><text x="32" y="43" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF">Do</text><circle cx="51" cy="15" r="6" fill="#C2391B"/></svg>
 `;
@@ -86,9 +78,12 @@ export function build(out = path.join(WEB, 'dist')) {
   write(out, '404.html', notFoundPage(model));
 
   // Assets: CSS, browser scripts (with the shared lib), fonts, data.
-  copyFileSync(path.join(WEB, 'assets/site.css'), path.join(mkdirp(out, 'assets'), 'site.css'));
-  copyDir(path.join(WEB, 'assets/js'), path.join(out, 'assets/js'));
-  copyDir(path.join(WEB, 'src/lib'), path.join(out, 'assets/js/lib'));
+  // The stylesheet and scripts go into the fingerprinted folder (src/assets.js).
+  for (const [served, file] of fingerprintedFiles()) {
+    const dest = path.join(out, ASSET_BASE, served);
+    mkdirSync(path.dirname(dest), { recursive: true });
+    copyFileSync(file, dest);
+  }
   const fonts = mkdirp(out, 'assets/fonts');
   const inter = path.dirname(require.resolve('@fontsource/inter/package.json'));
   const grotesk = path.dirname(require.resolve('@fontsource/space-grotesk/package.json'));
@@ -98,6 +93,8 @@ export function build(out = path.join(WEB, 'dist')) {
   copyFileSync(path.join(grotesk, 'LICENSE'), path.join(fonts, 'LICENSE-space-grotesk.txt'));
   write(out, 'assets/catalogue.json', JSON.stringify(clientCatalogue(model)));
   write(out, 'favicon.svg', FAVICON);
+  // The social share image (made by npm run og-image, committed in assets/).
+  copyFileSync(path.join(WEB, 'assets/og.png'), path.join(out, SITE.ogImage.slice(1)));
 
   // SEO files.
   const urls = pages.filter((p) => p.sitemap).map((p) => `  <url><loc>${SITE.origin}${p.path}</loc></url>`);
