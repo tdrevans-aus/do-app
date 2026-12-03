@@ -341,7 +341,7 @@ SOURCES = {
         ("U.S. Department of Labor: Retirement Savings Lost and Found", "https://lostandfound.dol.gov/"),
     ]),
     "will": ("legal aid service or a lawyer", [
-        ("State Bar of Wisconsin: Wills and estate planning", "https://www.wisbar.org/forPublic/INeedInformation/Pages/Wills-Estate-Planning.aspx"),
+        ("National Institute on Aging: Getting your affairs in order checklist", "https://www.nia.nih.gov/health/advance-care-planning/getting-your-affairs-order-checklist-documents-prepare-future"),
         ("Moneysmart (Australia): Wills and powers of attorney", "https://moneysmart.gov.au/plan-for-your-retirement/wills-and-powers-of-attorney"),
     ]),
     "backups": ("cyber security agency", [
