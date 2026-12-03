@@ -23,7 +23,7 @@ const base = 'http://localhost:' + server.address().port;
 const browser = await chromium.launch();
 const results = [];
 async function check(name, fn, opts = {}) {
-  const context = await browser.newContext({ timezoneId: opts.tz || 'America/New_York', locale: 'en-US' });
+  const context = await browser.newContext({ timezoneId: opts.tz || 'America/New_York', locale: 'en-US', permissions: opts.permissions || [] });
   if (opts.init) await context.addInitScript(opts.init);
   const page = await context.newPage();
   const errors = [];
@@ -334,14 +334,34 @@ await check('landing: section 7 (b), a typed lower-case code, a wrong CRC, a ver
   assert.deepEqual(await page.locator('[data-landing-items] b').allTextContents(), ['Test the smoke alarms']);
 });
 
-await check('suggest: says nothing was sent', async (page) => {
-  await page.goto(base + '/suggest/');
+await check('suggest: opens an email with the suggestion, shows the address, and copies it', async (page) => {
+  await page.goto(base + '/suggest/?kind=fix&topic=water-heater');
+  const email = await page.locator('[data-suggest]').getAttribute('data-email');
+  assert.equal(await page.locator('[data-suggest-edit] [data-mailto]').textContent(), email);
   await page.click('[data-suggest-form] button[type="submit"]');
   assert.equal(await page.locator('[data-suggest-error]').isVisible(), true);
-  await page.fill('input[name="what"]', 'Flush the hot water system');
+  await page.fill('input[name="what"]', 'Flush the water heater');
+  await page.fill('input[name="often"]', 'every year');
+  // Copy before sending.
+  await page.click('[data-suggest-edit] [data-suggest-copy]');
+  await page.waitForFunction(() => /Copied/.test(document.querySelector('[data-suggest-edit] [data-suggest-status]').textContent));
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  assert.equal(copied, 'A correction (topic: water-heater)\nWhat people should remember to do: Flush the water heater\nHow often: every year');
+  // Sending navigates to a mailto: link; headless Chromium has no email app, so the page stays.
+  const requests = [];
+  page.on('request', (r) => requests.push(r.url()));
   await page.click('[data-suggest-form] button[type="submit"]');
-  assert.match(await page.locator('[data-suggest-done]').textContent(), /nothing left your browser/);
-});
+  await page.locator('[data-suggest-done]').waitFor({ state: 'visible' });
+  assert.match(await page.locator('[data-suggest-done]').textContent(), /Almost there/);
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Almost there');
+  const href = await page.locator('[data-suggest-done] [data-mailto]').getAttribute('href');
+  assert.ok(href.startsWith('mailto:' + email + '?subject=Suggestion%20for%20Stuff%20You%20Should%20Do&body='));
+  assert.match(decodeURIComponent(href.split('&body=')[1]), /^A correction \(topic: water-heater\)\r\nWhat people should remember to do: Flush the water heater/);
+  assert.deepEqual(requests.filter((u) => !u.startsWith(base) && !u.startsWith('data:') && !u.startsWith('mailto:')), [], 'nothing sent to a server');
+  assert.ok(requests.some((u) => u.startsWith('mailto:' + email + '?subject=')), 'the email app was asked to open');
+  await page.click('[data-suggest-again]');
+  assert.equal(await page.locator('input[name="what"]').inputValue(), '');
+}, { permissions: ['clipboard-read', 'clipboard-write'] });
 
 await check('keyboard: skip link and add button work from the keyboard', async (page) => {
   await page.goto(base + '/stuff-you-should-do/dentist/');

@@ -1,0 +1,183 @@
+// Launch preparation checks: privacy and terms drafts, "Last checked" from sourcesChecked,
+// the suggest page by email, the home page, share image tags, caching headers, fingerprinted
+// assets, the sitemap and robots.txt.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { loadModel, buildModel, loadJson, CATALOGUE_PATH, ORDINALS_PATH, FREQUENCIES_PATH, GUIDE_PATH, isIsoDate } from '../src/catalogue.js';
+import { renderSite, build } from '../src/build.js';
+import { notFoundPage } from '../src/pages.js';
+import { SITE } from '../src/config.js';
+import { ASSET_BASE, ASSET_VERSION, assetVersion } from '../src/assets.js';
+import { suggestionText, suggestionMailto } from '../src/lib/suggest.js';
+import { usDate } from '../src/lib/text.js';
+
+const model = loadModel();
+const pages = [...renderSite(model), { path: '/404', html: notFoundPage(model) }];
+const byPath = new Map(pages.map((p) => [p.path, p]));
+const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+const unescape = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const mainOf = (h) => h.slice(h.indexOf('<main'), h.indexOf('</main>'));
+const visible = (h) => unescape(h.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+
+/* ---------- Privacy and terms ---------- */
+
+test('launch: the privacy page is a real draft covering the website, the app, Do Cloud and contact', () => {
+  const h = byPath.get('/privacy/').html;
+  const text = visible(mainOf(h));
+  const must = [
+    /No account, no cookies, no analytics/,
+    /local storage on this device\. They are not sent to us/,
+    /holds only item numbers from the guide, the areas you picked and any "how often" you changed/,
+    /hosted by Vercel/, /IP address/,
+    /Your reminders stay on your phone/,
+    /Android's own backup/,
+    /Google Play handles the payment/,
+    /anonymous|random ID/i,
+    /Firebase Cloud Messaging/,
+    /An assistant sees only the reminders it created/,
+    /Sydney, Australia \(region australia-southeast1\)/,
+    /deleted 7 days after/, /30 days/, /180 days/,
+    /Disconnecting an assistant in Do \(Assistants screen\) deletes/,
+    /never asks or works out where you live/,
+  ];
+  for (const re of must) assert.match(text, re);
+  assert.ok(mainOf(h).includes(`<a href="mailto:${SITE.contactEmail}">${SITE.contactEmail}</a>`));
+  // Marked as a draft for Tim in a comment, not on the page.
+  assert.match(h, /<!-- DRAFT for Tim to review before launch/);
+  assert.equal(/placeholder|draft|\[Tim/i.test(text), false, 'no visible draft or placeholder note');
+});
+
+test('launch: the terms page covers general information, local rules, no warranty and Google Play billing', () => {
+  const h = byPath.get('/terms/').html;
+  const text = visible(mainOf(h));
+  for (const re of [/general information/, /not professional, legal, financial, medical or safety advice/, /check your local rules/,
+    /without warranties of any kind/, /subscription billed by Google Play/, /Cancel any time in Google Play/]) assert.match(text, re);
+  assert.match(h, /<!-- DRAFT for Tim to review before launch/);
+  assert.equal(/placeholder|draft|\[Tim/i.test(text), false);
+  assert.ok(mainOf(h).includes(`href="mailto:${SITE.contactEmail}"`));
+});
+
+/* ---------- "Last checked" from sourcesChecked ---------- */
+
+test('launch: "Last checked" shows only for topics with a sourcesChecked date, in US style', () => {
+  const catalogue = loadJson(CATALOGUE_PATH);
+  const ordinals = loadJson(ORDINALS_PATH);
+  const frequencies = loadJson(FREQUENCIES_PATH);
+  for (const t of catalogue.topics) delete t.sourcesChecked;
+  catalogue.topics.find((t) => t.id === 'smoke-alarms').sourcesChecked = '2026-12-03';
+  const site = renderSite(buildModel(catalogue, ordinals, frequencies));
+  const page = (id) => site.find((p) => p.path === GUIDE_PATH + id + '/').html;
+  assert.ok(page('smoke-alarms').includes('<span data-sources-checked>Last checked <time datetime="2026-12-03">December 3, 2026</time>.</span>'));
+  assert.equal(/Last checked/.test(page('dentist')), false, 'hidden without a date');
+  assert.match(page('dentist'), /Spot something wrong\? Tell us\./);
+  assert.equal(site.some((p) => /\[DATE\]/.test(p.html.replace(/Last updated: \[DATE\]/g, ''))), false, 'no [DATE] placeholder in topic pages');
+  catalogue.topics.find((t) => t.id === 'smoke-alarms').sourcesChecked = '3 Dec 2026';
+  assert.throws(() => buildModel(catalogue, ordinals, frequencies), /smoke-alarms has sourcesChecked "3 Dec 2026"/);
+  assert.equal(isIsoDate('2026-02-30'), false);
+  assert.equal(usDate('2026-01-09'), 'January 9, 2026');
+});
+
+/* ---------- Suggest by email ---------- */
+
+test('launch: the suggest page works with no server: a mailto link with the address shown, and a copy button', () => {
+  const h = mainOf(byPath.get('/suggest/').html);
+  const email = SITE.contactEmail;
+  assert.ok(h.includes(`data-email="${email}"`));
+  const links = [...h.matchAll(/<a href="(mailto:[^"]+)" data-mailto>([^<]+)<\/a>/g)];
+  assert.ok(links.length >= 2);
+  for (const [, href, text] of links) {
+    assert.equal(text, email, 'the address is shown as text');
+    assert.ok(unescape(href).startsWith('mailto:' + email + '?subject=Suggestion%20for%20Stuff%20You%20Should%20Do'));
+  }
+  assert.match(h, /<button type="button" class="btn btn-outline btn-lg" data-suggest-copy>Copy my suggestion<\/button>/);
+  assert.match(h, /data-suggest-status role="status"/);
+  assert.equal(/doesn't send anything|not switched on/i.test(h), false);
+  // CSP form-action 'self' blocks a mailto: form action, so the form has none.
+  assert.equal(/<form[^>]*action="mailto:/.test(h), false);
+});
+
+test('launch: the suggestion email text and mailto link', () => {
+  const text = suggestionText({ kind: 'fix', what: ' Flush the water heater ', often: 'every year', source: 'https://example.org/a?b=1&c=2', name: 'Sam', topic: 'water-heater' });
+  assert.equal(text, 'A correction (topic: water-heater)\nWhat people should remember to do: Flush the water heater\nHow often: every year\nWhere I heard it: https://example.org/a?b=1&c=2\nFirst name for a thank-you: Sam');
+  assert.equal(suggestionText({ what: 'x' }), 'Something new\nWhat people should remember to do: x');
+  const href = suggestionMailto('a@example.com', text);
+  assert.ok(href.startsWith('mailto:a@example.com?subject=Suggestion%20for%20Stuff%20You%20Should%20Do&body='));
+  const body = decodeURIComponent(href.split('&body=')[1]);
+  assert.equal(body, text.replace(/\n/g, '\r\n'));
+  assert.equal(/[&?=#]/.test(href.split('&body=')[1]), false, 'the body is fully encoded');
+});
+
+/* ---------- Home page (Spec 17 F.1 applies to search, and the home page has none) ---------- */
+
+test('launch: the home page has no search box, so no button can look attached to one', () => {
+  const h = mainOf(byPath.get('/').html);
+  assert.equal(/<form|<input|role="search"/.test(h), false);
+  // Its buttons sit in their own row under the intro, not beside a field.
+  assert.match(h, /<div id="get" class="row">\s*<a class="play-slot"[\s\S]*?<a class="btn btn-outline btn-lg" href="\/stuff-you-should-do\/">Browse Stuff You Should Do<\/a>\s*<\/div>/);
+});
+
+/* ---------- Share image and tags ---------- */
+
+test('launch: every page has the share image and large Twitter card tags', () => {
+  const img = SITE.origin + '/og.png';
+  for (const p of pages) {
+    assert.ok(p.html.includes(`<meta property="og:image" content="${img}">`), p.path);
+    assert.ok(p.html.includes('<meta property="og:image:width" content="1200">'), p.path);
+    assert.ok(p.html.includes('<meta property="og:image:height" content="630">'), p.path);
+    assert.match(p.html, /<meta property="og:image:alt" content="[^"]{20,}">/, p.path);
+    assert.ok(p.html.includes('<meta name="twitter:card" content="summary_large_image">'), p.path);
+    assert.ok(p.html.includes(`<meta name="twitter:image" content="${img}">`), p.path);
+    const title = p.html.match(/<title>([^<]+)<\/title>/)[1];
+    assert.ok(p.html.includes(`<meta name="twitter:title" content="${title}">`), p.path);
+  }
+  const png = readFileSync(new URL('../assets/og.png', import.meta.url));
+  assert.equal(png.subarray(1, 4).toString(), 'PNG');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  assert.ok(png.length < 300000, 'small enough for link previews');
+});
+
+/* ---------- Caching and fingerprinted assets ---------- */
+
+/** Vercel header sources here are regular expressions after the path (path-to-regexp groups). */
+const headersFor = (p) => vercel.headers.filter((h) => new RegExp('^' + h.source + '$').test(p)).flatMap((h) => h.headers);
+
+test('launch: vercel.json caches fingerprinted assets and fonts for a year and revalidates everything else; CSP kept', () => {
+  assert.equal(vercel.headers[0].source, '/(.*)');
+  assert.ok(vercel.headers[0].headers.some((x) => x.key === 'Content-Security-Policy' && /default-src 'self'/.test(x.value)));
+  const cache = (p) => headersFor(p).filter((x) => x.key === 'Cache-Control').map((x) => x.value);
+  const year = 'public, max-age=31536000, immutable';
+  const fresh = 'public, max-age=0, must-revalidate';
+  for (const p of [ASSET_BASE + '/site.css', ASSET_BASE + '/js/site.js', ASSET_BASE + '/js/lib/listcode.js', '/assets/fonts/inter-latin-400-normal.woff2']) assert.deepEqual(cache(p), [year], p);
+  for (const p of ['/', '/index.html', '/stuff-you-should-do/tires/', '/l/082G21BD', '/assets/catalogue.json', '/og.png', '/favicon.svg', '/sitemap.xml', '/robots.txt']) assert.deepEqual(cache(p), [fresh], p);
+  for (const p of ['/', ASSET_BASE + '/site.css']) assert.ok(headersFor(p).some((x) => x.key === 'Content-Security-Policy'), p + ' keeps the CSP');
+});
+
+test('launch: pages load the stylesheet and scripts from the fingerprinted folder, and the build puts them there', () => {
+  assert.match(ASSET_VERSION, /^[0-9a-f]{10}$/);
+  assert.equal(assetVersion(), ASSET_VERSION, 'stable for the same files');
+  for (const p of pages) {
+    assert.ok(p.html.includes(`<link rel="stylesheet" href="${ASSET_BASE}/site.css">`), p.path);
+    for (const m of p.html.matchAll(/<script type="module" src="([^"]+)"/g)) assert.ok(m[1].startsWith(ASSET_BASE + '/js/'), p.path);
+  }
+  const dir = mkdtempSync(path.join(tmpdir(), 'do-web-launch-'));
+  try {
+    build(dir);
+    for (const f of ['site.css', 'js/site.js', 'js/mylist.js', 'js/share.js', 'js/lib/listcode.js', 'js/lib/suggest.js']) assert.ok(existsSync(path.join(dir, ASSET_BASE, f)), f);
+    assert.equal(existsSync(path.join(dir, 'assets/js')), false, 'no unversioned copy to go stale');
+    assert.equal(existsSync(path.join(dir, 'assets/site.css')), false);
+    assert.ok(existsSync(path.join(dir, 'og.png')));
+    // Sitemap and robots follow the renamed topics.
+    const sitemap = readFileSync(path.join(dir, 'sitemap.xml'), 'utf8');
+    for (const id of ['tires', 'air-conditioning', 'water-heater', 'renters-insurance']) assert.ok(sitemap.includes(`<loc>${SITE.origin}${GUIDE_PATH}${id}/</loc>`), id);
+    for (const id of ['tyres', 'air-con', 'hot-water', 'contents-insurance']) assert.equal(sitemap.includes(`${GUIDE_PATH}${id}/<`), false, id);
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    assert.equal(new Set(locs).size, locs.length, 'no duplicates');
+    for (const l of locs) assert.ok(existsSync(path.join(dir, l.replace(SITE.origin, ''), 'index.html')), l);
+    assert.equal(readFileSync(path.join(dir, 'robots.txt'), 'utf8'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE.origin}/sitemap.xml\n`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

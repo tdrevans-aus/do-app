@@ -18,11 +18,13 @@ npm run serve        # http://localhost:4321 (follows vercel.json's rewrites)
 ## Test it
 
 ```sh
-npm test             # unit tests: list code, page generation and the Spec 17 checks (test/spec17.test.js)
+npm test             # unit tests: list code, page generation, Spec 17 (test/spec17.test.js), launch prep (test/launch.test.js), source check script
 npm run check-links  # every internal link, #fragment, asset and import in dist/ (after a build)
 npm run verify       # build + test + link check
 npm run e2e          # browser checks in Chromium (needs Playwright; see below)
 npm run screenshots  # screenshots at 1280 and 375 px, plus axe-core checks, into screenshots/
+npm run check-sources  # requests every topic source link (needs the internet; see "Source links" below)
+npm run og-image     # remakes assets/og.png, the 1200 by 630 share image (needs Playwright)
 ```
 
 `e2e` and `screenshots` use Playwright with Chromium. They use a local `playwright` package if there is one, otherwise the global install (`npm i -g playwright && npx playwright install chromium`). They are not part of `npm test`, so the build doesn't need a browser. The latest results are in `screenshots/results.md`.
@@ -34,13 +36,16 @@ npm run screenshots  # screenshots at 1280 and 375 px, plus axe-core checks, int
 | `src/build.js` | The build: pages, `assets/catalogue.json`, `sitemap.xml`, `robots.txt`, `404.html` |
 | `src/catalogue.js` | Loads and checks the catalogue, ordinals and frequency table (the build stops if an item has no ordinal, two items share one, a topic spans two areas, an item's default or choices are not in the frequency table or the default is not among its choices, or a topic has no sources); works out topics (with their sources), leads, area pages and related topics. Area names and intros are here. |
 | `src/pages.js` | Page templates |
-| `src/config.js` | Site origin and the Play listing URL |
+| `src/config.js` | Site origin, the Play listing URL, the contact email and the share image |
+| `src/assets.js` | Fingerprinting: the stylesheet and scripts are served from `/assets/v/<hash>/`, where the hash comes from their contents |
+| `src/lib/suggest.js` | The suggestion email's text and `mailto:` link, shared by the tests and the browser |
 | `src/lib/listcode.js` | The list code (LIST-FORMAT.md version 2, with frequency choices and `choiceKey()`). Shared by the build, the tests and the browser. |
 | `src/lib/text.js` | Wording (interval phrases, frequency choices, the "How often should you ...?" question), shared with the browser |
 | `assets/site.css` | All styles |
 | `assets/js/` | Browser scripts: `site.js` (list count, add buttons, search, suggest form), `mylist.js` (the three steps, step pills, "how often" choices, code, Share), `landing.js` (`/l/<code>`), `share.js` (Web Share API, or copy the link), `store.js` (localStorage) |
-| `scripts/` | Link checker, local server, screenshots, browser checks |
-| `vercel.json` | Vercel settings: build, `/l/<code>` rewrite, trailing slashes, security headers |
+| `scripts/` | Link checker, local server, screenshots, browser checks, share image (`og-image.js`), source link check (`check-sources.js`) |
+| `assets/og.png` | The share image for link previews (made by `npm run og-image`, committed) |
+| `vercel.json` | Vercel settings: build, `/l/<code>` rewrite, trailing slashes, security headers, caching |
 
 Pages: `/`, `/stuff-you-should-do/` (search), one page per area (`/stuff-you-should-do/home/` and so on), one per topic (`/stuff-you-should-do/<topic-id>/`), `/my-list/`, `/l/<code>`, `/suggest/`, `/privacy/`, `/terms/`.
 
@@ -58,27 +63,41 @@ QA's tests are in `test/qa-*.test.js` (run by `npm test`) and `test/qa-browser.e
 
 Privacy by design: the list, areas and "how often" choices live only in the visitor's browser (localStorage). No cookies, analytics, ads or third-party requests; fonts (Inter, Space Grotesk, SIL Open Font Licence) are served from the site. The Content Security Policy in `vercel.json` allows only the site itself.
 
-## Deploy to Vercel (Tim)
+## Launch prep (3 Dec 2026)
 
-Nothing here has been deployed. To do it:
+- **Privacy and terms are drafts for Tim to review.** `/privacy/` and `/terms/` are full drafts in plain US English, written from how the site, the app and Do Cloud work today (`cloud/README.md`, `specs/13`, the app code). Each page carries an HTML comment `<!-- DRAFT for Tim to review before launch ... -->`; the visible page has no draft note. Before launch: check each point against the live app, Do Cloud and Vercel, and replace `Last updated: [DATE]` on both pages (`privacyPage` and `termsPage` in `src/pages.js`). Points worth a second look: the Do Cloud retention periods (7 days, 30 days, 180 days), "deleted straight away" on disconnect, and the under-13 line.
+- **Contact email.** `contactEmail` in `src/config.js` is a placeholder, `hello@evansappstudio.co.uk`. Create that mailbox or change the address there; it is used on the privacy, terms and suggest pages.
+- **"Last checked".** A topic page shows "Last checked December 3, 2026." only when its catalogue topic has an optional `sourcesChecked` ISO date (`"sourcesChecked": "2026-12-03"`); without one the line is hidden. The build stops on a date that isn't a real `YYYY-MM-DD`. No topic has one yet: adding them is a catalogue change, outside `web/`.
+- **Suggestions go by email.** There is no server. "Email my suggestion" opens the visitor's email app with the suggestion filled in (a `mailto:` link to the contact address, which is also shown as text), and "Copy my suggestion" copies the same text. The link is opened from the script because the CSP's `form-action 'self'` blocks a form that posts to `mailto:`.
+- **Home page.** Spec 17 F.1 ("Build my list" looks attached to search) applies to the guide page only: the home page has no search box. Its Play button and "Browse Stuff You Should Do" sit in their own row. `test/launch.test.js` checks there is no form or input on it.
+- **Caching.** The stylesheet and scripts are copied to `/assets/v/<hash>/` (`src/assets.js`), so a change gives a new URL. `vercel.json` serves `/assets/v/` and `/assets/fonts/` with `public, max-age=31536000, immutable`, and everything else (HTML, `catalogue.json`, `og.png`, the sitemap) with `public, max-age=0, must-revalidate`. The CSP block stays first in `headers` (`scripts/serve.js` reads it from there).
+- **Share image.** `assets/og.png` (1200 by 630) is copied to `/og.png`; every page has `og:image` (with width, height and alt) and a `summary_large_image` Twitter card.
+- **Sitemap and robots.** `sitemap.xml` lists every page with the renamed topic ids (`tires`, `air-conditioning`, `water-heater`, `renters-insurance`), and `robots.txt` allows everything and points to the sitemap. Both are tested.
 
-1. In Vercel, **Add New... > Project** and import the `do-app` GitHub repository.
-2. Set **Root Directory** to `web`. Vercel picks up `web/vercel.json` (framework: none, install `npm ci`, build `npm run build`, output `dist`). Leave the rest as is.
-3. Deploy, and check the preview URL: the home page, a topic page, `/my-list/`, and `/l/082G21BD` (should show two jobs: the smoke alarms and the GFCI outlets and safety switches; list code version 2).
-4. **Settings > Domains**: add `do.evansappstudio.co.uk`. Vercel shows the DNS record to add; at the DNS host for `evansappstudio.co.uk`, add a **CNAME** record for `do` pointing to the target Vercel gives (normally `cname.vercel-dns.com`). Vercel issues the HTTPS certificate once it sees the record.
-5. Optionally, in Google Search Console, add the domain and submit `https://do.evansappstudio.co.uk/sitemap.xml`.
+QA test changes (noted at the top of `test/qa-site.test.js`): the placeholders test now expects the draft comment on privacy and terms, "Last checked" only with a `sourcesChecked` date, and the suggest page's mailto link; the CSP test accepts scripts from the fingerprinted folder.
 
-Vercel builds from the repository, and the build reads `app/` and `docs/` outside `web/`. That works with a Root Directory of `web` because Vercel clones the whole repository; if a build ever says it can't find `sysd.json`, check **Settings > General > Root Directory > Include files outside the root directory** is on.
+## Source links
 
-Not tested on Vercel itself (no deploy was allowed): the `/l/<code>` rewrite with `trailingSlash: true`. `scripts/serve.js` mimics it locally. After the first deploy, open `https://<preview>/l/082G21BD` and `https://<preview>/l/082G21BD/` to confirm.
+`npm run check-sources` (`scripts/check-sources.js`) requests every distinct topic `sources[].url` in the catalogue with a browser-like User-Agent: HEAD first, then GET when HEAD fails or answers 403 or 405 (also GET for the page title), following redirects, with a 20 second timeout, 2 tries and at most 4 requests at a time. It writes `source-check.json` (not committed) and, in GitHub Actions, a table in the job summary (result, status, final URL, page title, topics). It exits with an error only for 404, 410 or a DNS failure; 403, 429, timeouts and server errors are reported as "blocked or flaky" (many government sites block automated requests).
 
-## What Tim needs to supply
+`.github/workflows/source-links.yml` runs it on a push that touches `web/`, the catalogue or the workflow, on demand (**Run workflow**), and every Monday at 21:17 UTC (Tuesday morning in Sydney). The JSON is kept as the `source-check` artifact. Once the links have been checked, put the date in each topic's `sourcesChecked`.
 
-- **Google Play badge.** Every Play button is a dashed placeholder (`data-placeholder="google-play-badge"` in `src/pages.js`, function `playSlot`). Download the official badge from Google's badge generator (play.google.com/intl/en_us/badges), save it as `assets/google-play-badge.png`, copy it in the build (one line in `src/build.js`), and replace the two text spans with the `<img>` shown in the comment in `playSlot`. Keep Google's badge guidelines (no redrawing or recolouring).
-- **The Play listing URL** once Do is live. `src/config.js` uses `https://play.google.com/store/apps/details?id=com.evansappstudio.doapp`, the standard URL for the package in LIST-FORMAT.md. If the package id changes, change `PLAY_PACKAGE` in `src/lib/listcode.js` too (it is part of the list format).
-- **Privacy and terms text.** `/privacy/` and `/terms/` are marked placeholders; the privacy page lists what the site does today to help. Add a contact email there too (the home footer's Contact link goes to `/privacy/#contact`).
-- **Sources.** Each topic page lists the example links from the catalogue's `topics` (Spec 17). Only "Last checked [DATE]" is still a placeholder: add the date once the links are checked.
+## Go live checklist (Tim)
+
+Nothing here has been deployed.
+
+1. **Vercel.** **Add New... > Project**, import the `do-app` GitHub repository, set **Root Directory** to `web`. Vercel picks up `web/vercel.json` (framework: none, install `npm ci`, build `npm run build`, output `dist`). The build reads `app/` and `docs/` outside `web/`; if it can't find `sysd.json`, turn on **Settings > General > Root Directory > Include files outside the root directory**.
+2. **Check the preview:** the home page, a topic page, `/my-list/`, `/suggest/`, and `/l/082G21BD` and `/l/082G21BD/` (two jobs: the smoke alarms and the GFCI outlets and safety switches). The `/l/<code>` rewrite with `trailingSlash: true` has only been tested with `scripts/serve.js`. In the browser's network panel, check that `/assets/v/...` files come back with `max-age=31536000, immutable` and pages with `max-age=0, must-revalidate`, and that the CSP header is there.
+3. **Domain.** **Settings > Domains**: add `do.evansappstudio.co.uk`. At the DNS host for `evansappstudio.co.uk`, add the **CNAME** for `do` that Vercel shows (normally `cname.vercel-dns.com`). Vercel issues the certificate once it sees the record. If the domain changes, change `SITE.origin` in `src/config.js`.
+4. **Google Play badge artwork.** Every Play button is a dashed placeholder (`data-placeholder="google-play-badge"`, function `playSlot` in `src/pages.js`). Download the official badge (play.google.com/intl/en_us/badges), save it as `assets/google-play-badge.png`, copy it in the build (one line in `src/build.js`) and use the `<img>` in the comment in `playSlot`. Keep Google's badge guidelines.
+5. **The Play listing URL** once Do is live: `src/config.js` uses `https://play.google.com/store/apps/details?id=com.evansappstudio.doapp`. If the package id changes, change `PLAY_PACKAGE` in `src/lib/listcode.js` too (it is part of the list format).
+6. **Privacy and terms.** Review both drafts (see "Launch prep"), set the `Last updated` dates, and remove the `DRAFT` comment (`DRAFT` in `src/pages.js`; also update the QA placeholders test that expects it).
+7. **Contact mailbox.** Create `hello@evansappstudio.co.uk` (or change `contactEmail` in `src/config.js`) and send a test suggestion from `/suggest/`.
+8. **Sources.** Run the source link workflow, fix any failed links in the catalogue, and add `sourcesChecked` dates.
+9. **Share preview.** Paste the live URL into a link preview checker (or a message to yourself) and check that `og.png` shows.
+10. Optional: Google Search Console. Add the domain and submit `https://do.evansappstudio.co.uk/sitemap.xml`.
+
+Also open, not blocking launch:
+
 - **US prices**, if Tim wants them shown instead of "see Google Play" (the 2 Dec decision suggests about US$2.99 for the first year, then US$6.99, to confirm). The pricing copy is in `homePage` in `src/pages.js`.
-- **The suggest form** has no backend. It says so on the page. Wiring it up needs a small endpoint (for example a Vercel function or a form service) and a privacy page update.
 - **Copy to check:** the area page headings and intros in `src/catalogue.js` (only Home's is from the design), the generated short-answer notes, the guide's "Not sure where to start?" box, and the Share text ("N things to remember, for the Do app. Open the link, or type DO-... in Do.").
-- Optional: an Open Graph image (1200 by 630 PNG) for link previews; none is set.
