@@ -60,6 +60,13 @@ export function frequencyTable(file) {
   return table;
 }
 
+/** True for a real calendar date written YYYY-MM-DD. */
+export function isIsoDate(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + 'T00:00:00Z');
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
 /** Throws with every problem found, so a bad catalogue never builds. */
 export function checkCatalogue(catalogue, ordinalsFile, frequencies = []) {
   const problems = [];
@@ -103,6 +110,8 @@ export function checkCatalogue(catalogue, ordinalsFile, frequencies = []) {
   for (const t of catalogue.topics || []) {
     if (!topicNames.has(t.id)) problems.push('Topic ' + t.id + ' in the topics list has no items');
     if (!Array.isArray(t.sources) || t.sources.length === 0) problems.push('Topic ' + t.id + ' has no sources');
+    // Optional (launch prep): the date the links were last checked, as an ISO date.
+    if (t.sourcesChecked != null && !isIsoDate(t.sourcesChecked)) problems.push('Topic ' + t.id + ' has sourcesChecked ' + JSON.stringify(t.sourcesChecked) + ', not a date like 2026-12-03');
     for (const src of t.sources || []) if (!/^https:\/\//.test(src.url || '') || !src.label) problems.push('Topic ' + t.id + ' has a source without an https link or a label');
   }
   const listed = new Set((catalogue.topics || []).map((t) => t.id));
@@ -138,7 +147,7 @@ export function buildModel(catalogue, ordinalsFile, frequencyFile = loadJson(FRE
     let t = topicMap.get(item.topic.id);
     if (!t) {
       const info = topicInfo.get(item.topic.id) || {};
-      t = { id: item.topic.id, name: item.topic.name, category: item.category, items: [], sources: info.sources || [], sourcesNote: info.sourcesNote || '' };
+      t = { id: item.topic.id, name: item.topic.name, category: item.category, items: [], sources: info.sources || [], sourcesNote: info.sourcesNote || '', sourcesChecked: info.sourcesChecked || null };
       topicMap.set(t.id, t);
     }
     t.items.push(item);

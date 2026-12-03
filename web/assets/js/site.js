@@ -2,6 +2,8 @@
 // guide search and the suggest form. The pages work as plain HTML without it; this adds the list.
 import { getList, addItems, removeItems, onListChange, loadCatalogue } from './store.js';
 import { howText, addAllLabel } from './lib/text.js';
+import { suggestionText, suggestionMailto } from './lib/suggest.js';
+import { copyText } from './share.js';
 
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const el = (tag, attrs = {}, ...kids) => {
@@ -143,34 +145,61 @@ async function bindGuide() {
   }
 }
 
-/* ---------- Suggest form (sending is not wired up yet) ---------- */
+/* ---------- Suggest form (by email: there is no server) ---------- */
 
 function bindSuggest() {
   const form = document.querySelector('[data-suggest-form]');
   if (!form) return;
+  const main = document.querySelector('[data-suggest]');
+  const email = main.dataset.email;
   const edit = document.querySelector('[data-suggest-edit]');
   const done = document.querySelector('[data-suggest-done]');
   const err = document.querySelector('[data-suggest-error]');
   const params = new URL(window.location.href).searchParams;
   if (params.get('kind') === 'fix') form.querySelector('input[value="fix"]').checked = true;
   if (params.get('what')) form.elements.what.value = params.get('what');
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
+  const text = () => suggestionText({
+    kind: form.elements.kind.value, what: form.elements.what.value, often: form.elements.often.value,
+    source: form.elements.source.value, name: form.elements.name.value, topic: params.get('topic') || '',
+  });
+  const valid = () => {
     if (!form.elements.what.value.trim()) {
       err.hidden = false;
       form.elements.what.setAttribute('aria-invalid', 'true');
       form.elements.what.focus();
-      return;
+      return false;
     }
     err.hidden = true;
     form.elements.what.removeAttribute('aria-invalid');
-    // Nothing is sent: there is no backend yet.
+    return true;
+  };
+  // Every mailto link carries the suggestion once there is one.
+  const syncLinks = () => {
+    const href = form.elements.what.value.trim() ? suggestionMailto(email, text()) : suggestionMailto(email, '').replace(/&body=$/, '');
+    document.querySelectorAll('[data-mailto]').forEach((a) => { a.href = href; });
+  };
+  form.addEventListener('input', syncLinks);
+  form.addEventListener('change', syncLinks);
+  syncLinks();
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!valid()) return;
+    syncLinks();
     edit.hidden = true;
     done.hidden = false;
     done.querySelector('[data-done-title]').focus();
+    window.location.href = suggestionMailto(email, text());
   });
+  document.querySelectorAll('[data-suggest-copy]').forEach((b) => b.addEventListener('click', () => {
+    if (!done.hidden || valid()) {
+      const status = b.closest('[data-suggest-edit], [data-suggest-done]').querySelector('[data-suggest-status]');
+      copyText(text(), status, 'Copied. Paste it into an email to ' + email + '.');
+    }
+  }));
   done.querySelector('[data-suggest-again]').addEventListener('click', () => {
     form.reset();
+    syncLinks();
+    document.querySelectorAll('[data-suggest-status]').forEach((p) => { p.textContent = ''; });
     done.hidden = true;
     edit.hidden = false;
     form.elements.what.focus();

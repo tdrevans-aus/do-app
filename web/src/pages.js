@@ -2,9 +2,10 @@
 
 import { html, raw, jsonScript } from './html.js';
 import { SITE } from './config.js';
+import { ASSET_BASE } from './assets.js';
 import { GUIDE_PATH } from './catalogue.js';
 import {
-  howText, questionFor, joinAnd, splitWhy, lowerFirst, intervalPhrase, sentences, addAllLabel, choicesPhrase,
+  howText, questionFor, joinAnd, splitWhy, lowerFirst, intervalPhrase, sentences, addAllLabel, choicesPhrase, usDate,
 } from './lib/text.js';
 
 /** The standard share icon (three linked dots), drawn inline: no icon library. */
@@ -80,13 +81,21 @@ ${canonicalUrl ? html`<link rel="canonical" href="${canonical}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 ${canonicalUrl ? html`<meta property="og:url" content="${canonical}">
-` : ''}<meta name="twitter:card" content="summary">
+` : ''}<meta property="og:image" content="${url(SITE.ogImage)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${SITE.ogImageAlt}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${description}">
+<meta name="twitter:image" content="${url(SITE.ogImage)}">
+<meta name="twitter:image:alt" content="${SITE.ogImageAlt}">
 <meta name="theme-color" content="#111827">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css">
-${jsonLd.map((d) => html`<script type="application/ld+json">${jsonScript(d)}</script>\n`)}${scripts.map((s) => html`<script type="module" src="/assets/js/${s}"></script>\n`)}`}</head>
+<link rel="stylesheet" href="${ASSET_BASE}/site.css">
+${jsonLd.map((d) => html`<script type="application/ld+json">${jsonScript(d)}</script>\n`)}${scripts.map((s) => html`<script type="module" src="${ASSET_BASE}/js/${s}"></script>\n`)}`}</head>
 <body>
 ${header(current)}
 ${body}
@@ -352,7 +361,7 @@ function sourcesSection(topic) {
 ${topic.sources.map((src) => html`<li><a href="${src.url}" rel="noopener noreferrer">${src.label}</a></li>`)}
 </ul>
 ${topic.sourcesNote ? html`<p class="small" data-sources-note>${topic.sourcesNote}</p>` : ''}
-<p class="small">Last checked [DATE]. <a href="/suggest/?kind=fix&amp;topic=${topic.id}">Spot something wrong? Tell us.</a></p>
+<p class="small">${topic.sourcesChecked ? html`<span data-sources-checked>Last checked <time datetime="${topic.sourcesChecked}">${usDate(topic.sourcesChecked)}</time>.</span> ` : ''}<a href="/suggest/?kind=fix&amp;topic=${topic.id}">Spot something wrong? Tell us.</a></p>
 </section>`;
 }
 
@@ -597,14 +606,21 @@ ${playSlot({ note: '(badge goes here; links with this list)', attrs: ' data-play
 
 /* ---------- Suggest ---------- */
 
+/**
+ * Suggestions go by email: there is no server. site.js opens the visitor's email app with the
+ * suggestion filled in (a mailto: link), and "Copy my suggestion" copies the same text. The
+ * address is shown as text too, so it works without either.
+ */
 export function suggestPage() {
-  const body = html`<main id="main" class="wrap wrap-form page gap-24">
+  const email = SITE.contactEmail;
+  const mailto = 'mailto:' + email + '?subject=' + encodeURIComponent('Suggestion for Stuff You Should Do');
+  const body = html`<main id="main" class="wrap wrap-form page gap-24" data-suggest data-email="${email}">
 <div class="stack gap-24" data-suggest-edit>
 <div class="stack gap-10">
 <h1 class="display h-flow">Suggest something</h1>
 <p class="body-copy">Something people forget that isn't here, or something we've got wrong? Tell us. Every suggestion is checked against a reliable source before it's added, so it can take a little while.</p>
+<p class="body-copy">Suggestions come to us by email. Fill this in and we'll open your email app with it ready to send, or email us yourself at <a href="${mailto}" data-mailto>${email}</a>.</p>
 </div>
-<p class="placeholder-note"><strong>Not switched on yet.</strong> This form doesn't send anything yet: nothing you type leaves your browser. Sending will be added before launch.</p>
 <form class="form-card" data-suggest-form novalidate>
 <fieldset class="kinds">
 <legend>This is</legend>
@@ -626,61 +642,118 @@ export function suggestPage() {
 <input class="text-input" name="name" placeholder="Optional" autocomplete="given-name">
 </label>
 <p class="notice notice-error" data-suggest-error hidden role="alert">Tell us what people should remember to do.</p>
-<button type="submit" class="btn btn-dark btn-lg">Send suggestion</button>
-<p class="tiny">We don't ask for your email and we don't publish what you send. Only the job itself, if we add it, appears on the site.</p>
+<div class="row gap-10">
+<button type="submit" class="btn btn-dark btn-lg">Email my suggestion</button>
+<button type="button" class="btn btn-outline btn-lg" data-suggest-copy>Copy my suggestion</button>
+</div>
+<p class="tiny" data-suggest-status role="status"></p>
+<p class="tiny">Your email goes only to us. We don't publish what you send; only the job itself, if we add it, appears in the guide.</p>
 </form>
 </div>
 <div class="form-card" data-suggest-done hidden>
-<h1 class="display h-flow" tabindex="-1" data-done-title>Not sent yet</h1>
-<p class="body-copy">Thanks. Sending suggestions isn't switched on yet, so nothing left your browser. Once it is, we'll check each one, and if it checks out, it'll appear in the guide and in the Do app.</p>
+<h1 class="display h-flow" tabindex="-1" data-done-title>Almost there</h1>
+<p class="body-copy">Your email app should now be open with your suggestion in it. Press send there and it comes to us. If it didn't open, copy your suggestion and email it to <a href="${mailto}" data-mailto>${email}</a>.</p>
 <div class="row gap-10">
+<button type="button" class="btn btn-outline" data-suggest-copy>Copy my suggestion</button>
 <button type="button" class="btn btn-outline" data-suggest-again>Suggest another</button>
 <a class="btn btn-dark" href="${GUIDE_PATH}">Back to the guide</a>
 </div>
+<p class="tiny" data-suggest-status role="status"></p>
 </div>
 </main>`;
   return layout({
     path: '/suggest/',
     title: 'Suggest something for Stuff You Should Do',
-    description: "Something people forget that isn't in Stuff You Should Do, or something we've got wrong? Tell us.",
+    description: "Something people forget that isn't in Stuff You Should Do, or something we've got wrong? Tell us by email.",
     body,
   });
 }
 
-/* ---------- Privacy and terms placeholders ---------- */
+/* ---------- Privacy and terms (drafts for Tim's review) ---------- */
+
+// The draft marker is a comment and a README note, not visible text (launch prep, 3 Dec 2026).
+const DRAFT = raw('<!-- DRAFT for Tim to review before launch (launch prep, 3 Dec 2026). Check every point against the live app, Do Cloud and Vercel, and set the date. -->');
 
 export function privacyPage() {
+  const email = SITE.contactEmail;
   const body = html`<main id="main" class="wrap wrap-form page legal">
+${DRAFT}
 <h1 class="display h-flow">Privacy</h1>
-<p class="placeholder-note"><strong>Placeholder for Tim to complete.</strong> This page is not the final privacy policy. The notes below describe what this website does today, to help write it.</p>
-<h2>What this website does</h2>
+<p>Do is a reminder app for Android, made by ${SITE.publisher}. This page explains what this website and the Do app do with your information. In short: no accounts, no ads, no analytics, and your reminders stay on your phone.</p>
+
+<h2 id="website">This website</h2>
 <ul>
-<li>Your list, the areas you pick and how often you choose for each job are kept in your browser (local storage). They are never sent to us or anyone else. The site never asks or works out where you live.</li>
-<li>A list code or link holds only item numbers, how often for any you changed, and the areas you picked. No names, dates or reminders.</li>
-<li>No cookies, ads, trackers or analytics. Fonts are served from this site.</li>
-<li>The suggestion form doesn't send anything yet.</li>
-<li>[Hosting: the host's standard server logs, for example IP address and pages requested. Tim to confirm with Vercel's terms.]</li>
+<li><strong>No account, no cookies, no analytics.</strong> The site has no sign-in, sets no cookies and uses no analytics, ads or tracking. Fonts and scripts are served from this site, so your browser doesn't contact anyone else while you use it.</li>
+<li><strong>Your list stays in your browser.</strong> The jobs you pick, the things you look after and how often you choose for each job are kept in your browser's local storage on this device. They are not sent to us. "Clear my list" removes them, and so does clearing this site's data in your browser.</li>
+<li><strong>List codes and links.</strong> A list code (like DO-082G-21BD) or a list link holds only item numbers from the guide, the areas you picked and any "how often" you changed. It has no name, email, dates or anything you typed. Anyone you share a code or link with can see that list.</li>
+<li><strong>Your location.</strong> The site never asks or works out where you live.</li>
+<li><strong>Server logs.</strong> The site is hosted by Vercel. Like any web host, Vercel's servers record standard request details, such as your IP address, the page asked for, the time and your browser type, to deliver the site and keep it secure. We don't use these logs to identify you.</li>
+<li><strong>Suggestions.</strong> The suggestion page opens your own email app. If you send it, we receive your email address and what you wrote, and use them only to look at your suggestion and reply if needed.</li>
+<li><strong>Links to other sites.</strong> Topic pages link to outside sources, such as government and safety organizations. Their own privacy policies apply once you follow a link.</li>
 </ul>
-<h2>The Do app</h2>
-<p>[Tim to add: what the app stores, backups, Do Cloud, AI assistants, billing.]</p>
+
+<h2 id="app">The Do app</h2>
+<ul>
+<li><strong>Your reminders stay on your phone.</strong> Do has no account. Your reminders, settings and history are stored on your phone and are not sent to us, apart from the optional Do Cloud features below.</li>
+<li><strong>Backups.</strong> Android's own backup can include Do's data in your Google account backup, if you have backup turned on in your phone's settings; Google handles that backup. You can also export or back up your reminders to a file or folder you choose. Those copies are yours, and we can't see them.</li>
+<li><strong>Payments.</strong> Do Unlimited is a subscription sold through Google Play. Google Play handles the payment, and we never see your card or payment details. Do checks with Google Play whether your subscription is active.</li>
+<li><strong>Saying a reminder.</strong> The microphone button uses your phone's own speech recognition app, which may be provided by Google or your phone maker under their terms. Do only receives the text it hears.</li>
+<li><strong>Opening a list from this site.</strong> If you install Do from a list link, Google Play passes the list code to Do so your list is waiting when you open it. You confirm each item before anything is added.</li>
+<li><strong>No ads or analytics</strong> in the app either.</li>
+</ul>
+
+<h2 id="cloud">Do Cloud (optional, for AI assistants)</h2>
+<p>Do Cloud is a small service that lets an AI assistant you connect (such as ChatGPT or Claude) add and complete reminders in Do. You don't need it to use Do. It is only used if you connect an assistant, or when you subscribe, so the purchase can be checked with Google Play.</p>
+<ul>
+<li><strong>An anonymous device ID, not an account.</strong> Do Cloud knows your phone by a random ID. It never asks for your name, email or phone number.</li>
+<li><strong>Push messages.</strong> To wake Do when an assistant sends something, Do Cloud uses Firebase Cloud Messaging (a Google service) and stores your phone's messaging token. The push itself carries nothing about your reminders.</li>
+<li><strong>What passes through.</strong> Requests from a connected assistant (for example a reminder title and time) pass through Do Cloud to your phone. Do Cloud keeps a copy of the reminders each assistant created, so that assistant can list them and see when they are done. An assistant sees only the reminders it created, never the rest of your list. Reminder titles are never written to our server logs.</li>
+<li><strong>Subscriptions.</strong> When you subscribe, Do Cloud checks the purchase with Google Play and keeps a record of whether it is active.</li>
+<li><strong>Where it is kept.</strong> Do Cloud runs on Google Cloud (Firebase) in Sydney, Australia (region australia-southeast1).</li>
+<li><strong>How long it is kept.</strong> Requests are deleted 7 days after they finish or expire. Activity records (such as "done" or "snoozed", without titles) are kept for 30 days. An assistant's copy of its reminders is kept while it is connected. If a phone hasn't checked in for 180 days, everything about it is deleted.</li>
+<li><strong>Deleting it.</strong> Disconnecting an assistant in Do (Assistants screen) deletes its access and everything Do Cloud holds for it straight away. You can also turn assistants off. If you uninstall Do, its Do Cloud data is deleted after 180 days, or sooner if you email us.</li>
+</ul>
+
+<h2 id="children">Children</h2>
+<p>Do and this website are not directed at children under 13, and we don't knowingly collect information from them.</p>
+
+<h2 id="changes">Changes</h2>
+<p>If this policy changes, we'll update this page and the date below.</p>
+
 <h2 id="contact">Contact</h2>
-<p>[Tim to add: contact email or form for Evans App Studio.]</p>
-<p>[Last updated: DATE]</p>
+<p>Questions or requests about privacy: email <a href="mailto:${email}">${email}</a>.</p>
+<p class="small">Last updated: [DATE]</p>
 </main>`;
-  return layout({ path: '/privacy/', title: 'Privacy: Do', description: 'How the Do website and app handle your information.', body });
+  return layout({ path: '/privacy/', title: 'Privacy: Do', description: 'How the Do website and app handle your information: no accounts, no ads, no analytics, and your reminders stay on your phone.', body });
 }
 
 export function termsPage() {
+  const email = SITE.contactEmail;
   const body = html`<main id="main" class="wrap wrap-form page legal">
+${DRAFT}
 <h1 class="display h-flow">Terms</h1>
-<p class="placeholder-note"><strong>Placeholder for Tim to complete.</strong> These are not the final terms of use.</p>
-<h2>The guide</h2>
-<p>Stuff You Should Do is general guidance only. It is not professional, legal, financial or medical advice. Advice varies by place: check your local advice, and ask a licensed professional where it matters.</p>
-<h2>The app</h2>
-<p>[Tim to add: terms for the Do app, subscriptions and refunds.]</p>
-<p>[Last updated: DATE]</p>
+<p>These terms cover this website and the Do app, made by ${SITE.publisher}. By using them you agree to these terms.</p>
+
+<h2 id="guide">The guide is general information</h2>
+<p>Stuff You Should Do is general information to help you remember things. It is not professional, legal, financial, medical or safety advice, and it may not fit your situation. Advice and rules vary by place: check your local rules, follow the instructions for your home, car and appliances, and ask a qualified professional where it matters. Call emergency services in an emergency.</p>
+
+<h2 id="warranty">No warranty</h2>
+<p>We work to keep the guide accurate and the app reliable, but they are provided "as is", without warranties of any kind. Reminders depend on your phone, its settings and its battery, so don't rely on Do alone for anything critical, such as medication or safety checks. To the extent the law allows, we are not liable for loss or damage from using the site or the app. Nothing here limits rights you have under consumer law that can't be excluded.</p>
+
+<h2 id="subscription">The app and Do Unlimited</h2>
+<p>Do Unlimited is a subscription billed by Google Play. Prices are shown in Google Play before you buy. It renews automatically until you cancel. Cancel any time in Google Play (Payments and subscriptions, then Subscriptions); you keep Unlimited until the end of the period you paid for. Refunds follow Google Play's refund policies.</p>
+
+<h2 id="use">Using the site and the app</h2>
+<p>Please don't misuse them, for example by trying to break, overload or get around their security. Outside links go to sites we don't control.</p>
+
+<h2 id="changes">Changes</h2>
+<p>We may update these terms. If we do, we'll change this page and the date below.</p>
+
+<h2 id="contact">Contact</h2>
+<p>Email <a href="mailto:${email}">${email}</a>.</p>
+<p class="small">Last updated: [DATE]</p>
 </main>`;
-  return layout({ path: '/terms/', title: 'Terms: Do', description: 'Terms for the Do website and app.', body });
+  return layout({ path: '/terms/', title: 'Terms: Do', description: 'Terms for the Do website and app: general information, not professional advice; subscriptions are billed and cancelled in Google Play.', body });
 }
 
 export function notFoundPage() {

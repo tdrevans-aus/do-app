@@ -9,4 +9,10 @@ export const SITE = {
   // package id in docs/web/LIST-FORMAT.md, so it should already be right.
   playUrl: 'https://play.google.com/store/apps/details?id=' + PLAY_PACKAGE,
   locale: 'en_US',
+  // TIM: the contact address, used on the privacy, terms and suggest pages (mailto links).
+  // This is a placeholder on the studio's domain: create the mailbox or change it here.
+  contactEmail: 'hello@evansappstudio.co.uk',
+  // The social share image (1200 by 630), made by npm run og-image.
+  ogImage: '/og.png',
+  ogImageAlt: 'Do: reminders that will not let you forget. Stuff You Should Do, the things people forget and how often to do them.',
 };

@@ -1,3 +1,10 @@
+// Launch prep (3 Dec 2026): updated by the website build agent where the launch work changed
+// what a check pinned. (1) "placeholders are visibly marked": privacy and terms are now
+// drafts for Tim's review, marked by an HTML comment (as the coordinator asked) instead of a
+// visible note; "Last checked" is rendered from the optional per-topic sourcesChecked date
+// and hidden without it, instead of the "[DATE]" placeholder; the suggest page sends by email
+// (a mailto: link with the address shown) instead of "doesn't send anything yet". (2) The CSP
+// check accepts scripts from the fingerprinted folder /assets/v/<hash>/js/ (long caching).
 // Spec 17 (2 Dec 2026): updated by the website build agent, only where Spec 17 changed what a
 // check pinned. (1) Every topic now has a Sources section of example links (Spec 17 A.3 and
 // D.2, health topics included), so the two outbound-link checks leave that section out and
@@ -81,13 +88,18 @@ test('QA: no em or en dashes anywhere in the built text, the client catalogue or
 });
 
 test('QA: placeholders are visibly marked (privacy, terms, sources, Play badge)', () => {
-  assert.match(byPath.get('/privacy/').html, /class="placeholder-note"><strong>Placeholder/);
-  assert.match(byPath.get('/terms/').html, /class="placeholder-note"><strong>Placeholder/);
-  for (const t of model.topics) assert.match(byPath.get(t.path).html, /Last checked \[DATE\]/);
+  // Launch prep: privacy and terms are drafts marked by a comment; "Last checked" follows sourcesChecked.
+  assert.match(byPath.get('/privacy/').html, /<!-- DRAFT for Tim to review/);
+  assert.match(byPath.get('/terms/').html, /<!-- DRAFT for Tim to review/);
+  for (const t of model.topics) {
+    const h = byPath.get(t.path).html;
+    if (t.sourcesChecked) assert.ok(h.includes('<time datetime="' + t.sourcesChecked + '">'), t.id);
+    else assert.equal(/Last checked/.test(h), false, t.id);
+  }
   const play = pages.flatMap((p) => [...p.html.matchAll(/<a class="play-slot"[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]));
   assert.ok(play.length >= 2);
   for (const a of play) assert.match(a, /data-placeholder="google-play-badge"[\s\S]*badge goes here/);
-  assert.match(byPath.get('/suggest/').html, /doesn't send anything yet/);
+  assert.match(byPath.get('/suggest/').html, /<a href="mailto:([^"?]+)\?subject=[^"]*" data-mailto>\1<\/a>/);
 });
 
 test('QA: titles and meta descriptions are present and unique; canonical and og:url match the page', () => {
@@ -168,7 +180,7 @@ test('QA: CSP allows the site itself only, and the pages need nothing it blocks'
     const h = p.html;
     for (const m of h.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
       const attrs = m[1];
-      if (/src="/.test(attrs)) assert.match(attrs, /src="\/assets\/js\/[\w-]+\.js"/, p.path);
+      if (/src="/.test(attrs)) assert.match(attrs, /src="\/assets\/v\/[0-9a-f]{10}\/js\/[\w-]+\.js"/, p.path);
       else assert.match(attrs, /type="application\/(ld\+)?json"/, p.path + ': inline executable script');
     }
     assert.equal(/<style[\s>]/.test(h), false, p.path + ': <style> blocked by style-src');

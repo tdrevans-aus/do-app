@@ -116,3 +116,12 @@ export function addAllLabel(n) {
   if (n === 2) return 'Add both to my list';
   return 'Add all ' + n + ' to my list';
 }
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+  'September', 'October', 'November', 'December'];
+
+/** "December 3, 2026" from "2026-12-03" (US style). */
+export function usDate(iso) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  return MONTH_NAMES[m - 1] + ' ' + d + ', ' + y;
+}
