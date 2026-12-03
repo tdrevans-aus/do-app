@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         val container = (application as DoApp).container
         container.startCloud()
+        container.startBillingIfUnlocked()
         container.billing.onResume()
     }
 
