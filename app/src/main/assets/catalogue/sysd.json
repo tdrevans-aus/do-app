@@ -101,12 +101,12 @@
           "url": "https://www.epa.gov/safepestcontrol/termites-how-identify-and-control-them"
         },
         {
-          "label": "University of Florida IFAS: Termite prevention and control",
-          "url": "https://ask.ifas.ufl.edu/publication/IN1277"
+          "label": "University of California IPM: Subterranean and other termites",
+          "url": "https://ipm.ucanr.edu/home-and-landscape/subterranean-and-other-termites/"
         },
         {
-          "label": "University of Florida IFAS: Termite prevention and control",
-          "url": "https://edis.ifas.ufl.edu/publication/IN1277"
+          "label": "National Pesticide Information Center: Termites",
+          "url": "https://npic.orst.edu/pest/termite.html"
         }
       ],
       "sourcesNote": "Advice varies by place; check your local pest control licensing authority."
@@ -529,12 +529,8 @@
       "name": "Bills and subscriptions",
       "sources": [
         {
-          "label": "FTC: Tried to cancel a service but couldn't?",
-          "url": "https://consumer.ftc.gov/consumer-alerts/2022/11/tried-cancel-service-couldnt-learn-steps-take"
-        },
-        {
-          "label": "FTC: The pros and cons of free trials, auto-renewals and subscriptions",
-          "url": "https://consumer.ftc.gov/consumer-alerts/2023/03/pros-cons-free-trials-auto-renewals-subscriptions"
+          "label": "CFPB: How do I stop automatic payments from my bank account?",
+          "url": "https://www.consumerfinance.gov/ask-cfpb/how-do-i-stop-automatic-payments-from-my-bank-account-en-2023/"
         },
         {
           "label": "Energy Made Easy (Australia): Compare energy plans",
@@ -567,12 +563,8 @@
           "url": "https://www.wisbar.org/forPublic/INeedInformation/Pages/Wills-Estate-Planning.aspx"
         },
         {
-          "label": "American Bar Association: Wills",
-          "url": "https://www.americanbar.org/groups/public_education/resources/law_issues_for_consumers/wills.html"
-        },
-        {
-          "label": "National Institute on Aging: Getting your affairs in order",
-          "url": "https://www.nia.nih.gov/health/advance-care-planning/getting-your-affairs-order-checklist-documents-prepare-future"
+          "label": "Moneysmart (Australia): Wills and powers of attorney",
+          "url": "https://moneysmart.gov.au/plan-for-your-retirement/wills-and-powers-of-attorney"
         }
       ],
       "sourcesNote": "Advice varies by place; check your local legal aid service or a lawyer."
