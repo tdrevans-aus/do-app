@@ -9,7 +9,10 @@ import android.content.Context
  * clear "Reminders Not Backed Up" without a backup the user can see.
  */
 class BackupStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    // Opened on first use: credential storage does not exist before the first unlock after boot,
+    // and AppContainer builds this store during the direct-boot (LOCKED_BOOT_COMPLETED) start.
+    private val prefs by lazy { appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private val lock = Any()
 
     fun lastSuccessAt(): Long = synchronized(lock) { prefs.getLong(KEY_SUCCESS, 0L) }

@@ -1,20 +1,30 @@
 package com.evansappstudio.doapp
 
+import android.app.NotificationManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.room.Room
 import androidx.room.withTransaction
 import com.evansappstudio.doapp.alarm.AlarmScheduler
+import com.evansappstudio.doapp.alarm.DndState
 import com.evansappstudio.doapp.alarm.DoAlarmLog
 import com.evansappstudio.doapp.alarm.HealthMonitor
+import com.evansappstudio.doapp.alarm.QuietHoursStore
 import com.evansappstudio.doapp.alarm.ReminderMirror
 import com.evansappstudio.doapp.alarm.Scheduler
 import com.evansappstudio.doapp.alarm.SnoozeConfig
 import com.evansappstudio.doapp.alarm.ZoneMemory
 import com.evansappstudio.doapp.alarm.SnoozeOption
+import com.evansappstudio.doapp.alarm.asAlerts
+import com.evansappstudio.doapp.alarm.asArm
 import com.evansappstudio.doapp.backup.BackupController
+import com.evansappstudio.doapp.backup.BackupHealth
 import com.evansappstudio.doapp.backup.BackupStore
 import com.evansappstudio.doapp.billing.EntitlementStore
 import com.evansappstudio.doapp.billing.UnlockBilling
@@ -39,17 +49,23 @@ class AppContainer(context: Context) {
     val snoozeConfig = SnoozeConfig(appContext)
     val notifications = ReminderNotifier(appContext, snoozeConfig::get)
     val settings = SettingsStore(appContext)
+    val quiet = QuietHoursStore(appContext)
     val zones = ZoneMemory(appContext)
     val entitlement = EntitlementStore(appContext)
     val backupStore = BackupStore(appContext)
-    val billing: UnlockBilling = createUnlockBilling(appContext, entitlement)
+    /** Built on first use after unlock: both implementations read [entitlement] when created. */
+    val billing: UnlockBilling by lazy { createUnlockBilling(appContext, entitlement) }
+    private val billingStarted = java.util.concurrent.atomic.AtomicBoolean(false)
     val health = HealthMonitor(
         appContext,
         mirror = mirror,
         notifications = notifications,
         scheduler = { scheduler },
         dao = { reminderDao() },
-        backupHealth = { backupStore.health() },
+        // Before the first unlock the backup record is unreadable; report nothing wrong until it is.
+        backupHealth = {
+            if (UserUnlock.isUnlocked(appContext)) backupStore.health() else BackupHealth(ok = true, successAt = null, failed = false)
+        },
     )
 
     private val database: AppDatabase by lazy {
@@ -63,14 +79,16 @@ class AppContainer(context: Context) {
         Scheduler(
             daoProvider = { database.reminderDao() },
             mirror = mirror,
-            alarms = alarms,
-            notifications = notifications,
+            alarms = alarms.asArm(),
+            notifications = notifications.asAlerts(),
             unlocked = { UserUnlock.isUnlocked(appContext) },
             zones = zones,
             weekStart = { settings.weekStart() },
             paidUnlocked = { entitlement.read().unlocked },
             inTransaction = { body -> database.withTransaction { body() } },
             onCommitted = { backup.noteChange() },
+            quietConfig = { quiet.read() },
+            dndActive = { DndState.isActive(appContext) },
         )
     }
 
@@ -79,6 +97,7 @@ class AppContainer(context: Context) {
             context = appContext,
             store = backupStore,
             settings = settings,
+            quiet = quiet,
             snoozeConfig = snoozeConfig,
             dao = { reminderDao() },
             scheduler = { scheduler },
@@ -96,8 +115,44 @@ class AppContainer(context: Context) {
         snoozeConfig.setAll(settings.snoozeOptions())
     }
 
+    private val dndReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED) return
+            reportDnd()
+        }
+    }
+
+    /** Same path as the interruption-filter broadcast: log the live filter, then reconcile. */
+    fun reportDnd() {
+        val filter = DndState.filter(appContext)
+        DoAlarmLog.dndFilter(filter, DndState.isActive(filter))
+        scope.launch {
+            try {
+                scheduler.reconcileQuietHours()
+            } catch (error: Throwable) {
+                DoAlarmLog.handlingFailed(id = -1, error)
+            }
+        }
+    }
+
+    /** Starts billing once, the first time Do runs with the user unlocked (start, or MainActivity). */
+    fun startBillingIfUnlocked() {
+        if (!UserUnlock.isUnlocked(appContext)) return
+        if (billingStarted.compareAndSet(false, true)) billing.start()
+    }
+
     fun start() {
-        billing.start()
+        try {
+            ContextCompat.registerReceiver(
+                appContext,
+                dndReceiver,
+                IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        } catch (error: Throwable) {
+            DoAlarmLog.handlingFailed(id = -1, error)
+        }
+        startBillingIfUnlocked()
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onStop(owner: LifecycleOwner) {

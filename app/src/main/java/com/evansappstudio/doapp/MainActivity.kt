@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        (application as DoApp).container.startBillingIfUnlocked()
         (application as DoApp).container.billing.onResume()
     }
 

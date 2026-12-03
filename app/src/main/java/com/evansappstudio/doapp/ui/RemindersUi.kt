@@ -761,7 +761,7 @@ private fun ReminderFormScreen(
     }
 
     val parsed = if (parseOn) {
-        DateParser.parse(title, clock, draftDueAt, ZoneId.systemDefault())
+        DateParser.parse(title, clock, draftDueAt, ZoneId.systemDefault(), twelveHourClock = !is24Hour)
     } else {
         null
     }
