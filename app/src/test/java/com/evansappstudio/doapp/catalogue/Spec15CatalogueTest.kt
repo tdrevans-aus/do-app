@@ -83,8 +83,12 @@ class Spec15CatalogueTest {
             assertTrue(it, it in v2)
         }
         // Spec 17: jobs whose words changed in the US English pass went up one version.
-        listOf("home-leak-check", "home-water-meter-test", "renter-report-problems", "health-dentist", "pets-vet-check").forEach {
+        listOf("renter-report-problems", "health-dentist", "pets-vet-check").forEach {
             assertEquals(it, 2, catalogue.item(it)!!.version)
+        }
+        // 3 Dec 2026: global phrasing pass bumped these again.
+        listOf("home-leak-check", "home-water-meter-test").forEach {
+            assertEquals(it, 3, catalogue.item(it)!!.version)
         }
         // Unchanged jobs stay at version 1.
         listOf("digital-phone-backup", "digital-update-devices", "money-subscriptions-review").forEach {
