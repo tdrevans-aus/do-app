@@ -147,7 +147,7 @@ AREAS = {
 # hot-water, contents-insurance). Topic ids are not stored anywhere.
 TOPICS = {
     "smoke-alarms": ("Smoke alarms", ["home-smoke-alarm-test", "home-smoke-alarm-expiry"]),
-    "safety-switches": ("GFCI and safety switches", ["home-safety-switch-test"]),
+    "safety-switches": ("Electrical safety switches (RCD/GFCI)", ["home-safety-switch-test"]),
     "roof-gutters": ("Roof and gutters", ["home-gutters-clean", "home-roof-check"]),
     "air-conditioning": ("Air conditioning", ["home-aircon-filter-clean", "home-aircon-service"]),
     "water-leaks": ("Water leaks", ["home-leak-check", "home-water-meter-test"]),
@@ -416,9 +416,15 @@ SPEC17_CHANGED = {
 }
 
 
+# 3 Dec 2026 (Tim): global phrasing where a US-only term would not be understood
+# elsewhere, for example GFCI → "electrical safety switches (RCD/GFCI)".
+GLOBAL_NAMES_CHANGED = {"home-safety-switch-test"}
+
+
 def item_version(item_id):
     before = 3 if item_id in VERSION_3 else 2 if item_id in VERSION_2 else 1
-    return before + 1 if item_id in SPEC17_CHANGED else before
+    v = before + 1 if item_id in SPEC17_CHANGED else before
+    return v + 1 if item_id in GLOBAL_NAMES_CHANGED else v
 
 
 # Spec 15: shared words must be true anywhere. These never appear in a title, why,
@@ -593,7 +599,7 @@ RELATED = {
 KEYWORDS = {
     "home-smoke-alarm-test": ["smoke alarm", "smoke detector", "fire alarm", "smoke alarm rental"],
     "home-smoke-alarm-expiry": ["smoke alarm expiration", "replace smoke alarm", "smoke alarm expiry"],
-    "home-safety-switch-test": ["gfci", "gfci outlet", "safety switch", "rcd", "circuit breaker"],
+    "home-safety-switch-test": ["gfci", "gfci outlet", "safety switch", "electrical safety switch", "rcd", "rcbo", "circuit breaker"],
     "home-gutters-clean": ["clean the gutters", "gutters"],
     "home-aircon-filter-clean": ["ac filter", "hvac filter", "furnace filter", "air conditioner filter", "aircon filter", "air-con filter"],
     "home-aircon-service": ["ac service", "hvac service", "air conditioner service", "aircon service", "air-con service"],

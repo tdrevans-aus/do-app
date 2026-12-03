@@ -116,7 +116,7 @@ class Spec15CatalogueTest {
         catalogue.items.forEach { item -> assertEquals(item.id, item.why, CatalogueFilter.localise(item).why) }
         // Neutral words in shared text.
         assertEquals("Renew the car registration", catalogue.item("car-rego-renewal")!!.title)
-        assertTrue(catalogue.item("home-safety-switch-test")!!.why.contains("GFCI outlet or safety switch (RCD)"))
+        assertTrue(catalogue.item("home-safety-switch-test")!!.why.contains("electrical safety switch (RCD or GFCI)"))
     }
 
     // ---- AT-3: localRules keys are valid -------------------------------------------------------

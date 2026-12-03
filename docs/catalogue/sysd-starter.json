@@ -28,8 +28,8 @@
   {
     "id": "home-safety-switch-test",
     "category": "home",
-    "title": "Test the GFCI outlets and safety switches",
-    "why": "Pressing the test button on each GFCI outlet or safety switch (RCD) confirms it will cut the power in a fault. If one won't trip or won't reset, call a licensed electrician.",
+    "title": "Test electrical safety switches (RCD/GFCI)",
+    "why": "Pressing the test button on each electrical safety switch (RCD or GFCI) confirms it will cut the power in a fault. If one won't trip or won't reset, call a licensed electrician.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",

@@ -119,7 +119,7 @@ class Spec16RenderTest {
         compose.onNodeWithText("Use Western Australia rules?").assertDoesNotExist()
         compose.onNodeWithText("Save the areas you picked on the website?").assertExists()
         compose.onNodeWithText("Already added").assertExists()
-        compose.onNodeWithText("✓ Test the GFCI outlets and safety switches").assertExists()
+        compose.onNodeWithText("✓ Test electrical safety switches (RCD/GFCI)").assertExists()
         // One line per topic: the smoke alarm test leads, its expiry check is behind "1 more".
         compose.onNodeWithText("Test the smoke alarms").assertExists()
         compose.onNodeWithText("Check smoke alarm expiration dates").assertDoesNotExist()

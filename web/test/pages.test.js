@@ -152,7 +152,7 @@ test('SEO: one h1, question titles, descriptions, canonical URLs, Open Graph, JS
 test('single-job and multi-job layouts', () => {
   const single = byPath.get(GUIDE_PATH + 'safety-switches/').html;
   // Spec 17: US English title, and one default (no local range).
-  assert.ok(single.includes('How often should you test the GFCI outlets and safety switches?</h1>'));
+  assert.ok(single.includes('How often should you test electrical safety switches (RCD/GFCI)?</h1>'));
   assert.ok(single.includes('<p class="answer-big" data-how="home-safety-switch-test">Every 3 months</p>'));
   assert.ok(single.includes('Why it matters'));
   assert.ok(single.includes('Doing it safely'));

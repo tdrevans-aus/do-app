@@ -311,7 +311,7 @@ await check('Spec 17 F.1 and AT 8: "Build my list" is apart from the search box,
 await check('landing: section 7 (b), a typed lower-case code, a wrong CRC, a version 1 code, an unknown ordinal', async (page) => {
   // Spec 17: list code version 2 examples; titles in US English.
   await page.goto(base + '/l/082G21BD');
-  assert.deepEqual(await page.locator('[data-landing-items] b').allTextContents(), ['Test the smoke alarms', 'Test the GFCI outlets and safety switches']);
+  assert.deepEqual(await page.locator('[data-landing-items] b').allTextContents(), ['Test the smoke alarms', 'Test electrical safety switches (RCD/GFCI)']);
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
   await page.goto(base + '/l/?c=do-082g-21bd');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');

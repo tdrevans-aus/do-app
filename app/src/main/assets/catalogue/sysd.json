@@ -20,7 +20,7 @@
     },
     {
       "id": "safety-switches",
-      "name": "GFCI and safety switches",
+      "name": "Electrical safety switches (RCD/GFCI)",
       "sources": [
         {
           "label": "Electrical Safety Foundation: GFCIs",
@@ -730,17 +730,17 @@
     },
     {
       "id": "home-safety-switch-test",
-      "version": 3,
+      "version": 4,
       "category": "home",
       "areas": [
         "home"
       ],
       "topic": {
         "id": "safety-switches",
-        "name": "GFCI and safety switches"
+        "name": "Electrical safety switches (RCD/GFCI)"
       },
-      "title": "Test the GFCI outlets and safety switches",
-      "why": "Pressing the test button on each GFCI outlet or safety switch (RCD) confirms it will cut the power in a fault. If one won't trip or won't reset, call a licensed electrician.",
+      "title": "Test electrical safety switches (RCD/GFCI)",
+      "why": "Pressing the test button on each electrical safety switch (RCD or GFCI) confirms it will cut the power in a fault. If one won't trip or won't reset, call a licensed electrician.",
       "every": "3months",
       "choices": [
         "month",
@@ -766,7 +766,9 @@
         "gfci",
         "gfci outlet",
         "safety switch",
+        "electrical safety switch",
         "rcd",
+        "rcbo",
         "circuit breaker"
       ],
       "health": false,

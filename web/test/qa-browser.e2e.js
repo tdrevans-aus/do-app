@@ -123,7 +123,7 @@ test('QA: /l/<code> handles good, trailing slash, typed, bad, retired and unknow
   const items = () => page.locator('[data-landing-items] b').allTextContents();
   for (const p of ['/l/082G21BD', '/l/082G21BD/', '/l/DO-082G-21BD', '/l/do-o82g-2lbd', '/l/?c=082G21BD']) {
     await page.goto(base + p);
-    assert.deepEqual(await items(), ['Test the smoke alarms', 'Test the GFCI outlets and safety switches'], p);
+    assert.deepEqual(await items(), ['Test the smoke alarms', 'Test electrical safety switches (RCD/GFCI)'], p);
     assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD', p);
     assert.equal(await page.locator('[data-play-link]').getAttribute('href'), 'https://play.google.com/store/apps/details?id=com.evansappstudio.doapp&referrer=sysd%3D082G21BD');
     assert.equal(await page.locator('[data-app-link]').getAttribute('href'), 'do://import?list=082G21BD');
@@ -141,7 +141,7 @@ test('QA: /l/<code> handles good, trailing slash, typed, bad, retired and unknow
   // An unknown ordinal from a newer site.
   await page.goto(base + '/l/' + encodeList({ ordinals: [2, 300] }));
   assert.equal(await page.locator('[data-newer]').isVisible(), true);
-  assert.deepEqual(await items(), ['Test the GFCI outlets and safety switches']);
+  assert.deepEqual(await items(), ['Test electrical safety switches (RCD/GFCI)']);
   // Spec 17 (was: an unknown region index reads as none): an unknown frequency index still reads.
   await page.goto(base + '/l/' + encodeList({ ordinals: [0], choices: { 0: 127 } }));
   assert.deepEqual(await items(), ['Test the smoke alarms']);

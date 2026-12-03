@@ -13,7 +13,7 @@ export function capitalise(s) {
 }
 
 export function lowerFirst(s) {
-  // An acronym ("GFCI and safety switches") keeps its capitals.
+  // An acronym at the start ("RCD/GFCI checks") keeps its capitals.
   if (s && /^[A-Z]{2}/.test(s)) return s;
   return s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 }
