@@ -320,9 +320,11 @@ class Spec15QaRenderTest {
 
     @Test
     fun topicButtonsNameTheTopicAndTheirState() {
+        // A short list keeps both topics on screen; Air conditioning is otherwise far down a LazyColumn.
+        val sample = items.filter { it.topic.id in setOf("smoke-alarms", "air-conditioning") }
         compose.setContent {
             DoLookTheme {
-                CatalogueContent(items = items, added = setOf("home-smoke-alarm-test", "home-smoke-alarm-expiry", "home-smoke-alarm-clean"), onAdd = { _, _ -> }, onRemove = {})
+                CatalogueContent(items = sample, added = setOf("home-smoke-alarm-test", "home-smoke-alarm-expiry", "home-smoke-alarm-clean"), onAdd = { _, _ -> }, onRemove = {})
             }
         }
         compose.onNodeWithContentDescription("Show 1 more job in Air conditioning").assertExists()

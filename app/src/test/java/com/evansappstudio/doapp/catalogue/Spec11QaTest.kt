@@ -138,8 +138,11 @@ class Spec11QaTest {
             assertEquals(it.id, RepeatFrom.DUE_DATE, it.repeatFrom)
             assertNull(it.id, it.suggestedMonth)
         }
-        // A suggested month only on from-due-date items (otherwise it is ignored by FirstDue).
-        catalogue.items.filter { it.suggestedMonth != null }.forEach { assertEquals(it.id, RepeatFrom.DUE_DATE, it.repeatFrom) }
+        // FirstDue only uses a suggested month on from-due-date items. Seasonal
+        // from-completion jobs may also carry a month, for the seasonal suggestion card.
+        catalogue.items.filter { it.suggestedMonth != null }.forEach {
+            assertTrue(it.id, it.repeatFrom == RepeatFrom.DUE_DATE || it.repeatFrom == RepeatFrom.COMPLETION)
+        }
         // State rules and hiddenIn name real states, only on items flagged rulesVary.
         // Spec 15: local rules may also name the country (AU).
         // Spec 17: schema 3 has no local rules, hiding or rulesVary at all.
