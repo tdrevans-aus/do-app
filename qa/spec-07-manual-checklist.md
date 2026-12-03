@@ -1,5 +1,7 @@
 # Spec 7 manual checklist
 
+**Note, 3 Dec 2026.** AT-04's one-time / "no subscription" pitch is the Spec 7 copy as built. That paywall is replaced by Spec 7b (`specs/07b-play-subscription.md`). Use this checklist only for the historical Spec 7 build, not for the subscription paywall.
+
 The phone runner is `qa/run-spec-07.ps1`. It does not replace `run-spec-05.ps1` or `run-spec-06.ps1`. It never sets a PIN or a lock screen, never starts Play billing, and never makes a purchase.
 
 Human rows:
