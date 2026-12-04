@@ -151,17 +151,17 @@ AREAS = {
 # hot-water, contents-insurance). Topic ids are not stored anywhere.
 TOPICS = {
     "smoke-alarms": ("Smoke alarms", ["home-smoke-alarm-test", "home-smoke-alarm-expiry"]),
-    "safety-switches": ("Electrical safety switches (RCD/GFCI)", ["home-safety-switch-test"]),
+    "safety-switches": ("GFCI and safety switches", ["home-safety-switch-test"]),
     "roof-gutters": ("Roof and gutters", ["home-gutters-clean", "home-roof-check"]),
     "air-conditioning": ("Air conditioning", ["home-aircon-filter-clean", "home-aircon-service"]),
     "water-leaks": ("Water leaks", ["home-leak-check", "home-water-meter-test"]),
-    "water-heater": ("Water heater (hot water system)", ["home-hot-water-check"]),
+    "water-heater": ("Water heater", ["home-hot-water-check"]),
     "termites": ("Termites", ["home-termite-inspection"]),
     "clothes-dryer": ("Clothes dryer", ["home-dryer-vent-clean"]),
     "rental-inspections": ("Inspections and condition", ["renter-inspection-prep", "renter-condition-photos"]),
     "rental-repairs": ("Repairs", ["renter-report-problems", "renter-repairs-list"]),
     "lease": ("Your lease", ["renter-lease-end-check"]),
-    "renters-insurance": ("Renters (contents) insurance", ["renter-contents-insurance"]),
+    "renters-insurance": ("Renters insurance", ["renter-contents-insurance"]),
     "car-registration": ("Car registration", ["car-rego-renewal"]),
     "car-service": ("Car service", ["car-service"]),
     "tires": ("Tires", ["car-tyre-pressure", "car-tyre-rotation"]),
@@ -416,7 +416,8 @@ SPEC17_CHANGED = {
 
 
 # 3 Dec 2026 (Tim): global phrasing where a US-only term would not be understood
-# elsewhere, for example GFCI → "electrical safety switches (RCD/GFCI)".
+# elsewhere. 4 Dec 2026: those parentheticals (RCD, mould, reticulation, and the
+# like) came off titles and other customer-facing text; keywords still keep them.
 GLOBAL_NAMES_CHANGED = {
     "home-safety-switch-test",
     "home-hot-water-check",
@@ -437,13 +438,39 @@ SPEC11B_CHANGED = {
     "renter-inspection-prep",
 }
 
+# 4 Dec 2026: drop Australian/British terms from titles, why text and topic names
+# (plain US/global wording). Item ids stay the same.
+US_PLAIN_CHANGED = {
+    "home-safety-switch-test",
+    "home-hot-water-check",
+    "home-leak-check",
+    "home-water-meter-test",
+    "renter-contents-insurance",
+    "health-eye-test",
+    "health-prescriptions-check",
+    "money-super-check",
+    "home-bore-pump",
+    "home-downpipes",
+    "home-mould-check",
+    "home-retic-battery",
+    "home-retic-service",
+    "home-irrigation-winterize",
+    "renter-contents-sum",
+    "kids-holiday-care",
+    "money-contents-sum",
+    "money-loan-review",
+    "money-salary-sacrifice",
+    "money-retirement-beneficiaries",
+}
+
 
 def item_version(item_id):
     before = 3 if item_id in VERSION_3 else 2 if item_id in VERSION_2 else 1
     v = before + 1 if item_id in SPEC17_CHANGED else before
     v = v + 1 if item_id in GLOBAL_NAMES_CHANGED else v
     v = v + 1 if item_id in SYSD_V3_CHANGED else v
-    return v + 1 if item_id in SPEC11B_CHANGED else v
+    v = v + 1 if item_id in SPEC11B_CHANGED else v
+    return v + 1 if item_id in US_PLAIN_CHANGED else v
 
 
 def check_one_off(item):
@@ -464,7 +491,7 @@ def check_one_off(item):
 
 # Spec 15: shared words must be true anywhere. These never appear in a title, why,
 # recommendNote, topic name or source label (whole words; the short forms are
-# case-sensitive). Spec 17: "super" is allowed in "(401(k), pension or super)".
+# case-sensitive). Keywords may still use these as search aliases (they are never shown).
 BANNED_WORDS = [
     "rego", "medicare", "centrelink", "superannuation", "bushfire", "bond", "lodge",
     "council", "logbook", "australia", "australian", "your state", "state's",
@@ -475,8 +502,11 @@ BANNED_WORDS = [
     "tyre", "tyres", "colour", "colours", "licence", "licences", "storey", "storeys", "windscreen",
     "torch", "immunisation", "immunisations", "enrolment", "organise", "organised", "air-con", "aircon",
     "check-up", "check-ups",
+    # 4 Dec 2026: leftover Australian/British terms also stay out of customer-facing text.
+    "mould", "reticulation", "downpipe", "downpipes", "super", "sum insured", "sums insured",
+    "home loan", "sight test",
 ]
-BANNED_EXACT = ["ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT"]
+BANNED_EXACT = ["ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT", "RCD", "RCDs"]
 # Spec 17: never print an emergency number; say "call emergency services".
 EMERGENCY_NUMBER = re.compile(r"(?<![\d$,.])(911|000|999|112|111|triple zero)(?![\d,])", re.IGNORECASE)
 # Spec 17: no "Using WA rules" style line anywhere.
@@ -485,7 +515,8 @@ USING_RULES = re.compile(r"\busing\b.*\brules\b", re.IGNORECASE)
 
 # Organisation names in source labels may use their own words ("Parasite Council"), so
 # labels are checked only for these, emergency numbers and "Using ... rules".
-LABEL_BANNED = ["rego", "tyre", "tyres", "colour", "colours", "licence", "licences"]
+LABEL_BANNED = ["rego", "tyre", "tyres", "colour", "colours", "licence", "licences",
+                "mould", "reticulation", "downpipe", "downpipes"]
 
 
 def banned_in(text, words=None):
@@ -915,7 +946,7 @@ def convert(starter, frequencies):
         if hits:
             sys.exit(f"topic {topic_id}: name has {hits}")
     versioned = (VERSION_2 | VERSION_3 | NEW_IN_V2 | SPEC17_CHANGED | GLOBAL_NAMES_CHANGED | SYSD_V3_CHANGED
-                 | SPEC11B_CHANGED)
+                 | SPEC11B_CHANGED | US_PLAIN_CHANGED)
     for item_id in versioned:
         if item_id not in known:
             sys.exit(f"unknown version entry {item_id}")

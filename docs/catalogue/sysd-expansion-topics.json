@@ -121,7 +121,7 @@
   },
   {
     "id": "mold-damp",
-    "name": "Mold and damp",
+    "name": "Mold and moisture",
     "sources": [],
     "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
   },
@@ -199,7 +199,7 @@
   },
   {
     "id": "renter-sums-insured",
-    "name": "Renters sums insured",
+    "name": "Renters coverage",
     "sources": [],
     "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
   },
@@ -383,7 +383,7 @@
   },
   {
     "id": "insurance-cover",
-    "name": "Sums insured",
+    "name": "Coverage amounts",
     "sources": [],
     "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
   },

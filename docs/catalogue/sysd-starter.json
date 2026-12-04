@@ -28,8 +28,8 @@
   {
     "id": "home-safety-switch-test",
     "category": "home",
-    "title": "Test electrical safety switches (RCD/GFCI)",
-    "why": "Pressing the test button on each electrical safety switch (RCD or GFCI) confirms it will cut the power in a fault. If one won't trip or won't reset, call a licensed electrician.",
+    "title": "Test GFCI and safety switches",
+    "why": "Pressing the test button on each GFCI or safety switch confirms it will cut the power in a fault. If one won't trip or won't reset, call a licensed electrician.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
@@ -80,7 +80,7 @@
   {
     "id": "home-hot-water-check",
     "category": "home",
-    "title": "Check the water heater (hot water system)",
+    "title": "Check the water heater",
     "why": "Look around the unit for leaks, rust or scorch marks. If the manufacturer's instructions say to test the relief valve lever, lift it gently and keep clear of the hot water. Leave gas, electrical and valve repairs to a licensed plumber or electrician, and call your gas company's emergency line if you smell gas.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
@@ -133,7 +133,7 @@
     "id": "home-leak-check",
     "category": "home",
     "title": "Check for leaks around the house",
-    "why": "Look under sinks, around toilets and faucets (taps), and at the water heater's overflow pipe for drips, damp, stains or a musty smell. Call a licensed plumber to fix what you find.",
+    "why": "Look under sinks, around toilets and faucets, and at the water heater's overflow pipe for drips, moisture, stains or a musty smell. Call a licensed plumber to fix what you find.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
@@ -146,7 +146,7 @@
     "id": "home-water-meter-test",
     "category": "home",
     "title": "Do a water meter leak test",
-    "why": "Turn off every faucet (tap) and water-using appliance, including sprinklers, and let toilets finish filling. Read the water meter, then again after an hour without using water. If it has moved, or its small leak indicator is turning, call a licensed plumber.",
+    "why": "Turn off every faucet and water-using appliance, including sprinklers, and let toilets finish filling. Read the water meter, then again after an hour without using water. If it has moved, or its small leak indicator is turning, call a licensed plumber.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
@@ -187,8 +187,8 @@
   {
     "id": "renter-contents-insurance",
     "category": "renter",
-    "title": "Review your renters (contents) insurance",
-    "why": "Your landlord's insurance usually won't cover your belongings, so check your renters (contents) insurance still fits.",
+    "title": "Review your renters insurance",
+    "why": "Your landlord's insurance usually won't cover your belongings, so check your renters insurance still fits.",
     "repeatFrom": "DUE_DATE",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
@@ -538,7 +538,7 @@
   {
     "id": "health-eye-test",
     "category": "health",
-    "title": "Book an eye exam or sight test",
+    "title": "Book an eye exam",
     "why": "Eye exams check your vision and eye health. Ask your eye doctor how often.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
@@ -596,7 +596,7 @@
   {
     "id": "health-prescriptions-check",
     "category": "health",
-    "title": "Check your prescription refills (repeats)",
+    "title": "Check your prescription refills",
     "why": "Checking early means you won't run out. Ask your doctor or pharmacist about your medicines.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
@@ -701,7 +701,7 @@
     "id": "money-super-check",
     "category": "money",
     "title": "Check your retirement savings",
-    "why": "Checking the balance, fees and any insurance in your retirement savings (401(k), pension or super), and finding old accounts, can make a big difference.",
+    "why": "Checking the balance, fees and any insurance in your retirement savings (401(k) or pension), and finding old accounts, can make a big difference.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
@@ -817,7 +817,7 @@
   {
     "id": "home-bore-pump",
     "category": "home",
-    "title": "Service the well or bore pump",
+    "title": "Service the well pump",
     "why": "Book a service for a well, rainwater, or pressure pump, and check for leaks or a drop in pressure. Intervals vary by pump and maker.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
@@ -1015,8 +1015,8 @@
   {
     "id": "home-downpipes",
     "category": "home",
-    "title": "Clear storm drains and downspouts (downpipes)",
-    "why": "Blocked downspouts (downpipes) and yard drains can flood eaves and overflow toward the house. This is separate from a gutter clean.",
+    "title": "Clear storm drains and downspouts",
+    "why": "Blocked downspouts and yard drains can flood eaves and overflow toward the house. This is separate from a gutter clean.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": 9,
     "suggestedTime": "09:00",
@@ -1447,8 +1447,8 @@
   {
     "id": "home-mould-check",
     "category": "home",
-    "title": "Check for mold (mould) and damp",
-    "why": "Look at wet rooms, window frames, closets, and the ceiling for mold (mould), staining, or a musty smell, and fix leaks and ventilation.",
+    "title": "Check for mold and moisture",
+    "why": "Look at wet rooms, window frames, closets, and the ceiling for mold, staining, or a musty smell, and fix leaks and ventilation.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "09:00",
@@ -1465,7 +1465,7 @@
     ],
     "topic": {
       "id": "mold-damp",
-      "name": "Mold and damp"
+      "name": "Mold and moisture"
     },
     "keywords": [
       "mold",
@@ -1656,7 +1656,7 @@
   {
     "id": "home-retic-battery",
     "category": "home",
-    "title": "Replace the irrigation (reticulation) controller battery",
+    "title": "Replace the irrigation controller battery",
     "why": "A backup battery in a watering controller can keep your programs when the power drops. Replace it on a regular schedule.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
@@ -1695,7 +1695,7 @@
   {
     "id": "home-retic-service",
     "category": "home",
-    "title": "Check the irrigation (reticulation) system for leaks",
+    "title": "Check the irrigation system for leaks",
     "why": "Walk the stations, look for broken heads, leaks, and dry patches, and adjust the controller for the season. This is especially useful in dry climates.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": 9,
@@ -2129,7 +2129,7 @@
   {
     "id": "home-irrigation-winterize",
     "category": "home",
-    "title": "Winterize the irrigation (reticulation) system",
+    "title": "Winterize the irrigation system",
     "why": "Blow out or drain lines before freezing weather so pipes and heads are less likely to burst. Skip this in climates that do not freeze.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": 10,
@@ -2527,8 +2527,8 @@
   {
     "id": "renter-contents-sum",
     "category": "renter",
-    "title": "Check renters insurance sum insured",
-    "why": "This is more specific than a general renters insurance review: walk through what you own and check the sum insured still covers it.",
+    "title": "Check renters insurance coverage",
+    "why": "This is more specific than a general renters insurance review: walk through what you own and check the coverage amount still covers it.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
@@ -2545,9 +2545,11 @@
     ],
     "topic": {
       "id": "renter-sums-insured",
-      "name": "Renters sums insured"
+      "name": "Renters coverage"
     },
     "keywords": [
+      "renters coverage",
+      "coverage amount",
       "renters sum insured",
       "contents underinsurance",
       "renter contents value"
@@ -3042,7 +3044,7 @@
   {
     "id": "kids-holiday-care",
     "category": "kids",
-    "title": "Book holiday, camp, or after-school care",
+    "title": "Book vacation, camp, or after-school care",
     "why": "Programs can fill early. Set a reminder ahead of the breaks you use.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": 11,
@@ -3963,8 +3965,8 @@
   {
     "id": "money-contents-sum",
     "category": "money",
-    "title": "Review home insurance sums insured",
-    "why": "Check that building and contents sums still cover rebuild costs and what you own, including recent purchases or renovations. This is more specific than a general insurance renewal reminder.",
+    "title": "Review home insurance coverage amounts",
+    "why": "Check that building and personal property coverage still covers rebuild costs and what you own, including recent purchases or renovations. This is more specific than a general insurance renewal reminder.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",
@@ -3981,9 +3983,10 @@
     ],
     "topic": {
       "id": "insurance-cover",
-      "name": "Sums insured"
+      "name": "Coverage amounts"
     },
     "keywords": [
+      "coverage amounts",
       "sum insured",
       "underinsurance",
       "rebuild cost",
@@ -4043,7 +4046,7 @@
   {
     "id": "money-loan-review",
     "category": "money",
-    "title": "Review your mortgage or home loan and interest rate",
+    "title": "Review your mortgage and interest rate",
     "why": "Compare your rate, extra-payment options, and whether the loan still suits you.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
@@ -4081,7 +4084,7 @@
   {
     "id": "money-salary-sacrifice",
     "category": "money",
-    "title": "Review payroll contributions to retirement accounts (401(k), pension or super)",
+    "title": "Review payroll contributions to retirement accounts",
     "why": "Check whether paycheck contributions still fit your income, contribution limits, and cash needs. Look up the current official limits rather than a remembered number.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": 11,
@@ -4122,8 +4125,8 @@
   {
     "id": "money-retirement-beneficiaries",
     "category": "money",
-    "title": "Check beneficiary nominations on retirement accounts (401(k), pension or super)",
-    "why": "Check who is listed on retirement accounts and that their details are current. A missing or outdated nomination can send money to the wrong person. This is separate from insurance beneficiaries.",
+    "title": "Check beneficiaries on retirement accounts",
+    "why": "Check who is listed on retirement accounts and that their details are current. A missing or outdated beneficiary can send money to the wrong person. This is separate from insurance beneficiaries.",
     "repeatFrom": "COMPLETION",
     "suggestedMonth": null,
     "suggestedTime": "19:00",

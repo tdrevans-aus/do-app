@@ -80,7 +80,7 @@ class CatalogueSysdV3Test {
         assertEquals("adult-vaccines", flu.topic.id)
         assertNull(flu.suggestedMonth)
         assertFalse(flu.paidService)
-        assertEquals("Service the well or bore pump", catalogue.item("home-bore-pump")!!.title)
+        assertEquals("Service the well pump", catalogue.item("home-bore-pump")!!.title)
         assertNull(catalogue.item("money-offset"))
         assertNull(catalogue.item("home-appliance-service"))
         assertNull(catalogue.item("health-covid-vaccine"))

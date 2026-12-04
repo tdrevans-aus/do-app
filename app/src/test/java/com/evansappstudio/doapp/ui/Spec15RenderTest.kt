@@ -82,8 +82,8 @@ class Spec15RenderTest {
         assertEquals(listOf(setOf("home-smoke-alarm-test", "home-smoke-alarm-clean", "home-smoke-alarm-expiry")), all)
         assertEquals(emptyList<String>(), one)
         // A single-job topic is one line: no topic name, nothing to expand.
-        compose.onNodeWithText("Electrical safety switches (RCD/GFCI)").assertDoesNotExist()
-        compose.onNodeWithText("Test electrical safety switches (RCD/GFCI)").assertExists()
+        compose.onNodeWithText("GFCI and safety switches").assertDoesNotExist()
+        compose.onNodeWithText("Test GFCI and safety switches").assertExists()
     }
 
     @Test

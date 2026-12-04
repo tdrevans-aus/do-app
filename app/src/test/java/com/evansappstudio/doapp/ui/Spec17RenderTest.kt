@@ -126,10 +126,10 @@ class Spec17RenderTest {
                 )
             }
         }
-        val chip = "How often for Test electrical safety switches (RCD/GFCI): Every 3 months"
+        val chip = "How often for Test GFCI and safety switches: Every 3 months"
         // Spec 11b: the slider appears once the row is ticked.
         compose.onNodeWithContentDescription(chip).assertDoesNotExist()
-        compose.onNodeWithText("Test electrical safety switches (RCD/GFCI)").performClick()
+        compose.onNodeWithText("Test GFCI and safety switches").performClick()
         compose.onNodeWithContentDescription(chip).assertHeightIsAtLeast(48.dp)
         slideTo(chip, "home-safety-switch-test", "month")
         assertEquals("month", frequencies["home-safety-switch-test"])
