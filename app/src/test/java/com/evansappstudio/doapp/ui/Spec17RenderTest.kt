@@ -117,7 +117,7 @@ class Spec17RenderTest {
                 )
             }
         }
-        val chip = "How often for Test the GFCI outlets and safety switches: Every 3 months. Tap to change."
+        val chip = "How often for Test electrical safety switches (RCD/GFCI): Every 3 months. Tap to change."
         compose.onNodeWithContentDescription(chip).assertHeightIsAtLeast(48.dp).performClick()
         compose.onNode(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Selected, true)).assertExists()
         compose.onNodeWithText("Every month").performClick()

@@ -47,8 +47,9 @@ class Spec16ListImportTest {
         catalogue.items.forEach { item -> assertEquals(item.id, ordinals[item.id], item.ordinal) }
         val numbers = catalogue.items.map { it.ordinal!! }
         assertEquals(numbers.size, numbers.toSet().size)
-        // LIST-FORMAT section 1: 0 to 59 are the asset's items in file order; 60 is retired.
-        assertEquals((0 until catalogue.items.size).toList(), numbers)
+        // LIST-FORMAT section 1: 0 to 59 are the original items in file order; 60 is retired;
+        // 61 to 150 are the SYSD v3 expansion items.
+        assertEquals((0..59).toList() + (61..150).toList(), numbers)
         assertEquals(setOf(60), catalogue.retiredOrdinals)
         assertEquals(60, ordinals["renter-smoke-alarm-test"])
         assertEquals("digital-account-recovery", catalogue.byOrdinal(59)!!.id)
@@ -177,12 +178,12 @@ class Spec16ListImportTest {
     @Test
     fun at3UnknownAndRetiredAreReportedAndSkipped() {
         val tax = catalogue.item("money-tax-return")!!.ordinal!!
-        val payload = ListPayload(2, emptyList(), listOf(0, 2, tax, 60, 61, 200))
+        val payload = ListPayload(2, emptyList(), listOf(0, 2, tax, 60, 151, 200))
         val read = ListImports.resolve(payload, catalogue, added = setOf("home-smoke-alarm-test"))
         assertEquals(listOf("home-smoke-alarm-test", "home-safety-switch-test", "money-tax-return"), read.items.map { it.id })
         assertEquals(setOf("home-smoke-alarm-test"), read.alreadyAdded)
         assertEquals(listOf("home-safety-switch-test", "money-tax-return"), read.toAdd.map { it.id })
-        assertEquals(listOf(61, 200), read.unknownOrdinals)
+        assertEquals(listOf(151, 200), read.unknownOrdinals)
         assertEquals(listOf(60), read.retired)
         // Spec 17: the shared wording, with no local line.
         assertEquals(catalogue.item("money-tax-return")!!.why, read.items.first { it.id == "money-tax-return" }.why)

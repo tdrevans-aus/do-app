@@ -70,15 +70,16 @@ class Spec11QaTest {
         val parse = CatalogueParser.parse(bundledText())
         assertEquals(emptyList<String>(), parse.skipped)
         assertEquals(3, parse.catalogue.schema)
-        assertEquals(3, parse.catalogue.catalogueVersion)
+        assertEquals(4, parse.catalogue.catalogueVersion)
         val ids = parse.catalogue.items.map { it.id }
-        // Tim, 28 Nov 2026: renter-smoke-alarm-test merged into home-smoke-alarm-test (57 items). Spec 15: three new jobs (60).
-        assertEquals(60, ids.size)
+        // Tim, 28 Nov 2026: renter-smoke-alarm-test merged into home-smoke-alarm-test (57 items). Spec 15: three new jobs (60). v3: 90 expansion items (150).
+        assertEquals(150, ids.size)
         assertEquals(ids.size, ids.toSet().size)
         assertEquals(starter().map { it.s("id") }.toSet() - "renter-smoke-alarm-test", ids.toSet())
         parse.catalogue.items.forEach { item ->
             assertTrue(item.id, item.id.startsWith(item.category + "-"))
-            assertTrue(item.id, item.related.isNotEmpty())
+            // Some v3 expansion items have no related job; the original 60 still do.
+            if ((item.ordinal ?: 0) < 60) assertTrue(item.id, item.related.isNotEmpty())
             item.related.forEach { assertNotNull("${item.id} -> $it", parse.catalogue.item(it)) }
             assertFalse(item.id, item.id in item.related)
             assertTrue(item.id, item.keywords.isNotEmpty())
@@ -122,12 +123,13 @@ class Spec11QaTest {
     fun healthNeedsDateStateRulesAndLowConfidenceAreSensible() {
         val health = catalogue.items.filter { it.health }.map { it.id }.toSet()
         val expectedHealth = catalogue.items.filter { it.category == "health" }.map { it.id }.toSet() +
-            setOf("kids-health-check", "kids-dentist", "kids-immunisation-check")
+            setOf("kids-health-check", "kids-dentist", "kids-immunisation-check", "kids-hearing-vision", "kids-health-plans")
         assertEquals(expectedHealth, health)
         assertEquals(
             setOf(
                 "renter-lease-end-check", "renter-contents-insurance", "car-rego-renewal", "car-insurance-renewal",
                 "pets-council-registration", "money-insurance-renewals", "money-health-insurance-review",
+                "pets-insurance", "digital-domain",
             ),
             catalogue.items.filter { it.needsDate }.map { it.id }.toSet(),
         )
@@ -136,20 +138,27 @@ class Spec11QaTest {
             assertEquals(it.id, RepeatFrom.DUE_DATE, it.repeatFrom)
             assertNull(it.id, it.suggestedMonth)
         }
-        // A suggested month only on from-due-date items (otherwise it is ignored by FirstDue).
-        catalogue.items.filter { it.suggestedMonth != null }.forEach { assertEquals(it.id, RepeatFrom.DUE_DATE, it.repeatFrom) }
+        // FirstDue only uses a suggested month on from-due-date items. Seasonal
+        // from-completion jobs may also carry a month, for the seasonal suggestion card.
+        catalogue.items.filter { it.suggestedMonth != null }.forEach {
+            assertTrue(it.id, it.repeatFrom == RepeatFrom.DUE_DATE || it.repeatFrom == RepeatFrom.COMPLETION)
+        }
         // State rules and hiddenIn name real states, only on items flagged rulesVary.
         // Spec 15: local rules may also name the country (AU).
         // Spec 17: schema 3 has no local rules, hiding or rulesVary at all.
         catalogue.items.forEach { item ->
             assertTrue(item.id, item.localRules.isEmpty() && item.hiddenIn.isEmpty() && !item.rulesVary)
         }
-        // The 19 low-confidence starter items rank below every other item.
+        // The 19 low-confidence original starter items (ordinals 0-59) rank below
+        // every other original starter item. Expansion jobs (ordinals 61-150) have
+        // their own priorities and may sit below that band.
+        val original = catalogue.items.filter { it.ordinal != null && it.ordinal!! < 61 }
         val low = starter().filter { it.s("confidence") == "low" }.map { it.s("id")!! }.toSet()
         assertEquals(19, low.size)
-        val maxLow = catalogue.items.filter { it.id in low }.maxOf { it.priority }
-        val minOther = catalogue.items.filter { it.id !in low }.minOf { it.priority }
-        assertTrue("low $maxLow vs other $minOther", maxLow < minOther)
+        assertEquals(60, original.size)
+        val maxLow = original.filter { it.id in low }.maxOf { it.priority }
+        val minOtherOriginal = original.filter { it.id !in low }.minOf { it.priority }
+        assertTrue("low $maxLow vs other original $minOtherOriginal", maxLow < minOtherOriginal)
     }
 
     @Test
@@ -170,12 +179,12 @@ class Spec11QaTest {
     fun regionSettingRules() {
         // Spec 17: every item shows, with the one default.
         val au = CatalogueFilter.all(catalogue)
-        assertEquals(60, au.size)
+        assertEquals(150, au.size)
         assertEquals(3, au.first { it.id == "home-safety-switch-test" }.interval.every)
         // Spec 17: no NSW rule and no hiding in WA any more.
         val nsw = CatalogueFilter.all(catalogue)
         assertEquals(3, nsw.first { it.id == "home-safety-switch-test" }.interval.every)
-        assertEquals(60, wa.size)
+        assertEquals(150, wa.size)
         assertTrue(wa.any { it.id == "money-energy-plan-compare" })
         assertTrue(CatalogueFilter.all(catalogue).all { "*" in it.item.regions })
     }
@@ -308,18 +317,19 @@ class Spec11QaTest {
 
     @Test
     fun backoffsAreExactly14Then60Days() {
+        val car = setOf("car")
         val skipped = SuggestionPolicy.skipped(SuggestionState.DEFAULT, LocalDate.parse("2026-11-27"))
-        assertNull(SuggestionPolicy.decide(input("2026-11-27", skipped)).card)
-        assertEquals(CardKind.HEAD_START, SuggestionPolicy.decide(input("2026-11-28", skipped)).card!!.kind)
+        assertNull(SuggestionPolicy.decide(input("2026-11-27", skipped, areas = car)).card)
+        assertEquals(CardKind.HEAD_START, SuggestionPolicy.decide(input("2026-11-28", skipped, areas = car)).card!!.kind)
         val once = SuggestionPolicy.dismiss(skipped, CardKind.HEAD_START, LocalDate.parse("2026-11-28"))
-        // Day 13 hidden; nothing else qualifies in late November for a WA user with all areas except... seasonal.
-        val d13 = SuggestionPolicy.decide(input("2026-12-11", once)).card
+        // Day 13 hidden. Car only, so December school forms do not take the card.
+        val d13 = SuggestionPolicy.decide(input("2026-12-11", once, areas = car)).card
         assertTrue(d13 == null || d13.kind != CardKind.HEAD_START)
-        assertEquals(CardKind.HEAD_START, SuggestionPolicy.decide(input("2026-12-12", once)).card!!.kind)
+        assertEquals(CardKind.HEAD_START, SuggestionPolicy.decide(input("2026-12-12", once, areas = car)).card!!.kind)
         val twice = SuggestionPolicy.dismiss(once, CardKind.HEAD_START, LocalDate.parse("2026-12-12"))
         assertEquals(LocalDate.parse("2027-02-10"), SuggestionPolicy.hiddenUntil(twice, CardKind.HEAD_START))
-        assertTrue(SuggestionPolicy.decide(input("2027-02-09", twice)).card?.kind != CardKind.HEAD_START)
-        assertEquals(CardKind.HEAD_START, SuggestionPolicy.decide(input("2027-02-10", twice)).card!!.kind)
+        assertTrue(SuggestionPolicy.decide(input("2027-02-09", twice, areas = car)).card?.kind != CardKind.HEAD_START)
+        assertEquals(CardKind.HEAD_START, SuggestionPolicy.decide(input("2027-02-10", twice, areas = car)).card!!.kind)
         val thrice = SuggestionPolicy.dismiss(twice, CardKind.HEAD_START, LocalDate.parse("2027-02-10"))
         assertEquals(LocalDate.parse("2027-04-11"), SuggestionPolicy.hiddenUntil(thrice, CardKind.HEAD_START))
         // A dismissal of one kind does not hide another.

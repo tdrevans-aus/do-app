@@ -72,15 +72,15 @@ class Spec15RenderTest {
         compose.onNodeWithText("Smoke alarms").assertExists()
         compose.onNodeWithText("Test the smoke alarms").assertExists()
         compose.onNodeWithText("Check smoke alarm expiration dates").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Show 1 more job in Smoke alarms").assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithContentDescription("Show 2 more jobs in Smoke alarms").assertHeightIsAtLeast(48.dp).performClick()
         compose.onNodeWithText("Check smoke alarm expiration dates").assertExists()
         compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").assertExists()
         compose.onNodeWithContentDescription("Add all in Smoke alarms").assertHeightIsAtLeast(48.dp).performClick()
-        assertEquals(listOf(listOf("home-smoke-alarm-test", "home-smoke-alarm-expiry")), all)
+        assertEquals(listOf(listOf("home-smoke-alarm-test", "home-smoke-alarm-clean", "home-smoke-alarm-expiry")), all)
         assertEquals(emptyList<String>(), one)
         // A single-job topic is one line: no topic name, nothing to expand.
-        compose.onNodeWithText("GFCI and safety switches").assertDoesNotExist()
-        compose.onNodeWithText("Test the GFCI outlets and safety switches").assertExists()
+        compose.onNodeWithText("Electrical safety switches (RCD/GFCI)").assertDoesNotExist()
+        compose.onNodeWithText("Test electrical safety switches (RCD/GFCI)").assertExists()
     }
 
     @Test
@@ -112,7 +112,7 @@ class Spec15RenderTest {
         compose.onNodeWithText("Check smoke alarm expiration dates").assertDoesNotExist()
         compose.onNodeWithContentDescription("Check all in Smoke alarms").performClick()
         compose.waitForIdle()
-        assertEquals(mapOf("home-smoke-alarm-test" to true, "home-smoke-alarm-expiry" to true), ticked.toMap())
+        assertEquals(mapOf("home-smoke-alarm-test" to true, "home-smoke-alarm-clean" to true, "home-smoke-alarm-expiry" to true), ticked.toMap())
         compose.onNodeWithText("Check smoke alarm expiration dates").assertExists()
         // After QA: the revealed job follows the button that revealed it.
         val toggle = compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").getUnclippedBoundsInRoot()
@@ -152,7 +152,7 @@ class Spec15RenderTest {
             )
         }
         compose.onNodeWithText("Check smoke alarm expiration dates").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Show 1 more job in Smoke alarms").performClick()
+        compose.onNodeWithContentDescription("Show 2 more jobs in Smoke alarms").performClick()
         compose.onNodeWithText("Check smoke alarm expiration dates").assertExists()
         val toggle = compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").getUnclippedBoundsInRoot()
         assertTrue(compose.onNodeWithText("Check smoke alarm expiration dates").getUnclippedBoundsInRoot().top > toggle.top)
