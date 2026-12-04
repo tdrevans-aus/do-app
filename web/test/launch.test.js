@@ -126,7 +126,7 @@ test('launch: the home page has no search box, so no button can look attached to
   assert.equal(/<form|<input|role="search"/.test(h), false);
   // Its buttons sit in their own row under the intro, not beside a field.
   // Landing redesign: the hero's buttons are the store badges and a jump to the strip.
-  assert.match(h, /<div id="get" class="hero-actions">\s*<div class="store-badges">[\s\S]*?<a class="btn btn-outline btn-lg" href="#stuff">See the stuff people forget<\/a>\s*<\/div>/);
+  assert.match(h, /<div id="get" class="hero-actions">\s*<div class="store-badges">[\s\S]*?<\/div>\s*<\/div>\s*<p class="small">Free to download\. <a href="#stuff">See the stuff people forget<\/a><\/p>/);
 });
 
 /* ---------- Share image and tags ---------- */
@@ -228,29 +228,46 @@ test('launch: the go-live guard lists what is left, and passes once it is all do
 
 /* ---------- Store badges ---------- */
 
-test('launch: the official store badges replace the placeholder: Play links to the listing, App Store is a plain image, coming soon', () => {
+test('launch: the official store badges: Play links to the listing; iPhone goes to the coming-soon page until Do is in the App Store', () => {
   const sha = (f) => readFileSync(new URL('../assets/badges/' + f, import.meta.url));
   const play = sha('google-play-badge.png');
   assert.deepEqual([play.readUInt32BE(16), play.readUInt32BE(20)], [646, 250], 'Google\'s badge with its padding, not cropped');
   assert.match(sha('app-store-badge.svg').toString(), /^<svg[^>]*width="119\.66407" height="40"/);
+  assert.equal(SITE.iphoneLive, false);
   let count = 0;
   for (const p of pages) {
-    assert.equal(/data-placeholder="google-play-badge"|play-slot|badge goes here/.test(p.html), false, p.path);
+    assert.equal(/data-placeholder="google-play-badge"|play-slot|badge goes here|Coming soon to iPhone/.test(p.html), false, p.path);
+    // The privacy and terms drafts describe the Android app as it is; marketing pages don't say "for Android".
+    if (!['/privacy/', '/terms/'].includes(p.path)) assert.equal(/for Android/.test(p.html), false, p.path);
     for (const [block] of p.html.matchAll(/<div class="store-badges">[\s\S]*?<\/div>/g)) {
       count++;
       const a = block.match(/<a class="play-badge" href="([^"]+)"( data-play-link)?><img src="([^"]+)" alt="Get it on Google Play" width="155" height="60"><\/a>/);
       assert.ok(a, p.path + ' Play badge');
       assert.equal(a[3], ASSET_BASE + '/badges/google-play-badge.png');
       if (!a[2]) assert.equal(unescape(a[1]), SITE.playUrl);
-      assert.ok(block.includes(`<span class="app-store-soon"><img src="${ASSET_BASE}/badges/app-store-badge.svg" alt="Download on the App Store (coming soon)" width="120" height="40"><span class="soon">Coming soon to iPhone</span></span>`), p.path);
-      // Not a link, not focusable, not changed.
-      assert.equal((block.match(/<a /g) || []).length, 1, p.path);
+      if (p.path === '/iphone/') continue;
+      // Apple's badge may only link to the app's App Store page, so until then it's our own button.
+      assert.match(block, /<a class="iphone-soon" href="\/iphone\/"><svg[^>]*>[\s\S]*?<\/svg><span>Do for iPhone<\/span><\/a>/, p.path);
+      assert.equal(block.includes('app-store-badge.svg'), false, p.path);
       assert.equal(/tabindex|aria-disabled|opacity|filter|grayscale/.test(block), false, p.path);
     }
   }
-  assert.equal(count, 4, 'home (twice), My list and the list landing page');
+  assert.equal(count, 5, 'home (twice), My list, the list landing page and the iPhone page');
+});
+
+test('launch: with iphoneLive on, Apple\'s unmodified badge links to the App Store page', async () => {
+  const { storeBadges } = await import('../src/pages.js');
+  const saved = { ...SITE };
+  try {
+    Object.assign(SITE, { iphoneLive: true, appStoreUrl: 'https://apps.apple.com/app/id123456789' });
+    const block = String(storeBadges());
+    assert.ok(block.includes(`<a class="app-store-badge" href="https://apps.apple.com/app/id123456789"><img src="${ASSET_BASE}/badges/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a>`));
+    assert.equal(block.includes('iphone-soon'), false);
+  } finally {
+    Object.assign(SITE, saved);
+  }
   const css = readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8');
-  const appCss = css.split('\n').filter((l) => /app-store-soon img/.test(l)).join(' ');
+  const appCss = css.split('\n').filter((l) => /app-store-badge img/.test(l)).join(' ');
   assert.equal(/opacity|filter|mix-blend|background/.test(appCss), false, appCss);
 });
 
@@ -275,7 +292,7 @@ test('launch: no built page (text, meta, share tags) or visitor-facing script me
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\. Do Unlimited is an optional yearly subscription on Google Play\.</);
+  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\. Do Unlimited is an optional yearly subscription\.</);
   assert.match(SITE.ogImageAlt + ' ' + readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8'), /always free/);
   assert.equal(LIMIT.test(readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8')), false, 'share image text');
   assert.match('Your own reminders: 5 free, or go Unlimited.', LIMIT);

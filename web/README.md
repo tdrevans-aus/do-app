@@ -61,7 +61,13 @@ From `specs/web-landing-redesign.md` (branch `docs/web-landing-redesign`), with 
 - **Home page, in order:** the hero ("Your head is holding fifty things at once."), three numbered steps, the strip of every catalogue job, what Do does, how things get in, price, and the footer. The old H1 is now the title tag. The six popular cards, the "Reminders for Android" eyebrow and the widget line are gone.
 - **The strip** (`assets/js/strip.js`) shows all 150 job titles with an area tag, in three rows, lead jobs first and then one area at a time. It drifts slowly. It stops while the pointer is over it, while it has keyboard focus, for 4 seconds after a touch, wheel or key, when it is off screen and when the tab is hidden. The Pause button stops it until pressed again. With reduced motion, or without JavaScript, it is a still list you scroll sideways. A second copy for the loop is `aria-hidden` and `inert`.
 - **Navigation:** every page has the same header: Do (home), Stuff You Should Do (the guide), My list (with the count) and a Get Do button that goes to the store badges on the home page. The home page shows the path as three linked steps: see what people forget (the strip), pick yours (`/my-list/`), get Do (the badges). After the strip, "Pick the ones that are yours" goes to `/my-list/`; the list's last step has the Play badge.
-- Tests: `test/landing.test.js` (structure, strip, header on every page, the rules) and `test/landing.e2e.js` (in a browser).
+- **Tim's follow-ups (4 Dec):**
+  - The hero names the app (a Do mark, "The reminder app that won't let you forget") and shows the lock-screen nag beside the headline.
+  - No "for Android" or "Coming soon to iPhone". While `SITE.iphoneLive` is false, a "Do for iPhone" button (our own, not Apple's badge, which may only link to an App Store page) goes to `/iphone/`, a coming-soon page with an "Email me when it's out" link. With `countIphoneVisits` on, after Web Analytics is turned on for the Vercel project, that page alone loads Vercel's cookieless counter, and the privacy page says so. When Do is in the App Store, set `iphoneLive` and `appStoreUrl` and Apple's badge links there.
+  - Video: set `SITE.youtubeId` and the hero shows a play button over the phone picture. Nothing loads from YouTube until it's pressed (`assets/js/video.js`, privacy-enhanced mode; the CSP allows only `www.youtube-nocookie.com` frames).
+  - No job count on the page, because the catalogue grows. Strip cards are shaded by area.
+  - No sentence starts with "Do" meaning the app (it reads as the verb): "the app" instead.
+- Tests: `test/landing.test.js` (structure, strip, header on every page, the rules, iPhone, video, wording) and `test/landing.e2e.js` (in a browser).
 
 ## Spec 17: no location, choose how often, US first
 

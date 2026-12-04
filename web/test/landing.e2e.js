@@ -105,7 +105,6 @@ test('landing e2e: at phone width the page does not scroll sideways, the Get Do 
     const box = await page.locator(sel).first().boundingBox();
     assert.ok(box && box.y + box.height <= 740, sel + ' above the fold');
   }
-  assert.equal(await page.locator('.nav-get-long').isVisible(), false);
   // The header stays to two rows.
   const h = await page.locator('.site-header').boundingBox();
   assert.ok(h.height < 130, 'header ' + h.height + ' px tall');

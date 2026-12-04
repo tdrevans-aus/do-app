@@ -27,7 +27,9 @@ const vercel = JSON.parse(readFileSync(path.join(WEB, 'vercel.json'), 'utf8'));
 const walk = (d) => readdirSync(d).flatMap((n) => (statSync(path.join(d, n)).isDirectory() ? walk(path.join(d, n)) : [path.join(d, n)]));
 
 // The CSP as it was before launch prep (Spec 17, 2b20a44). It must not loosen.
-const CSP_BEFORE = "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+// 4 Dec 2026 (landing redesign): frame-src allows YouTube's privacy-enhanced player and
+// nothing else, for the home page video (loaded only when a visitor presses play).
+const CSP_BEFORE = "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 // Vercel header sources are path-to-regexp patterns; the ones here are a path plus regex groups.
 const rules = vercel.headers.map((h) => ({ re: new RegExp('^' + h.source + '$'), headers: h.headers }));

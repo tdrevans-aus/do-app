@@ -16,6 +16,11 @@ const SEARCH_ICON = raw('<svg width="20" height="20" viewBox="0 0 24 24" fill="n
 
 export const url = (path) => SITE.origin + path;
 
+/** The iPhone coming-soon page, linked from the iPhone button until Do is in the App Store. */
+export const IPHONE_PATH = '/iphone/';
+
+const PHONE_ICON = raw('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><path d="M11 18h2"></path></svg>');
+
 /** Keeps meta descriptions to a length search results show. */
 export function clip(text, max = 160) {
   return text.length > max ? text.slice(0, max - 3).replace(/\s+\S*$/, '') + '...' : text;
@@ -39,7 +44,7 @@ function header(current) {
 <a href="${GUIDE_PATH}"${guideCurrent}>Stuff You Should Do</a>
 <a href="/my-list/"${current === 'my-list' ? raw(' aria-current="page"') : ''}>My list <span class="count" data-list-count>0</span><span class="sr-only"> items</span></a>
 </div>
-<a class="btn btn-dark nav-get" href="${isHome ? '#get' : '/#get'}">Get Do<span class="nav-get-long"> for Android</span></a>
+<a class="btn btn-dark nav-get" href="${isHome ? '#get' : '/#get'}">Get Do</a>
 </nav>
 </header>`;
 }
@@ -62,12 +67,12 @@ function footer(kind) {
 </footer>`;
 }
 
-/** The Google Play badge slot. TIM: replace with Google's official badge artwork. */
 /**
- * The store badges: Google Play's official badge (a link to the Play listing, or with
- * data-play-link the listing with the list as referrer), and Apple's App Store badge beside
- * it with "Coming soon to iPhone". Both images are unmodified and served from this site.
- * The App Store badge is a plain image, not a link (Do isn't on iPhone yet).
+ * The store badges, both official and unmodified, served from this site: Google Play (a link
+ * to the Play listing, or with data-play-link the listing with the list as referrer) and the
+ * App Store. Until Do is in the App Store (SITE.iphoneLive), the second button is our own
+ * "Do for iPhone" link to the coming-soon page, not Apple's badge: Apple's badge may only
+ * link to the app's App Store page. Visits to that page show the demand (Tim, 4 Dec 2026).
  * Sizing: the Play PNG (646 by 250) has Google's transparent padding built in; at 60 px tall
  * its visible badge is about 40 px, the same height as the App Store badge (Google asks for
  * the Play badge to be the same size or larger than other stores' badges, padding kept).
@@ -75,7 +80,9 @@ function footer(kind) {
 export function storeBadges({ href = SITE.playUrl, attrs = '' } = {}) {
   return html`<div class="store-badges">
 <a class="play-badge" href="${href}"${raw(attrs)}><img src="${ASSET_BASE}/badges/google-play-badge.png" alt="Get it on Google Play" width="155" height="60"></a>
-<span class="app-store-soon"><img src="${ASSET_BASE}/badges/app-store-badge.svg" alt="Download on the App Store (coming soon)" width="120" height="40"><span class="soon">Coming soon to iPhone</span></span>
+${SITE.iphoneLive
+    ? html`<a class="app-store-badge" href="${SITE.appStoreUrl}"><img src="${ASSET_BASE}/badges/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a>`
+    : html`<a class="iphone-soon" href="${IPHONE_PATH}">${PHONE_ICON}<span>Do for iPhone</span></a>`}
 </div>`;
 }
 
@@ -109,7 +116,9 @@ ${canonicalUrl ? html`<meta property="og:url" content="${canonical}">
 <link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${ASSET_BASE}/site.css">
-${jsonLd.map((d) => html`<script type="application/ld+json">${jsonScript(d)}</script>\n`)}${scripts.map((s) => html`<script type="module" src="${ASSET_BASE}/js/${s}"></script>\n`)}`}</head>
+${jsonLd.map((d) => html`<script type="application/ld+json">${jsonScript(d)}</script>\n`)}${scripts.map((s) => s === 'vercel-insights'
+  ? raw('<script defer src="/_vercel/insights/script.js"></script>\n')
+  : html`<script type="module" src="${ASSET_BASE}/js/${s}"></script>\n`)}`}</head>
 <body>
 ${header(current)}
 ${body}
@@ -163,8 +172,6 @@ const STRIP_LEAD = [
   'Book a furnace or heating system service',
 ];
 
-const NUMBER_WORDS = { 150: 'One hundred and fifty' };
-
 /**
  * Every catalogue job for the strip, as [{ id, title, tag }]. Lead jobs first, then the
  * rest taken one area at a time in turn, so the strip never shows a long run of one area.
@@ -179,34 +186,69 @@ export function stripItems(model) {
   const queues = model.areas.map((a) => model.items.filter((i) => !lead.includes(i) && areaOf(i).id === a.id));
   const rest = [];
   while (queues.some((q) => q.length)) for (const q of queues) if (q.length) rest.push(q.shift());
-  return [...lead, ...rest].map((i) => ({ id: i.id, title: i.title, tag: areaOf(i).short }));
+  return [...lead, ...rest].map((i) => ({ id: i.id, title: i.title, tag: areaOf(i).short, area: areaOf(i).id }));
 }
 
 /** The three steps from landing to the app, shown under the hero and linked. */
 export const JOURNEY = [
   { n: 1, title: 'See what people forget', body: 'Scroll the jobs most people keep in their head.', href: '#stuff' },
-  { n: 2, title: 'Pick yours', body: 'Tick what you look after. We suggest the rest.', href: '/my-list/' },
-  { n: 3, title: 'Get Do', body: 'Install it from Google Play. Your list is waiting when you open it.', href: '#get' },
+  { n: 2, title: 'Pick yours', body: 'Say what you look after, like a home, a car or kids. Tick the jobs that are yours.', href: '/my-list/' },
+  { n: 3, title: 'Get Do', body: (SITE.iphoneLive ? 'Install it from Google Play or the App Store' : 'Install it from Google Play') + ', then send your list to it.', href: '#get' },
 ];
+
+/** The lock-screen nag, showing what the app does. Drawn in HTML, no image. */
+function phoneMock() {
+  return html`<div class="hero-phone">
+<div class="phone" role="img" aria-label="A Do nag on a phone lock screen: Pick up the prescription, nagging every 5 minutes until you mark it done.">
+<div class="phone-screen" aria-hidden="true">
+<span class="phone-time">2:35</span>
+<div class="nag">
+<div class="nag-top"><b>Do</b><span class="nag-n">Nag 2</span></div>
+<span class="nag-title">Pick up the prescription</span>
+<span class="nag-sub">Nagging every 5 min until you mark it done.</span>
+<div class="nag-actions"><span class="nag-done">Done</span><span>+10 min</span><span>Later...</span></div>
+</div>
+</div>
+</div>
+</div>`;
+}
+
+/**
+ * The hero's picture: the video when there is one, otherwise the phone. The video is a
+ * play button over the phone picture; video.js swaps in YouTube's privacy-enhanced player
+ * only when it's pressed. Without JavaScript the button is a link to the video on YouTube.
+ */
+export function heroMedia(site = SITE) {
+  if (!site.youtubeId) return phoneMock();
+  const watch = 'https://www.youtube.com/watch?v=' + encodeURIComponent(site.youtubeId);
+  return html`<div class="hero-phone hero-video" data-video="${site.youtubeId}" data-video-title="${site.videoTitle}">
+<a class="video-play" href="${watch}" data-video-play>
+${phoneMock()}
+<span class="video-button"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg><span>${site.videoTitle}</span></span>
+</a>
+<p class="tiny">Plays from YouTube when you press play.</p>
+</div>`;
+}
 
 export function homePage(model) {
   const pillars = [
-    { chip: 'You', cls: 'chip-grey', title: 'Type it the way you say it', body: '"Bins out every Thursday 7pm." Do works out the when.' },
-    { chip: 'Stuff You Should Do', cls: 'chip-amber', title: 'Start with what people forget', body: 'Pick what you look after. Do suggests the rest.', link: { href: '/my-list/', text: 'Pick what you look after' } },
-    { chip: 'Your AI assistant', cls: 'chip-blue', title: 'Let your assistant set it', body: 'Connect an AI assistant such as ChatGPT or Claude. It adds reminders through Do Cloud; Do makes sure you actually hear about them.' },
+    { chip: 'You', cls: 'chip-grey', title: 'Type it the way you say it', body: '"Bins out every Thursday 7pm." The app works out the when.' },
+    { chip: 'Stuff You Should Do', cls: 'chip-amber', title: 'Start with what people forget', body: 'Say what you look after: a home, a car, kids. You see the jobs that come with them, and tick the ones you want.', link: { href: '/my-list/', text: 'Pick what you look after' } },
+    { chip: 'Your AI assistant', cls: 'chip-blue', title: 'Let your assistant set it', body: 'Connect an AI assistant such as ChatGPT or Claude. It adds reminders through Do Cloud, and the app makes sure you actually hear about them.' },
   ];
   const strip = stripItems(model);
-  const count = strip.length;
-  const countWords = NUMBER_WORDS[count] || String(count);
   const body = html`<main id="main">
 <section class="wrap hero hero-text" aria-labelledby="hero-h">
+<div class="hero-copy">
+<p class="app-id"><span class="app-mark" aria-hidden="true">Do</span><span><span class="app-name">Do</span><span class="app-what">The reminder app that won't let you forget</span></span></p>
 <h1 id="hero-h" class="display h-hero">Your head is holding fifty things at once.</h1>
-<p class="lede">The permission slip, the pest treatment, the dryer vent. Do is the Android reminder that keeps nagging until you mark it done.</p>
+<p class="lede">The permission slip, the pest treatment, the dryer vent. Put them in Do, the reminder app for your phone, and it keeps nagging until you mark each one done.</p>
 <div id="get" class="hero-actions">
 ${storeBadges()}
-<a class="btn btn-outline btn-lg" href="#stuff">See the stuff people forget</a>
 </div>
-<p class="small">For Android phones. Free to download.</p>
+<p class="small">Free to download. <a href="#stuff">See the stuff people forget</a></p>
+</div>
+${heroMedia()}
 </section>
 <nav class="wrap journey" aria-label="How to get started">
 <ol>
@@ -216,14 +258,14 @@ ${JOURNEY.map((j) => html`<li><a class="journey-step" href="${j.href}"><span cla
 <section id="stuff" class="gasp" aria-labelledby="stuff-h">
 <div class="wrap">
 <p class="eyebrow eyebrow-amber">Stuff You Should Do</p>
-<h2 id="stuff-h" class="display h-section maxw-760">${countWords} things most people mean to do, and usually keep in their head.</h2>
+<h2 id="stuff-h" class="display h-section maxw-760">The things most people mean to do, and usually keep in their head.</h2>
 <p class="body-copy">Scroll them. Add the ones that are yours.</p>
 <div class="strip-controls"><button type="button" class="btn btn-outline strip-toggle" data-strip-toggle hidden>Pause</button></div>
 </div>
-<div class="strip" data-strip tabindex="0" role="region" aria-label="${count} things people forget. Scroll sideways to see them all.">
+<div class="strip" data-strip tabindex="0" role="region" aria-label="Things people forget. Scroll sideways to see them all.">
 <div class="strip-track" data-strip-track>
 <ul class="strip-list" data-strip-list>
-${strip.map((s) => html`<li class="strip-item"><span class="strip-tag">${s.tag}</span><span class="strip-title">${s.title}</span></li>`)}
+${strip.map((s) => html`<li class="strip-item area-${s.area}"><span class="strip-tag">${s.tag}</span><span class="strip-title">${s.title}</span></li>`)}
 </ul>
 </div>
 </div>
@@ -236,21 +278,8 @@ ${strip.map((s) => html`<li class="strip-item"><span class="strip-tag">${s.tag}<
 <div class="wrap section does">
 <div class="does-copy">
 <h2 id="does-h" class="display h-section">Then it keeps at you until it's done.</h2>
-<p class="body-copy">Do rings on time. It can get through Do Not Disturb when you say it matters, and it respects your quiet hours. It nags until you mark it done.</p>
+<p class="body-copy">Your reminders ring on time. The app can get through Do Not Disturb when you say it matters, and it respects your quiet hours. Then it nags until you mark it done.</p>
 <p class="body-copy">The app works offline, with no sign-up or login. Do Cloud is optional, for people who connect an assistant.</p>
-</div>
-<div class="hero-phone">
-<div class="phone" role="img" aria-label="A Do nag on a phone lock screen: Pick up the prescription, nagging every 5 minutes until you mark it done.">
-<div class="phone-screen" aria-hidden="true">
-<span class="phone-time">2:35</span>
-<div class="nag">
-<div class="nag-top"><b>Do</b><span class="nag-n">Nag 2</span></div>
-<span class="nag-title">Pick up the prescription</span>
-<span class="nag-sub">Nagging every 5 min until you mark it done.</span>
-<div class="nag-actions"><span class="nag-done">Done</span><span>+10 min</span><span>Later...</span></div>
-</div>
-</div>
-</div>
 </div>
 </div>
 </section>
@@ -263,8 +292,8 @@ ${pillars.map((p) => html`<div class="pillar"><span class="chip ${p.cls}">${p.ch
 <section id="price" class="price dark" aria-labelledby="price-h">
 <div class="wrap section">
 <div class="price-copy">
-<h2 id="price-h" class="display h-section" data-pricing-line>Free to download. Stuff You Should Do is always free. Do Unlimited is an optional yearly subscription on Google Play.</h2>
-<p>See Google Play for the Unlimited price where you are. If you stop paying, your reminders keep nagging.</p>
+<h2 id="price-h" class="display h-section" data-pricing-line>Free to download. Stuff You Should Do is always free. Do Unlimited is an optional yearly subscription.</h2>
+<p>See ${SITE.iphoneLive ? 'Google Play or the App Store' : 'Google Play'} for the Unlimited price where you are. If you stop paying, your reminders keep nagging.</p>
 </div>
 ${storeBadges()}
 </div>
@@ -273,11 +302,11 @@ ${storeBadges()}
   return layout({
     path: '/',
     title: "Do. It won't let you forget.",
-    description: 'Your head is holding fifty things at once. Do is the Android reminder that keeps nagging until you mark it done. Start with the stuff most people forget.',
+    description: 'Your head is holding fifty things at once. Do is the reminder app that keeps nagging until you mark it done. Start with the stuff most people forget.',
     body,
     current: 'home',
     footerKind: 'home',
-    scripts: ['site.js', 'strip.js'],
+    scripts: SITE.youtubeId ? ['site.js', 'strip.js', 'video.js'] : ['site.js', 'strip.js'],
     jsonLd: [{
       '@context': 'https://schema.org',
       '@type': 'WebSite',
@@ -591,7 +620,7 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 <p class="notice notice-error" data-too-long hidden role="alert"></p>
 <div class="send dark" data-send-box>
 <h2>Send it to Do</h2>
-<p>Install Do and your list is waiting when you open it. You confirm each item before anything is added.</p>
+<p>Install Do, then open your list in it. On Android, installing from this button brings the list with it. You confirm each item before anything is added.</p>
 <div class="row gap-10">
 ${storeBadges({ attrs: ' data-play-link' })}
 <a class="btn btn-on-dark btn-lg" href="#" data-app-link>Already have Do? Open it</a>
@@ -636,7 +665,7 @@ export function landingPage() {
 <ul class="chosen" data-landing-items></ul>
 <div class="send dark">
 <h2>Send it to Do</h2>
-<p>Install Do and your list is waiting when you open it. You confirm each item before anything is added.</p>
+<p>Install Do, then open your list in it. On Android, installing from this button brings the list with it. You confirm each item before anything is added.</p>
 <div class="row gap-10">
 ${storeBadges({ attrs: ' data-play-link' })}
 <a class="btn btn-on-dark btn-lg" href="#" data-app-link>Already have Do? Open it</a>
@@ -759,16 +788,19 @@ ${DRAFT}
 <li><strong>List codes and links.</strong> A list code (like DO-082G-21BD) or a list link holds only item numbers from the guide, the areas you picked and any "how often" you changed. It has no name, email, dates or anything you typed. Anyone you share a code or link with can see that list.</li>
 <li><strong>Your location.</strong> The site never asks or works out where you live.</li>
 <li><strong>Server logs.</strong> The site is hosted by Vercel. Like any web host, Vercel's servers record standard request details, such as your IP address, the page asked for, the time and your browser type, to deliver the site and keep it secure. We don't use these logs to identify you.</li>
-<li><strong>Suggestions.</strong> The suggestion page opens your own email app. If you send it, we receive your email address and what you wrote, and use them only to look at your suggestion and reply if needed.</li>
+${SITE.youtubeId ? html`<li><strong>The video.</strong> The video on the home page is hosted by YouTube. Nothing loads from YouTube until you press play. Then it plays in YouTube's privacy-enhanced mode, and YouTube's privacy policy applies.</li>
+` : ''}<li><strong>iPhone heads-up.</strong> If you send us an email from the "Do for iPhone" page, we use your address only to tell you once when Do is in the App Store, then delete it.</li>
+${SITE.countIphoneVisits ? html`<li><strong>Counting iPhone interest.</strong> We count visits to the "Do for iPhone" page with Vercel Web Analytics, which sets no cookies and doesn't identify you. Nothing else on the site is counted.</li>
+` : ''}<li><strong>Suggestions.</strong> The suggestion page opens your own email app. If you send it, we receive your email address and what you wrote, and use them only to look at your suggestion and reply if needed.</li>
 <li><strong>Links to other sites.</strong> Topic pages link to outside sources, such as government and safety organizations. Their own privacy policies apply once you follow a link.</li>
 </ul>
 
 <h2 id="app">The Do app</h2>
 <ul>
-<li><strong>Your reminders stay on your phone.</strong> Do has no sign-up or login. Your reminders, settings and history are stored on your phone and are not sent to us, apart from the optional Do Cloud features below.</li>
+<li><strong>Your reminders stay on your phone.</strong> The Do app has no sign-up or login. Your reminders, settings and history are stored on your phone and are not sent to us, apart from the optional Do Cloud features below.</li>
 <li><strong>Backups.</strong> Android's own backup can include Do's data in your Google account backup, if you have backup turned on in your phone's settings; Google handles that backup. You can also export or back up your reminders to a file or folder you choose. Those copies are yours, and we can't see them.</li>
-<li><strong>Payments.</strong> Do Unlimited is a subscription sold through Google Play. Google Play handles the payment, and we never see your card or payment details. Do checks with Google Play whether your subscription is active. So that a purchase belongs to this installation of Do, Google Play receives a one-way hash of Do's anonymous device ID (see Do Cloud below), which can't be turned back into the ID.</li>
-<li><strong>Saying a reminder.</strong> The microphone button uses your phone's own speech recognition app, which may be provided by Google or your phone maker under their terms. Do only receives the text it hears.</li>
+<li><strong>Payments.</strong> Do Unlimited is a subscription sold through Google Play. Google Play handles the payment, and we never see your card or payment details. The app checks with Google Play whether your subscription is active. So that a purchase belongs to this installation of Do, Google Play receives a one-way hash of Do's anonymous device ID (see Do Cloud below), which can't be turned back into the ID.</li>
+<li><strong>Saying a reminder.</strong> The microphone button uses your phone's own speech recognition app, which may be provided by Google or your phone maker under their terms. The Do app only receives the text it hears.</li>
 <li><strong>Opening a list from this site.</strong> If you install Do from a list link, Google Play passes the list code to Do so your list is waiting when you open it. You confirm each item before anything is added.</li>
 <li><strong>No ads or analytics</strong> in the app either.</li>
 </ul>
@@ -780,7 +812,7 @@ ${DRAFT}
 <li><strong>Push messages.</strong> To wake Do when an assistant sends something, Do Cloud uses Firebase Cloud Messaging (a Google service) and stores your phone's messaging token. The push itself carries nothing about your reminders.</li>
 <li><strong>What passes through.</strong> Requests from a connected assistant (for example a reminder title and time) pass through Do Cloud to your phone. Do Cloud keeps a copy of the reminders each assistant created, so that assistant can list them and see when they are done. Reminder titles are never written to our server logs.</li>
 <li><strong>What an assistant sees.</strong> A connected assistant sees what you ask it to do, plus the reminders it created and whether each is done. It never sees the rest of your list. What you tell the assistant, and what it gets back from Do, is handled by the assistant's own provider (such as OpenAI or Anthropic) under that provider's privacy policy, not ours.</li>
-<li><strong>Purchases.</strong> When you start a Do Unlimited purchase, Do signs in to Do Cloud with its anonymous ID. Do sends the purchase's Google Play purchase token to Do Cloud, which checks it with Google Play. Do Cloud then keeps a record of whether your subscription is active and when it ends.</li>
+<li><strong>Purchases.</strong> When you start a Do Unlimited purchase, Do signs in to Do Cloud with its anonymous ID. The app sends the purchase's Google Play purchase token to Do Cloud, which checks it with Google Play. Do Cloud then keeps a record of whether your subscription is active and when it ends.</li>
 <li><strong>Connecting an assistant.</strong> The pairing code you type into the assistant is stored only as a hash. Do Cloud also keeps the assistant's name and its access tokens (also stored as hashes) until you disconnect it.</li>
 <li><strong>Where it is kept.</strong> Do Cloud's database and functions run on Google Cloud in Sydney, Australia (region australia-southeast1). Sign-in (the anonymous ID), push messages and the pages you see when connecting an assistant use Google's global Firebase services, so they are not limited to Australia.</li>
 <li><strong>Request logs.</strong> Like any web service, Google Cloud keeps standard logs of requests to Do Cloud, such as the IP address, the time and the address asked for, to run the service and keep it secure. We don't use them to identify you.</li>
@@ -832,6 +864,45 @@ ${TERMS_DRAFT}
 <p class="small">Last updated: [DATE]</p>
 </main>`;
   return layout({ path: '/terms/', title: 'Terms: Do', description: 'Terms for the Do website and app: general information, not professional advice; subscriptions are billed and cancelled in Google Play.', body });
+}
+
+/* ---------- iPhone coming soon ---------- */
+
+/**
+ * Where the "Do for iPhone" button goes while Do isn't in the App Store (Tim, 4 Dec 2026).
+ * Visits here show how many people want Do on iPhone. With SITE.countIphoneVisits on (after
+ * Tim turns on Vercel Web Analytics for the project) this page alone loads Vercel's
+ * cookieless page-view counter from the site's own origin.
+ */
+export const IPHONE_MAIL_SUBJECT = 'Tell me when Do is on iPhone';
+
+export function iphonePage() {
+  const mailto = 'mailto:' + SITE.contactEmail + '?subject=' + encodeURIComponent(IPHONE_MAIL_SUBJECT)
+    + '&body=' + encodeURIComponent('Please email me when Do is in the App Store.');
+  const body = html`<main id="main" class="wrap wrap-form page gap-24 stack">
+<div class="stack gap-10">
+<h1 class="display h-flow">Do for iPhone is on its way</h1>
+<p class="body-copy">Do isn't in the App Store yet. Thanks for wanting it: every visit to this page tells us how many people are waiting.</p>
+</div>
+<div class="stack gap-10">
+<h2 class="h-sub">Want to know when it's out?</h2>
+<p class="body-copy">Email us and we'll write back once, when Do is in the App Store.</p>
+<div class="row"><a class="btn btn-dark btn-lg" href="${mailto}">Email me when it's out</a></div>
+</div>
+<div class="stack gap-10">
+<h2 class="h-sub">In the meantime</h2>
+<p class="body-copy">Have a look at <a href="${GUIDE_PATH}">the stuff people forget</a>. Or, if you have an Android phone, Do is on Google Play.</p>
+<div class="store-badges"><a class="play-badge" href="${SITE.playUrl}"><img src="${ASSET_BASE}/badges/google-play-badge.png" alt="Get it on Google Play" width="155" height="60"></a></div>
+</div>
+</main>`;
+  return layout({
+    path: IPHONE_PATH,
+    title: 'Do for iPhone: coming soon',
+    description: 'Do is not in the App Store yet. Find out when it is.',
+    body,
+    noindex: true,
+    scripts: SITE.countIphoneVisits ? ['site.js', 'vercel-insights'] : ['site.js'],
+  });
 }
 
 export function notFoundPage() {

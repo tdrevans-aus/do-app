@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { loadModel, GUIDE_PATH } from './catalogue.js';
 import { SITE } from './config.js';
 import { ASSET_BASE, fingerprintedFiles } from './assets.js';
-import { homePage, guidePage, areaPage, topicPage, myListPage, landingPage, suggestPage, privacyPage, termsPage, notFoundPage } from './pages.js';
+import { homePage, guidePage, areaPage, topicPage, myListPage, landingPage, suggestPage, privacyPage, termsPage, notFoundPage, iphonePage, IPHONE_PATH } from './pages.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(HERE, '..');
@@ -25,6 +25,7 @@ export function renderSite(model = loadModel()) {
     { path: '/l/', html: landingPage(model), sitemap: false, kind: 'landing' },
     { path: '/suggest/', html: suggestPage(model), sitemap: true },
     { path: '/privacy/', html: privacyPage(model), sitemap: true },
+    { path: IPHONE_PATH, html: iphonePage(model), sitemap: false },
     { path: '/terms/', html: termsPage(model), sitemap: true },
   ];
   const seen = new Set();

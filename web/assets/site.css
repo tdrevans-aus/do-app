@@ -148,10 +148,11 @@ a.card:hover .card-title { color: var(--accent); }
 .play-badge { display: inline-block; line-height: 0; border-radius: 8px; }
 .play-badge img { display: block; width: 155px; height: 60px; }
 /* The App Store badge is shown exactly as Apple supplies it: no filter, opacity or recolouring. */
-.app-store-soon { display: inline-flex; align-items: center; gap: 10px; }
-.app-store-soon img { display: block; width: 120px; height: 40px; }
-.app-store-soon .soon { font-size: 14px; color: var(--muted); }
-.dark .app-store-soon .soon { color: var(--on-dark); }
+.app-store-badge { display: inline-block; line-height: 0; border-radius: 8px; }
+.app-store-badge img { display: block; width: 120px; height: 40px; }
+/* Until Do is in the App Store: our own button, sized like the badges, not Apple's artwork. */
+.iphone-soon { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 8px; background: #000000; color: #FFFFFF; border: 1px solid #A6A6A6; font-size: 15px; font-weight: 600; text-decoration: none; }
+.iphone-soon:hover { color: #FFFFFF; background: #1F2937; }
 
 /* Footer */
 .site-footer { display: flex; flex-wrap: wrap; gap: 12px 28px; padding-top: 32px; padding-bottom: 48px; font-size: 14px; color: var(--muted); }
@@ -310,8 +311,12 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .jobcard .job-q { margin: 0; font-size: 14px; font-weight: 500; color: var(--muted); }
 
 /* Landing redesign (4 Dec 2026) */
-.hero-text { flex-direction: column; align-items: flex-start; gap: 20px; padding-top: 64px; padding-bottom: 40px; }
-.hero-text .h-hero { max-width: 900px; margin: 0; }
+.hero-text { padding-top: 56px; padding-bottom: 40px; gap: 40px; }
+.hero-text .h-hero { margin: 0; }
+.app-id { display: flex; align-items: center; gap: 12px; margin: 0; }
+.app-mark { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; background: var(--ink); color: #FFFFFF; font-family: var(--display); font-weight: 700; font-size: 22px; }
+.app-name { display: block; font-family: var(--display); font-weight: 700; font-size: 20px; line-height: 1.1; }
+.app-what { display: block; font-size: 15px; color: var(--muted); }
 .hero-text .lede { font-size: 20px; max-width: 640px; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 
@@ -323,7 +328,7 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .journey-title { display: block; font-weight: 600; font-size: 17px; }
 .journey-body { display: block; font-size: 15px; color: var(--muted); }
 
-.gasp { padding-top: 56px; padding-bottom: 56px; background: var(--amber-bg); border-top: 1px solid var(--amber-line); border-bottom: 1px solid var(--amber-line); }
+.gasp { padding-top: 56px; padding-bottom: 56px; background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .gasp .wrap > * + * { margin-top: 12px; }
 .gasp .h-section { margin-top: 8px; }
 .strip-controls { display: flex; justify-content: flex-end; }
@@ -335,6 +340,15 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .strip-list { list-style: none; margin: 0; padding: 0 12px 0 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); gap: 12px; }
 .strip-item { display: flex; flex-direction: column; gap: 4px; width: 220px; min-height: 76px; padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--amber-line); }
 .strip-tag { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--amber); }
+/* Each area has its own light tint; the tag colours pass WCAG AA on their tint. */
+.strip-item.area-home { background: #FFF3E3; border-color: #F0CFA0; } .area-home .strip-tag { color: #8A4500; }
+.strip-item.area-renter { background: #F3EEFB; border-color: #D6C8EF; } .area-renter .strip-tag { color: #5B3A99; }
+.strip-item.area-car { background: #E9F1FB; border-color: #BCD2EE; } .area-car .strip-tag { color: #1E4FA0; }
+.strip-item.area-kids { background: #FDEDF1; border-color: #F3C3CF; } .area-kids .strip-tag { color: #A3264A; }
+.strip-item.area-pets { background: #EBF6EC; border-color: #BFE0C3; } .area-pets .strip-tag { color: #2E6B34; }
+.strip-item.area-health { background: #E7F6F5; border-color: #B5E0DD; } .area-health .strip-tag { color: #0F6B66; }
+.strip-item.area-money { background: #F2F6E4; border-color: #D3DFAE; } .area-money .strip-tag { color: #4D6114; }
+.strip-item.area-digital { background: #EEF0F6; border-color: #CDD3E2; } .area-digital .strip-tag { color: #3B4A6B; }
 .strip-title { font-size: 16px; font-weight: 500; line-height: 1.35; }
 .gasp-actions { margin-top: 8px; }
 
@@ -346,9 +360,16 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
   .nav { gap: 4px 16px; }
   .nav-links { order: 3; flex-basis: 100%; gap: 4px 20px; }
   .nav-get { margin-left: auto; min-height: 40px; }
-  .nav-get-long { display: none; }
   .hero-text { padding-top: 36px; }
   .hero-text .lede { font-size: 18px; }
   .price .h-section { font-size: 24px; }
   .strip-item { width: 190px; }
 }
+
+/* Home page video: a play button over the phone picture until pressed */
+.hero-video { flex-direction: column; align-items: center; gap: 8px; }
+.video-play { position: relative; display: block; text-decoration: none; color: var(--ink); border-radius: 36px; }
+.video-button { position: absolute; left: 50%; bottom: -20px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; padding: 10px 18px 10px 12px; border-radius: 999px; background: var(--accent); color: #FFFFFF; font-weight: 600; box-shadow: 0 6px 18px rgba(17, 24, 39, 0.25); }
+.video-play:hover .video-button { background: #A82F14; }
+.hero-video .tiny { margin-top: 24px; }
+.video-frame { width: min(100%, 560px); aspect-ratio: 16 / 9; border: 0; border-radius: 16px; background: #000000; }

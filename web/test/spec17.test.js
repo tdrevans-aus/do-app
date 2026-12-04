@@ -236,7 +236,7 @@ test('Spec 17: every page is US English: lang="en-US" and og:locale en_US', () =
 });
 
 // Tim, 3 Dec 2026: the website never mentions the free limit, the pricing line included.
-const PRICING_LINE = 'Free to download. Stuff You Should Do is always free. Do Unlimited is an optional yearly subscription on Google Play.';
+const PRICING_LINE = 'Free to download. Stuff You Should Do is always free. Do Unlimited is an optional yearly subscription.';
 
 test('Spec 17: the home page pricing line, no A$, and Google Play for the price', () => {
   const home = byPath.get('/').html;

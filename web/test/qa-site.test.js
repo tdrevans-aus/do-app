@@ -301,7 +301,7 @@ test('QA Spec 17 (as changed 3 Dec 2026): the free limit appears nowhere, the ho
     if (m) hits.push(p.path + ': ' + m[0]);
   }
   assert.deepEqual(hits, []);
-  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\. Do Unlimited is an optional yearly subscription on Google Play\.</);
+  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\. Do Unlimited is an optional yearly subscription\.</);
 });
 
 test('QA Spec 17: customer-facing text is US English (no tyre, colour, rego, licence, organise, centre, favour, metre, cheque, kerb, aluminium)', () => {
