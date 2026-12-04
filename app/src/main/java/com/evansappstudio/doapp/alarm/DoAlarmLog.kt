@@ -8,6 +8,15 @@ import com.evansappstudio.doapp.data.ReminderEvent
 object DoAlarmLog {
     const val TAG = "DoAlarm"
 
+    /** Spec 13: Do Cloud lines. Never a reminder title or a token. */
+    fun cloud(message: String) {
+        try {
+            Log.i(TAG, "DoAlarm cloud $message")
+        } catch (error: RuntimeException) {
+            // JVM unit tests: android.util.Log is a stub.
+        }
+    }
+
     fun fire(id: Long, scheduled: Long, actual: Long) {
         Log.i(TAG, "DoAlarm fire id=$id scheduled=$scheduled actual=$actual")
     }
@@ -110,6 +119,22 @@ object DoAlarmLog {
 
     fun configAlertDefault(level: String) {
         Log.i(TAG, "DoAlarm config-alert-default level=$level")
+    }
+
+    fun catalogueSkipped(reason: String) {
+        Log.w(TAG, "DoAlarm catalogue skipped $reason")
+    }
+
+    fun catalogueAdd(items: List<String>, ids: List<Long>, blocked: Boolean) {
+        Log.i(TAG, "DoAlarm catalogue add items=${items.joinToString(",")} ids=${ids.joinToString(",")} blocked=$blocked")
+    }
+
+    fun catalogue(body: String) {
+        Log.i(TAG, "DoAlarm catalogue $body")
+    }
+
+    fun suggestion(body: String) {
+        Log.i(TAG, "DoAlarm suggestion $body")
     }
 
     fun handlingFailed(id: Long, error: Throwable) {

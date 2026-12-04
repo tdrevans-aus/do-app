@@ -52,6 +52,8 @@ class Scheduler(
     private val dndActive: () -> Boolean,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
     private val clock: () -> Long = { System.currentTimeMillis() },
+    /** Spec 13: told after a fire is logged (the cloud mirror sync). Must return at once. */
+    private val onFired: (Long) -> Unit = {},
 ) {
     private val gate = Mutex()
 
@@ -76,6 +78,8 @@ class Scheduler(
         category: String? = null,
         templateId: String? = null,
         templateVersion: Int? = null,
+        approval: Approval = Approval.DEFAULT,
+        requestedAlertLevel: AlertLevel? = null,
     ): Long? = guarded {
         check(unlocked()) { "Cannot save a reminder before unlock" }
         alignRoomLocked(zone())
@@ -105,6 +109,8 @@ class Scheduler(
             templateVersion = templateVersion,
             updatedAt = now,
             version = 1,
+            approval = approval.name,
+            requestedAlertLevel = requestedAlertLevel?.name,
         ).withRepeat(rule, pattern)
         val id = tx {
             val inserted = dao().insert(row)
@@ -169,6 +175,73 @@ class Scheduler(
             changed()
         }
         DoAlarmLog.alert(id, level.name)
+    }
+
+    /** Spec 13: the level an agent asked for, or null. */
+    internal suspend fun requestedAlertLevelOf(id: Long): AlertLevel? =
+        liveById(id)?.requestedAlertLevel?.let { AlertLevel.fromName(it) }
+
+    /** The level in force, or null when the row is missing, deleted or done. */
+    internal suspend fun alertLevelOf(id: Long): AlertLevel? = liveById(id)?.takeIf { !it.isDone }?.alert()
+
+    /**
+     * Spec 12 agent hold after create: records the level an agent asked for and
+     * sets approval PENDING, leaving the level in force as it is.
+     */
+    internal suspend fun holdAlertLevel(id: Long, requested: AlertLevel, origin: Origin) = guarded {
+        check(unlocked()) { "Cannot save a reminder before unlock" }
+        val existing = liveById(id) ?: return@guarded
+        if (existing.isDone) return@guarded
+        if (existing.requestedAlertLevel == requested.name && existing.approval == Approval.PENDING.name) return@guarded
+        val now = clock()
+        val held = existing.copy(
+            requestedAlertLevel = requested.name,
+            approval = Approval.PENDING.name,
+            updatedAt = now,
+            version = existing.version + 1,
+        )
+        tx {
+            dao().update(held)
+            record(
+                existing.uuid,
+                EventType.LEVEL_CHANGED,
+                origin,
+                EventLog.detail("held" to requested.name, "level" to existing.alertLevel, "approval" to Approval.PENDING.name),
+            )
+        }
+        changed()
+    }
+
+    /**
+     * Spec 13: settles a held request. Only a row whose approval is PENDING changes:
+     * approval becomes [approval] and the level in force becomes [level]. Returns false
+     * when nothing was pending (already settled, done, deleted or missing).
+     */
+    internal suspend fun settleApproval(id: Long, approval: Approval, level: AlertLevel, origin: Origin): Boolean = guarded {
+        check(unlocked()) { "Cannot save a reminder before unlock" }
+        alignRoomLocked(zone())
+        val existing = liveById(id) ?: return@guarded false
+        if (existing.isDone || existing.approval != Approval.PENDING.name) return@guarded false
+        val now = clock()
+        val settled = existing.copy(
+            approval = approval.name,
+            alertLevel = level.name,
+            updatedAt = now,
+            version = existing.version + 1,
+        )
+        tx {
+            dao().update(settled)
+            record(
+                existing.uuid,
+                EventType.LEVEL_CHANGED,
+                origin,
+                EventLog.detail("from" to existing.alertLevel, "to" to settled.alertLevel, "approval" to approval.name),
+            )
+        }
+        if (settled.alertLevel != existing.alertLevel) applyLevelOnly(settled)
+        changed()
+        DoAlarmLog.alert(id, settled.alertLevel)
+        true
     }
 
     internal suspend fun markDone(id: Long, origin: Origin = Origin(Actor.USER)) = guarded {
@@ -634,6 +707,11 @@ class Scheduler(
                 if (wasNag) EventType.NAGGED else EventType.FIRED,
                 EventLog.detail("scheduled" to scheduled, "level" to decision.effective.name),
             )
+            try {
+                onFired(reminder.id)
+            } catch (error: Throwable) {
+                DoAlarmLog.handlingFailed(reminder.id, error)
+            }
         } else {
             val entry = mirror.get(id)
             if (entry == null || entry.pendingDone) {

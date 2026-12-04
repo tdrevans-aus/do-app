@@ -10,6 +10,9 @@ import com.evansappstudio.doapp.backup.BackupMode
 import com.evansappstudio.doapp.billing.FakeSubscriptionBilling
 import com.evansappstudio.doapp.billing.FreeTier
 import com.evansappstudio.doapp.billing.SubscriptionState
+import com.evansappstudio.doapp.capture.AgentCreateRequest
+import com.evansappstudio.doapp.capture.AgentError
+import com.evansappstudio.doapp.capture.AgentReminder
 import android.text.format.DateFormat
 import com.evansappstudio.doapp.alarm.Actor
 import com.evansappstudio.doapp.alarm.AlertLevel
@@ -91,6 +94,18 @@ class DebugReceiver : BroadcastReceiver() {
             ACTION_DELETE -> delete(context, intent)
             ACTION_RESTORE -> restore(context, intent)
             ACTION_PURGE_NOW -> purgeNow(context, intent)
+            ACTION_CATALOGUE_DUMP -> SysdDebug.catalogueDump(context, goAsync())
+            ACTION_SET_REGION -> SysdDebug.setRegion(context, intent.getStringExtra(EXTRA_REGION))
+            ACTION_SUGGESTION_DUMP -> SysdDebug.suggestionDump(context, goAsync())
+            ACTION_SUGGESTION_RESET -> SysdDebug.suggestionReset(context, boolExtra(intent, EXTRA_FIRST_RUN))
+            ACTION_SET_PROFILE -> SysdDebug.setProfile(context, intent.getStringExtra(EXTRA_AREAS))
+            ACTION_SET_TODAY -> SysdDebug.setToday(context, intent.getStringExtra(EXTRA_DATE))
+            ACTION_AGENT_CREATE -> agentCreate(context, intent)
+            ACTION_AGENT_COMPLETE -> agentComplete(context, intent)
+            ACTION_AGENT_LIST -> agentList(context, intent)
+            ACTION_CLOUD_DUMP -> cloudDump(context)
+            ACTION_CLOUD_PULL -> cloudPull(context)
+            ACTION_CLOUD_PAIR -> cloudPair(context)
         }
     }
 
@@ -805,6 +820,9 @@ class DebugReceiver : BroadcastReceiver() {
                     renewal = price?.renewal ?: "none",
                     product = FreeTier.PRODUCT_ID,
                 )
+                (billing as? FakeSubscriptionBilling)?.let { fake ->
+                    DoAlarmLog.cloud("purchase lastBound=${fake.lastAccountId != null} accountIdLength=${fake.lastAccountId?.length ?: 0}")
+                }
             } catch (error: Throwable) {
                 DoAlarmLog.handlingFailed(id = -1, error)
             } finally {
@@ -1125,6 +1143,104 @@ class DebugReceiver : BroadcastReceiver() {
         }
     }
 
+    /**
+     * Spec 12: the AppFunctions layer without the AppFunctions service, so QA can
+     * drive createReminder, completeReminder and listReminders over adb. The
+     * caller id is the agentCaller extra (default "debug-agent").
+     */
+    private fun agentCreate(context: Context, intent: Intent) {
+        unlockedLaunch(context, "agent-create", -1) { app ->
+            val request = AgentCreateRequest(
+                text = intent.getStringExtra(EXTRA_TEXT),
+                dueAt = if (intent.hasExtra(EXTRA_DUE_AT)) intent.getLongExtra(EXTRA_DUE_AT, 0L) else null,
+                repeat = intent.getStringExtra(EXTRA_AGENT_REPEAT),
+                alertLevel = intent.getStringExtra(EXTRA_AGENT_LEVEL),
+            )
+            agentCall("create") { app.container.agent.createReminder(agentCaller(intent), request).let(::agentLine) }
+        }
+    }
+
+    private fun agentComplete(context: Context, intent: Intent) {
+        val id = DoneReceiver.longExtra(intent) ?: -1L
+        unlockedLaunch(context, "agent-complete", id) { app ->
+            agentCall("complete") { app.container.agent.completeReminder(agentCaller(intent), id).let(::agentLine) }
+        }
+    }
+
+    private fun agentList(context: Context, intent: Intent) {
+        unlockedLaunch(context, "agent-list", -1) { app ->
+            agentCall("list") {
+                val rows = app.container.agent.listReminders(intent.getIntExtra(EXTRA_LIMIT, 0))
+                (listOf("count=${rows.size}") + rows.map(::agentLine)).joinToString("\n")
+            }
+        }
+    }
+
+    // Spec 13: Do Cloud. Each line starts "DoAlarm cloud". No titles.
+
+    private fun cloudDump(context: Context) {
+        unlockedLaunch(context, "cloud", -1) { app ->
+            val cloud = app.container.cloud
+            if (cloud == null) {
+                DoAlarmLog.cloud("dump enabled=false")
+                return@unlockedLaunch
+            }
+            if (cloud.hasIdentity()) cloud.refreshAgents()
+            val held = app.container.reminderDao().active().count { it.approval == "PENDING" }
+            DoAlarmLog.cloud("dump ${cloud.dump()} held=$held")
+        }
+    }
+
+    /** Pulls now, in this process, and logs what happened (the worker does the same after a push). */
+    private fun cloudPull(context: Context) {
+        unlockedLaunch(context, "cloud", -1) { app ->
+            val cloud = app.container.cloud
+            if (cloud == null || !cloud.hasIdentity()) {
+                DoAlarmLog.cloud("pull skipped enabled=${cloud != null} identity=false")
+                return@unlockedLaunch
+            }
+            try {
+                val run = cloud.runPull()
+                DoAlarmLog.cloud("pull pulled=${run.pulled} applied=${run.applied} replayed=${run.replayed} completed=${run.completed} deferred=${run.deferred}")
+                val mirror = cloud.runMirror()
+                DoAlarmLog.cloud("mirror batches=${mirror?.batches ?: 0} reminders=${mirror?.reminders ?: 0} events=${mirror?.events ?: 0}")
+            } catch (error: com.evansappstudio.doapp.cloud.CloudException) {
+                DoAlarmLog.cloud("pull failed error=cloud:${error.code.wire}")
+            }
+        }
+    }
+
+    /** Signs in if needed and logs a fresh pairing code with the MCP address. */
+    private fun cloudPair(context: Context) {
+        unlockedLaunch(context, "cloud", -1) { app ->
+            val cloud = app.container.cloud
+            if (cloud == null) {
+                DoAlarmLog.cloud("pair enabled=false")
+                return@unlockedLaunch
+            }
+            val code = cloud.connectAssistant()
+            if (code == null) {
+                DoAlarmLog.cloud("pair failed")
+            } else {
+                DoAlarmLog.cloud("pair code=${code.code} expiresAt=${code.expiresAt} mcp=${cloud.config.mcpUrl()}")
+            }
+        }
+    }
+
+    private fun agentCaller(intent: Intent): String = intent.getStringExtra(EXTRA_AGENT_CALLER) ?: "debug-agent"
+
+    private fun agentLine(row: AgentReminder): String =
+        "id=${row.id} due=${row.dueAt} overdue=${row.overdue} repeat=${row.repeat ?: "OFF"} " +
+            "level=${row.alertLevel} requested=${row.requestedAlertLevel ?: "none"} approval=${row.approval} title=${row.title}"
+
+    private suspend fun agentCall(name: String, block: suspend () -> String) {
+        try {
+            Log.i(DoAlarmLog.TAG, "DoAlarm agent-$name ok ${block()}")
+        } catch (error: AgentError) {
+            Log.i(DoAlarmLog.TAG, "DoAlarm agent-$name error=${error::class.simpleName} message=${error.message}")
+        }
+    }
+
     /** Runs [block] off the main thread once the user is unlocked, as the other Room hooks do. */
     private fun unlockedLaunch(context: Context, label: String, id: Long, block: suspend (DoApp) -> Unit) {
         val pending = goAsync()
@@ -1147,6 +1263,9 @@ class DebugReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_ADD = "com.evansappstudio.doapp.debug.ADD"
+        const val ACTION_CLOUD_DUMP = "com.evansappstudio.doapp.debug.CLOUD_DUMP"
+        const val ACTION_CLOUD_PULL = "com.evansappstudio.doapp.debug.CLOUD_PULL"
+        const val ACTION_CLOUD_PAIR = "com.evansappstudio.doapp.debug.CLOUD_PAIR"
         const val ACTION_DONE = "com.evansappstudio.doapp.debug.DONE"
         const val ACTION_SNOOZE = "com.evansappstudio.doapp.debug.SNOOZE"
         const val ACTION_CONFIG_SNOOZE = "com.evansappstudio.doapp.debug.CONFIG_SNOOZE"
@@ -1181,6 +1300,22 @@ class DebugReceiver : BroadcastReceiver() {
         const val ACTION_DELETE = "com.evansappstudio.doapp.debug.DELETE"
         const val ACTION_RESTORE = "com.evansappstudio.doapp.debug.RESTORE"
         const val ACTION_PURGE_NOW = "com.evansappstudio.doapp.debug.PURGE_NOW"
+        const val ACTION_CATALOGUE_DUMP = "com.evansappstudio.doapp.debug.CATALOGUE_DUMP"
+        const val ACTION_SET_REGION = "com.evansappstudio.doapp.debug.SET_REGION"
+        const val ACTION_SUGGESTION_DUMP = "com.evansappstudio.doapp.debug.SUGGESTION_DUMP"
+        const val ACTION_SUGGESTION_RESET = "com.evansappstudio.doapp.debug.SUGGESTION_RESET"
+        const val ACTION_SET_PROFILE = "com.evansappstudio.doapp.debug.SET_PROFILE"
+        const val ACTION_SET_TODAY = "com.evansappstudio.doapp.debug.SET_TODAY"
+        const val EXTRA_REGION = "region"
+        const val EXTRA_AREAS = "areas"
+        const val EXTRA_DATE = "date"
+        const val EXTRA_FIRST_RUN = "firstRun"
+        const val ACTION_AGENT_CREATE = "com.evansappstudio.doapp.debug.AGENT_CREATE"
+        const val ACTION_AGENT_COMPLETE = "com.evansappstudio.doapp.debug.AGENT_COMPLETE"
+        const val ACTION_AGENT_LIST = "com.evansappstudio.doapp.debug.AGENT_LIST"
+        const val EXTRA_AGENT_CALLER = "agentCaller"
+        const val EXTRA_AGENT_REPEAT = "repeat"
+        const val EXTRA_AGENT_LEVEL = "level"
         const val EXTRA_SOURCE = "source"
         const val EXTRA_SOURCE_ID = "sourceId"
         const val EXTRA_CATEGORY = "category"
