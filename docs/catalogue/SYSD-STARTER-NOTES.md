@@ -186,3 +186,14 @@ Tim's decisions: global first, local as an overlay; topics; new water leak, rent
 - Tax return dates (QA checked against the ATO: match).
 - "child health nurse" and "trustee service" as global terms (now moved to AU overlays).
 - Energy plan hidden in Tasmania and the NT (from Spec 11).
+
+## Catalogue v3 (3 Dec 2026)
+
+Nico's SYSD expansion, after Tim's review and Gareth's PM calls. 90 new items (v2 had 93; `money-offset` and `home-appliance-service` were cut, and `health-covid-vaccine` was merged into the live `health-flu-vaccine` item). The live 60 jobs stay. Combined asset: 150 items, 92 topics, `schema` 3, `catalogueVersion` 4.
+
+`health-flu-vaccine` is now a general vaccines reminder: **Check whether you are due for any vaccines (for example flu or COVID)**. It no longer has an April suggested month. It sits in the `adult-vaccines` topic with the tetanus and immunization-record jobs. The `flu-vaccine` topic is gone.
+
+Each item may have `paidService` (boolean, default false) and `serviceType` (a short label, or null). Health items are never paid. Expansion editorial fields (`every`, `choices`, topic, keywords, and so on) live on the starter item; `docs/catalogue/sysd-expansion-topics.json` holds the new topics and their sources. `convert_sysd.py` still owns the original 60 jobs' tables. New item ordinals are 61 to 150. Ordinal 60 stays retired.
+
+The rental inspection one-off (`oneOff`, `remindDaysBefore` 2) from spec 11b is not in this version: it needs schema 4 and picker changes, which are a separate piece of work.
+

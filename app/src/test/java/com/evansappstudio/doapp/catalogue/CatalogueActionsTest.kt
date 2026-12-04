@@ -49,8 +49,8 @@ class CatalogueActionsTest {
         assertEquals("home-safety-switch-test", row.sourceId)
         assertEquals("home", row.category)
         assertEquals("home-safety-switch-test", row.templateId)
-        assertEquals(3, row.templateVersion) // Spec 17: the safety switch item is version 3 (US English)
-        assertEquals("Test the GFCI outlets and safety switches", row.title)
+        assertEquals(4, row.templateVersion) // 3 Dec 2026: global RCD/GFCI phrasing
+        assertEquals("Test electrical safety switches (RCD/GFCI)", row.title)
         assertEquals(5, row.nagMinutes)
         assertEquals("STANDARD", row.alertLevel)
         // Spec 17: no NSW rule any more; the one default, every 3 months, from completion.

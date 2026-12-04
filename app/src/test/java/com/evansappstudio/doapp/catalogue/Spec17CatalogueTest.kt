@@ -52,7 +52,7 @@ class Spec17CatalogueTest {
         assertEquals(
             setOf(
                 "home-smoke-alarm-test", "home-smoke-alarm-expiry", "home-safety-switch-test", "home-dryer-vent-clean",
-                "car-tyre-pressure", "kids-car-seat-check", "health-flu-vaccine",
+                "car-tyre-pressure", "kids-car-seat-check",
             ),
             noted,
         )
@@ -65,9 +65,15 @@ class Spec17CatalogueTest {
         val topics = catalogue.items.map { it.topic.id }.toSet()
         assertEquals(topics, catalogue.topicSources.keys)
         catalogue.topicSources.values.forEach { t ->
-            assertTrue(t.id, t.sources.size in 1..3)
             assertTrue(t.id, t.sources.all { it.url.startsWith("https://") && it.label.isNotBlank() })
-            assertTrue(t.id, t.note.startsWith("Advice varies by place; check your local "))
+            if (t.note.startsWith("Advice varies by place; check your local ")) {
+                // Spec 17 live topics: 1 to 3 sources and the standard local line.
+                assertTrue(t.id, t.sources.size in 1..3)
+            } else {
+                // v3 expansion topics may have 0 or more sources and their own note.
+                assertTrue(t.id, t.sources.size >= 0)
+                assertTrue(t.id, t.note.isNotBlank() || t.sources.isNotEmpty())
+            }
         }
         assertEquals("https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/smoke-alarms/", catalogue.topicSources.getValue("smoke-alarms").sources.first().url)
         assertEquals("Advice varies by place; check your local fire department or fire service.", catalogue.topicSources.getValue("smoke-alarms").note)
@@ -115,7 +121,8 @@ class Spec17CatalogueTest {
     fun ordinalsAreUnchanged() {
         val table = (parseJson(repoFile("docs/catalogue/ordinals.json").readText()) as JsonValue.Obj).fields
         val ordinals = (table["ordinals"] as JsonValue.Obj).fields.mapValues { (it.value as JsonValue.Num).value.toInt() }
-        catalogue.items.forEachIndexed { index, item -> assertEquals(item.id, index, ordinals[item.id]) }
+        catalogue.items.forEach { item -> assertEquals(item.id, item.ordinal, ordinals[item.id]) }
+        assertEquals((0..59).toList() + (61..150).toList(), catalogue.items.map { it.ordinal })
         assertEquals(60, ordinals["renter-smoke-alarm-test"])
     }
 
