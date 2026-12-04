@@ -22,6 +22,8 @@ data class TodayGroups(
     val comingUp: List<Reminder>,
 ) {
     val isEmpty: Boolean get() = now.isEmpty() && laterToday.isEmpty() && comingUp.isEmpty()
+    /** Nothing due now or later today. Coming-up items on later days do not change this. */
+    val noneDueToday: Boolean get() = now.isEmpty() && laterToday.isEmpty()
 
     companion object {
         fun of(reminders: List<Reminder>, now: Long, zone: ZoneId): TodayGroups {

@@ -191,13 +191,18 @@ fun TodayScreen(
             item(key = "h-coming") { SectionHeading(stringResource(R.string.today_coming_up)) }
             items(groups.comingUp, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete) }
         }
-        if (groups.isEmpty) {
+        if (groups.noneDueToday) {
             item {
-                Text(
-                    stringResource(R.string.today_empty),
-                    color = DoLook.Secondary,
-                    modifier = Modifier.padding(16.dp),
-                )
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.today_empty), color = DoLook.Secondary)
+                    val next = groups.comingUp.firstOrNull()
+                    if (next != null) {
+                        Text(
+                            stringResource(R.string.today_next, next.title, nextDueDay(next.dueAt, now, zone, deviceLocale())),
+                            color = DoLook.Secondary,
+                        )
+                    }
+                }
             }
         }
         item { Spacer(Modifier.padding(40.dp)) }
@@ -458,4 +463,15 @@ fun whenLine(at: Long, now: Long, zone: ZoneId, is24Hour: Boolean, locale: Local
         else -> DateTimeFormatter.ofPattern(if (date.year == today.year) "EEE d MMM" else "EEE d MMM yyyy", locale).format(zoned) + ","
     }
     return "$day $time"
+}
+
+/** Day label for "Next: <title>, <day>" on the Today empty state. */
+fun nextDueDay(at: Long, now: Long, zone: ZoneId, locale: Locale): String {
+    val date = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
+    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    return when {
+        date == today.plusDays(1) -> "Tomorrow"
+        date.isAfter(today) && !date.isAfter(today.plusDays(6)) -> DateTimeFormatter.ofPattern("EEEE", locale).format(date)
+        else -> DateTimeFormatter.ofPattern(if (date.year == today.year) "EEE d MMM" else "EEE d MMM yyyy", locale).format(date)
+    }
 }
