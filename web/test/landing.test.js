@@ -112,10 +112,11 @@ test('rules: no ADHD, body doubling or health claims anywhere, meta and alt text
   assert.equal(banned.test(SITE.ogImageAlt), false);
 });
 
-test('rules: the home page has no prices, mentions no ads, and markets no widget, sharing or Gemini', () => {
+test('rules: the home page has no prices, promises nothing about ads, and markets no widget, sharing or Gemini', () => {
   const t = readable(home);
   assert.equal(/\$\s?\d|A\$|AUD|USD|\d+\.\d\d\b/.test(t), false, 'no price');
-  assert.ok(text(main).includes('No ads, ever.'));
+  // Sponsored links are a planned revenue line (pricing decision, item 10), so no ad promise.
+  assert.equal(/no ads|ad-free|ads, ever/i.test(text(main)), false);
   assert.ok(text(main).includes('Free to download.'));
   assert.ok(text(main).includes('Do Unlimited is an optional yearly subscription on Google Play.'));
   assert.equal(/widget|Gemini|share (it )?to Do|anything you share|share your list/i.test(t), false);

@@ -206,7 +206,7 @@ export function homePage(model) {
 ${storeBadges()}
 <a class="btn btn-outline btn-lg" href="#stuff">See the stuff people forget</a>
 </div>
-<p class="small">For Android phones. Free to download, no ads.</p>
+<p class="small">For Android phones. Free to download.</p>
 </section>
 <nav class="wrap journey" aria-label="How to get started">
 <ol>
@@ -264,7 +264,7 @@ ${pillars.map((p) => html`<div class="pillar"><span class="chip ${p.cls}">${p.ch
 <div class="wrap section">
 <div class="price-copy">
 <h2 id="price-h" class="display h-section" data-pricing-line>Free to download. Stuff You Should Do is always free. Do Unlimited is an optional yearly subscription on Google Play.</h2>
-<p>No ads, ever. See Google Play for the Unlimited price where you are. If you stop paying, your reminders keep nagging.</p>
+<p>See Google Play for the Unlimited price where you are. If you stop paying, your reminders keep nagging.</p>
 </div>
 ${storeBadges()}
 </div>
