@@ -110,7 +110,7 @@ The competitor scan found that affiliate links on cheap consumables earn little 
 
 ## 5. Business model (decided 27 Nov 2026)
 
-- No display ads, ever. Freemium.
+- No display ads, ever (no banner or pop-up ads, no ad SDK). Labelled sponsored links on Stuff You Should Do jobs are a later revenue line, not a "no ads" promise. See PR #36 and `docs/decisions/2026-12-05-sponsored-links-app-and-play.md`. Freemium.
 - Free: the whole app, all AI features, the catalogue, up to **5 active reminders** (the only limit; the repeating cap of 2 is dropped).
 - Paid: unlimited. Annual subscription only, **A$3.99 the first year, then A$9.99 a year**, auto-renewing. No lifetime option at launch.
 - A lapsed subscription never stops existing reminders; it only blocks adding beyond 5 active.
