@@ -214,6 +214,42 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
         addPlans(service.plan(items, emptyMap()))
     }
 
+    /**
+     * Spec 11b: the ticked jobs from the Catalogue tab or the Today card, each already at its
+     * chosen frequency, with the dates picked for date jobs. One batch, so first dues spread as
+     * in Spec 11 section D. The new ids are kept for the "N reminders added" Undo.
+     */
+    fun addPicked(items: List<LocalItem>, dates: Map<String, LocalDate>, from: CardKind? = null) {
+        if (items.isEmpty()) return
+        if (from != null) service.updateSuggestions { SuggestionPolicy.followed(it, from) }
+        val plans = service.plan(items, dates)
+        viewModelScope.launch {
+            val result = service.add(plans)
+            if (result.ids.isNotEmpty()) lastAdded = result.ids
+            refreshCard()
+        }
+    }
+
+    /** Spec 11b: ids from the last "Add N reminders", for its Undo; null once shown. */
+    var lastAdded by mutableStateOf<List<Long>?>(null)
+
+    /** Spec 11b: the title and ids of the last removed job, for its Undo; null once shown. */
+    var lastRemoved by mutableStateOf<Pair<String, List<Long>>?>(null)
+
+    fun undoAdd(ids: List<Long>) {
+        viewModelScope.launch {
+            service.actions.undoAdd(ids)
+            refreshCard()
+        }
+    }
+
+    fun undoRemove(ids: List<Long>) {
+        viewModelScope.launch {
+            service.actions.undoRemove(ids)
+            refreshCard()
+        }
+    }
+
     /** Spec 17: each topic's example sources, for the Catalogue tab. */
     fun topicSources(): Map<String, com.evansappstudio.doapp.catalogue.TopicSources> = service.catalogue.topicSources
 
@@ -223,8 +259,10 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Soft delete, so it can be restored. */
     fun remove(itemId: String) {
+        val title = itemsState.value.firstOrNull { it.id == itemId }?.title
         viewModelScope.launch {
-            service.remove(itemId)
+            val ids = service.actions.removeIds(itemId)
+            if (ids.isNotEmpty() && title != null) lastRemoved = title to ids
             refreshCard()
         }
     }

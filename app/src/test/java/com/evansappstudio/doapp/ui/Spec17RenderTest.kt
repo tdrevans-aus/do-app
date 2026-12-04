@@ -10,6 +10,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.dp
 import com.evansappstudio.doapp.catalogue.CatalogueFilter
 import com.evansappstudio.doapp.catalogue.CatalogueInterval
@@ -51,7 +53,13 @@ class Spec17RenderTest {
         CatalogueParser.parse(file.readText()).catalogue
     }
 
-    private val smokeChip = "How often for Test the smoke alarms: Every month. Tap to change."
+    private val smokeChip = "How often for Test the smoke alarms: Every month"
+
+    /** Spec 11b: moves a frequency slider to [key]'s stop among [itemId]'s choices. */
+    private fun slideTo(said: String, itemId: String, key: String) {
+        val stop = catalogue.item(itemId)!!.choices.indexOf(key).toFloat()
+        compose.onNodeWithContentDescription(said).performSemanticsAction(SemanticsActions.SetProgress) { it(stop) }
+    }
     private val smokeNote by lazy { catalogue.item("home-smoke-alarm-test")!!.recommendNote!! }
 
     // AT-3 on the import screen: the default, a less-often choice with its note, and nothing added without Add.
@@ -72,11 +80,10 @@ class Spec17RenderTest {
         }
         compose.onNodeWithContentDescription(smokeChip).assertExists().assertHeightIsAtLeast(48.dp)
         compose.onNodeWithText(smokeNote).assertDoesNotExist()
-        compose.onNodeWithContentDescription(smokeChip).performClick()
-        compose.onNodeWithText("✓ Every month").assertExists()
-        compose.onNodeWithText("Every 3 months").assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithText("Every month").assertExists()
+        slideTo(smokeChip, "home-smoke-alarm-test", "3months")
         assertEquals("3months", frequencies["home-smoke-alarm-test"])
-        compose.onNodeWithContentDescription("How often for Test the smoke alarms: Every 3 months. Tap to change.").assertExists()
+        compose.onNodeWithContentDescription("How often for Test the smoke alarms: Every 3 months").assertExists()
         compose.onNodeWithText(smokeNote).assertExists()
         // Nothing is added until Add.
         assertTrue(adds.isEmpty())
@@ -99,7 +106,9 @@ class Spec17RenderTest {
                 )
             }
         }
-        compose.onNodeWithContentDescription("How often for Test the smoke alarms: Every 6 months. Tap to change.").assertExists()
+        // Spec 11b: the slider shows once the row is ticked, on the code's choice.
+        compose.onNodeWithText("Test the smoke alarms").performClick()
+        compose.onNodeWithContentDescription("How often for Test the smoke alarms: Every 6 months").assertExists()
         compose.onNodeWithText(smokeNote).assertExists()
     }
 
@@ -117,10 +126,12 @@ class Spec17RenderTest {
                 )
             }
         }
-        val chip = "How often for Test electrical safety switches (RCD/GFCI): Every 3 months. Tap to change."
-        compose.onNodeWithContentDescription(chip).assertHeightIsAtLeast(48.dp).performClick()
-        compose.onNode(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Selected, true)).assertExists()
-        compose.onNodeWithText("Every month").performClick()
+        val chip = "How often for Test electrical safety switches (RCD/GFCI): Every 3 months"
+        // Spec 11b: the slider appears once the row is ticked.
+        compose.onNodeWithContentDescription(chip).assertDoesNotExist()
+        compose.onNodeWithText("Test electrical safety switches (RCD/GFCI)").performClick()
+        compose.onNodeWithContentDescription(chip).assertHeightIsAtLeast(48.dp)
+        slideTo(chip, "home-safety-switch-test", "month")
         assertEquals("month", frequencies["home-safety-switch-test"])
         compose.onNodeWithText(catalogue.item("home-safety-switch-test")!!.recommendNote!!).assertDoesNotExist()
     }

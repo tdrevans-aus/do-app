@@ -48,10 +48,23 @@ class CatalogueActions(
      * Soft-deletes every live catalogue job made from [itemId]. Returns how many. Spec 17
      * section E: a job renamed into one of the person's own Dos is never removed from here.
      */
-    suspend fun remove(itemId: String, actor: Actor = Actor.USER): Int {
-        val rows = dao().all().filter { it.catalogueJob && it.templateId == itemId }
+    suspend fun remove(itemId: String, actor: Actor = Actor.USER): Int = removeIds(itemId, actor).size
+
+    /** As [remove], returning the removed reminder ids (for Undo, Spec 11b). */
+    suspend fun removeIds(itemId: String, actor: Actor = Actor.USER): List<Long> {
+        val rows = dao().all().filter { it.deletedAt == null && it.catalogueJob && it.templateId == itemId }
         rows.forEach { commands().delete(Origin(actor, ReminderSource.CATALOGUE, sourceId = itemId), it.id) }
-        return rows.size
+        return rows.map { it.id }
+    }
+
+    /** Spec 11b Undo after "Add N reminders": soft-deletes just those new rows. */
+    suspend fun undoAdd(ids: List<Long>, actor: Actor = Actor.USER) {
+        ids.forEach { commands().delete(Origin(actor, ReminderSource.CATALOGUE), it) }
+    }
+
+    /** Spec 11b Undo after removing an added job: restores those soft-deleted rows. */
+    suspend fun undoRemove(ids: List<Long>, actor: Actor = Actor.USER) {
+        ids.forEach { commands().restore(Origin(actor, ReminderSource.CATALOGUE), it) }
     }
 
     /** Item ids with at least one non-deleted catalogue job (Spec 17: renamed jobs do not count). */

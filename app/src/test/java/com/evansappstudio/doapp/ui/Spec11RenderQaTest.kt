@@ -71,7 +71,9 @@ class Spec11RenderQaTest {
         compose.onNodeWithText("Coming up this time of year").assertExists()
         compose.onNodeWithText("Not now").assertHeightIsAtLeast(48.dp).performClick()
         compose.onNodeWithText("Stop suggesting").assertHeightIsAtLeast(48.dp).performClick()
-        compose.onNodeWithText("Add").performClick()
+        // Spec 11b: tick the job, then the one "Add 1 reminder".
+        compose.onNodeWithText("Sort out school and childcare forms").performClick()
+        compose.onNodeWithText("Add 1 reminder").performClick()
         assertEquals(1, notNow)
         assertEquals(1, stop)
         assertEquals(listOf("kids-school-forms"), added)
@@ -86,18 +88,14 @@ class Spec11RenderQaTest {
     }
 
     @Test
-    fun todayCardAddButtonsSayWhatTheyAdd() {
-        // QA: fails until each "Add" button on the card names its item for TalkBack (two items read as "Add", "Add").
+    fun todayCardRowsAreCheckboxesThatNameTheirJob() {
+        // Spec 11b: no per-row Add buttons; each job is a checkbox row read with its title.
         val card = SuggestionCard(CardKind.HEAD_START, items.filter { it.id in setOf("home-smoke-alarm-test", "car-tyre-pressure") })
         compose.setContent { TodayCard(card = card, doneTitle = null, onAdd = { _, _ -> }, onOpenCatalogue = {}, onNotNow = {}, onStop = {}) }
-        val nodes = compose.onAllNodes(
-            androidx.compose.ui.test.hasClickAction() and androidx.compose.ui.test.hasText("Add"),
-        ).fetchSemanticsNodes()
-        assertEquals(2, nodes.size)
-        nodes.forEach { node ->
-            val said = (node.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }.orEmpty() +
-                node.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }.orEmpty()).joinToString(" ")
-            assertTrue("button reads only \"$said\"", card.items.any { said.contains(it.title) })
+        assertEquals(0, compose.onAllNodes(androidx.compose.ui.test.hasClickAction() and androidx.compose.ui.test.hasText("Add")).fetchSemanticsNodes().size)
+        card.items.forEach { item ->
+            compose.onNode(androidx.compose.ui.test.hasText(item.title) and androidx.compose.ui.test.isToggleable(), useUnmergedTree = false).assertExists()
         }
+        compose.onNodeWithText("Nothing checked").assertExists()
     }
 }

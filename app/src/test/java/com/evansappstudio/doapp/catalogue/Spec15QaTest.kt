@@ -211,15 +211,14 @@ class Spec15QaTest {
      * and bug 1 returns) fails here.
      */
     @Test
-    fun theAppHostsTheViewModelsDateQueueOutsideTheCard() {
+    fun theCatalogueTabAndCardAskDatesAtTickTime() {
+        // Spec 11b: dates are asked when a job is ticked, before anything is added, so the
+        // question no longer has to outlive the card. Both pickers hold their own queue.
         fun source(name: String) = listOf("src/main/java/com/evansappstudio/doapp/ui/$name", "app/src/main/java/com/evansappstudio/doapp/ui/$name")
             .map { java.io.File(it) }.first { it.isFile }.readText()
-        val app = source("RemindersUi.kt")
-        assertTrue(Regex("""DateQueueHost\(sysd\.dateQueue\)""").containsMatchIn(app))
-        assertTrue(Regex("""dateQueue = sysd\.dateQueue""").containsMatchIn(app))
-        assertTrue(Regex("""CatalogueScreen\(\s*viewModel = sysd""").containsMatchIn(app))
-        assertTrue(Regex("""dateQueue = viewModel\.dateQueue""").containsMatchIn(source("SysdScreens.kt")))
-        assertTrue(source("SysdViewModel.kt").contains("val dateQueue = DateQueue()"))
+        val screens = source("SysdScreens.kt")
+        assertEquals(2, Regex("""PickerDateQuestions\(askQueue""").findAll(screens).count())
+        assertTrue(Regex("""CatalogueScreen\(\s*viewModel = sysd""").containsMatchIn(source("RemindersUi.kt")))
     }
 
     @Test
@@ -256,52 +255,27 @@ class Spec15QaRenderTest {
         return SuggestionCard(CardKind.HEAD_START, listOf(microchip))
     }
 
-    /** The harness keeps the card up, so the date dialog shows: proves the harness itself works. */
+    /** Spec 11b: Select all ticks the jobs and asks for the date first; nothing is added until "Add N reminders". */
     @Test
-    fun todayCardAddAllAsksForTheDateWhileTheCardStays() {
+    fun todayCardSelectAllAsksForTheDateBeforeAnythingIsAdded() {
         val card = petsHeadStart()
         val added = ArrayList<String>()
+        val dated = ArrayList<String>()
         compose.setContent {
             TodayCard(
                 card = card, doneTitle = null, onAdd = { i, _ -> added += i.id }, onOpenCatalogue = {}, onNotNow = {}, onStop = {},
                 others = { item -> Topics.mates(item, items) },
-                onAddAll = { list -> added += list.map { it.id } },
+                onAddPicked = { list, dates -> added += list.map { it.id }; dated += dates.keys },
             )
         }
-        compose.onNodeWithContentDescription("Add all in Microchip and pet license").performClick()
+        compose.onNodeWithContentDescription("Select all in Microchip and pet license").performClick()
         compose.waitForIdle()
-        assertEquals(listOf("pets-microchip-details"), added)
-        compose.onNodeWithText("Cancel").assertExists()
-    }
-
-    // QA: fails until the Today card's date queue outlives the card (hoist it out of TodayCard)
-    @Test
-    fun headStartAddAllStillAsksForTheDateAfterTheCardGoes() {
-        // As in ReminderApp: any add refreshes the card, and the head start is gone once anything
-        // is added (SuggestionPolicy rule 1), so TodayCard leaves composition with its askQueue.
-        var card by mutableStateOf<SuggestionCard?>(petsHeadStart())
-        val added = ArrayList<String>()
-        // After the fix the app keeps the queue in SysdViewModel and hosts it outside the card
-        // (ReminderApp's DateQueueHost); this wiring mirrors that.
-        val queue = com.evansappstudio.doapp.ui.DateQueue()
-        compose.setContent {
-            card?.let { shown ->
-                TodayCard(
-                    card = shown, doneTitle = null,
-                    onAdd = { i, _ -> added += i.id; card = null },
-                    onOpenCatalogue = {}, onNotNow = {}, onStop = {},
-                    others = { item -> Topics.mates(item, items) },
-                    onAddAll = { list -> added += list.map { it.id }; card = null },
-                    dateQueue = queue,
-                )
-            }
-            com.evansappstudio.doapp.ui.DateQueueHost(queue) { i, _, _ -> added += i.id }
-        }
-        compose.onNodeWithContentDescription("Add all in Microchip and pet license").performClick()
+        assertEquals(emptyList<String>(), added)
+        compose.onNodeWithText("OK").performClick()
         compose.waitForIdle()
-        assertEquals(listOf("pets-microchip-details"), added)
-        // The registration renewal's date must still be asked for.
-        compose.onNodeWithText("Cancel").assertExists()
+        compose.onNodeWithText("Add 2 reminders").performClick()
+        assertEquals(setOf("pets-microchip-details", "pets-council-registration"), added.toSet())
+        assertEquals(listOf("pets-council-registration"), dated)
     }
 
     // QA: fails until a topic's revealed jobs come after its "N more" button (TalkBack and reading order)
@@ -328,8 +302,8 @@ class Spec15QaRenderTest {
             }
         }
         compose.onNodeWithContentDescription("Show 1 more job in Air conditioning").assertExists()
-        compose.onNodeWithContentDescription("Add all in Air conditioning").assertExists()
-        // A topic with everything added cannot "Add all" again.
-        compose.onNodeWithContentDescription("Add all in Smoke alarms").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Select all in Air conditioning").assertExists()
+        // Spec 11b: a topic with everything added has nothing left to select.
+        compose.onNodeWithContentDescription("Select all in Smoke alarms").assertIsNotEnabled()
     }
 }

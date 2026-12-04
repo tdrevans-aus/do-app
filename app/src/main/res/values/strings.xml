@@ -203,7 +203,7 @@
     <string name="sysd_card_stop">Stop suggesting</string>
     <string name="sysd_related_line">Related:</string>
     <!-- Spec 17: how often, sources, and catalogue always free. -->
-    <string name="sysd_how_often_named">How often for %2$s: %1$s. Tap to change.</string>
+    <string name="sysd_how_often_named">How often for %2$s: %1$s</string>
     <string name="sysd_sources">Sources</string>
     <string name="sysd_sources_named">Show sources for %1$s</string>
     <string name="sysd_sources_hide_named">Hide sources for %1$s</string>
@@ -240,12 +240,20 @@
         <item quantity="one">Show %1$d more job in %2$s</item>
         <item quantity="other">Show %1$d more jobs in %2$s</item>
     </plurals>
-    <string name="sysd_topic_hide">Hide</string>
+    <string name="sysd_topic_hide">Hide jobs</string>
     <string name="sysd_topic_hide_named">Hide the other jobs in %1$s</string>
-    <string name="sysd_add_all">Add all</string>
-    <string name="sysd_add_all_named">Add all in %1$s</string>
-    <string name="sysd_tick_all">Check all</string>
-    <string name="sysd_tick_all_named">Check all in %1$s</string>
+    <string name="sysd_select_all">Select all</string>
+    <string name="sysd_select_all_named">Select all in %1$s</string>
+    <string name="sysd_clear">Clear</string>
+    <string name="sysd_clear_named">Clear selection in %1$s</string>
+    <string name="sysd_remove_title">Remove "%1$s"?</string>
+    <string name="sysd_remove_body">It comes off your list. You can undo this.</string>
+    <string name="sysd_remove_confirm">Remove</string>
+    <string name="sysd_removed_named">Removed %1$s</string>
+    <plurals name="sysd_added_n">
+        <item quantity="one">%1$d reminder added</item>
+        <item quantity="other">%1$d reminders added</item>
+    </plurals>
     <!-- Spec 12: capture surfaces -->
     <string name="add_field_label">What needs doing?</string>
     <string name="share_target_label">Add to Do</string>

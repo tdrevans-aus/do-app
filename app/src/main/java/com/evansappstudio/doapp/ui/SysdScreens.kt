@@ -20,9 +20,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -53,10 +52,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -82,6 +84,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 // --- Shared pieces -------------------------------------------------------------
 
@@ -128,49 +131,55 @@ private fun everyText(every: Int, unit: RepeatUnit): String = when (unit) {
 }
 
 /**
- * Spec 17 section B2: the item's frequency as a tappable chip ("Every month"). Tapping it
- * offers the item's choices; [onChoose] gets the key. The item's recommendNote shows under it
- * when a less-often choice than the default is picked. The chosen keys live in the caller's
- * map (the view model's, so a rotation keeps them); the open menu is saved too. An item with
- * no choices (an older catalogue file) shows its interval as plain text.
+ * Spec 11b section B: how often, as a slider with one stop per key in the item's `choices`
+ * (most often first). It starts on `every`, or on [chosen] when that is still a choice. The
+ * label is the frequency table's own words ("Every month"). The recommendNote shows when a
+ * less-often stop than the default is chosen. An item with fewer than two choices shows its
+ * label as plain text and no slider. Shown only once a row is ticked.
  */
 @Composable
-fun FrequencyChip(item: LocalItem, chosen: String?, onChoose: (String) -> Unit, modifier: Modifier = Modifier) {
+fun FrequencySlider(item: LocalItem, chosen: String?, onChoose: (String) -> Unit, modifier: Modifier = Modifier) {
     val key = FrequencyChoice.current(item.item, chosen)
-    val frequency = Frequencies.byKey(key)
-    if (frequency == null || !FrequencyChoice.offers(item.item)) {
-        Text(intervalText(item), style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary, modifier = modifier)
+    val frequency = Frequencies.byKey(key) ?: return
+    val stops = item.item.choices.mapNotNull { Frequencies.byKey(it) }
+    if (stops.size < 2 || !FrequencyChoice.offers(item.item)) {
+        Text(frequency.label, style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary, modifier = modifier)
         return
     }
-    var open by rememberSaveable(item.id) { mutableStateOf(false) }
-    val label = frequencyLabel(frequency)
-    val said = stringResource(R.string.sysd_how_often_named, label, item.title)
+    val index = stops.indexOfFirst { it.key == frequency.key }.coerceAtLeast(0)
+    val said = stringResource(R.string.sysd_how_often_named, frequency.label, item.title)
     Column(modifier = modifier) {
-        Box {
-            AssistChip(
-                onClick = { open = true },
-                label = { Text(label + " \u25BE") },
-                modifier = Modifier
-                    .heightIn(min = DoLook.MinTouch)
-                    .semantics {
-                        contentDescription = said
-                        role = Role.Button
-                    },
-            )
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                item.item.choices.mapNotNull { Frequencies.byKey(it) }.forEach { choice ->
-                    val choiceLabel = frequencyLabel(choice)
-                    val isOn = choice.key == key
-                    DropdownMenuItem(
-                        text = { Text((if (isOn) "\u2713 " else "") + choiceLabel) },
-                        onClick = {
-                            onChoose(choice.key)
-                            open = false
-                        },
-                        modifier = Modifier.heightIn(min = DoLook.MinTouch).semantics { selected = isOn },
+        Text(frequency.label, style = MaterialTheme.typography.bodyMedium, color = DoLook.Ink)
+        // A 48dp target with the job and the current label read together (Spec 11b section B).
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = DoLook.MinTouch)
+                // One TalkBack stop: the job, the current label, and the stops to move between.
+                .clearAndSetSemantics {
+                    contentDescription = said
+                    stateDescription = frequency.label
+                    progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(
+                        index.toFloat(), 0f..(stops.size - 1).toFloat(), (stops.size - 2).coerceAtLeast(0),
                     )
-                }
-            }
+                    setProgress { value ->
+                        val stop = stops[value.roundToInt().coerceIn(stops.indices)]
+                        if (stop.key != frequency.key) onChoose(stop.key)
+                        true
+                    }
+                },
+        ) {
+            Slider(
+                value = index.toFloat(),
+                onValueChange = { value ->
+                    val stop = stops[value.roundToInt().coerceIn(stops.indices)]
+                    if (stop.key != frequency.key) onChoose(stop.key)
+                },
+                valueRange = 0f..(stops.size - 1).toFloat(),
+                steps = (stops.size - 2).coerceAtLeast(0),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         FrequencyChoice.note(item.item, chosen)?.let { note ->
             Text(note, style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
@@ -250,20 +259,20 @@ fun NeedsDateDialog(initial: LocalDate?, onPicked: (LocalDate?) -> Unit) {
 
 private val dateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
 
+/** Title and, where asked, the why. Spec 11b: never the interval (the slider says how often). */
 @Composable
-private fun ItemText(item: LocalItem, showWhy: Boolean, modifier: Modifier = Modifier, showInterval: Boolean = true) {
+private fun ItemText(item: LocalItem, showWhy: Boolean, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(item.title, style = MaterialTheme.typography.titleSmall, color = DoLook.Ink)
         if (showWhy && item.why.isNotEmpty()) {
             Text(item.why, style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
         }
-        if (showInterval) Text(intervalText(item), style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
     }
 }
 
 /**
- * Spec 15: under a topic line with more than one job, "N more" (or Hide) and an
- * all-in-topic button ("Tick all" on step 4, "Add all" elsewhere). The count is computed.
+ * Spec 15 and 11b: under a topic line with more than one job, "+N more" (or "Hide jobs") and
+ * a Select all / Clear text toggle. The count is computed.
  */
 @Composable
 private fun TopicActions(
@@ -271,8 +280,7 @@ private fun TopicActions(
     more: Int,
     open: Boolean,
     onToggle: () -> Unit,
-    allLabel: String,
-    allSaid: String,
+    allSelected: Boolean,
     allEnabled: Boolean,
     onAll: () -> Unit,
     modifier: Modifier = Modifier,
@@ -282,6 +290,8 @@ private fun TopicActions(
     } else {
         pluralStringResource(R.plurals.sysd_topic_more_named, more, more, name)
     }
+    val allLabel = stringResource(if (allSelected) R.string.sysd_clear else R.string.sysd_select_all)
+    val allSaid = stringResource(if (allSelected) R.string.sysd_clear_named else R.string.sysd_select_all_named, name)
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         TextButton(
             onClick = onToggle,
@@ -583,7 +593,7 @@ private fun PicksContent(
 
 /**
  * Spec 15: one topic on step 4. The lead's row; when the topic has more jobs, "N more"
- * opens them (each with its own tick) and "Tick all" ticks every job in the topic. A job
+ * opens them (each with its own tick) and "Select all" ticks every job in the topic. A job
  * that needs a date is ticked once its date is picked ([onAskDates], one at a time).
  */
 @Composable
@@ -617,19 +627,23 @@ fun PickTopicLine(
         )
         if (line.others.isNotEmpty()) {
             // Revealed jobs follow the button that revealed them (TalkBack order).
+            val allSelected = line.items.all { ticked[it.id] == true }
             TopicActions(
                 name = line.name,
                 more = line.others.size,
                 open = open,
                 onToggle = { onOpen(!open) },
-                allLabel = stringResource(R.string.sysd_tick_all),
-                allSaid = stringResource(R.string.sysd_tick_all_named, line.name),
-                allEnabled = line.items.any { ticked[it.id] != true },
+                allSelected = allSelected,
+                allEnabled = true,
                 onAll = {
-                    val waiting = line.items.filter { ticked[it.id] != true }
-                    waiting.filter { !it.item.needsDate || dates[it.id] != null }.forEach { ticked[it.id] = true }
-                    onAskDates(waiting.filter { it.item.needsDate && dates[it.id] == null }.map { it.id })
-                    onOpen(true)
+                    if (allSelected) {
+                        line.items.forEach { ticked[it.id] = false }
+                    } else {
+                        val waiting = line.items.filter { ticked[it.id] != true }
+                        waiting.filter { !it.item.needsDate || dates[it.id] != null }.forEach { ticked[it.id] = true }
+                        onAskDates(waiting.filter { it.item.needsDate && dates[it.id] == null }.map { it.id })
+                        onOpen(true)
+                    }
                 },
                 modifier = Modifier.padding(start = 56.dp),
             )
@@ -651,8 +665,12 @@ fun PickTopicLine(
     }
 }
 
+/**
+ * Spec 11b section A: every job is a tickbox row. Once ticked, a repeating job shows its
+ * frequency slider and a date job its date. An [added] job is shown ticked and labelled Added.
+ */
 @Composable
-private fun PickRow(
+internal fun PickRow(
     item: LocalItem,
     ticked: Boolean,
     date: LocalDate?,
@@ -661,34 +679,207 @@ private fun PickRow(
     modifier: Modifier = Modifier,
     frequency: String? = null,
     onFrequency: (String) -> Unit = {},
+    added: Boolean = false,
+    showWhy: Boolean = false,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .toggleable(value = ticked, role = Role.Checkbox, onValueChange = { onToggle() })
-            .heightIn(min = DoLook.MinTouch)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Checkbox(checked = ticked, onCheckedChange = null, modifier = Modifier.padding(12.dp))
-        Column(modifier = Modifier.weight(1f).padding(top = 8.dp)) {
-            ItemText(item, showWhy = false, showInterval = false)
-            // Spec 17: how often, as a chip that offers the item's choices.
-            FrequencyChip(item, frequency, onFrequency)
-            if (item.item.needsDate) {
-                if (date != null && ticked) {
+    val addedSaid = stringResource(R.string.sysd_added_item)
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = ticked || added, role = Role.Checkbox, onValueChange = { onToggle() })
+                .heightIn(min = DoLook.MinTouch)
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .then(if (added) Modifier.semantics { stateDescription = addedSaid } else Modifier),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Checkbox(checked = ticked || added, onCheckedChange = null, modifier = Modifier.padding(12.dp))
+            Column(modifier = Modifier.weight(1f).padding(top = 8.dp)) {
+                ItemText(item, showWhy = showWhy)
+                if (added) {
+                    Text(addedSaid, style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
+                } else if (item.item.needsDate && !(date != null && ticked)) {
+                    Text(stringResource(R.string.sysd_needs_date), style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
+                }
+            }
+        }
+        if (ticked && !added) {
+            Column(modifier = Modifier.padding(start = 56.dp, end = 16.dp)) {
+                if (item.item.needsDate && date != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.sysd_due_on, dateFormat.format(date)), style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = onChangeDate, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
                             Text(stringResource(R.string.sysd_change_date))
                         }
                     }
-                } else {
-                    Text(stringResource(R.string.sysd_needs_date), style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
                 }
+                // Spec 11b section B: the only place the picker says how often.
+                FrequencySlider(item, frequency, onFrequency)
             }
         }
     }
+}
+
+/**
+ * Spec 11b: ticks, chosen frequencies and picked dates for a picker that confirms with one
+ * "Add N reminders" (the Catalogue tab and the Today card). Kept across a rotation.
+ */
+class PickerState(
+    val ticks: androidx.compose.runtime.snapshots.SnapshotStateMap<String, Boolean>,
+    val frequencies: androidx.compose.runtime.snapshots.SnapshotStateMap<String, String>,
+    val dates: androidx.compose.runtime.snapshots.SnapshotStateMap<String, LocalDate>,
+) {
+    fun chosen(items: List<LocalItem>, added: Set<String>): List<LocalItem> =
+        items.distinctBy { it.id }.filter { ticks[it.id] == true && it.id !in added }
+
+    fun clear(ids: Collection<String>) {
+        ids.forEach {
+            ticks.remove(it)
+            frequencies.remove(it)
+            dates.remove(it)
+        }
+    }
+}
+
+@Composable
+fun rememberPickerState(): PickerState {
+    val ticks = rememberSaveable(saver = topicSaver) { mutableStateMapOf() }
+    val frequencies = rememberSaveable(saver = stringMapSaver) { mutableStateMapOf() }
+    val dates = rememberSaveable(saver = dateMapSaver) { mutableStateMapOf() }
+    return remember(ticks, frequencies, dates) { PickerState(ticks, frequencies, dates) }
+}
+
+private val stringMapSaver = androidx.compose.runtime.saveable.Saver<
+    androidx.compose.runtime.snapshots.SnapshotStateMap<String, String>, ArrayList<String>,
+    >(
+    save = { map -> ArrayList(map.entries.map { it.key + "=" + it.value }) },
+    restore = { pairs -> mutableStateMapOf<String, String>().apply { pairs.forEach { val (k, v) = it.split('=', limit = 2); put(k, v) } } },
+)
+
+private val dateMapSaver = androidx.compose.runtime.saveable.Saver<
+    androidx.compose.runtime.snapshots.SnapshotStateMap<String, LocalDate>, ArrayList<String>,
+    >(
+    save = { map -> ArrayList(map.entries.map { it.key + "=" + it.value.toEpochDay() }) },
+    restore = { pairs ->
+        mutableStateMapOf<String, LocalDate>().apply {
+            pairs.forEach { val (k, v) = it.split('=', limit = 2); put(k, LocalDate.ofEpochDay(v.toLong())) }
+        }
+    },
+)
+
+/**
+ * One topic with ticks for the confirm-to-add pickers (Spec 11b). Added jobs show ticked; tapping
+ * one asks [onRemoveAsk]. A date job asks for its date ([onAskDates]) before it is ticked.
+ */
+@Composable
+private fun PickerTopic(
+    name: String,
+    lead: LocalItem,
+    others: List<LocalItem>,
+    state: PickerState,
+    added: Set<String>,
+    open: Boolean,
+    onOpen: (Boolean) -> Unit,
+    onAskDates: (List<LocalItem>) -> Unit,
+    onRemoveAsk: (LocalItem) -> Unit,
+    showWhy: Boolean,
+) {
+    fun toggle(item: LocalItem) {
+        when {
+            item.id in added -> onRemoveAsk(item)
+            state.ticks[item.id] == true -> state.ticks[item.id] = false
+            item.item.needsDate && state.dates[item.id] == null -> onAskDates(listOf(item))
+            else -> state.ticks[item.id] = true
+        }
+    }
+    @Composable
+    fun row(item: LocalItem, modifier: Modifier = Modifier) = PickRow(
+        item = item,
+        ticked = state.ticks[item.id] == true,
+        date = state.dates[item.id],
+        onToggle = { toggle(item) },
+        onChangeDate = { onAskDates(listOf(item)) },
+        modifier = modifier,
+        frequency = state.frequencies[item.id],
+        onFrequency = { state.frequencies[item.id] = it },
+        added = item.id in added,
+        showWhy = showWhy,
+    )
+    Column {
+        if (others.isNotEmpty()) {
+            Text(name, style = MaterialTheme.typography.labelMedium, color = DoLook.Secondary, modifier = Modifier.padding(start = 12.dp).semantics { heading() })
+        }
+        row(lead)
+        if (others.isNotEmpty()) {
+            val pickable = (listOf(lead) + others).filter { it.id !in added }
+            val allSelected = pickable.isNotEmpty() && pickable.all { state.ticks[it.id] == true }
+            TopicActions(
+                name = name,
+                more = others.size,
+                open = open,
+                onToggle = { onOpen(!open) },
+                allSelected = allSelected,
+                allEnabled = pickable.isNotEmpty(),
+                onAll = {
+                    if (allSelected) {
+                        pickable.forEach { state.ticks[it.id] = false }
+                    } else {
+                        pickable.filter { !it.item.needsDate || state.dates[it.id] != null }.forEach { state.ticks[it.id] = true }
+                        onAskDates(pickable.filter { it.item.needsDate && state.dates[it.id] == null && state.ticks[it.id] != true })
+                        onOpen(true)
+                    }
+                },
+                modifier = Modifier.padding(start = 48.dp),
+            )
+            if (open) others.forEach { row(it, Modifier.padding(start = 16.dp)) }
+        }
+    }
+}
+
+/** Asks for the first queued job's date; a picked date ticks the job, cancel leaves it unticked. */
+@Composable
+private fun PickerDateQuestions(queue: String, items: List<LocalItem>, picker: PickerState, onQueue: (String) -> Unit) {
+    val id = queueOf(queue).firstOrNull() ?: return
+    val item = items.firstOrNull { it.id == id }
+    if (item == null) {
+        onQueue(queueOf(queue).drop(1).joinToString(","))
+        return
+    }
+    androidx.compose.runtime.key(id) {
+        NeedsDateDialog(picker.dates[id]) { picked ->
+            onQueue(queueOf(queue).filter { it != id }.joinToString(","))
+            if (picked != null) {
+                picker.dates[id] = picked
+                picker.ticks[id] = true
+            }
+        }
+    }
+}
+
+/** The sticky confirm: "Add N reminders", or a disabled "Nothing checked". */
+@Composable
+private fun AddBar(count: Int, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(color = DoLook.Surface, modifier = modifier.fillMaxWidth()) {
+        Button(
+            onClick = onAdd,
+            enabled = count > 0,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = DoLook.MinTouch),
+        ) {
+            Text(if (count == 0) stringResource(R.string.sysd_nothing_ticked) else pluralStringResource(R.plurals.sysd_add_n, count, count))
+        }
+    }
+}
+
+/** Unticking an added job: confirm, then it is soft-deleted (Undo is on the snackbar). */
+@Composable
+private fun RemoveDialog(item: LocalItem, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sysd_remove_title, item.title)) },
+        text = { Text(stringResource(R.string.sysd_remove_body)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.sysd_remove_confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 // --- Catalogue tab -------------------------------------------------------------
@@ -700,22 +891,23 @@ fun CatalogueScreen(
     onAdd: (LocalItem, LocalDate?) -> Unit,
     onRemove: (LocalItem) -> Unit,
     padding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(),
-    onAddAll: (List<LocalItem>) -> Unit = { list -> list.forEach { onAdd(it, null) } },
+    onAddPicked: (List<LocalItem>, Map<String, LocalDate>) -> Unit = { list, dates -> list.forEach { onAdd(it, dates[it.id]) } },
     /** Spec 16: "Enter a code from the website". */
     onEnterCode: (() -> Unit)? = null,
 ) {
     val items by viewModel.items.collectAsStateValue()
     val added by viewModel.added.collectAsStateValue()
-    // The app hosts the view model's date queue (DateQueueHost in ReminderApp), so it survives a rotation.
     CatalogueContent(
-        items, added, onAdd, onRemove, padding, onAddAll,
-        dateQueue = viewModel.dateQueue,
+        items, added, onAdd, onRemove, padding, onAddPicked,
         onEnterCode = onEnterCode,
         sources = viewModel.topicSources(),
     )
 }
 
-/** The Catalogue tab's content, without the view model (Spec 15 render tests use it directly). */
+/**
+ * The Catalogue tab's content, without the view model (render tests use it directly).
+ * Spec 11b: tickbox rows, Select all / Clear per topic, and one sticky "Add N reminders".
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogueContent(
@@ -724,9 +916,7 @@ fun CatalogueContent(
     onAdd: (LocalItem, LocalDate?) -> Unit,
     onRemove: (LocalItem) -> Unit,
     padding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(),
-    onAddAll: (List<LocalItem>) -> Unit = { list -> list.forEach { onAdd(it, null) } },
-    /** Where date questions go. Null: kept and shown here (tests); the app passes the view model's. */
-    dateQueue: DateQueue? = null,
+    onAddPicked: (List<LocalItem>, Map<String, LocalDate>) -> Unit = { list, dates -> list.forEach { onAdd(it, dates[it.id]) } },
     /** Spec 16: "Enter a code from the website"; hidden when null. */
     onEnterCode: (() -> Unit)? = null,
     /** Spec 17: each topic's example sources, by topic id. */
@@ -735,8 +925,11 @@ fun CatalogueContent(
     var query by rememberSaveable { mutableStateOf("") }
     val sourcesOpen = rememberSaveable(saver = topicSaver) { mutableStateMapOf() }
     var area by rememberSaveable { mutableStateOf<String?>(null) }
-    val queue = dateQueue ?: remember { DateQueue() }
     val topicOpen = rememberSaveable(saver = topicSaver) { mutableStateMapOf() }
+    val picker = rememberPickerState()
+    // Date questions, one at a time (comma-separated ids, first showing).
+    var askQueue by rememberSaveable { mutableStateOf("") }
+    var removeId by rememberSaveable { mutableStateOf<String?>(null) }
     val needle = KeywordMatch.normalise(query)
     // Spec 15: filter the jobs, then show one card per topic, areas in order.
     val shown = items
@@ -747,138 +940,117 @@ fun CatalogueContent(
                 local.item.keywords.any { KeywordMatch.normalise(it).contains(needle) }
         }
         .let { list -> ReminderCategory.ALL.flatMap { a -> Topics.lines(list.filter { it.item.category == a }) } }
-    run {
-        run {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item {
-                    Column(
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(stringResource(R.string.sysd_catalogue_title), style = MaterialTheme.typography.headlineSmall)
-                        Text(stringResource(R.string.sysd_name), style = MaterialTheme.typography.bodyMedium, color = DoLook.Secondary)
-                        if (onEnterCode != null) {
-                            TextButton(onClick = onEnterCode, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
-                                Text(stringResource(R.string.import_enter_code))
-                            }
+    val chosen = picker.chosen(items, added)
+    Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 88.dp),
+        ) {
+            item {
+                Column(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.sysd_catalogue_title), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.sysd_name), style = MaterialTheme.typography.bodyMedium, color = DoLook.Secondary)
+                    if (onEnterCode != null) {
+                        TextButton(onClick = onEnterCode, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
+                            Text(stringResource(R.string.import_enter_code))
                         }
-                        OutlinedTextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            label = { Text(stringResource(R.string.sysd_search)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
                     }
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = { Text(stringResource(R.string.sysd_search)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
-                item {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+            }
+            item {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = area == null,
+                        onClick = { area = null },
+                        label = { Text(stringResource(R.string.sysd_all_areas)) },
+                        modifier = Modifier.heightIn(min = DoLook.MinTouch),
+                    )
+                    ReminderCategory.ALL.forEach { a ->
                         FilterChip(
-                            selected = area == null,
-                            onClick = { area = null },
-                            label = { Text(stringResource(R.string.sysd_all_areas)) },
+                            selected = area == a,
+                            onClick = { area = if (area == a) null else a },
+                            label = { Text(areaLabel(a)) },
                             modifier = Modifier.heightIn(min = DoLook.MinTouch),
                         )
-                        ReminderCategory.ALL.forEach { a ->
-                            FilterChip(
-                                selected = area == a,
-                                onClick = { area = if (area == a) null else a },
-                                label = { Text(areaLabel(a)) },
-                                modifier = Modifier.heightIn(min = DoLook.MinTouch),
-                            )
-                        }
                     }
                 }
-                if (shown.isEmpty()) {
-                    item { Text(stringResource(R.string.sysd_no_matches), modifier = Modifier.padding(16.dp), color = DoLook.Secondary) }
-                }
-                items(shown, key = { "topic-${it.topicId}" }) { line ->
-                    Surface(
-                        color = DoLook.Surface,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, DoLook.Line),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TopicName(line)
-                            CatalogueRow(line.lead, line.lead.id in added, onRemove) { item ->
-                                if (item.item.needsDate) queue.ask(listOf(item)) else onAdd(item, null)
-                            }
-                            if (line.others.isNotEmpty()) {
-                                val open = topicOpen[line.topicId] == true
-                                val notAdded = line.items.filter { it.id !in added }
-                                TopicActions(
-                                    name = line.name,
-                                    more = line.others.size,
-                                    open = open,
-                                    onToggle = { topicOpen[line.topicId] = !open },
-                                    allLabel = stringResource(R.string.sysd_add_all),
-                                    allSaid = stringResource(R.string.sysd_add_all_named, line.name),
-                                    allEnabled = notAdded.isNotEmpty(),
-                                    onAll = {
-                                        val now = notAdded.filter { !it.item.needsDate }
-                                        queue.ask(notAdded.filter { it.item.needsDate })
-                                        if (now.isNotEmpty()) onAddAll(now)
-                                    },
-                                )
-                                if (open) {
-                                    line.others.forEach { other ->
-                                        CatalogueRow(other, other.id in added, onRemove, modifier = Modifier.padding(start = 12.dp)) { item ->
-                                            if (item.item.needsDate) queue.ask(listOf(item)) else onAdd(item, null)
-                                        }
-                                    }
-                                }
-                            }
-                            TopicSourcesLine(
-                                sources = sources[line.topicId],
-                                open = sourcesOpen[line.topicId] == true,
-                                onToggle = { sourcesOpen[line.topicId] = sourcesOpen[line.topicId] != true },
-                            )
-                        }
+            }
+            if (shown.isEmpty()) {
+                item { Text(stringResource(R.string.sysd_no_matches), modifier = Modifier.padding(16.dp), color = DoLook.Secondary) }
+            }
+            items(shown, key = { "topic-${it.topicId}" }) { line ->
+                Surface(
+                    color = DoLook.Surface,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, DoLook.Line),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                ) {
+                    Column(modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        PickerTopic(
+                            name = line.name,
+                            lead = line.lead,
+                            others = line.others,
+                            state = picker,
+                            added = added,
+                            open = topicOpen[line.topicId] == true,
+                            onOpen = { topicOpen[line.topicId] = it },
+                            onAskDates = { list -> askQueue = queued(askQueue, list.map { it.id }) },
+                            onRemoveAsk = { removeId = it.id },
+                            showWhy = true,
+                        )
+                        TopicSourcesLine(
+                            sources = sources[line.topicId],
+                            open = sourcesOpen[line.topicId] == true,
+                            onToggle = { sourcesOpen[line.topicId] = sourcesOpen[line.topicId] != true },
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        )
                     }
                 }
-                item { Spacer(Modifier.padding(16.dp)) }
             }
         }
+        AddBar(
+            count = chosen.size,
+            onAdd = {
+                onAddPicked(FrequencyChoice.apply(chosen, picker.frequencies.toMap()), picker.dates.filterKeys { id -> chosen.any { it.id == id } })
+                picker.clear(chosen.map { it.id })
+            },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
-    if (dateQueue == null) DateQueueHost(queue) { item, date, _ -> onAdd(item, date) }
-}
-
-/** One job on the Catalogue tab: its words and Add, or Added (tap to remove). */
-@Composable
-private fun CatalogueRow(
-    item: LocalItem,
-    isAdded: Boolean,
-    onRemove: (LocalItem) -> Unit,
-    modifier: Modifier = Modifier,
-    onAdd: (LocalItem) -> Unit,
-) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        ItemText(item, showWhy = true, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(8.dp))
-        if (isAdded) {
-            OutlinedButton(
-                onClick = { onRemove(item) },
-                modifier = Modifier.heightIn(min = DoLook.MinTouch),
-            ) { Text("✓ " + stringResource(R.string.sysd_added_item)) }
+    PickerDateQuestions(askQueue, items, picker) { askQueue = it }
+    removeId?.let { id ->
+        val item = items.firstOrNull { it.id == id }
+        if (item == null) {
+            removeId = null
         } else {
-            Button(
-                onClick = { onAdd(item) },
-                modifier = Modifier.heightIn(min = DoLook.MinTouch),
-            ) { Text(stringResource(R.string.sysd_add_item)) }
+            RemoveDialog(item, onConfirm = {
+                removeId = null
+                onRemove(item)
+            }, onDismiss = { removeId = null })
         }
     }
 }
 
 // --- Today card ----------------------------------------------------------------
 
-/** The one Stuff You Should Do card on Today, below Overdue. */
+/**
+ * The one Stuff You Should Do card on Today, below Now. Spec 11b: tickbox rows and one
+ * "Add N reminders"; nothing is added until it is pressed.
+ */
 @Composable
 fun TodayCard(
     card: SuggestionCard,
@@ -887,17 +1059,16 @@ fun TodayCard(
     onOpenCatalogue: () -> Unit,
     onNotNow: () -> Unit,
     onStop: () -> Unit,
-    /** Spec 15: the other jobs in an item's topic, not added, for "N more" and "Add all". */
+    /** Spec 15: the other jobs in an item's topic, not added, for "+N more" and "Select all". */
     others: (LocalItem) -> List<LocalItem> = { emptyList() },
-    onAddAll: (List<LocalItem>) -> Unit = { list -> list.forEach { onAdd(it, null) } },
-    /**
-     * Where date questions go. The app passes the view model's and hosts it outside the
-     * card, which goes as soon as anything is added. Null: kept and shown here.
-     */
-    dateQueue: DateQueue? = null,
+    onAddPicked: (List<LocalItem>, Map<String, LocalDate>) -> Unit = { list, dates -> list.forEach { onAdd(it, dates[it.id]) } },
 ) {
-    val queue = dateQueue ?: remember { DateQueue() }
     val topicOpen = rememberSaveable(saver = topicSaver) { mutableStateMapOf() }
+    val picker = rememberPickerState()
+    var askQueue by rememberSaveable { mutableStateOf("") }
+    val leads = card.items.distinctBy { it.topic.id }
+    val all = leads.flatMap { listOf(it) + others(it) }
+    val chosen = picker.chosen(all, emptySet())
     DoLookTheme {
         Surface(
             color = DoLook.Surface,
@@ -916,35 +1087,29 @@ fun TodayCard(
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(body, style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
                 // Spec 15: one line per topic; never two items of one topic on the card.
-                card.items.distinctBy { it.topic.id }.forEach { item ->
-                    CardRow(item) { if (it.item.needsDate) queue.ask(listOf(it), card.kind) else onAdd(it, null) }
-                    val mates = others(item)
-                    if (mates.isNotEmpty()) {
-                        val open = topicOpen[item.topic.id] == true
-                        TopicActions(
-                            name = item.topic.name,
-                            more = mates.size,
-                            open = open,
-                            onToggle = { topicOpen[item.topic.id] = !open },
-                            allLabel = stringResource(R.string.sysd_add_all),
-                            allSaid = stringResource(R.string.sysd_add_all_named, item.topic.name),
-                            allEnabled = true,
-                            onAll = {
-                                val all = listOf(item) + mates
-                                val now = all.filter { !it.item.needsDate }
-                                // Queue the dates first: adding ends the head start, and the card with it.
-                                queue.ask(all.filter { it.item.needsDate }, card.kind)
-                                if (now.isNotEmpty()) onAddAll(now)
-                            },
-                        )
-                        if (open) {
-                            mates.forEach { other ->
-                                CardRow(other, modifier = Modifier.padding(start = 12.dp)) {
-                                    if (it.item.needsDate) queue.ask(listOf(it), card.kind) else onAdd(it, null)
-                                }
-                            }
-                        }
-                    }
+                leads.forEach { item ->
+                    PickerTopic(
+                        name = item.topic.name,
+                        lead = item,
+                        others = others(item),
+                        state = picker,
+                        added = emptySet(),
+                        open = topicOpen[item.topic.id] == true,
+                        onOpen = { topicOpen[item.topic.id] = it },
+                        onAskDates = { list -> askQueue = queued(askQueue, list.map { it.id }) },
+                        onRemoveAsk = {},
+                        showWhy = false,
+                    )
+                }
+                Button(
+                    onClick = {
+                        onAddPicked(FrequencyChoice.apply(chosen, picker.frequencies.toMap()), picker.dates.filterKeys { id -> chosen.any { it.id == id } })
+                        picker.clear(chosen.map { it.id })
+                    },
+                    enabled = chosen.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = DoLook.MinTouch),
+                ) {
+                    Text(if (chosen.isEmpty()) stringResource(R.string.sysd_nothing_ticked) else pluralStringResource(R.plurals.sysd_add_n, chosen.size, chosen.size))
                 }
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -965,7 +1130,7 @@ fun TodayCard(
             }
         }
     }
-    if (dateQueue == null) DateQueueHost(queue) { item, date, _ -> onAdd(item, date) }
+    PickerDateQuestions(askQueue, all, picker) { askQueue = it }
 }
 
 /** Open topics by id, kept across a rotation. */
@@ -975,19 +1140,6 @@ private val topicSaver = androidx.compose.runtime.saveable.Saver<
     save = { map -> ArrayList(map.filterValues { it }.keys) },
     restore = { ids -> mutableStateMapOf<String, Boolean>().apply { ids.forEach { put(it, true) } } },
 )
-
-/** One job on the Today card, with an Add button that says what it adds. */
-@Composable
-private fun CardRow(item: LocalItem, modifier: Modifier = Modifier, onAdd: (LocalItem) -> Unit) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        ItemText(item, showWhy = false, modifier = Modifier.weight(1f))
-        val said = stringResource(R.string.sysd_add_named, item.title)
-        TextButton(
-            onClick = { onAdd(item) },
-            modifier = Modifier.heightIn(min = DoLook.MinTouch).semantics { contentDescription = said },
-        ) { Text(stringResource(R.string.sysd_add_item)) }
-    }
-}
 
 /** Rule 5: "Related: ..." under the Add field. Tapping adds per section D. */
 @OptIn(ExperimentalLayoutApi::class)
