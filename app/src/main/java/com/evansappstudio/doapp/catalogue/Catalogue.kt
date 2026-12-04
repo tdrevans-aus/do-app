@@ -105,6 +105,13 @@ data class CatalogueItem(
     val paidService: Boolean = false,
     /** Short lowercase label such as "pest control" when [paidService] is true, otherwise null. */
     val serviceType: String? = null,
+    /**
+     * Spec 11b: a one-off date job (schema 4). It never repeats, has no [every] or [choices],
+     * and always [needsDate]. [interval] is a placeholder that nothing reads.
+     */
+    val oneOff: Boolean = false,
+    /** Spec 11b: days before the picked date the reminder is due. 0 is on the date. */
+    val remindDaysBefore: Int = 0,
 )
 
 data class Catalogue(
@@ -137,11 +144,12 @@ data class CatalogueParse(
 
 object CatalogueParser {
     /**
+     * Spec 11b is schema 4: schema 3 plus one-off date jobs (`oneOff`, `remindDaysBefore`).
      * Spec 17 is schema 3: `every`, `choices`, `recommendNote` and topic `sources`; no local
      * rules or regions. Schema 2 (Spec 15) and 1 (Spec 11) still read: schema 1's `stateRules`
      * are read as `localRules`.
      */
-    const val SUPPORTED_SCHEMA = 3
+    const val SUPPORTED_SCHEMA = 4
     val READABLE_SCHEMAS: IntRange = 1..SUPPORTED_SCHEMA
 
     /**
@@ -222,19 +230,32 @@ object CatalogueParser {
         val why = str(f["why"])?.trim().orEmpty()
         // Spec 17: schema 3 names the default frequency (`every`) and its `choices`; `interval`
         // spells `every` out and must agree. Older schemas have only `interval`.
+        // Spec 11b: a schema 4 one-off has a date, no repeat and no frequency fields.
+        val oneOff = schema >= 4 && bool(f["oneOff"])
+        val remindDaysBefore = when (val raw = f["remindDaysBefore"]) {
+            null, JsonValue.Null -> 0
+            else -> intOf(raw)?.takeIf { it in 0..MAX_DAYS_BEFORE } ?: bad("bad remindDaysBefore")
+        }
+        if (oneOff) {
+            require(bool(f["needsDate"])) { "a one-off needs a date" }
+            listOf("every", "choices", "interval").forEach { key ->
+                require(f[key] == null || f[key] == JsonValue.Null) { "a one-off has no $key" }
+            }
+        }
         val every = when (val raw = f["every"]) {
             null, JsonValue.Null -> null
             else -> Frequencies.byKey(str(raw))?.key ?: bad("bad every")
         }
-        if (schema >= 3 && every == null) bad("no every")
+        if (schema >= 3 && every == null && !oneOff) bad("no every")
         val interval = when {
+            oneOff -> ONE_OFF_PLACEHOLDER
             every != null -> Frequencies.byKey(every)!!.interval.also { fromKey ->
                 f["interval"]?.let { require(interval(it) == fromKey) { "interval does not match every" } }
             }
             else -> interval(f["interval"]) ?: bad("bad interval")
         }
         val choices = when (val raw = f["choices"]) {
-            null, JsonValue.Null -> if (schema >= 3) bad("no choices") else listOfNotNull(Frequencies.keyFor(interval))
+            null, JsonValue.Null -> if (oneOff) emptyList() else if (schema >= 3) bad("no choices") else listOfNotNull(Frequencies.keyFor(interval))
             else -> (strings(raw) ?: bad("bad choices")).map { Frequencies.byKey(it)?.key ?: bad("bad choice $it") }.distinct()
         }
         if (every != null) require(every in choices) { "every is not among choices" }
@@ -290,11 +311,13 @@ object CatalogueParser {
                 null, JsonValue.Null -> null
                 else -> intOf(raw)?.takeIf { it >= 0 } ?: bad("bad ordinal")
             },
-            every = every ?: Frequencies.keyFor(interval),
+            every = if (oneOff) null else every ?: Frequencies.keyFor(interval),
             choices = choices,
             recommendNote = str(f["recommendNote"])?.trim()?.takeIf { it.isNotEmpty() },
             paidService = bool(f["paidService"]),
             serviceType = if (bool(f["paidService"])) str(f["serviceType"])?.trim()?.takeIf { it.isNotEmpty() } else null,
+            oneOff = oneOff,
+            remindDaysBefore = remindDaysBefore,
         )
     }
 
@@ -365,6 +388,12 @@ object CatalogueParser {
         is JsonValue.Arr -> value.items.map { str(it) ?: return null }
         else -> null
     }
+
+    /** Spec 11b: the most days before a picked date a one-off can be due. */
+    const val MAX_DAYS_BEFORE = 365
+
+    /** Never read: one-offs have no repeat. Keeps [CatalogueItem.interval] non-null. */
+    private val ONE_OFF_PLACEHOLDER = CatalogueInterval(1, RepeatUnit.YEAR)
 
     private fun bad(reason: String): Nothing = throw IllegalArgumentException(reason)
 

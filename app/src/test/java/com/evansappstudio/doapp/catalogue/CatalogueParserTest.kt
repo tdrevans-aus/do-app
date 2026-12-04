@@ -18,8 +18,8 @@ class CatalogueParserTest {
         val parse = CatalogueParser.parse(bundledText())
         assertEquals(emptyList<String>(), parse.skipped)
         // Spec 17: schema 3, catalogue version 3.
-        assertEquals(3, parse.catalogue.schema)
-        assertEquals(4, parse.catalogue.catalogueVersion)
+        assertEquals(4, parse.catalogue.schema) // Spec 11b
+        assertEquals(5, parse.catalogue.catalogueVersion) // Spec 11b
         assertEquals(150, parse.catalogue.items.size)
         val raw = (parseJson(bundledText()) as JsonValue.Obj).fields["items"] as JsonValue.Arr
         assertEquals(raw.items.size, parse.catalogue.items.size)
@@ -49,7 +49,8 @@ class CatalogueParserTest {
     @Test
     fun at1ConvertedFieldsAreSetFromTheStarterNotes() {
         val catalogue = bundled()
-        val needsDate = catalogue.items.filter { it.needsDate }.map { it.id }.toSet()
+        // Spec 11b: the rental inspection one-off also needs a date; these are the yearly renewals.
+        val needsDate = catalogue.items.filter { it.needsDate && !it.oneOff }.map { it.id }.toSet()
         assertEquals(
             setOf(
                 "renter-lease-end-check",

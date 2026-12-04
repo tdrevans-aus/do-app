@@ -55,8 +55,9 @@ class Spec15CatalogueTest {
         val parse = CatalogueParser.parse(bundledText())
         assertEquals(emptyList<String>(), parse.skipped)
         // Spec 17: schema 3.
-        assertEquals(3, parse.catalogue.schema)
-        assertEquals(4, parse.catalogue.catalogueVersion)
+        // Spec 11b: schema 4, catalogue version 5 (the rental inspection is a one-off).
+        assertEquals(4, parse.catalogue.schema)
+        assertEquals(5, parse.catalogue.catalogueVersion)
         val ids = parse.catalogue.items.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
         assertTrue("a v1 id went missing: ${v1Ids - ids.toSet()}", ids.containsAll(v1Ids))

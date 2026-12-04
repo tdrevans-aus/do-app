@@ -153,6 +153,7 @@ data class PlannedAdd(
 object FirstDue {
     /**
      * First dues for a batch, in order, so they do not all land at once:
+     * - one-off items (Spec 11b): [oneOffDue], with no repeat.
      * - `needsDate` items: the date the user picked, at the suggested time (an item with no
      *   picked date is left out).
      * - from-due-date items with a suggested month: tomorrow at the suggested time when
@@ -172,6 +173,10 @@ object FirstDue {
         return items.mapNotNull { local ->
             val item = local.item
             val time = LocalTime.of(item.suggestedMinute / 60, item.suggestedMinute % 60)
+            if (item.oneOff) {
+                val picked = pickedDates[item.id] ?: return@mapNotNull null
+                return@mapNotNull PlannedAdd(local, oneOffDue(picked, item.remindDaysBefore, time, now, zone), null)
+            }
             val date = when {
                 item.needsDate -> pickedDates[item.id] ?: return@mapNotNull null
                 item.repeatFrom == RepeatFrom.DUE_DATE && item.suggestedMonth == today.monthValue ->
@@ -184,6 +189,20 @@ object FirstDue {
             PlannedAdd(local, dueAt, rule(local, date))
         }
     }
+
+    /**
+     * Spec 11b section 3C: a one-off is due [daysBefore] days before [picked] at [time]. When
+     * that is already past, it is due today at [time] if that is still ahead, otherwise in
+     * one hour, so it never starts overdue.
+     */
+    fun oneOffDue(picked: LocalDate, daysBefore: Int, time: LocalTime, now: Long, zone: ZoneId): Long {
+        val planned = picked.minusDays(daysBefore.toLong()).atTime(time).atZone(zone).toInstant().toEpochMilli()
+        if (planned > now) return planned
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate().atTime(time).atZone(zone).toInstant().toEpochMilli()
+        return if (today > now) today else now + ONE_HOUR
+    }
+
+    private const val ONE_HOUR = 60 * 60 * 1000L
 
     /** The 1st of [month] at [time], this year if that is still ahead of [now], else next year. */
     fun nextMonthStart(month: Int, time: LocalTime, now: Long, zone: ZoneId): LocalDate {

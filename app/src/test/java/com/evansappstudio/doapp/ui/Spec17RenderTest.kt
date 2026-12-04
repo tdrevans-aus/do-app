@@ -191,4 +191,16 @@ class Spec17RenderTest {
         compose.onNodeWithText("You").assertExists()
         compose.onNodeWithText("Catalog").assertExists()
     }
+
+    // Spec 11b AT-4: a ticked one-off shows its date and when the reminder comes, and no slider.
+    @Test
+    fun at4TheRentalInspectionOneOffShowsADateAndNoSlider() {
+        val rental = CatalogueFilter.localise(catalogue.item("renter-inspection-prep")!!)
+        compose.setContent {
+            PickRow(rental, ticked = true, date = LocalDate.of(2026, 12, 14), onToggle = {}, onChangeDate = {})
+        }
+        compose.onNodeWithText("On 14 Dec 2026. Reminder 2 days before.").assertExists()
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertDoesNotExist()
+        compose.onNodeWithText("Every", substring = true).assertDoesNotExist()
+    }
 }

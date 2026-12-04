@@ -87,8 +87,13 @@ class CatalogueActions(
     companion object {
         private const val EVENT_LOOKBACK = 200
 
-        /** Spec 17 section E: only catalogue jobs; a renamed job no longer marks its item added. */
+        /**
+         * Spec 17 section E: only catalogue jobs; a renamed job no longer marks its item added.
+         * Spec 11b: a Done job with no repeat (a one-off) does not count either, so the item
+         * can be picked again with a new date.
+         */
         fun addedIds(rows: List<Reminder>): Set<String> =
-            rows.filter { it.deletedAt == null && it.catalogueJob }.mapNotNull { it.templateId }.toSet()
+            rows.filter { it.deletedAt == null && it.catalogueJob && !(it.doneAt != null && it.repeatUnit == null) }
+                .mapNotNull { it.templateId }.toSet()
     }
 }

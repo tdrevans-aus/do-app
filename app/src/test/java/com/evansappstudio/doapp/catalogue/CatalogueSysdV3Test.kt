@@ -14,8 +14,9 @@ class CatalogueSysdV3Test {
     fun bundledCatalogueHasTheV3CountsAndVersion() {
         val parse = CatalogueParser.parse(bundledText())
         assertEquals(emptyList<String>(), parse.skipped)
-        assertEquals(3, parse.catalogue.schema)
-        assertEquals(4, parse.catalogue.catalogueVersion)
+        // Spec 11b: schema 4, catalogue version 5 (the rental inspection is a one-off).
+        assertEquals(4, parse.catalogue.schema)
+        assertEquals(5, parse.catalogue.catalogueVersion)
         assertEquals(150, parse.catalogue.items.size)
         assertEquals(92, parse.catalogue.topicSources.size)
         assertEquals(setOf(60), parse.catalogue.retiredOrdinals)

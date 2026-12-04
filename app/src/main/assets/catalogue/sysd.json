@@ -1,6 +1,6 @@
 {
-  "schema": 3,
-  "catalogueVersion": 4,
+  "schema": 4,
+  "catalogueVersion": 5,
   "topics": [
     {
       "id": "smoke-alarms",
@@ -1586,7 +1586,7 @@
     },
     {
       "id": "renter-inspection-prep",
-      "version": 2,
+      "version": 3,
       "category": "renter",
       "areas": [
         "renter"
@@ -1596,22 +1596,14 @@
         "name": "Inspections and condition"
       },
       "title": "Get ready for the rental inspection",
-      "why": "A tidy home and a list of issues makes inspections easier. How often they happen depends on your lease and local rules.",
-      "every": "3months",
-      "choices": [
-        "3months",
-        "6months",
-        "year"
-      ],
-      "interval": {
-        "every": 3,
-        "unit": "MONTH"
-      },
+      "why": "A tidy home and a list of issues makes inspections easier. Add the inspection date and Do reminds you two days before.",
+      "oneOff": true,
+      "remindDaysBefore": 2,
       "repeatFrom": "COMPLETION",
       "suggestedMonth": null,
       "suggestedTime": "09:00",
       "alertLevel": "NORMAL",
-      "needsDate": false,
+      "needsDate": true,
       "priority": 44,
       "preTick": false,
       "related": [

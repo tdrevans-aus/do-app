@@ -33,8 +33,8 @@ class Spec17CatalogueTest {
 
     @Test
     fun everyItemHasADefaultAndThreeToFiveChoicesMostOftenFirst() {
-        assertEquals(3, catalogue.schema)
-        catalogue.items.forEach { item ->
+        assertEquals(4, catalogue.schema) // Spec 11b: schema 4; one-offs have no frequency.
+        catalogue.items.filter { !it.oneOff }.forEach { item ->
             val every = item.every!!
             assertTrue(item.id, every in item.choices)
             assertTrue(item.id, item.choices.size in 3..5)

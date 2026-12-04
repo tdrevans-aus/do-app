@@ -107,7 +107,7 @@ class Spec17AppQaTest {
         assertEquals(local.interval, FrequencyChoice.apply(listOf(local), mapOf(smoke.id to "fortnightly")).single().interval)
         assertEquals(local.interval, FrequencyChoice.apply(listOf(local), mapOf(smoke.id to notAChoice.key)).single().interval)
         // Every asset item's default is among its choices, and the choices run most often first.
-        for (item in asset.items) {
+        for (item in asset.items.filter { !it.oneOff }) { // Spec 11b: one-offs have no choices.
             assertTrue(item.id, item.every in item.choices && item.choices.size in 3..5)
             val order = item.choices.map { Frequencies.byKey(it)!!.index }
             assertEquals(item.id, order.sorted(), order)

@@ -34,8 +34,10 @@ EXPANSION_TOPICS = ROOT / "docs" / "catalogue" / "sysd-expansion-topics.json"
 # Spec 17: schema 3 (every, choices, recommendNote, topic sources; no local rules or
 # regions). Catalogue version 4 adds the SYSD v3 expansion items, paidService and
 # serviceType, and turns the live flu item into a general vaccines reminder.
-SCHEMA = 3
-CATALOGUE_VERSION = 4
+# Spec 11b: schema 4 adds one-off date jobs (`oneOff`, `remindDaysBefore`); catalogue
+# version 5 makes the rental inspection one.
+SCHEMA = 4
+CATALOGUE_VERSION = 5
 
 # The starter file uses today's stored names; the asset uses Do's names.
 ALERT_NAMES = {"STANDARD": "NORMAL", "CRITICAL": "LOUD", "PROMINENT": "ALARM"}
@@ -80,7 +82,6 @@ FREQUENCY = {
     "home-leak-check": ("6months", ["3months", "6months", "year"], None),
     "home-water-meter-test": ("6months", ["3months", "6months", "year"], None),
     "renter-report-problems": ("year", ["3months", "6months", "year"], None),
-    "renter-inspection-prep": ("3months", ["3months", "6months", "year"], None),
     "renter-lease-end-check": ("year", ["6months", "year", "2years"], None),
     "renter-contents-insurance": ("year", ["6months", "year", "2years"], None),
     "renter-repairs-list": ("3months", ["month", "3months", "6months"], None),
@@ -431,12 +432,34 @@ SYSD_V3_CHANGED = {
     "health-flu-vaccine",
 }
 
+# Spec 11b (Tim, 3 Dec 2026): the rental inspection becomes a one-off date job.
+SPEC11B_CHANGED = {
+    "renter-inspection-prep",
+}
+
 
 def item_version(item_id):
     before = 3 if item_id in VERSION_3 else 2 if item_id in VERSION_2 else 1
     v = before + 1 if item_id in SPEC17_CHANGED else before
     v = v + 1 if item_id in GLOBAL_NAMES_CHANGED else v
-    return v + 1 if item_id in SYSD_V3_CHANGED else v
+    v = v + 1 if item_id in SYSD_V3_CHANGED else v
+    return v + 1 if item_id in SPEC11B_CHANGED else v
+
+
+def check_one_off(item):
+    """Spec 11b section E: a one-off has a date, no repeat and no frequency fields."""
+    item_id = item["id"]
+    if not item.get("needsDate"):
+        sys.exit(f"{item_id}: a one-off needs needsDate")
+    for key in ("every", "choices", "interval", "recommendNote"):
+        if key in item:
+            sys.exit(f"{item_id}: a one-off has no {key}")
+    if item_id in FREQUENCY:
+        sys.exit(f"{item_id}: a one-off is in FREQUENCY")
+    days_before = item.get("remindDaysBefore", 0)
+    if not isinstance(days_before, int) or isinstance(days_before, bool) or not 0 <= days_before <= 365:
+        sys.exit(f"{item_id}: bad remindDaysBefore {days_before!r}")
+    return days_before
 
 
 # Spec 15: shared words must be true anywhere. These never appear in a title, why,
@@ -847,7 +870,7 @@ def convert(starter, frequencies):
         topic_of[item["id"]] = tid
 
     def check_table(name, table, field):
-        needed = {item["id"] for item in starter if field not in item}
+        needed = {item["id"] for item in starter if field not in item and not (field == "every" and item.get("oneOff"))}
         missing = needed - set(table)
         extra = set(table) - known
         if missing or extra:
@@ -891,7 +914,8 @@ def convert(starter, frequencies):
         hits = banned_in(topic_name[topic_id])
         if hits:
             sys.exit(f"topic {topic_id}: name has {hits}")
-    versioned = VERSION_2 | VERSION_3 | NEW_IN_V2 | SPEC17_CHANGED | GLOBAL_NAMES_CHANGED | SYSD_V3_CHANGED
+    versioned = (VERSION_2 | VERSION_3 | NEW_IN_V2 | SPEC17_CHANGED | GLOBAL_NAMES_CHANGED | SYSD_V3_CHANGED
+                 | SPEC11B_CHANGED)
     for item_id in versioned:
         if item_id not in known:
             sys.exit(f"unknown version entry {item_id}")
@@ -901,7 +925,14 @@ def convert(starter, frequencies):
         for key in ("regions", "rulesVary", "localRules", "hiddenIn", "interval"):
             if key in item:
                 sys.exit(f"{item_id}: the starter still has {key} (Spec 17 removed it)")
-        every, choices, note = frequency_for(item, frequencies)
+        one_off = bool(item.get("oneOff", False))
+        if one_off:
+            days_before = check_one_off(item)
+            every, choices, note = None, None, None
+        else:
+            if "remindDaysBefore" in item:
+                sys.exit(f"{item_id}: remindDaysBefore is only for one-offs")
+            every, choices, note = frequency_for(item, frequencies)
         hits = banned_in(item["title"]) + banned_in(item["why"]) + (banned_in(note) if note else [])
         if hits:
             sys.exit(f"{item_id}: text has {hits}")
@@ -917,7 +948,6 @@ def convert(starter, frequencies):
         if not paid and item.get("serviceType"):
             sys.exit(f"{item_id}: serviceType set but paidService is false")
         topic_id = topic_of[item_id]
-        _, n, unit = frequencies[every]
         if "preTick" in item:
             pre_tick = bool(item["preTick"])
         else:
@@ -926,6 +956,13 @@ def convert(starter, frequencies):
             needs_date = bool(item["needsDate"])
         else:
             needs_date = item_id in NEEDS_DATE
+        if one_off:
+            # Spec 11b: no every, choices or interval; due remindDaysBefore days before the date.
+            repeat = {"oneOff": True, "remindDaysBefore": days_before}
+        else:
+            # Spec 17: the default frequency key and its choices; interval spells out `every`.
+            _, n, unit = frequencies[every]
+            repeat = {"every": every, "choices": choices, "interval": {"every": n, "unit": unit}}
         out = {
             "id": item_id,
             "version": item_version(item_id),
@@ -934,10 +971,7 @@ def convert(starter, frequencies):
             "topic": {"id": topic_id, "name": topic_name[topic_id]},
             "title": item["title"],
             "why": item["why"],
-            # Spec 17: the default frequency key and its choices; interval spells out `every`.
-            "every": every,
-            "choices": choices,
-            "interval": {"every": n, "unit": unit},
+            **repeat,
             "repeatFrom": item["repeatFrom"],
             "suggestedMonth": item["suggestedMonth"],
             "suggestedTime": item["suggestedTime"],
