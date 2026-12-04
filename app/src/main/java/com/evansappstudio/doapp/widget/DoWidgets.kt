@@ -59,7 +59,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Design pass 1 look. Red is only for overdue. Dark follows the system. */
+/** Design pass 1 look, with Spec 14b: no alarm red on counts or due times. Dark follows the system. */
 private object WidgetColours {
     val light = lightColorScheme(
         primary = Color(0xFF111827),
@@ -169,18 +169,15 @@ private fun LargeContent(context: Context, summary: WidgetSummary?) {
                 style = TextStyle(color = colours.onBackground, fontSize = 20.sp, fontWeight = FontWeight.Bold),
             )
             Spacer(GlanceModifier.defaultWeight())
-            val overdue = summary?.overdue ?: 0
+            // Spec 14b: a factual count of open reminders, not "N overdue", and no alarm red.
+            val open = summary?.active ?: 0
             Text(
                 text = when {
                     summary == null -> ""
-                    overdue > 0 -> context.getString(R.string.widget_overdue, overdue)
+                    open > 0 -> context.resources.getQuantityString(R.plurals.widget_count, open, open)
                     else -> context.getString(R.string.widget_all_clear)
                 },
-                style = TextStyle(
-                    color = if (overdue > 0) colours.error else colours.onSurfaceVariant,
-                    fontSize = 14.sp,
-                    fontWeight = if (overdue > 0) FontWeight.Bold else FontWeight.Normal,
-                ),
+                style = TextStyle(color = colours.onSurfaceVariant, fontSize = 14.sp),
             )
         }
         when {
@@ -219,7 +216,6 @@ private fun WidgetNote(text: String) {
 @Composable
 private fun WidgetRow(context: Context, item: WidgetItem, now: Long) {
     val colours = GlanceTheme.colors
-    val overdue = WidgetModel.isOverdue(item, now)
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(44.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -234,11 +230,7 @@ private fun WidgetRow(context: Context, item: WidgetItem, now: Long) {
         )
         Text(
             text = dueLabel(context, item.dueAt, now),
-            style = TextStyle(
-                color = if (overdue) colours.error else colours.onSurfaceVariant,
-                fontSize = 13.sp,
-                fontWeight = if (overdue) FontWeight.Bold else FontWeight.Normal,
-            ),
+            style = TextStyle(color = colours.onSurfaceVariant, fontSize = 13.sp),
         )
     }
 }
@@ -246,7 +238,7 @@ private fun WidgetRow(context: Context, item: WidgetItem, now: Long) {
 @Composable
 private fun SmallContent(context: Context, summary: WidgetSummary?) {
     val colours = GlanceTheme.colors
-    val overdue = summary?.overdue ?: 0
+    val open = summary?.active ?: 0
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -261,14 +253,14 @@ private fun SmallContent(context: Context, summary: WidgetSummary?) {
             text = context.getString(R.string.widget_heading),
             style = TextStyle(color = colours.onBackground, fontSize = 16.sp, fontWeight = FontWeight.Bold),
         )
-        if (overdue > 0) {
+        if (open > 0) {
             Text(
-                text = overdue.toString(),
-                style = TextStyle(color = colours.error, fontSize = 36.sp, fontWeight = FontWeight.Bold),
+                text = open.toString(),
+                style = TextStyle(color = colours.onBackground, fontSize = 36.sp, fontWeight = FontWeight.Bold),
             )
             Text(
-                text = context.getString(R.string.widget_overdue_word),
-                style = TextStyle(color = colours.error, fontSize = 14.sp),
+                text = context.resources.getQuantityString(R.plurals.widget_count_word, open),
+                style = TextStyle(color = colours.onSurfaceVariant, fontSize = 14.sp),
             )
         } else {
             Text(

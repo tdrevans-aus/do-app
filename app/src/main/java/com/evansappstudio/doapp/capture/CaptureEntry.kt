@@ -37,6 +37,8 @@ sealed interface LaunchRequest {
     data class Add(val entry: CaptureEntry, val text: String?) : LaunchRequest
 
     data object Today : LaunchRequest
+
+    data object Health : LaunchRequest
 }
 
 object LaunchRequests {
@@ -63,6 +65,7 @@ object LaunchRequests {
         return when (val link = DeepLinks.parse(data)) {
             is DeepLink.Add -> LaunchRequest.Add(linkEntry, link.text)
             DeepLink.Today -> LaunchRequest.Today
+            DeepLink.Health -> LaunchRequest.Health
             null -> null
         }
     }

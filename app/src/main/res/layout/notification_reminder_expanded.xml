@@ -70,7 +70,7 @@
             android:maxLines="1"
             android:minHeight="48dp"
             android:padding="4dp"
-            android:text="@string/snooze_default_0"
+            android:text="@string/action_ten_minutes"
             android:textColor="@color/notification_action_text"
             android:textSize="12sp" />
 
@@ -91,7 +91,7 @@
             android:maxLines="1"
             android:minHeight="48dp"
             android:padding="4dp"
-            android:text="@string/snooze_default_1"
+            android:text="@string/action_later"
             android:textColor="@color/notification_action_text"
             android:textSize="12sp" />
 
@@ -111,7 +111,7 @@
             android:maxLines="1"
             android:minHeight="48dp"
             android:padding="4dp"
-            android:text="@string/snooze_default_2"
+            android:text="@string/action_later"
             android:textColor="@color/notification_action_text"
             android:textSize="12sp" />
     </LinearLayout>

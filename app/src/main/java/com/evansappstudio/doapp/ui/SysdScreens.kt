@@ -492,7 +492,7 @@ fun CatalogueScreen(
     viewModel: SysdViewModel,
     onAdd: (LocalItem, LocalDate?) -> Unit,
     onRemove: (LocalItem) -> Unit,
-    bottomBar: @Composable () -> Unit,
+    padding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(),
 ) {
     val items by viewModel.items.collectAsStateValue()
     val added by viewModel.added.collectAsStateValue()
@@ -509,8 +509,8 @@ fun CatalogueScreen(
                 local.item.keywords.any { KeywordMatch.normalise(it).contains(needle) }
         }
         .let { list -> ReminderCategory.ALL.flatMap { a -> Picks.ordered(list.filter { it.item.category == a }) } }
-    DoLookTheme {
-        Scaffold(containerColor = DoLook.Ground, bottomBar = bottomBar) { padding ->
+    run {
+        run {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 verticalArrangement = Arrangement.spacedBy(8.dp),

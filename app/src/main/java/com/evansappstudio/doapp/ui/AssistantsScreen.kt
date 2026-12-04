@@ -39,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -60,8 +59,6 @@ import com.evansappstudio.doapp.data.Reminder
 import kotlinx.coroutines.delay
 
 /** The Assistant source chip colours from the design pass. */
-private val AssistantInk = Color(0xFF1E4FA0)
-private val AssistantGround = Color(0xFFE8EFFB)
 
 /**
  * Spec 13, design screen 8: connect an assistant with a pairing code, the
@@ -85,6 +82,8 @@ fun AssistantsScreen(
 ) {
     var confirm by remember { mutableStateOf<CloudAgent?>(null) }
     val names = ui.agents.associate { it.agentId to it.clientName }
+    // Allowing a held Loud or Alarm request is the moment the person is here to grant permissions.
+    val askPermissions = rememberPermissionChain()
     DoLookTheme {
         Scaffold(
             containerColor = DoLook.Ground,
@@ -120,7 +119,12 @@ fun AssistantsScreen(
                     }
                 }
                 items(held, key = { "held-${it.id}" }) { reminder ->
-                    ApprovalCard(reminder, names[reminder.sourceId], onDecision)
+                    ApprovalCard(reminder, names[reminder.sourceId]) { id, decision ->
+                        onDecision(id, decision)
+                        if (decision == ApprovalDecision.ALLOW) {
+                            AlertLevel.fromName(reminder.requestedAlertLevel)?.let(askPermissions)
+                        }
+                    }
                 }
                 item {
                     Card {
@@ -297,7 +301,7 @@ private fun AgentRow(agent: CloudAgent, now: Long, onDisconnect: () -> Unit) {
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Tag(name, AssistantInk, AssistantGround)
+                Tag(name, DoLook.AssistantInk, DoLook.AssistantGround)
                 val used = agent.lastUsedAt
                 Text(
                     if (used == null) {
@@ -332,7 +336,8 @@ private fun ApprovalCard(reminder: Reminder, agentName: String?, onDecision: (Lo
         else -> stringResource(R.string.assistants_level_loud)
     }
     Surface(
-        color = AssistantGround,
+        color = DoLook.AssistantGround,
+        contentColor = DoLook.AssistantInk,
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
@@ -340,11 +345,11 @@ private fun ApprovalCard(reminder: Reminder, agentName: String?, onDecision: (Lo
             Text(
                 stringResource(R.string.approval_title, displayName(agentName), level),
                 style = MaterialTheme.typography.titleSmall,
-                color = AssistantInk,
+                color = DoLook.AssistantInk,
                 modifier = Modifier.semantics { heading() },
             )
             Text(reminder.title, style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.approval_body), style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
+            Text(stringResource(R.string.approval_body), style = MaterialTheme.typography.bodySmall, color = DoLook.AssistantInk)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { onDecision(reminder.id, ApprovalDecision.ALLOW) },

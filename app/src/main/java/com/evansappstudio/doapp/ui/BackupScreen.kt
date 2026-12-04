@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -46,11 +47,13 @@ fun BackupScreen(
     onApply: (BackupMode, Set<String>?) -> Unit,
     onDismissPreview: () -> Unit,
     onDismissError: () -> Unit,
+    onExport: () -> Unit = {},
 ) {
     val preview = ui.preview
     var selected by remember(preview?.exportedAt) { mutableStateOf(emptyList<String>()) }
     var confirmReplace by remember { mutableStateOf(false) }
     Scaffold(
+        containerColor = DoLook.Ground,
         topBar = {
             TopAppBar(
                 title = {
@@ -89,10 +92,10 @@ fun BackupScreen(
                 if (ui.lastFailed) {
                     Text(text = stringResource(R.string.backup_failed_attempt))
                 }
-                Button(onClick = onBackupNow, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = onBackupNow, modifier = Modifier.fillMaxWidth().heightIn(min = DoLook.MinTouch)) {
                     Text(stringResource(R.string.backup_now))
                 }
-                Button(onClick = onChooseFolder, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = onChooseFolder, modifier = Modifier.fillMaxWidth().heightIn(min = DoLook.MinTouch)) {
                     Text(stringResource(R.string.backup_choose_folder))
                 }
                 if (ui.folderSet) {
@@ -101,8 +104,11 @@ fun BackupScreen(
                         Text(stringResource(R.string.backup_stop_folder))
                     }
                 }
-                Button(onClick = onRestore, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = onRestore, modifier = Modifier.fillMaxWidth().heightIn(min = DoLook.MinTouch)) {
                     Text(stringResource(R.string.backup_restore))
+                }
+                androidx.compose.material3.OutlinedButton(onClick = onExport, modifier = Modifier.fillMaxWidth().heightIn(min = DoLook.MinTouch)) {
+                    Text(stringResource(R.string.backup_export_copy))
                 }
                 Text(text = stringResource(R.string.backup_explain))
             }

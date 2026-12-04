@@ -136,8 +136,9 @@ Returns `{ ok: true, duplicate }`. A second completion of the same request is ig
 | `repeat` | string or null | `RepeatRule.token()`, max 200 |
 | `version` | integer | `Reminder.version`; bump on every change |
 | `updatedAt` | number | epoch ms of the last change |
+| `needsOnPhone` | list of `full_screen`, `dnd`; optional | what the person still has to allow on the phone for the reminder to ring at the level asked for. Sent only when not empty; absent means nothing is missing. While the reminder is held for approval, it is what approving would need. |
 
-Assistants see the alert levels as `normal`, `loud` and `alarm`, and `approval` in lower case.
+Assistants see the alert levels as `normal`, `loud` and `alarm`, and `approval` in lower case. They see `needsOnPhone` as `needs_on_phone` (always a list, empty when nothing is missing); the `create_reminder` description tells them to ask the person to open Do and tap Allow when it is not empty. When a request is allowed without the person (the "ask before ring-through" rule is off) and something is missing, the phone also posts one notification that opens Do's health check.
 
 ## 4. The mirror
 

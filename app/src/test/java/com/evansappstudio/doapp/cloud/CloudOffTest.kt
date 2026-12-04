@@ -63,7 +63,8 @@ class CloudOffTest {
     // AT-12 (release defaults are blank; the container builds no cloud and the screen entry is hidden when off)
     @Test
     fun at12ReleaseIsBlankAndTheWiringChecksIt() {
-        val gradle = projectFile("build.gradle.kts").readText()
+        // Windows checkouts (core.autocrlf) give CRLF; the checks below look for \n.
+        val gradle = projectFile("build.gradle.kts").readText().replace("\r\n", "\n")
         for (name in listOf("cloudProjectId", "cloudApiKey", "cloudAppId", "cloudSiteUrl")) {
             assertTrue(name, gradle.contains("cloudProp(\"$name\", \"\")"))
         }
@@ -75,7 +76,10 @@ class CloudOffTest {
         assertTrue(container.contains("if (!cloudConfig.enabled) return@lazy null"))
         assertTrue(container.contains("if (!cloudConfig.enabled || !UserUnlock.isUnlocked(appContext)) return"))
         val ui = projectFile("src/main/java/com/evansappstudio/doapp/ui/RemindersUi.kt").readText()
-        assertTrue(ui.contains("onOpenAssistants = if (container.cloudConfig.enabled) {"))
+        // Spec 14: the Settings tab shows the Assistants row only when the build has Do Cloud.
+        assertTrue(ui.contains("assistantsAvailable = container.cloudConfig.enabled"))
+        val settings = projectFile("src/main/java/com/evansappstudio/doapp/ui/SnoozeSettingsScreen.kt").readText()
+        assertTrue(settings.contains("if (ui.assistantsAvailable) {"))
         val manifest = projectFile("src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android:name=\".cloud.DoMessagingService\""))
         assertEquals(3, Regex("android:enabled=\"@bool/cloud_enabled\"").findAll(manifest).count())

@@ -233,8 +233,8 @@ class HealthMonitor(
         val manager = context.getSystemService(NotificationManager::class.java)
         val specs = listOf(
             Triple(ReminderNotifier.CHANNEL_ID, "Reminders", false),
-            Triple(ReminderNotifier.CRITICAL_CHANNEL_ID, "Critical reminders", false),
-            Triple(ReminderNotifier.PROMINENT_CHANNEL_ID, "Prominent reminders", false),
+            Triple(ReminderNotifier.CRITICAL_CHANNEL_ID, "Loud reminders", false),
+            Triple(ReminderNotifier.PROMINENT_CHANNEL_ID, "Alarm reminders", false),
             Triple(ReminderNotifier.SUMMARY_CHANNEL_ID, "Reminder summary", true),
         )
         return specs.map { (id, name, summary) ->

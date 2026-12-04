@@ -22,7 +22,7 @@ class CloudContractTest {
         return parseJson(stream.bufferedReader().use { it.readText() })
     }
 
-    private val contract: String by lazy { repoFile("cloud/CONTRACT.md").readText() }
+    private val contract: String by lazy { repoFile("cloud/CONTRACT.md").readText().replace("\r\n", "\n") }
 
     /** Every ```json block in CONTRACT.md that is plain JSON (the ones with <Reminder> placeholders are not). */
     private val contractExamples: List<JsonValue> by lazy {

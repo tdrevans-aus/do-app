@@ -247,9 +247,19 @@ function Ensure-Checkout {
     }
     Push-Location $RepoDir
     try {
-        Invoke-Git -GitArgs @('fetch', 'origin', $ExpectedSha)
+        # GitHub refuses `git fetch origin <short sha>`, so fetch everything and resolve -Ref locally.
+        Invoke-Git -GitArgs @('fetch', '--prune', 'origin')
         if ($LASTEXITCODE -ne 0) { throw "git fetch failed ($LASTEXITCODE)" }
-        Invoke-Git -GitArgs @('checkout', '--detach', 'FETCH_HEAD')
+        $target = $ExpectedSha
+        if ($ExpectedSha -notmatch '^[0-9a-fA-F]{7,40}$') { $target = "origin/$ExpectedSha" }
+        $resolved = Invoke-Git-Out -GitArgs @('rev-parse', '--verify', '--quiet', "$target^{commit}")
+        if (-not $resolved -and $ExpectedSha -match '^[0-9a-fA-F]{40}$') {
+            # A full SHA not on any branch can still be fetched directly.
+            Invoke-Git -GitArgs @('fetch', 'origin', $ExpectedSha)
+            $resolved = Invoke-Git-Out -GitArgs @('rev-parse', '--verify', '--quiet', "$ExpectedSha^{commit}")
+        }
+        if (-not $resolved) { throw "-Ref $ExpectedSha not found after fetch" }
+        Invoke-Git -GitArgs @('checkout', '--detach', ([string]$resolved).Trim())
         if ($LASTEXITCODE -ne 0) { throw "git checkout $ExpectedSha failed ($LASTEXITCODE)" }
         $head = (Invoke-Git-Out -GitArgs @('rev-parse', 'HEAD')).Trim()
         Write-Log ("Checkout OK: {0} (requested -Ref {1})" -f $head, $ExpectedSha)

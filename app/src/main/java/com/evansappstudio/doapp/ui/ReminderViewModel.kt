@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.evansappstudio.doapp.AppContainer
 import com.evansappstudio.doapp.alarm.Actor
+import com.evansappstudio.doapp.alarm.EventLog
+import com.evansappstudio.doapp.alarm.ReminderSource
 import com.evansappstudio.doapp.alarm.AlertLevel
 import com.evansappstudio.doapp.alarm.Origin
 import com.evansappstudio.doapp.alarm.QuietConfig
@@ -30,7 +32,32 @@ import kotlinx.coroutines.launch
 class ReminderViewModel(
     private val container: AppContainer,
 ) : ViewModel() {
-    val defaultNagMinutes: Int = container.settings.defaultNagMinutes()
+    fun defaultNagMinutes(): Int = container.settings.defaultNagMinutes()
+
+    fun setDefaultNagMinutes(minutes: Int) {
+        container.settings.setDefaultNagMinutes(minutes)
+        container.backup.noteChange()
+    }
+
+    /** Spec 14: Edit's History, newest first, from the Spec 9 event log. */
+    suspend fun history(reminder: Reminder): List<HistoryLine> =
+        HistoryText.lines(container.reminderEventDao().forReminder(reminder.uuid, EventLog.MAX_PER_REMINDER), reminder)
+
+    /** Spec 14: the item's why, for a reminder that came from Stuff You Should Do. */
+    fun catalogueWhy(reminder: Reminder): String? {
+        if (reminder.source != ReminderSource.CATALOGUE.name) return null
+        return container.catalogue.catalogue.item(reminder.templateId ?: reminder.sourceId)?.why
+    }
+
+    /** Spec 14: Undo on the delete snackbar, inside Spec 9's 30-second window. */
+    fun restore(id: Long) {
+        viewModelScope.launch { container.commands.restore(USER, id) }
+    }
+
+    /** Spec 14: a choice from Later... (one of the three snooze options). It started from the notification (QA O1). */
+    fun snooze(id: Long, index: Int, option: SnoozeOption) {
+        viewModelScope.launch { container.commands.snooze(Origin(Actor.NOTIFICATION), id, index, option) }
+    }
 
     val reminders: StateFlow<List<Reminder>> = container.reminderDao().observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

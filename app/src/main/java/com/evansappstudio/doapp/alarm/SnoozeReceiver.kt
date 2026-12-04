@@ -15,7 +15,7 @@ class SnoozeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val optionIndex = intent.getIntExtra(EXTRA_OPTION, -1)
         val option = optionFrom(intent)
-        if (optionIndex !in 0..2 || option == null) {
+        if (optionIndex !in 0..SnoozeDue.TEN_MINUTES_INDEX || option == null) {
             Log.e(DoAlarmLog.TAG, "DoAlarm snooze bad option")
             return
         }

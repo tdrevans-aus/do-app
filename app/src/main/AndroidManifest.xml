@@ -38,6 +38,16 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true" />
 
+        <!-- Spec 14: the notification's Later... (stops an Alarm's sound over the lock screen, then opens Do). -->
+        <activity
+            android:name=".notify.LaterActivity"
+            android:directBootAware="true"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.Do.Share" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

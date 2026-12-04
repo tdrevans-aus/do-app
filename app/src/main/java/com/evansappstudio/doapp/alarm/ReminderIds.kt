@@ -8,6 +8,9 @@ object ReminderIds {
     /** Snooze-all action. Does not collide with per-reminder snooze codes. */
     const val SNOOZE_ALL_REQUEST_CODE = 0x6000_0001
 
+    /** "Allow on your phone" notice for an assistant's Loud or Alarm reminder. One at a time. */
+    const val PERMISSION_NOTIFICATION_ID = 0x6000_0002
+
     fun asInt(id: Long): Int {
         val narrowed = (id and 0x7FFF_FFFFL).toInt()
         return if (narrowed == 0) 1 else narrowed

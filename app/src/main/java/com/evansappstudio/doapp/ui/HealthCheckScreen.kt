@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,64 +46,6 @@ import com.evansappstudio.doapp.alarm.HealthItem
 import com.evansappstudio.doapp.alarm.HealthReport
 import com.evansappstudio.doapp.alarm.HealthStatus
 
-private val HealthWarningYellow = Color(0xFFF5C400)
-
-@Composable
-fun HealthMenuButton(
-    warning: Boolean,
-    onHealth: () -> Unit,
-    onExport: () -> Unit,
-    onBackup: () -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    val description = stringResource(if (warning) R.string.health_menu_warning else R.string.health_menu)
-    Box {
-        IconButton(onClick = { open = true }) {
-            Box(
-                modifier = Modifier.semantics { contentDescription = description },
-                contentAlignment = Alignment.Center,
-            ) {
-                MenuMark(color = MaterialTheme.colorScheme.onSurface)
-                if (warning) {
-                    WarningMark(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(x = 6.dp, y = (-4).dp),
-                    )
-                }
-            }
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.health_check)) },
-                onClick = {
-                    open = false
-                    onHealth()
-                },
-            )
-            HorizontalDivider()
-            Text(
-                text = stringResource(R.string.tools),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.export)) },
-                onClick = {
-                    open = false
-                    onExport()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.backup)) },
-                onClick = {
-                    open = false
-                    onBackup()
-                },
-            )
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,6 +56,7 @@ fun HealthCheckScreen(
     onTest: () -> Unit,
 ) {
     Scaffold(
+        containerColor = DoLook.Ground,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.health_check)) },
@@ -140,7 +84,7 @@ fun HealthCheckScreen(
             }
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
-                    Button(onClick = onTest, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = onTest, modifier = Modifier.fillMaxWidth().heightIn(min = DoLook.MinTouch)) {
                         Text(stringResource(R.string.health_test_button))
                     }
                     if (report.testMessage.isNotEmpty()) {
@@ -174,7 +118,7 @@ private fun HealthRow(row: HealthItem, onFix: (HealthFix) -> Unit) {
         if (row.fixes.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.fixes.forEach { fix ->
-                    TextButton(onClick = { onFix(fix) }) { Text(fix.label) }
+                    TextButton(onClick = { onFix(fix) }, modifier = Modifier.heightIn(min = DoLook.MinTouch)) { Text(fix.label) }
                 }
             }
         }
@@ -192,39 +136,7 @@ private fun statusLabel(status: HealthStatus): String = when (status) {
 @Composable
 private fun statusColor(status: HealthStatus): Color = when (status) {
     HealthStatus.OK -> MaterialTheme.colorScheme.primary
-    HealthStatus.WARN -> Color(0xFF8A6200)
+    HealthStatus.WARN -> DoLook.CatalogueInk
     HealthStatus.BLOCKED -> MaterialTheme.colorScheme.error
     HealthStatus.CHECK -> MaterialTheme.colorScheme.onSurfaceVariant
-}
-
-@Composable
-private fun MenuMark(color: Color) {
-    Canvas(modifier = Modifier.size(22.dp)) {
-        val stroke = 2.dp.toPx()
-        val gap = size.height / 4f
-        for (index in 0..2) {
-            val y = gap + index * gap
-            drawLine(
-                color = color,
-                start = Offset(0f, y),
-                end = Offset(size.width, y),
-                strokeWidth = stroke,
-                cap = StrokeCap.Round,
-            )
-        }
-    }
-}
-
-@Composable
-private fun WarningMark(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(14.dp)) {
-        val path = Path().apply {
-            moveTo(size.width / 2f, 1.dp.toPx())
-            lineTo(size.width - 1.dp.toPx(), size.height - 1.dp.toPx())
-            lineTo(1.dp.toPx(), size.height - 1.dp.toPx())
-            close()
-        }
-        drawPath(path, HealthWarningYellow)
-        drawPath(path, Color(0xFF5C4300), style = Stroke(width = 1.dp.toPx()))
-    }
 }
