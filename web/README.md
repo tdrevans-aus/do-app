@@ -2,7 +2,7 @@
 
 The website for Do at `https://do.evansappstudio.co.uk`: the home page, the Stuff You Should Do guide and the "build my list" flow that sends a list to the app.
 
-It's a static site. `npm run build` reads the app's catalogue (`app/src/main/assets/catalogue/sysd.json`, schema 3), the shared ordinals (`docs/catalogue/ordinals.json`) and the shared frequency table (`docs/catalogue/frequencies.json`) and writes plain HTML into `dist/`. Adding or changing catalogue items needs no code change: rebuild and the new pages, counts, search, sitemap and list codes follow. The look, structure and wording come from `docs/web/*.dc.html`; the list code follows `docs/web/LIST-FORMAT.md`.
+It's a static site. `npm run build` reads a read-only snapshot of the catalogue in `catalogue/` (catalogue v3: `sysd.json`, schema 3, 150 items; `ordinals.json`; `frequencies.json`; see `catalogue/SOURCE.md`) and writes plain HTML into `dist/`. The app on `main` is being rebuilt separately and still has an older catalogue, so the site keeps its own copy and never edits the app's files. `npm run check-catalogue` compares the two. Adding or changing catalogue items needs no code change: rebuild and the new pages, counts, search, sitemap and list codes follow. The look, structure and wording come from `docs/web/*.dc.html`; the list code follows `docs/web/LIST-FORMAT.md`.
 
 ## Run it
 
@@ -25,7 +25,9 @@ npm run e2e          # browser checks in Chromium (needs Playwright; see below)
 npm run screenshots  # screenshots at 1280 and 375 px, plus axe-core checks, into screenshots/
 npm run check-sources  # requests every topic source link (needs the internet; see "Source links" below)
 npm run og-image     # remakes assets/og.png, the 1200 by 630 share image (needs Playwright)
-npm run check-golive # fails while anything marked for Tim is left (drafts, [DATE], governing law, mailbox); not part of npm test
+npm run check-golive # fails while anything marked for Tim is left (drafts, [DATE], governing law, a catalogue that differs from the app); not part of npm test
+npm run check-catalogue  # does web/catalogue/ match the app's catalogue? (list codes need them to match)
+node --test test/landing.e2e.js  # browser checks for the landing page strip, pause, reduced motion, phone width, axe (after a build)
 ```
 
 `e2e` and `screenshots` use Playwright with Chromium. They use a local `playwright` package if there is one, otherwise the global install (`npm i -g playwright && npx playwright install chromium`). They are not part of `npm test`, so the build doesn't need a browser. The latest results are in `screenshots/results.md`.
@@ -44,12 +46,22 @@ npm run check-golive # fails while anything marked for Tim is left (drafts, [DAT
 | `src/lib/listcode.js` | The list code (LIST-FORMAT.md version 2, with frequency choices and `choiceKey()`). Shared by the build, the tests and the browser. |
 | `src/lib/text.js` | Wording (interval phrases, frequency choices, the "How often should you ...?" question), shared with the browser |
 | `assets/site.css` | All styles |
-| `assets/js/` | Browser scripts: `site.js` (list count, add buttons, search, suggest form), `mylist.js` (the three steps, step pills, "how often" choices, code, Share), `landing.js` (`/l/<code>`), `share.js` (Web Share API, or copy the link), `store.js` (localStorage) |
+| `catalogue/` | The read-only catalogue snapshot the site builds from, the list code spec and the reference codec (`SOURCE.md` says where each came from) |
+| `assets/js/` | Browser scripts: `strip.js` (the home page strip), `site.js` (list count, add buttons, search, suggest form), `mylist.js` (the three steps, step pills, "how often" choices, code, Share), `landing.js` (`/l/<code>`), `share.js` (Web Share API, or copy the link), `store.js` (localStorage) |
 | `scripts/` | Link checker, local server, screenshots, browser checks, share image (`og-image.js`), source link check (`check-sources.js`) |
 | `assets/og.png` | The share image for link previews (made by `npm run og-image`, committed) |
 | `vercel.json` | Vercel settings: build, `/l/<code>` rewrite, trailing slashes, security headers, caching |
 
 Pages: `/`, `/stuff-you-should-do/` (search), one page per area (`/stuff-you-should-do/home/` and so on), one per topic (`/stuff-you-should-do/<topic-id>/`), `/my-list/`, `/l/<code>`, `/suggest/`, `/privacy/`, `/terms/`.
+
+## Landing redesign and navigation (4 Dec 2026)
+
+From `specs/web-landing-redesign.md` (branch `docs/web-landing-redesign`), with Tim's rules: no prices anywhere, no free limit, no ADHD, body doubling or health claims, no invented stats or testimonials, US English, and no marketing of widgets, sharing or Gemini.
+
+- **Home page, in order:** the hero ("Your head is holding fifty things at once."), three numbered steps, the strip of every catalogue job, what Do does, how things get in, price, and the footer. The old H1 is now the title tag. The six popular cards, the "Reminders for Android" eyebrow and the widget line are gone.
+- **The strip** (`assets/js/strip.js`) shows all 150 job titles with an area tag, in three rows, lead jobs first and then one area at a time. It drifts slowly. It stops while the pointer is over it, while it has keyboard focus, for 4 seconds after a touch, wheel or key, when it is off screen and when the tab is hidden. The Pause button stops it until pressed again. With reduced motion, or without JavaScript, it is a still list you scroll sideways. A second copy for the loop is `aria-hidden` and `inert`.
+- **Navigation:** every page has the same header: Do (home), Stuff You Should Do (the guide), My list (with the count) and a Get Do button that goes to the store badges on the home page. The home page shows the path as three linked steps: see what people forget (the strip), pick yours (`/my-list/`), get Do (the badges). After the strip, "Pick the ones that are yours" goes to `/my-list/`; the list's last step has the Play badge.
+- Tests: `test/landing.test.js` (structure, strip, header on every page, the rules) and `test/landing.e2e.js` (in a browser).
 
 ## Spec 17: no location, choose how often, US first
 

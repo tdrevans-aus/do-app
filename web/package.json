@@ -18,7 +18,8 @@
     "og-image": "node scripts/og-image.js",
     "check-sources": "node scripts/check-sources.js",
     "check-golive": "node scripts/check-golive.js",
-    "check-catalogue": "node scripts/check-catalogue.js"
+    "check-catalogue": "node scripts/check-catalogue.js",
+    "e2e:landing": "node --test test/landing.e2e.js"
   },
   "devDependencies": {
     "axe-core": "^4.14.1"

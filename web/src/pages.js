@@ -23,21 +23,23 @@ export function clip(text, max = 160) {
 
 /* ---------- Shared pieces ---------- */
 
+/**
+ * The header is the same on every page: the logo, the two places a visitor goes (the guide
+ * and their list), and one button to get the app. Three choices, no section anchors, so it
+ * reads the same on a phone. "Get Do" goes to the store badges on the home page.
+ */
 function header(current) {
   const isHome = current === 'home';
+  const guideCurrent = current === 'guide-index' ? raw(' aria-current="page"') : current === 'guide' ? raw(' aria-current="true"') : '';
   return html`<a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
 <nav class="wrap nav" aria-label="Main">
 <a class="logo" href="/">Do<span class="sr-only">, home</span></a>
 <div class="nav-links">
-<a href="${GUIDE_PATH}"${current === 'guide-index' ? raw(' aria-current="page"') : current === 'guide' ? raw(' aria-current="true"') : ''}>Stuff You Should Do</a>
-<a href="/#how">How Do works</a>
-${isHome ? html`<a href="#price">Price</a>` : ''}
+<a href="${GUIDE_PATH}"${guideCurrent}>Stuff You Should Do</a>
+<a href="/my-list/"${current === 'my-list' ? raw(' aria-current="page"') : ''}>My list <span class="count" data-list-count>0</span><span class="sr-only"> items</span></a>
 </div>
-<div class="nav-actions">
-${isHome ? html`<a class="btn btn-dark" href="#get">Get Do for Android</a>` : ''}
-<a class="btn btn-outline" href="/my-list/"${current === 'my-list' ? raw(' aria-current="page"') : ''}>My list <span class="count" data-list-count>0</span><span class="sr-only"> items</span></a>
-</div>
+<a class="btn btn-dark nav-get" href="${isHome ? '#get' : '/#get'}">Get Do<span class="nav-get-long"> for Android</span></a>
 </nav>
 </header>`;
 }
@@ -147,26 +149,95 @@ const GUIDE_CRUMB = { name: 'Stuff You Should Do', path: GUIDE_PATH };
 
 /* ---------- Home ---------- */
 
+// Landing redesign (specs/web-landing-redesign.md, 4 Dec 2026). The page recognizes the
+// reader first, then shows the stuff people forget, then what Do does about it.
+
+/** Jobs that lead the strip, so the first screen mixes everyday jobs with paid-for ones. */
+const STRIP_LEAD = [
+  'Book a pest control treatment',
+  'Clean the dryer vent and duct',
+  'Book the car service',
+  'Test the smoke alarms',
+  'Sort out school and childcare forms',
+  'Get the gutters cleaned',
+  'Book a furnace or heating system service',
+];
+
+const NUMBER_WORDS = { 150: 'One hundred and fifty' };
+
+/**
+ * Every catalogue job for the strip, as [{ id, title, tag }]. Lead jobs first, then the
+ * rest taken one area at a time in turn, so the strip never shows a long run of one area.
+ */
+export function stripItems(model) {
+  const areaOf = (item) => model.areas.find((a) => a.id === item.areas[0]) || model.areas[0];
+  const lead = [];
+  for (const t of STRIP_LEAD) {
+    const item = model.items.find((i) => i.title.toLowerCase().startsWith(t.toLowerCase()));
+    if (item && !lead.includes(item)) lead.push(item);
+  }
+  const queues = model.areas.map((a) => model.items.filter((i) => !lead.includes(i) && areaOf(i).id === a.id));
+  const rest = [];
+  while (queues.some((q) => q.length)) for (const q of queues) if (q.length) rest.push(q.shift());
+  return [...lead, ...rest].map((i) => ({ id: i.id, title: i.title, tag: areaOf(i).short }));
+}
+
+/** The three steps from landing to the app, shown under the hero and linked. */
+export const JOURNEY = [
+  { n: 1, title: 'See what people forget', body: 'Scroll the jobs most people keep in their head.', href: '#stuff' },
+  { n: 2, title: 'Pick yours', body: 'Tick what you look after. We suggest the rest.', href: '/my-list/' },
+  { n: 3, title: 'Get Do', body: 'Install it from Google Play. Your list is waiting when you open it.', href: '#get' },
+];
+
 export function homePage(model) {
   const pillars = [
-    { chip: 'You', cls: 'chip-grey', title: 'Type it the way you say it', body: '"Bins out every Thursday 7pm." Do works out the when, from the app, a widget, or anything you share to it.' },
-    { chip: 'Stuff You Should Do', cls: 'chip-amber', title: 'Start with what people forget', body: 'Pick what you look after and Do suggests the rest: smoke alarms, gutters, car registration, the dentist.' },
-    { chip: 'Your AI assistant', cls: 'chip-blue', title: 'Let your assistant set it', body: 'Connect an AI assistant such as ChatGPT or Claude. It adds reminders; Do makes sure you actually hear about them.' },
+    { chip: 'You', cls: 'chip-grey', title: 'Type it the way you say it', body: '"Bins out every Thursday 7pm." Do works out the when.' },
+    { chip: 'Stuff You Should Do', cls: 'chip-amber', title: 'Start with what people forget', body: 'Pick what you look after. Do suggests the rest.', link: { href: '/my-list/', text: 'Pick what you look after' } },
+    { chip: 'Your AI assistant', cls: 'chip-blue', title: 'Let your assistant set it', body: 'Connect an AI assistant such as ChatGPT or Claude. It adds reminders through Do Cloud; Do makes sure you actually hear about them.' },
   ];
-  // The most important jobs that apply everywhere, one per topic.
-  // Spec 17: no region availability any more, so every topic can be popular.
-  const popular = model.topics.slice(0, 6);
+  const strip = stripItems(model);
+  const count = strip.length;
+  const countWords = NUMBER_WORDS[count] || String(count);
   const body = html`<main id="main">
-<section class="wrap hero">
-<div class="hero-copy">
-<p class="eyebrow">Reminders for Android</p>
-<h1 class="display h-hero">Do. It won't let you forget.</h1>
-<p class="lede">Do rings on time and keeps nagging until you mark it done. Add things yourself, let your AI assistant add them, or start with the stuff most people forget.</p>
-<div id="get" class="row">
+<section class="wrap hero hero-text" aria-labelledby="hero-h">
+<h1 id="hero-h" class="display h-hero">Your head is holding fifty things at once.</h1>
+<p class="lede">The permission slip, the pest treatment, the dryer vent. Do is the Android reminder that keeps nagging until you mark it done.</p>
+<div id="get" class="hero-actions">
 ${storeBadges()}
-<a class="btn btn-outline btn-lg" href="${GUIDE_PATH}">Browse Stuff You Should Do</a>
+<a class="btn btn-outline btn-lg" href="#stuff">See the stuff people forget</a>
 </div>
-<p class="small">For Android phones.</p>
+<p class="small">For Android phones. Free to download, no ads.</p>
+</section>
+<nav class="wrap journey" aria-label="How to get started">
+<ol>
+${JOURNEY.map((j) => html`<li><a class="journey-step" href="${j.href}"><span class="journey-n" aria-hidden="true">${j.n}</span><span><span class="journey-title">${j.title}</span><span class="journey-body">${j.body}</span></span></a></li>`)}
+</ol>
+</nav>
+<section id="stuff" class="gasp" aria-labelledby="stuff-h">
+<div class="wrap">
+<p class="eyebrow eyebrow-amber">Stuff You Should Do</p>
+<h2 id="stuff-h" class="display h-section maxw-760">${countWords} things most people mean to do, and usually keep in their head.</h2>
+<p class="body-copy">Scroll them. Add the ones that are yours.</p>
+<div class="strip-controls"><button type="button" class="btn btn-outline strip-toggle" data-strip-toggle hidden>Pause</button></div>
+</div>
+<div class="strip" data-strip tabindex="0" role="region" aria-label="${count} things people forget. Scroll sideways to see them all.">
+<div class="strip-track" data-strip-track>
+<ul class="strip-list" data-strip-list>
+${strip.map((s) => html`<li class="strip-item"><span class="strip-tag">${s.tag}</span><span class="strip-title">${s.title}</span></li>`)}
+</ul>
+</div>
+</div>
+<div class="wrap row gasp-actions">
+<a class="btn btn-dark btn-lg" href="/my-list/">Pick the ones that are yours</a>
+<a class="btn btn-outline btn-lg" href="${GUIDE_PATH}">See the whole guide</a>
+</div>
+</section>
+<section id="does" class="band" aria-labelledby="does-h">
+<div class="wrap section does">
+<div class="does-copy">
+<h2 id="does-h" class="display h-section">Then it keeps at you until it's done.</h2>
+<p class="body-copy">Do rings on time. It can get through Do Not Disturb when you say it matters, and it respects your quiet hours. It nags until you mark it done.</p>
+<p class="body-copy">The app works offline, with no sign-up or login. Do Cloud is optional, for people who connect an assistant.</p>
 </div>
 <div class="hero-phone">
 <div class="phone" role="img" aria-label="A Do nag on a phone lock screen: Pick up the prescription, nagging every 5 minutes until you mark it done.">
@@ -181,34 +252,19 @@ ${storeBadges()}
 </div>
 </div>
 </div>
-</section>
-<section id="how" class="band" aria-labelledby="how-h">
-<div class="wrap section">
-<h2 id="how-h" class="display h-section">Three ways things get into Do. One way they get done.</h2>
-<div class="cards">
-${pillars.map((p) => html`<div class="pillar"><span class="chip ${p.cls}">${p.chip}</span><h3>${p.title}</h3><p>${p.body}</p></div>`)}
-</div>
-<p class="body-copy maxw-760">Then Do does the part a calendar or an assistant can't: it rings on time, gets through Do Not Disturb when you say it matters, respects your quiet hours, and nags until you mark it done. The app works offline, and there's no sign-up or login.</p>
 </div>
 </section>
-<section class="wrap section" aria-labelledby="sysd-h">
-<div class="section-head">
-<div>
-<p class="eyebrow eyebrow-amber">Stuff You Should Do</p>
-<h2 id="sysd-h" class="display h-section">The things most people forget, and how often to do them</h2>
-<p class="body-copy">A free guide to looking after your home, car, health, money and more, with how often most people should do each job.</p>
-</div>
-<a class="btn btn-dark" href="${GUIDE_PATH}">See the whole guide</a>
-</div>
+<section id="how" class="wrap section" aria-labelledby="how-h">
+<h2 id="how-h" class="display h-section">How things get into Do</h2>
 <div class="cards">
-${popular.map((t) => html`<a class="card" href="${t.items.length > 1 ? t.path + '#' + t.lead.id : t.path}"><span class="card-kicker">${t.area.short}</span><span class="card-title">${t.lead.title}</span><span class="card-meta">${howText(t.lead)}</span></a>`)}
+${pillars.map((p) => html`<div class="pillar"><span class="chip ${p.cls}">${p.chip}</span><h3>${p.title}</h3><p>${p.body}</p>${p.link ? html`<p><a href="${p.link.href}">${p.link.text}</a></p>` : ''}</div>`)}
 </div>
 </section>
 <section id="price" class="price dark" aria-labelledby="price-h">
 <div class="wrap section">
 <div class="price-copy">
 <h2 id="price-h" class="display h-section" data-pricing-line>Free to download. Stuff You Should Do is always free. Do Unlimited is an optional yearly subscription on Google Play.</h2>
-<p>See Google Play for the Unlimited price where you are. No ads, ever. If you stop paying, your reminders keep nagging.</p>
+<p>No ads, ever. See Google Play for the Unlimited price where you are. If you stop paying, your reminders keep nagging.</p>
 </div>
 ${storeBadges()}
 </div>
@@ -216,11 +272,12 @@ ${storeBadges()}
 </main>`;
   return layout({
     path: '/',
-    title: "Do: reminders that won't let you forget",
-    description: 'Do is an Android reminder app that rings on time and nags until you mark it done. Start with the things most people forget, and how often to do them.',
+    title: "Do. It won't let you forget.",
+    description: 'Your head is holding fifty things at once. Do is the Android reminder that keeps nagging until you mark it done. Start with the stuff most people forget.',
     body,
     current: 'home',
     footerKind: 'home',
+    scripts: ['site.js', 'strip.js'],
     jsonLd: [{
       '@context': 'https://schema.org',
       '@type': 'WebSite',

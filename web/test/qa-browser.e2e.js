@@ -254,7 +254,8 @@ test('QA: the list flow works from the keyboard alone, with a visible focus ring
   const before = await page.locator('#' + f.id).isChecked();
   await page.keyboard.press('Space');
   assert.equal(await page.locator('#' + f.id).isChecked(), !before);
-  await tabTo((x) => /^See my list/.test(x.text));
+  // Catalogue v3 (150 items) lists about 53 Home picks, so the button is more than 40 Tabs away.
+  await tabTo((x) => /^See my list/.test(x.text), 200);
   await page.keyboard.press('Enter');
   assert.equal((await focused()).id, 'send-h');
   assert.match(await page.locator('[data-code]').textContent(), /^DO-/);

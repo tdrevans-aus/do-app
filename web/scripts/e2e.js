@@ -37,7 +37,7 @@ async function check(name, fn, opts = {}) {
   }
   await context.close();
 }
-const count = (page) => page.locator('.nav-actions [data-list-count]').textContent();
+const count = (page) => page.locator('.site-header [data-list-count]').textContent();
 
 await check('topic page: add button updates the header count and survives a reload', async (page) => {
   await page.goto(base + '/stuff-you-should-do/safety-switches/');
@@ -64,19 +64,20 @@ await check('Spec 17: topic page shows the default, the choices and the sources;
   assert.match(await page.locator('[data-sources-note]').textContent(), /^Advice varies by place; check your local /);
   assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 3 months');
 }, { tz: 'Australia/Perth' });
-await check('area page: "+1 more" expands, ticks and "Add all" share the list', async (page) => {
+// Catalogue v3 added home-smoke-alarm-clean to the smoke alarms topic, so it is "+2 more" and three jobs.
+await check('area page: "+2 more" expands, ticks and "Add all" share the list', async (page) => {
   await page.goto(base + '/stuff-you-should-do/home/');
   const more = page.locator('button[aria-controls="jobs-smoke-alarms"]');
   await more.click();
   assert.equal(await more.getAttribute('aria-expanded'), 'true');
   assert.equal(await page.locator('#jobs-smoke-alarms').isVisible(), true);
   await page.check('#cb-home-home-smoke-alarm-test');
-  const all = page.locator('[data-add="home-smoke-alarm-test home-smoke-alarm-expiry"]');
+  const all = page.locator('[data-add="home-smoke-alarm-test home-smoke-alarm-clean home-smoke-alarm-expiry"]');
   assert.equal(await all.getAttribute('aria-pressed'), 'mixed');
   assert.match(await all.textContent(), /Add the rest/);
   await all.click();
-  assert.equal(await count(page), '2');
-  assert.match(await page.locator('[data-list-phrase]').textContent(), /2 jobs on your list/);
+  assert.equal(await count(page), '3');
+  assert.match(await page.locator('[data-list-phrase]').textContent(), /3 jobs on your list/);
   await all.click();
   assert.equal(await count(page), '0');
 });

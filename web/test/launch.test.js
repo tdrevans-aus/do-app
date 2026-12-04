@@ -125,7 +125,8 @@ test('launch: the home page has no search box, so no button can look attached to
   const h = mainOf(byPath.get('/').html);
   assert.equal(/<form|<input|role="search"/.test(h), false);
   // Its buttons sit in their own row under the intro, not beside a field.
-  assert.match(h, /<div id="get" class="row">\s*<div class="store-badges">[\s\S]*?<a class="btn btn-outline btn-lg" href="\/stuff-you-should-do\/">Browse Stuff You Should Do<\/a>\s*<\/div>/);
+  // Landing redesign: the hero's buttons are the store badges and a jump to the strip.
+  assert.match(h, /<div id="get" class="hero-actions">\s*<div class="store-badges">[\s\S]*?<a class="btn btn-outline btn-lg" href="#stuff">See the stuff people forget<\/a>\s*<\/div>/);
 });
 
 /* ---------- Share image and tags ---------- */
