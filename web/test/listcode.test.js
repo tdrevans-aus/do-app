@@ -8,14 +8,14 @@ import {
   normaliseCode, decodeCode, listLinks, choiceKey, AREA_BITS, MAX_PAYLOAD_BYTES, MAX_CODE_CHARS,
 } from '../src/lib/listcode.js';
 
-const ordinalsFile = JSON.parse(readFileSync(new URL('../../docs/catalogue/ordinals.json', import.meta.url)));
+const ordinalsFile = JSON.parse(readFileSync(new URL('../catalogue/ordinals.json', import.meta.url)));
 const ordinals = ordinalsFile.ordinals;
 const retired = new Set(ordinalsFile.retired);
 const live = Object.entries(ordinals).filter(([id]) => !retired.has(id)).map(([, n]) => n);
 const highestLive = Math.max(...live);
-const frequencyKeys = JSON.parse(readFileSync(new URL('../../docs/catalogue/frequencies.json', import.meta.url)))
+const frequencyKeys = JSON.parse(readFileSync(new URL('../catalogue/frequencies.json', import.meta.url)))
   .frequencies.map((f) => f.key);
-const asset = JSON.parse(readFileSync(new URL('../../app/src/main/assets/catalogue/sysd.json', import.meta.url)));
+const asset = JSON.parse(readFileSync(new URL('../catalogue/sysd.json', import.meta.url)));
 const assetById = new Map(asset.items.map((i) => [i.id, i]));
 
 const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join(' ');
@@ -72,7 +72,8 @@ test('Crockford base32 matches known vectors and round trips', () => {
 test('section 7 examples (a) to (e) encode and decode byte for byte', () => {
   assert.equal(ordinals['home-smoke-alarm-test'], 0);
   assert.equal(ordinals['home-safety-switch-test'], 2);
-  assert.equal(highestLive, 59);
+  assert.equal(ordinals['digital-account-recovery'], 59);
+  assert.equal(highestLive, 150);
   assert.equal(ordinals['renter-smoke-alarm-test'], 60);
   for (const [label, [list, payload, code, raw]] of Object.entries(EXAMPLES)) {
     assert.equal(hex(encodePayload(list)), payload, label);
@@ -205,7 +206,13 @@ test('the three links (section 4)', () => {
 test('ordinals.json is append-only shaped: unique whole numbers from 0 with no gaps', () => {
   const values = Object.values(ordinals).sort((a, b) => a - b);
   assert.deepEqual(values, values.map((_, i) => i));
-  asset.items.forEach((item, i) => assert.equal(ordinals[item.id], i, 'first assignment is asset order'));
+  // Live items keep their first-assigned ordinals. Retired 60 is skipped in the asset,
+  // so file order is 0-59 then 61-150, not 0-149.
+  asset.items.forEach((item) => assert.equal(item.ordinal, ordinals[item.id]));
+  const liveInFile = asset.items.map((item) => ordinals[item.id]);
+  assert.deepEqual(liveInFile, [...Array(60).keys(), ...Array.from({ length: 90 }, (_, i) => 61 + i)]);
+  assert.ok(retired.has('renter-smoke-alarm-test'));
+  assert.equal(ordinals['renter-smoke-alarm-test'], 60);
 });
 
 test('appending zeros to any valid code never reads as a list', () => {
@@ -218,7 +225,7 @@ test('appending zeros to any valid code never reads as a list', () => {
 });
 
 test('the section 7 codes in LIST-FORMAT.md are the encoder output', () => {
-  const spec = readFileSync(new URL('../../docs/web/LIST-FORMAT.md', import.meta.url), 'utf8');
+  const spec = readFileSync(new URL('../catalogue/LIST-FORMAT.md', import.meta.url), 'utf8');
   assert.match(spec, /^Version 2,/m);
   for (const [, payload, code, raw] of Object.values(EXAMPLES)) {
     for (const s of [payload, code, raw]) assert.ok(spec.includes('`' + s + '`'), s);

@@ -9,6 +9,7 @@ import { loadModel } from '../src/catalogue.js';
 import { renderSite } from '../src/build.js';
 import { notFoundPage } from '../src/pages.js';
 import { SITE } from '../src/config.js';
+import { compareCatalogue } from './check-catalogue.js';
 
 const CHECKS = [
   { what: 'DRAFT comment (privacy and terms drafts not yet signed off; remove DRAFT and TERMS_DRAFT in src/pages.js)', test: (h) => /<!--\s*DRAFT\b/.test(h) },
@@ -17,8 +18,12 @@ const CHECKS = [
 ];
 
 /** What's left before going live, as [{ what, pages }]. Empty when ready. */
-export function goLiveProblems(pages, site = SITE) {
+export function goLiveProblems(pages, site = SITE, catalogueRows = compareCatalogue()) {
   const left = [];
+  const differs = catalogueRows.filter((r) => !r.ok);
+  if (differs.length) {
+    left.push({ what: 'Website catalogue snapshot differs from the app (list codes would not import correctly; see web/catalogue/SOURCE.md)', pages: differs.map((r) => 'web/catalogue/' + r.name + ': ' + r.why) });
+  }
   for (const c of CHECKS) {
     const hits = pages.filter((p) => c.test(p.html)).map((p) => p.path);
     if (hits.length) left.push({ what: c.what, pages: hits });

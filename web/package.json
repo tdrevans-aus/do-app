@@ -17,7 +17,8 @@
     "verify": "npm run build && npm test && npm run check-links",
     "og-image": "node scripts/og-image.js",
     "check-sources": "node scripts/check-sources.js",
-    "check-golive": "node scripts/check-golive.js"
+    "check-golive": "node scripts/check-golive.js",
+    "check-catalogue": "node scripts/check-catalogue.js"
   },
   "devDependencies": {
     "axe-core": "^4.14.1"

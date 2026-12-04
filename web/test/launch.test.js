@@ -211,13 +211,18 @@ test('launch (QA L1): only a known topic id goes into the suggestion; the fields
 test('launch: the go-live guard lists what is left, and passes once it is all done', () => {
   // Tim confirmed the contact mailbox on 3 Dec 2026, so the real config leaves three things.
   assert.equal(SITE.contactEmail, 'evansappstudio@gmail.com');
-  assert.equal(goLiveProblems(pages).length, 3);
-  const left = goLiveProblems(pages, { ...SITE, contactEmailConfirmed: false }).map((l) => l.what);
+  const same = [{ name: 'sysd.json', ok: true, why: 'matches' }];
+  assert.equal(goLiveProblems(pages, SITE, same).length, 3);
+  const left = goLiveProblems(pages, { ...SITE, contactEmailConfirmed: false }, same).map((l) => l.what);
   assert.equal(left.length, 4, left.join('; '));
   for (const re of [/DRAFT/, /\[DATE\]/, /Governing law/, /contact mailbox/]) assert.ok(left.some((w) => re.test(w)), String(re));
   assert.equal(left.some((w) => /badge/i.test(w)), false, 'the real store badges are in');
   const clean = [{ path: '/', html: '<p>Ready</p>' }];
-  assert.deepEqual(goLiveProblems(clean, { ...SITE, contactEmailConfirmed: true }), []);
+  assert.deepEqual(goLiveProblems(clean, { ...SITE, contactEmailConfirmed: true }, same), []);
+  // A catalogue snapshot that differs from the app blocks go-live.
+  const differs = goLiveProblems(clean, { ...SITE, contactEmailConfirmed: true }, [{ name: 'sysd.json', ok: false, why: 'differs' }]);
+  assert.equal(differs.length, 1);
+  assert.match(differs[0].what, /catalogue snapshot differs/);
 });
 
 /* ---------- Store badges ---------- */

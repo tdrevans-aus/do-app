@@ -25,7 +25,7 @@ import { encodeList, listCrc, base32Encode } from '../src/lib/listcode.js';
 
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const catalogue = JSON.parse(readFileSync(new URL('../../app/src/main/assets/catalogue/sysd.json', import.meta.url), 'utf8'));
+const catalogue = JSON.parse(readFileSync(new URL('../catalogue/sysd.json', import.meta.url), 'utf8'));
 const byId = new Map(catalogue.items.map((i) => [i.id, i]));
 
 async function loadPlaywright() {
@@ -64,7 +64,7 @@ async function open(opts = {}) {
 }
 
 const AREAS = ['home', 'renting', 'car', 'kids', 'pets', 'health', 'money', 'digital'].map((a) => '/stuff-you-should-do/' + a + '/');
-const TOPICS = ['smoke-alarms', 'safety-switches', 'dentist', 'flu-vaccine', 'car-registration', 'medicines', 'bills', 'kids-check-ups', 'rental-repairs', 'tax']
+const TOPICS = ['smoke-alarms', 'safety-switches', 'dentist', 'adult-vaccines', 'car-registration', 'medicines', 'bills', 'kids-check-ups', 'rental-repairs', 'tax']
   .map((t) => '/stuff-you-should-do/' + t + '/');
 const OTHER = ['/', '/stuff-you-should-do/', '/stuff-you-should-do/?q=gutters', '/my-list/', '/l/082G21BD', '/l/', '/l/082G21BZ', '/suggest/', '/privacy/', '/terms/', '/no-such-page/'];
 
@@ -432,7 +432,7 @@ test('QA Spec 17: a choice gives exactly section 7 (c); the default gives (b); i
 
 test('QA Spec 17: /l/ falls back to the default for a choice the item does not offer, an unknown index, and a retired item', async () => {
   const { context, page } = await open();
-  const freq = JSON.parse(readFileSync(new URL('../../docs/catalogue/frequencies.json', import.meta.url), 'utf8')).frequencies;
+  const freq = JSON.parse(readFileSync(new URL('../catalogue/frequencies.json', import.meta.url), 'utf8')).frequencies;
   const week = freq.find((f) => f.key === 'week').index;
   assert.equal(byId.get(SMOKE).choices.includes('week'), false);
   for (const index of [week, 12, 127]) {

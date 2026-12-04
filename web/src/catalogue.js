@@ -8,9 +8,19 @@ import { AREA_BITS } from './lib/listcode.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(HERE, '..', '..');
-export const CATALOGUE_PATH = path.join(REPO_ROOT, 'app/src/main/assets/catalogue/sysd.json');
-export const ORDINALS_PATH = path.join(REPO_ROOT, 'docs/catalogue/ordinals.json');
-export const FREQUENCIES_PATH = path.join(REPO_ROOT, 'docs/catalogue/frequencies.json');
+// The website reads a read-only snapshot of the catalogue in web/catalogue/ (see
+// web/catalogue/SOURCE.md). The app on main is being rebuilt separately; until its asset
+// matches, the site builds from this copy. `npm run check-catalogue` compares them.
+export const SNAPSHOT_DIR = path.join(REPO_ROOT, 'web/catalogue');
+export const CATALOGUE_PATH = path.join(SNAPSHOT_DIR, 'sysd.json');
+export const ORDINALS_PATH = path.join(SNAPSHOT_DIR, 'ordinals.json');
+export const FREQUENCIES_PATH = path.join(SNAPSHOT_DIR, 'frequencies.json');
+// Where the app and docs keep the same files (compared, never read for the build).
+export const APP_COPIES = {
+  'sysd.json': path.join(REPO_ROOT, 'app/src/main/assets/catalogue/sysd.json'),
+  'ordinals.json': path.join(REPO_ROOT, 'docs/catalogue/ordinals.json'),
+  'frequencies.json': path.join(REPO_ROOT, 'docs/catalogue/frequencies.json'),
+};
 
 /**
  * Areas in the app's fixed order. The ids are the catalogue's (and the list format's area
@@ -109,7 +119,8 @@ export function checkCatalogue(catalogue, ordinalsFile, frequencies = []) {
   }
   for (const t of catalogue.topics || []) {
     if (!topicNames.has(t.id)) problems.push('Topic ' + t.id + ' in the topics list has no items');
-    if (!Array.isArray(t.sources) || t.sources.length === 0) problems.push('Topic ' + t.id + ' has no sources');
+    if (!Array.isArray(t.sources)) problems.push('Topic ' + t.id + ' has a bad sources list');
+    if ((!t.sources || t.sources.length === 0) && !(t.sourcesNote || '').trim()) problems.push('Topic ' + t.id + ' has no sources or sourcesNote');
     // Optional (launch prep): the date the links were last checked, as an ISO date.
     if (t.sourcesChecked != null && !isIsoDate(t.sourcesChecked)) problems.push('Topic ' + t.id + ' has sourcesChecked ' + JSON.stringify(t.sourcesChecked) + ', not a date like 2026-12-03');
     for (const src of t.sources || []) if (!/^https:\/\//.test(src.url || '') || !src.label) problems.push('Topic ' + t.id + ' has a source without an https link or a label');

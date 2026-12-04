@@ -11,8 +11,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { encodeList, encodePayload, decodeCode, listLinks, formatCode, listCrc } from '../src/lib/listcode.js';
 
-const ORD = JSON.parse(readFileSync(new URL('../../docs/catalogue/ordinals.json', import.meta.url), 'utf8'));
-const SPEC = readFileSync(new URL('../../docs/web/LIST-FORMAT.md', import.meta.url), 'utf8');
+const ORD = JSON.parse(readFileSync(new URL('../catalogue/ordinals.json', import.meta.url), 'utf8'));
+const SPEC = readFileSync(new URL('../catalogue/LIST-FORMAT.md', import.meta.url), 'utf8');
 
 /* ---------- The QA reader (spec sections 2 and 3) ---------- */
 
@@ -316,7 +316,7 @@ test('QA Spec 17: the site codec agrees with docs/catalogue/listcode_v2.py on en
   const dir = mkdtempSync(path.join(tmpdir(), 'qa17-'));
   try {
     write(path.join(dir, 'cases.json'), JSON.stringify({ lists, codes }));
-    const ref = new URL('../../docs/catalogue/', import.meta.url).pathname;
+    const ref = new URL('../catalogue/', import.meta.url).pathname;
     const py = [
       'import json, sys', 'sys.path.insert(0, sys.argv[1])', 'import listcode_v2 as L',
       'd = json.load(open(sys.argv[2]))', 'enc = []',
@@ -355,18 +355,19 @@ test('QA Spec 17: the encoder refuses what section 7 says it must, and choice ed
   const r = decodeCode(encodeList({ ordinals: [5, 0, 59], choices: { 59: 127, 0: 0 } }));
   assert.deepEqual(r.choices, { 0: 0, 59: 127 });
   assert.deepEqual(r.ordinals, [0, 5, 59]);
-  // With today's 60 items there is room for 42 choices, as section 2 says.
-  const all = Array.from({ length: 60 }, (_, k) => k);
-  assert.ok(encodeList({ ordinals: all, choices: Object.fromEntries(all.slice(0, 42).map((k) => [k, 2])) }));
-  assert.throws(() => encodeList({ ordinals: all, choices: Object.fromEntries(all.slice(0, 43).map((k) => [k, 2])) }));
+  // With today's 150 live items (ordinals 0-59 and 61-150, 19 bitmap bytes) there is room for 36 choices.
+  const cat = JSON.parse(readFileSync(new URL('../catalogue/sysd.json', import.meta.url), 'utf8'));
+  const all = cat.items.map((item) => item.ordinal).sort((a, b) => a - b);
+  assert.ok(encodeList({ ordinals: all, choices: Object.fromEntries(all.slice(0, 36).map((k) => [k, 2])) }));
+  assert.throws(() => encodeList({ ordinals: all, choices: Object.fromEntries(all.slice(0, 37).map((k) => [k, 2])) }));
 });
 
 test('QA Spec 17: frequencies.json is the section 1 table, and every item\'s every and choices fit it', () => {
-  const freq = JSON.parse(readFileSync(new URL('../../docs/catalogue/frequencies.json', import.meta.url), 'utf8')).frequencies;
+  const freq = JSON.parse(readFileSync(new URL('../catalogue/frequencies.json', import.meta.url), 'utf8')).frequencies;
   assert.deepEqual(freq.map((f) => [f.index, f.key]), ['week', '2weeks', 'month', '2months', '3months', '4months', '6months', 'year', '2years', '3years', '5years', '10years'].map((k, i) => [i, k]));
   const months = (f) => f.every * { WEEK: 7 / 30.4, MONTH: 1, YEAR: 12 }[f.unit];
   for (let i = 1; i < freq.length; i++) assert.ok(months(freq[i]) > months(freq[i - 1]), freq[i].key);
-  const cat = JSON.parse(readFileSync(new URL('../../app/src/main/assets/catalogue/sysd.json', import.meta.url), 'utf8'));
+  const cat = JSON.parse(readFileSync(new URL('../catalogue/sysd.json', import.meta.url), 'utf8'));
   const idx = Object.fromEntries(freq.map((f) => [f.key, f.index]));
   for (const item of cat.items) {
     assert.ok(item.choices.length >= 3 && item.choices.length <= 5, item.id);

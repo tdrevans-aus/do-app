@@ -161,8 +161,8 @@ test('single-job and multi-job layouts', () => {
   const multi = byPath.get(GUIDE_PATH + 'smoke-alarms/').html;
   assert.ok(multi.includes('Smoke alarms: what to do and how often</h1>'));
   assert.ok(multi.includes('<li>Test the smoke alarms every month</li>'));
-  assert.ok(multi.includes('data-add="home-smoke-alarm-test home-smoke-alarm-expiry" data-style="all"'));
-  assert.ok(multi.includes('Add both to my list'));
+  assert.ok(multi.includes('data-add="home-smoke-alarm-test home-smoke-alarm-clean home-smoke-alarm-expiry" data-style="all"'));
+  assert.ok(multi.includes('Add all 3 to my list'));
 });
 
 test('sitemap and robots', () => {
@@ -210,9 +210,10 @@ test('adding an item needs no code change: new topic page, counts follow the dat
   assert.ok(guide.includes(`${carBefore + 1} jobs</span>`));
   assert.equal(clientCatalogue(m2).items.find((i) => i.id === 'car-test-new-job').ordinal, next);
   assert.ok(page.html.includes('<a href="https://example.org/spare" rel="noopener noreferrer">Example source</a>'), 'sources come from the data');
-  // A topic with no sources stops the build (Spec 17 A.3).
+  // A topic with no sources and no sourcesNote stops the build (Spec 17 A.3; v3 allows a note alone).
   catalogue.topics[catalogue.topics.length - 1].sources = [];
-  assert.throws(() => buildModel(catalogue, ordinals), /spare-wheel has no sources/);
+  catalogue.topics[catalogue.topics.length - 1].sourcesNote = '';
+  assert.throws(() => buildModel(catalogue, ordinals), /spare-wheel has no sources or sourcesNote/);
   catalogue.topics[catalogue.topics.length - 1].sources = [{ label: 'Example source', url: 'https://example.org/spare' }];
   // A default frequency missing from the choices, or a key not in the table, stops it too.
   const job = catalogue.items[catalogue.items.length - 1];
