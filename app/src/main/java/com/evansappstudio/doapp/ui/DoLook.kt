@@ -229,13 +229,17 @@ fun CatalogueChip(modifier: Modifier = Modifier) {
     Tag(stringResource(R.string.sysd_chip), DoLook.CatalogueInk, DoLook.CatalogueGround, modifier)
 }
 
-/** Spec 14: every reminder row says where it came from (You, Catalogue, Assistant). */
+/**
+ * Spec 14: every reminder row says where it came from (You, Catalogue, Assistant). Spec 17
+ * section E: the Catalogue chip follows [catalogueJob], so a renamed job shows as You.
+ */
 @Composable
-fun SourceChip(source: String, modifier: Modifier = Modifier) {
+fun SourceChip(source: String, catalogueJob: Boolean, modifier: Modifier = Modifier) {
     val palette = LocalDoPalette.current
-    when (ReminderSource.fromName(source)) {
-        ReminderSource.CATALOGUE -> CatalogueChip(modifier)
-        ReminderSource.AGENT -> Tag(stringResource(R.string.chip_assistant), palette.assistantInk, palette.assistantGround, modifier)
+    when {
+        catalogueJob -> CatalogueChip(modifier)
+        ReminderSource.fromName(source) == ReminderSource.AGENT ->
+            Tag(stringResource(R.string.chip_assistant), palette.assistantInk, palette.assistantGround, modifier)
         else -> Tag(stringResource(R.string.chip_you), palette.youInk, palette.youGround, modifier)
     }
 }

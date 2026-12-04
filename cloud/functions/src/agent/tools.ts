@@ -2,7 +2,7 @@
 
 export const SERVER_INSTRUCTIONS =
   "Do is a reminder app that nags until a reminder is done. These tools reach the person's phone, " +
-  "which decides: it applies the free limit, holds Loud or Alarm requests at Normal until the person " +
+  "which decides: it applies the free limit (5 of the person's own reminders; Stuff You Should Do jobs never count), holds Loud or Alarm requests at Normal until the person " +
   "approves, and keeps quiet hours. You can only see and complete reminders you created. If a call " +
   "returns queued, the phone is offline: call get_events later for the result.";
 

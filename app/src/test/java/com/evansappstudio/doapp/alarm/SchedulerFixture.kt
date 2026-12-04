@@ -135,6 +135,7 @@ internal class MemoryReminderDao : ReminderDao {
         live().filter { !it.isDone }.sortedWith(compareBy<Reminder>({ it.dueAt }, { it.id }))
 
     override suspend fun activeCount(): Int = active().size
+    override suspend fun activeOwnCount(): Int = active().count { !it.catalogueJob }
     override suspend fun all(): List<Reminder> = live()
     override suspend fun allIncludingDeleted(): List<Reminder> = rows.toList()
     override suspend fun getById(id: Long): Reminder? = rows.firstOrNull { it.id == id }
@@ -202,6 +203,7 @@ internal class MemoryReminderDao : ReminderDao {
         repeatMonthOn: String?,
         patternDueAt: Long?,
         alertLevel: String,
+        catalogueJob: Boolean,
         now: Long,
     ): Int = change(id, liveOnly = true) {
         it.copy(
@@ -215,6 +217,7 @@ internal class MemoryReminderDao : ReminderDao {
             repeatMonthOn = repeatMonthOn,
             patternDueAt = patternDueAt,
             alertLevel = alertLevel,
+            catalogueJob = catalogueJob,
         ).bumped(now)
     }
 

@@ -24,32 +24,23 @@ class PicksTest {
 
     private fun local(millis: Long): LocalDateTime = java.time.Instant.ofEpochMilli(millis).atZone(perth).toLocalDateTime()
 
-    private val waItems: List<LocalItem> by lazy { CatalogueFilter.forRegion(bundled(), Region("AU-WA")) }
+    private val waItems: List<LocalItem> by lazy { CatalogueFilter.all(bundled()) }
 
-    // AT-4 (with 1 active reminder, at most 4 pre-ticked)
+    // AT-4, changed by Spec 17 section E: catalogue jobs never count, so what is active and
+    // what is paid for no longer limit the pre-tick, and there is no limit of 5.
     @Test
-    fun at4OneActiveGivesAtMostFourPreTicked() {
-        val ticked = Picks.preTicked(waItems, activeCount = 1, unlocked = false, cap = cap)
-        assertEquals(4, ticked.size)
-        val expected = Picks.ordered(waItems.filter { !it.item.needsDate }).take(4).map { it.id }.toSet()
+    fun at4PreTickIgnoresTheFreeLimit() {
+        val ticked = Picks.preTicked(waItems)
+        assertTrue(ticked.size.toString(), ticked.size > 5)
+        // Every topic lead that may be pre-ticked, among the first lines of each area.
+        val expected = Picks.topicGroups(waItems, emptySet(), emptySet(), ReminderCategory.ALL)
+            .flatMap { (_, lines) -> lines.take(Picks.SHOWN_PER_AREA).map { it.lead } }
+            .filter { it.item.preTick && !it.item.needsDate }.map { it.id }.toSet()
         assertEquals(expected, ticked)
-        assertEquals(4, Picks.freeLeft(1, 0, unlocked = false, cap = cap))
-        assertEquals(0, Picks.freeLeft(1, 4, unlocked = false, cap = cap))
-        assertFalse(Picks.overCap(1, 4, unlocked = false, cap = cap))
-        assertTrue(Picks.overCap(1, 5, unlocked = false, cap = cap))
-        // Two free slots: two pet items ticked, though five could be.
+        // Five pet topics can all be ticked (the old free-slot limit would have stopped at the free slots).
         val pets = waItems.filter { it.item.category == "pets" }
-        val petTicks = Picks.preTicked(pets, activeCount = 3, unlocked = false, cap = cap)
-        assertEquals(2, petTicks.size)
-    }
-
-    // AT-4 (with 5 active, none; over the cap, none)
-    @Test
-    fun at4FiveActiveGivesNone() {
-        assertTrue(Picks.preTicked(waItems, activeCount = 5, unlocked = false, cap = cap).isEmpty())
-        assertTrue(Picks.preTicked(waItems, activeCount = 7, unlocked = false, cap = cap).isEmpty())
-        assertEquals(0, Picks.freeLeft(7, 0, unlocked = false, cap = cap))
-        assertTrue(Picks.overCap(5, 1, unlocked = false, cap = cap))
+        assertEquals(Picks.preTicked(pets).size, Picks.topicGroups(pets, emptySet(), emptySet(), ReminderCategory.ALL)
+            .flatMap { (_, l) -> l.take(Picks.SHOWN_PER_AREA).map { it.lead } }.count { it.item.preTick && !it.item.needsDate })
     }
 
     // AT-4 (needsDate is never pre-ticked, even when it is the highest priority)
@@ -59,22 +50,11 @@ class PicksTest {
             testItem("car-a", category = "car", priority = 99, needsDate = true),
             testItem("car-b", category = "car", priority = 10),
         )
-        assertEquals(setOf("car-b"), Picks.preTicked(items, activeCount = 0, unlocked = false, cap = cap))
-        assertEquals(setOf("car-b"), Picks.preTicked(items, activeCount = 0, unlocked = true, cap = cap))
-        val bundledTicks = Picks.preTicked(waItems, activeCount = 0, unlocked = true, cap = cap)
+        assertEquals(setOf("car-b"), Picks.preTicked(items))
+        val bundledTicks = Picks.preTicked(waItems)
         assertTrue(bundledTicks.none { id -> waItems.first { it.id == id }.item.needsDate })
         // car-rego-renewal is the second-highest priority item but needs its date.
         assertFalse(bundledTicks.contains("car-rego-renewal"))
-    }
-
-    // AT-4 (an Unlimited user gets the top 5 pre-ticked, the same cap)
-    @Test
-    fun at4UnlimitedGetsTheTopFive() {
-        val ticked = Picks.preTicked(waItems, activeCount = 9, unlocked = true, cap = cap)
-        assertEquals(5, ticked.size)
-        assertEquals(Picks.ordered(waItems.filter { !it.item.needsDate }).take(5).map { it.id }.toSet(), ticked)
-        assertNull(Picks.freeLeft(9, 5, unlocked = true, cap = cap))
-        assertFalse(Picks.overCap(9, 40, unlocked = true, cap = cap))
     }
 
     // AT-4 (grouping: chosen areas in order, highest priority first, added items left out)
@@ -85,7 +65,10 @@ class PicksTest {
         val home = groups.first().second
         assertFalse(home.any { it.id == "home-smoke-alarm-test" })
         assertEquals("home-safety-switch-test", home.first().id)
-        assertEquals(home.map { it.item.priority }.sortedDescending(), home.map { it.item.priority })
+        // Spec 15: one line per topic; the topic leads come first, highest priority first.
+        val leads = Picks.topicGroups(waItems, setOf("car", "home"), setOf("home-smoke-alarm-test"), ReminderCategory.ALL).first().second.map { it.lead }
+        assertEquals(leads, home.take(leads.size))
+        assertEquals(leads.map { it.item.priority }.sortedDescending(), leads.map { it.item.priority })
         assertEquals(8, Picks.grouped(waItems, emptySet(), emptySet(), ReminderCategory.ALL).size)
     }
 
@@ -101,7 +84,7 @@ class PicksTest {
         assertEquals("home-smoke-alarm-test", renterOnly.single().second.first().id)
         for (areas in listOf(setOf("renter"), setOf("home", "renter"))) {
             val items = Picks.grouped(waItems, areas, emptySet(), ReminderCategory.ALL).flatMap { it.second }
-            val ticked = Picks.preTicked(items, activeCount = 0, unlocked = true, cap = cap, areas = areas)
+            val ticked = Picks.preTicked(items, areas = areas)
             assertTrue(areas.toString(), "home-smoke-alarm-test" in ticked)
             assertEquals(items.filter { it.id in ticked }.size, ticked.size)
         }
@@ -120,12 +103,12 @@ class PicksTest {
     fun at4LowConfidenceIsNeverPreTicked() {
         for (area in ReminderCategory.ALL) {
             val items = Picks.grouped(waItems, setOf(area), emptySet(), ReminderCategory.ALL).flatMap { it.second }
-            val ticked = Picks.preTicked(items, activeCount = 0, unlocked = true, cap = cap, areas = setOf(area))
+            val ticked = Picks.preTicked(items, areas = setOf(area))
             assertTrue(area, ticked.none { id -> !items.first { it.id == id }.item.preTick })
         }
         // Kids: only kids-dentist is not low confidence.
         val kids = Picks.grouped(waItems, setOf("kids"), emptySet(), ReminderCategory.ALL).flatMap { it.second }
-        assertEquals(setOf("kids-dentist"), Picks.preTicked(kids, 1, unlocked = false, cap = cap, areas = setOf("kids")))
+        assertEquals(setOf("kids-dentist"), Picks.preTicked(kids, areas = setOf("kids")))
         // Still listed, so it can be ticked by hand.
         assertTrue(kids.any { it.id == "kids-car-seat-check" })
     }

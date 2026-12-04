@@ -6,6 +6,7 @@
     <include domain="database" path="do.db-shm" />
     <include domain="sharedpref" path="do_settings.xml" />
     <include domain="sharedpref" path="do_entitlement.xml" />
+        <!-- Spec 16: do_install.xml (install referrer state, a waiting website list) is left out on purpose. -->
     <!-- Device-protected prefs. sharedpref would miss this file. -->
     <include domain="device_sharedpref" path="do_quiet.xml" />
 </full-backup-content>

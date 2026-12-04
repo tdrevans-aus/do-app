@@ -30,7 +30,9 @@ class Spec11BuildTest {
     fun at11DebugHooksAreDeclaredInTheDebugManifestOnly() {
         val debug = projectFile("src/debug/AndroidManifest.xml").readText()
         val main = projectFile("src/main/AndroidManifest.xml").readText()
-        listOf("CATALOGUE_DUMP", "SET_REGION", "SUGGESTION_DUMP", "SUGGESTION_RESET", "SET_PROFILE", "SET_TODAY").forEach { hook ->
+        // Spec 17: SET_REGION was removed with the region.
+        assertFalse(debug.contains("SET_REGION"))
+        listOf("CATALOGUE_DUMP", "SUGGESTION_DUMP", "SUGGESTION_RESET", "SET_PROFILE", "SET_TODAY").forEach { hook ->
             assertTrue(hook, debug.contains("com.evansappstudio.doapp.debug.$hook\""))
             assertFalse(hook, main.contains(hook))
         }

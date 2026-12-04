@@ -92,6 +92,8 @@ class SettingsActions(
     val onTimeShortcuts: () -> Unit = {},
     val onAssistants: () -> Unit = {},
     val onSuggestions: (Boolean) -> Unit = {},
+    /** Spec 16: "Enter a code from the website". */
+    val onEnterCode: () -> Unit = {},
     val onHealth: () -> Unit = {},
     val onParseDates: (Boolean) -> Unit = {},
     val onWeekStart: (WeekStart) -> Unit = {},
@@ -123,6 +125,8 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions, padding: androidx.c
                     // The renewal price always sits beside an intro price (priceDetail), as on the paywall.
                     Text(copy.statusLine ?: copy.priceHeadline, color = DoLook.Ink, style = MaterialTheme.typography.bodyMedium)
                     if (copy.statusLine == null) copy.priceDetail?.let { Text(it, color = DoLook.Secondary, style = MaterialTheme.typography.bodySmall) }
+                    // Spec 17 section E6.
+                    Text(stringResource(R.string.free_tier_line), color = DoLook.Secondary, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -195,6 +199,9 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions, padding: androidx.c
                 ui.suggestionsOn,
                 actions.onSuggestions,
             )
+        }
+        item {
+            SettingsRow(stringResource(R.string.import_enter_code), stringResource(R.string.import_enter_code_subtitle), actions.onEnterCode)
         }
         item {
             SettingsRow(

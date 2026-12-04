@@ -15,10 +15,6 @@ import com.evansappstudio.doapp.alarm.SnoozeKind
 import com.evansappstudio.doapp.alarm.SnoozeOption
 import com.evansappstudio.doapp.alarm.ReminderCategory
 import com.evansappstudio.doapp.backup.PortableSettings
-import com.evansappstudio.doapp.catalogue.Region
-import com.evansappstudio.doapp.catalogue.RegionResolver
-import com.evansappstudio.doapp.catalogue.RegionSetting
-import com.evansappstudio.doapp.catalogue.RegionSource
 import com.evansappstudio.doapp.catalogue.SuggestionState
 import java.time.LocalDate
 
@@ -55,6 +51,43 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_FIRST_RUN_INTRO, true).commit()
     }
 
+    /**
+     * Spec 16: install-time state in its own prefs file, [INSTALL_PREFS], which the backup rules
+     * do not include (they are allowlists), so neither Android's backup nor device transfer
+     * restores it: a reinstall from a Play link reads its referrer afresh (QA finding 4).
+     */
+    private val installPrefs by lazy {
+        appContext.getSharedPreferences(INSTALL_PREFS, Context.MODE_PRIVATE)
+    }
+
+    /** Spec 16: how far the one-time install referrer check got (see InstallReferrerImport). */
+    fun installReferrerState(): String? = installPrefs.getString(KEY_INSTALL_REFERRER, null)
+
+    @SuppressLint("ApplySharedPref")
+    fun setInstallReferrerState(state: String) {
+        installPrefs.edit().putString(KEY_INSTALL_REFERRER, state).commit()
+    }
+
+    /**
+     * Spec 16 (after QA): a website list waiting to be confirmed, as its clean code, kept until it
+     * is added or dismissed so it survives the process being stopped. [replacesFirstRun] records
+     * that it took over first run steps 3 and 4.
+     */
+    fun pendingListCode(): String? = installPrefs.getString(KEY_PENDING_LIST, null)
+
+    fun pendingListReplacesFirstRun(): Boolean = installPrefs.getBoolean(KEY_PENDING_LIST_FIRST_RUN, false)
+
+    @SuppressLint("ApplySharedPref")
+    fun setPendingList(code: String?, replacesFirstRun: Boolean = false) {
+        val edit = installPrefs.edit()
+        if (code == null) {
+            edit.remove(KEY_PENDING_LIST).remove(KEY_PENDING_LIST_FIRST_RUN)
+        } else {
+            edit.putString(KEY_PENDING_LIST, code).putBoolean(KEY_PENDING_LIST_FIRST_RUN, replacesFirstRun)
+        }
+        edit.commit()
+    }
+
     /** Keys that travel in a backup. Entitlement, purchase tokens and one-shot flags stay out. */
     fun portable(): PortableSettings = PortableSettings(
         defaultNagMinutes = defaultNagMinutes(),
@@ -64,8 +97,6 @@ class SettingsStore(context: Context) {
         parseDates = parseDatesEnabled(),
         defaultAlertLevel = defaultAlertLevel(),
         repeatPromptMode = repeatPromptMode(),
-        sysdRegion = prefs.getString(KEY_SYSD_REGION, null),
-        sysdRegionSource = prefs.getString(KEY_SYSD_REGION_SOURCE, null),
         sysdAreas = sysdAreas().toList(),
     )
 
@@ -98,15 +129,8 @@ class SettingsStore(context: Context) {
         editor.putBoolean(KEY_PARSE_DATES, portable.parseDates)
         editor.putString(KEY_ALERT_DEFAULT, portable.defaultAlertLevel.name)
         editor.putString(KEY_REPEAT_PROMPT, portable.repeatPromptMode.name)
-        // Spec 11 optional keys: a file without them leaves the current values.
-        if (portable.sysdRegionSource != null) {
-            editor.putString(KEY_SYSD_REGION_SOURCE, portable.sysdRegionSource)
-            if (portable.sysdRegion != null) {
-                editor.putString(KEY_SYSD_REGION, portable.sysdRegion)
-            } else {
-                editor.remove(KEY_SYSD_REGION)
-            }
-        }
+        // Spec 11 optional key: a file without it leaves the current value. Spec 17: an older
+        // file's region keys are not read; no region is kept or used.
         portable.sysdAreas?.let { editor.putString(KEY_SYSD_AREAS, encodeAreas(it)) }
         editor.commit()
     }
@@ -215,26 +239,6 @@ class SettingsStore(context: Context) {
         prefs.edit().putString(KEY_QAT_POSTPONE, mode.name).commit()
     }
 
-    /** The catalogue region in force: a USER choice, or worked out from the time zone. */
-    fun sysdRegion(zoneId: String): RegionSetting = RegionSetting.effective(
-        prefs.getString(KEY_SYSD_REGION, null),
-        prefs.getString(KEY_SYSD_REGION_SOURCE, null),
-        zoneId,
-    )
-
-    /** A null [region] goes back to AUTO (from the time zone). */
-    @SuppressLint("ApplySharedPref")
-    fun setSysdRegion(region: Region?) {
-        val editor = prefs.edit()
-        if (region == null) {
-            editor.remove(KEY_SYSD_REGION).putString(KEY_SYSD_REGION_SOURCE, RegionSource.AUTO.name)
-        } else {
-            editor.putString(KEY_SYSD_REGION, RegionResolver.token(region))
-                .putString(KEY_SYSD_REGION_SOURCE, RegionSource.USER.name)
-        }
-        editor.commit()
-    }
-
     /** The onboarding profile: the life areas picked in first run step 3. */
     fun sysdAreas(): Set<String> = decodeAreas(prefs.getString(KEY_SYSD_AREAS, null))
 
@@ -316,8 +320,8 @@ class SettingsStore(context: Context) {
         const val ONBOARDING_STARTED = "STARTED"
         const val ONBOARDING_DONE = "DONE"
         const val ONBOARDING_SKIPPED = "SKIPPED"
-        private const val KEY_SYSD_REGION = "sysd_region"
-        private const val KEY_SYSD_REGION_SOURCE = "sysd_region_source"
+        // Spec 17: "sysd_region" and "sysd_region_source", written by Spec 11 to 16 builds, are
+        // left as they are in old preferences and never read again. Do not reuse those keys.
         private const val KEY_SYSD_AREAS = "sysd_areas"
         private const val KEY_SYSD_ONBOARDING = "sysd_onboarding"
         private const val KEY_SYSD_SUGGESTIONS = "sysd_suggestions"
@@ -331,6 +335,11 @@ class SettingsStore(context: Context) {
         private const val KEY_PARSE_DATES = "parse_dates"
         private const val KEY_ALERT_DEFAULT = "alert_default"
         private const val KEY_FIRST_RUN_INTRO = "first_run_intro"
+        /** Not in backup_rules.xml or data_extraction_rules.xml (both allowlists): never backed up. */
+        const val INSTALL_PREFS = "do_install"
+        private const val KEY_INSTALL_REFERRER = "install_referrer_state"
+        private const val KEY_PENDING_LIST = "pending_list_code"
+        private const val KEY_PENDING_LIST_FIRST_RUN = "pending_list_first_run"
         private const val DEFAULT_NAG_MINUTES = 5
     }
 }

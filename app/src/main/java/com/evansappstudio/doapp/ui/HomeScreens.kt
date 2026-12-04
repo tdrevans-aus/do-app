@@ -402,7 +402,7 @@ private fun ReminderRowCard(
                     color = DoLook.Secondary,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SourceChip(reminder.source)
+                    SourceChip(reminder.source, reminder.catalogueJob)
                     val rule = reminder.repeatRule()
                     if (rule != null) {
                         val repeats = RepeatText.describe(rule, reminder.dueAt, zone, is24Hour, locale)

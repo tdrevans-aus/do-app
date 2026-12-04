@@ -8,6 +8,8 @@ composeBom = "2026.06.01"
 lifecycle = "2.10.0"
 room = "2.8.5"
 billing = "9.1.0"
+# Spec 16: Google Play Install Referrer library (latest on Google Maven, Dec 2026).
+installreferrer = "2.2"
 coroutines = "1.11.0"
 junit = "4.13.2"
 sqliteJdbc = "3.47.2.0"
@@ -27,6 +29,7 @@ androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-ru
 androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
 androidx-billing = { module = "com.android.billingclient:billing", version.ref = "billing" }
 androidx-billing-ktx = { module = "com.android.billingclient:billing-ktx", version.ref = "billing" }
+installreferrer = { module = "com.android.installreferrer:installreferrer", version.ref = "installreferrer" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }

@@ -44,20 +44,24 @@ class CatalogueActions(
         return CatalogueAddResult(ids, blocked = false)
     }
 
-    /** Soft-deletes every live reminder made from [itemId]. Returns how many. */
+    /**
+     * Soft-deletes every live catalogue job made from [itemId]. Returns how many. Spec 17
+     * section E: a job renamed into one of the person's own Dos is never removed from here.
+     */
     suspend fun remove(itemId: String, actor: Actor = Actor.USER): Int {
-        val rows = dao().all().filter { it.templateId == itemId }
+        val rows = dao().all().filter { it.catalogueJob && it.templateId == itemId }
         rows.forEach { commands().delete(Origin(actor, ReminderSource.CATALOGUE, sourceId = itemId), it.id) }
         return rows.size
     }
 
-    /** Item ids with at least one non-deleted reminder. */
+    /** Item ids with at least one non-deleted catalogue job (Spec 17: renamed jobs do not count). */
     suspend fun addedIds(): Set<String> = addedIds(dao().all())
 
     /** Catalogue item ids whose reminder has been marked Done at least once, oldest Done first. */
     suspend fun doneItemIds(): List<String> {
         val firstDone = HashMap<String, Long>()
         for (row in dao().all()) {
+            if (!row.catalogueJob) continue
             val itemId = row.templateId ?: continue
             val done = events().forReminder(row.uuid, EVENT_LOOKBACK)
                 .filter { it.type == EventType.DONE.name || it.type == EventType.ADVANCED.name }
@@ -70,7 +74,8 @@ class CatalogueActions(
     companion object {
         private const val EVENT_LOOKBACK = 200
 
+        /** Spec 17 section E: only catalogue jobs; a renamed job no longer marks its item added. */
         fun addedIds(rows: List<Reminder>): Set<String> =
-            rows.filter { it.deletedAt == null }.mapNotNull { it.templateId }.toSet()
+            rows.filter { it.deletedAt == null && it.catalogueJob }.mapNotNull { it.templateId }.toSet()
     }
 }

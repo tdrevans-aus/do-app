@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Build your Stuff You Should Do list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#F7F8FA}
+a{color:#111827}a:hover{color:#C2391B}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #111827; background: #F7F8FA; min-height: 100vh">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E6EB">
+<nav aria-label="Main" style="max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px">
+<a href="Main.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 700; text-decoration: none">Do</a>
+<a href="Guide.dc.html" style="font-size: 15px; font-weight: 500; text-decoration: none; padding: 10px 0">Stuff You Should Do</a>
+</nav>
+</header>
+<main style="max-width: 860px; margin: 0 auto; padding: 40px 24px 64px 24px; display: flex; flex-direction: column; gap: 24px">
+<ol aria-label="Steps" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="3">
+<li style="{{ s.style }}">{{ s.label }}</li>
+</sc-for>
+</ol>
+<sc-if value="{{ onAreas }}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 40px; line-height: 1.08; font-weight: 700">What do you look after?</h1>
+<p style="margin: 0; font-size: 17px; color: #374151">Pick all that apply. This stays in your browser.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px">
+<sc-for list="{{ areas }}" as="a" hint-placeholder-count="8">
+<button onClick="{{ a.toggle }}" aria-pressed="{{ a.on }}" style="{{ a.style }}">{{ a.label }}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<button onClick="{{ toPicks }}" style="height: 52px; padding: 0 22px; border-radius: 14px; border: 0; background: #111827; color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Show my suggestions</button>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 15px; color: #374151">Where you live
+<select style="height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid #C9CED6; background: #FFFFFF; font-family: inherit; font-size: 15px">
+<option>Western Australia</option><option>New South Wales</option><option>Victoria</option><option>Queensland</option><option>United Kingdom</option><option>Somewhere else</option>
+</select>
+</label>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{ onPicks }}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 40px; line-height: 1.08; font-weight: 700">Here's what people like you forget</h1>
+<p style="margin: 0; font-size: 17px; color: #374151">Tick what you want on your list. Local rules for Western Australia are included where they apply.</p>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ picks }}" as="p" hint-placeholder-count="6">
+<li style="display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E3E6EB">
+<input type="checkbox" checked="{{ p.on }}" onChange="{{ p.toggle }}" aria-label="{{ p.title }}" style="width: 22px; height: 22px; margin: 0; accent-color: #111827">
+<span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+<span style="font-size: 16px; font-weight: 600">{{ p.title }}</span>
+<span style="font-size: 14px; color: #4B5563">{{ p.how }}</span>
+</span>
+<span style="font-size: 13px; font-weight: 600; color: #4B5563">{{ p.area }}</span>
+</li>
+</sc-for>
+</ul>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<button onClick="{{ toAreas }}" style="height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid #C9CED6; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 600; color: #111827; cursor: pointer">Back</button>
+<button onClick="{{ toList }}" style="height: 52px; padding: 0 22px; border-radius: 14px; border: 0; background: #111827; color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer">See my list ({{ count }})</button>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{ onList }}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 40px; line-height: 1.08; font-weight: 700">Your list: {{ count }} things</h1>
+<ul style="margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 17px; color: #374151">
+<sc-for list="{{ chosen }}" as="c" hint-placeholder-count="4">
+<li><span style="font-weight: 600; color: #111827">{{ c.title }}</span>, {{ c.howLower }}</li>
+</sc-for>
+</ul>
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 18px; background: #111827; color: #FFFFFF">
+<h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 700">Send it to Do</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #D1D5DB">Install Do and your list is waiting when you open it. You confirm each item before anything is added.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<a href="#play" aria-label="Get Do on Google Play with my list" style="display: inline-flex; flex-direction: column; justify-content: center; align-items: center; width: 180px; height: 54px; border-radius: 10px; background: #000000; color: #FFFFFF; text-decoration: none; border: 1px solid #4B5563"><span style="font-size: 12px; font-weight: 600">Official Google Play badge</span><span style="font-size: 11px; color: #D1D5DB">(links with your list)</span></a>
+<a href="#open" style="display: inline-flex; align-items: center; height: 52px; padding: 0 22px; border-radius: 14px; border: 1px solid #4B5563; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Already have Do? Open it</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 6px; border-top: 1px solid #374151">
+<span style="font-size: 14px; color: #D1D5DB">On another device? Type this code in Do:</span>
+<span style="font-family: 'Space Grotesk', Inter, monospace; font-size: 22px; font-weight: 700; letter-spacing: 0.08em">{{ code }}</span>
+</div>
+<span style="font-size: 13px; color: #D1D5DB">Do is free for up to 5 active reminders at a time, so it pre-ticks up to 5. Add the rest any time, or go Unlimited.</span>
+</div>
+<button onClick="{{ toPicks }}" style="align-self: flex-start; height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #C9CED6; background: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; color: #111827; cursor: pointer">Change my list</button>
+</section>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { step: 'areas', areas: { home: true, car: true, health: true }, off: {} };
+}
+renderVals() {
+const step = this.state.step;
+const sel = this.state.areas;
+const areaDefs = [['home', 'A home I own'], ['renter', 'A rental'], ['car', 'A car'], ['kids', 'Kids'], ['pets', 'Pets'], ['health', 'My health'], ['money', 'Money and admin'], ['digital', 'Digital life']];
+const areas = areaDefs.map(([id, label]) => ({
+label, on: !!sel[id],
+toggle: () => this.setState({ areas: { ...sel, [id]: !sel[id] } }),
+style: 'min-height: 64px; padding: 12px 16px; border-radius: 14px; text-align: left; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; ' + (sel[id] ? 'background: #111827; color: #FFFFFF; border: 2px solid #111827;' : 'background: #FFFFFF; color: #111827; border: 2px solid #D5D8DE;')
+}));
+const catalogue = [
+['home', 'smoke', 'Test the smoke alarms', 'Every month'],
+['home', 'rcd', 'Test the safety switches', 'Every 3 months (WA guidance)'],
+['home', 'gutters', 'Clean out the gutters', 'Every 6 months'],
+['car', 'tyres', 'Check the tyre pressures', 'Every month'],
+['car', 'service', 'Book the car service', 'Every year'],
+['health', 'dentist', 'Book a dental check-up', 'Ask your dentist how often'],
+['health', 'flu', 'Get the flu vaccine', 'Every year, from April'],
+['money', 'tax', 'Do your tax return', 'Every year, at tax time'],
+['pets', 'vet', 'Book the pet’s vet check', 'Every year']
+];
+const names = { home: 'Home', car: 'Car', health: 'Health', money: 'Money', pets: 'Pets', renter: 'Rental', kids: 'Kids', digital: 'Digital' };
+const off = this.state.off;
+const picks = catalogue.filter((c) => sel[c[0]]).map(([area, id, title, how]) => ({
+area: names[area], title, how, howLower: how.charAt(0).toLowerCase() + how.slice(1), on: !off[id],
+toggle: () => this.setState({ off: { ...off, [id]: !off[id] } })
+}));
+const chosen = picks.filter((p) => p.on);
+const order = ['areas', 'picks', 'list'];
+const labels = ['1. What you look after', '2. Your suggestions', '3. Send to Do'];
+const steps = order.map((s, i) => ({
+label: labels[i],
+style: 'padding: 6px 12px; border-radius: 16px; font-size: 14px; font-weight: 600; ' + (s === step ? 'background: #111827; color: #FFFFFF;' : 'background: #EEF0F3; color: #374151;')
+}));
+return {
+steps, areas, picks, chosen, count: chosen.length,
+onAreas: step === 'areas', onPicks: step === 'picks', onList: step === 'list',
+toAreas: () => this.setState({ step: 'areas' }),
+toPicks: () => this.setState({ step: 'picks' }),
+toList: () => this.setState({ step: 'list' }),
+code: 'DO-7K2Q-9M'
+};
+}
+}
+</script>
+</body>
+</html>
