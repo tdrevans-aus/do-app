@@ -8,6 +8,10 @@
     <queries>
         <package android:name="com.samsung.android.lool" />
         <package android:name="com.samsung.android.sm" />
+        <!-- Spec 16: voice add checks that a speech recogniser activity exists (Android 11 package visibility). -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
     </queries>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -64,6 +68,8 @@
                 <data android:scheme="do" />
                 <data android:host="add" />
                 <data android:host="today" />
+                <!-- Spec 16: do://import?list=<code>, a list from the website. -->
+                <data android:host="import" />
             </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"

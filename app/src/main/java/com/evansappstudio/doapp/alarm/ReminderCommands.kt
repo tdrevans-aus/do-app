@@ -139,6 +139,13 @@ class ReminderCommands(private val scheduler: Scheduler) {
 
     suspend fun setTitle(origin: Origin, id: Long, title: String): Reminder? = scheduler.setTitle(id, title, origin).committed()
 
+    /**
+     * Spec 17 section E: Undo after renaming a catalogue job. Puts [title] back and makes it a
+     * catalogue job again (never counted, never blocked). False when there was nothing to undo.
+     */
+    suspend fun restoreCatalogueJob(origin: Origin, id: Long, title: String): Boolean =
+        scheduler.restoreCatalogueJob(id, title, origin).committed()
+
     /** Soft delete. The row stays for [SoftDelete.PURGE_AFTER_DAYS] days. */
     suspend fun delete(origin: Origin, id: Long) = scheduler.delete(id, origin).committed()
 

@@ -74,7 +74,7 @@ class Spec14RenderTest {
     private val hour = 3_600_000L
 
     private fun reminder(id: Long, due: Long, source: ReminderSource = ReminderSource.USER, nag: Int? = 5, title: String = "R$id", done: Boolean = false) =
-        Reminder(id = id, uuid = "u$id", title = title, dueAt = due, nagMinutes = nag, createdAt = 0, source = source.name, isDone = done, doneAt = if (done) due else null)
+        Reminder(id = id, uuid = "u$id", title = title, dueAt = due, nagMinutes = nag, createdAt = 0, source = source.name, catalogueJob = source == ReminderSource.CATALOGUE, isDone = done, doneAt = if (done) due else null)
 
     private val list = listOf(
         reminder(1, now - hour, title = "Overdue bins"),
@@ -146,7 +146,7 @@ class Spec14RenderTest {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         assertEquals(DoTab.ALL, nav.tab)
 
-        compose.onNodeWithContentDescription("Catalogue").performClick()
+        compose.onNodeWithContentDescription("Catalog").performClick()
         compose.onNodeWithText("Catalogue content").assertExists()
         compose.onAllNodesWithText("Add").assertCountEquals(0)
 
@@ -204,7 +204,7 @@ class Spec14RenderTest {
         }
         for (heading in listOf("Now", "Later today", "Coming up")) compose.onNodeWithText(heading).assertExists()
         compose.onNodeWithText("You").assertExists()
-        compose.onNodeWithText("Catalogue").assertExists()
+        compose.onNodeWithText("Catalog").assertExists()
         compose.onNodeWithText("Assistant").assertExists()
         compose.onAllNodesWithText("Nagging every 5 min").assertCountEquals(1)
         compose.onAllNodesWithText("Old one").assertCountEquals(0)
@@ -233,7 +233,8 @@ class Spec14RenderTest {
                 )
             }
         }
-        compose.onNodeWithText("3 of 5 free").performClick()
+        // Spec 17 section E: the catalogue job never counts, so 2 own Dos (bins, the bank).
+        compose.onNodeWithText("2 of 5 free").performClick()
         assertEquals(1, paywall)
         compose.onNodeWithText("Old one").assertDoesNotExist()
         compose.onNodeWithText("Done").performClick()
@@ -244,7 +245,7 @@ class Spec14RenderTest {
         compose.onNodeWithText("Call the bank").assertExists()
         compose.onNodeWithText("Smoke alarm test").assertDoesNotExist()
         subscribed = true
-        compose.onNodeWithText("3 of 5 free").assertDoesNotExist()
+        compose.onNodeWithText("2 of 5 free").assertDoesNotExist()
     }
 
     // --- AT-5 Edit history and Undo -------------------------------------------------

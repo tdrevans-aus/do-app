@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Stuff You Should Do: the guide</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#F7F8FA}
+a{color:#111827}a:hover{color:#C2391B}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #111827; background: #F7F8FA; min-height: 100vh">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E6EB">
+<nav aria-label="Main" style="max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px">
+<a href="Main.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 700; text-decoration: none">Do</a>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; flex-grow: 1; font-size: 15px; font-weight: 500">
+<a href="Guide.dc.html" aria-current="page" style="text-decoration: none; padding: 10px 0; border-bottom: 2px solid #111827">Stuff You Should Do</a>
+<a href="Main.dc.html" style="text-decoration: none; padding: 10px 0">How Do works</a>
+</div>
+<a href="ListBuilder.dc.html" style="display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #C9CED6; background: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">My list <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 12px; background: #FCEFD9; color: #7A3E0B; font-size: 13px">{{ listCount }}</span></a>
+</nav>
+</header>
+<main style="max-width: 1120px; margin: 0 auto; padding: 48px 24px 64px 24px; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 720px">
+<span style="font-size: 14px; font-weight: 600; letter-spacing: 0.06em; color: #7A3E0B">STUFF YOU SHOULD DO</span>
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: clamp(34px, 5vw, 52px); line-height: 1.05; font-weight: 700">The things people forget, and how often to do them</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.5; color: #374151">Jobs for your home, car, health, money, kids, pets and digital life, with more added as we check them. Local rules are shown where we have them for where you live. Pick what applies and Do will remind you.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<label style="flex: 1 1 360px; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; background: #FFFFFF; border: 1px solid #C9CED6; border-radius: 14px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4B5563" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search the guide</span>
+<input value="{{ query }}" onInput="{{ search }}" placeholder="Search, for example gutters or rego" style="flex-grow: 1; border: 0; outline: none; font-family: inherit; font-size: 16px; background: transparent; color: #111827">
+</label>
+<a href="ListBuilder.dc.html" style="display: inline-flex; align-items: center; height: 52px; padding: 0 20px; border-radius: 14px; background: #C2391B; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Build my list in 30 seconds</a>
+</div>
+<sc-if value="{{ searching }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #4B5563">{{ resultLine }}</span>
+<sc-for list="{{ results }}" as="r" hint-placeholder-count="3">
+<a href="Item.dc.html" style="display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E3E6EB; text-decoration: none; color: #111827">
+<span style="font-size: 16px; font-weight: 600">{{ r.title }}</span>
+<span style="font-size: 14px; color: #4B5563">{{ r.how }}</span>
+</a>
+</sc-for>
+</div>
+</sc-if>
+<section aria-labelledby="areas" style="display: flex; flex-direction: column; gap: 16px">
+<h2 id="areas" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 700">Browse by what you look after</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+<sc-for list="{{ areas }}" as="a" hint-placeholder-count="8">
+<a href="Category.dc.html" style="display: flex; flex-direction: column; gap: 6px; padding: 20px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E3E6EB; text-decoration: none; color: #111827">
+<span style="font-size: 19px; font-weight: 600">{{ a.name }}</span>
+<span style="font-size: 14px; color: #4B5563">{{ a.examples }}</span>
+<span style="font-size: 13px; font-weight: 600; color: #7A3E0B">{{ a.count }} jobs</span>
+</a>
+</sc-for>
+</div>
+</section>
+<section aria-labelledby="seasonal" style="display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: 18px; background: #FCEFD9">
+<h2 id="seasonal" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; font-weight: 700; color: #5C2E06">Summer is coming</h2>
+<p style="margin: 0; font-size: 16px; color: #5C2E06">Worth doing before it gets hot: service the air-con, clean out the gutters, test the smoke alarms.</p>
+<a href="ListBuilder.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 12px; background: #111827; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Add all three to my list</a>
+</section>
+</main>
+<footer style="max-width: 1120px; margin: 0 auto; padding: 24px 24px 48px 24px; display: flex; flex-wrap: wrap; gap: 12px 28px; font-size: 14px; color: #4B5563; border-top: 1px solid #E3E6EB">
+<span>General guidance only. Check your state's rules and ask a professional where it matters.</span>
+<a href="Suggest.dc.html">Suggest something</a>
+<a href="#privacy">Privacy</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1700}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { query: '' };
+}
+renderVals() {
+const all = [
+['Test the safety switches', 'Every 3 to 6 months'],
+['Test the smoke alarms', 'Every month'],
+['Clean out the gutters', 'Every 6 months'],
+['Renew the car registration', 'Every year, on your due date'],
+['Check for water leaks', 'Every 6 months'],
+['Check the tyre pressures', 'Every month'],
+['Do your tax return', 'Every year, at tax time'],
+['Book a dental check-up', 'Ask your dentist how often'],
+['Book a termite inspection', 'Every year']
+];
+const q = this.state.query.trim().toLowerCase();
+const results = q ? all.filter((x) => x[0].toLowerCase().indexOf(q) >= 0).map(([title, how]) => ({ title, how })) : [];
+return {
+query: this.state.query,
+search: (e) => this.setState({ query: e.target.value }),
+searching: q.length > 0,
+results,
+resultLine: results.length ? results.length + ' found' : 'Nothing found. Suggest it?',
+listCount: 3,
+areas: [
+{ name: 'A home I own', examples: 'Smoke alarms, gutters, safety switches', count: 10 },
+{ name: 'A rental', examples: 'Inspections, lease end, contents insurance', count: 6 },
+{ name: 'A car', examples: 'Rego, service, tyres', count: 7 },
+{ name: 'Kids', examples: 'Health checks, school forms, car seats', count: 7 },
+{ name: 'Pets', examples: 'Worming, vaccinations, vet checks', count: 6 },
+{ name: 'My health', examples: 'Dentist, skin check, flu vaccine', count: 7 },
+{ name: 'Money and admin', examples: 'Tax, insurance, licence, will', count: 9 },
+{ name: 'Digital life', examples: 'Backups, passwords, updates', count: 6 }
+]
+};
+}
+}
+</script>
+</body>
+</html>

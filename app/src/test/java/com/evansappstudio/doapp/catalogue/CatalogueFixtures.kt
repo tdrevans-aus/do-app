@@ -45,5 +45,5 @@ internal fun testItem(
         related = related,
         keywords = keywords,
     )
-    return CatalogueFilter.localise(item, Region.OUTSIDE)
+    return CatalogueFilter.localise(item)
 }

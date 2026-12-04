@@ -43,7 +43,7 @@ class Spec14LogicTest {
         repeat: Boolean = false,
         title: String = "R$id",
     ): Reminder {
-        val base = Reminder(id = id, uuid = "u$id", title = title, dueAt = due, nagMinutes = nag, isDone = done, doneAt = if (done) due else null, createdAt = 0, source = source.name)
+        val base = Reminder(id = id, uuid = "u$id", title = title, dueAt = due, nagMinutes = nag, isDone = done, doneAt = if (done) due else null, createdAt = 0, source = source.name, catalogueJob = source == ReminderSource.CATALOGUE)
         return if (repeat) base.withRepeat(RepeatRule.of(1, RepeatUnit.DAY, RepeatFrom.DUE_DATE), due) else base
     }
 
@@ -92,6 +92,9 @@ class Spec14LogicTest {
         assertEquals(listOf(3L), AllList.filter(list, AllFilter.ASSISTANT, "").map { it.id })
         assertEquals(listOf(4L), AllList.filter(list, AllFilter.DONE, "").map { it.id })
         assertEquals(listOf(5L), AllList.filter(list, AllFilter.ACTIVE, "bins").map { it.id })
+        // Spec 17 section E: a renamed catalogue job is one of your own Dos, not in this filter.
+        val renamed = list[1].copy(id = 6, title = "Pay rent", catalogueJob = false)
+        assertEquals(listOf(2L), AllList.filter(list + renamed, AllFilter.CATALOGUE, "").map { it.id })
     }
 
     @Test

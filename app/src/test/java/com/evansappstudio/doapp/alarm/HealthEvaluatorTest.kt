@@ -188,7 +188,7 @@ class HealthEvaluatorTest {
         val row = optimised.item(HealthIds.BATTERY)
         assertEquals(HealthStatus.WARN, row.status)
         assertEquals(
-            "Battery optimisation is still on for Do. On some phones that can stop nags after a few hours.",
+            "Battery optimization is still on for Do. On some phones that can stop nags after a few hours.",
             row.explanation,
         )
         assertEquals(HealthActionKind.BATTERY_LIST, row.fixes.single().kind)

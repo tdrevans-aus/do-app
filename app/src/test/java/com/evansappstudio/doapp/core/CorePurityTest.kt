@@ -103,9 +103,13 @@ class CorePurityTest {
             // Spec 11: the catalogue model and parser, regions, picks and suggestions,
             // and the small JSON codec the parser and suggestion state use.
             "catalogue/Catalogue.kt",
-            "catalogue/Region.kt",
+            "catalogue/LocalItem.kt",
             "catalogue/Picks.kt",
             "catalogue/SuggestionPolicy.kt",
+            // Spec 16: the list code shared with the website.
+            "catalogue/ListCode.kt",
+            // Spec 17: the shared frequency table.
+            "catalogue/Frequencies.kt",
             "backup/BackupJson.kt",
             // Spec 12 capture logic.
             "capture/ShareText.kt",
@@ -124,7 +128,7 @@ class CorePurityTest {
         /** Spec 11 files that must stay in [CORE_FILES]. */
         val SPEC11_CORE: List<String> = listOf(
             "catalogue/Catalogue.kt",
-            "catalogue/Region.kt",
+            "catalogue/LocalItem.kt",
             "catalogue/Picks.kt",
             "catalogue/SuggestionPolicy.kt",
             "backup/BackupJson.kt",

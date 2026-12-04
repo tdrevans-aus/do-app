@@ -11,7 +11,6 @@ import androidx.compose.ui.unit.dp
 import com.evansappstudio.doapp.catalogue.CardKind
 import com.evansappstudio.doapp.catalogue.CatalogueFilter
 import com.evansappstudio.doapp.catalogue.CatalogueParser
-import com.evansappstudio.doapp.catalogue.Region
 import com.evansappstudio.doapp.catalogue.SuggestionCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,7 +40,7 @@ class Spec11RenderQaTest {
 
     private val items by lazy {
         val file = listOf(File("src/main/assets/catalogue/sysd.json"), File("app/src/main/assets/catalogue/sysd.json")).first { it.isFile }
-        CatalogueFilter.forRegion(CatalogueParser.parse(file.readText()).catalogue, Region("AU-WA"))
+        CatalogueFilter.all(CatalogueParser.parse(file.readText()).catalogue)
     }
 
     @Test

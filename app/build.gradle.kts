@@ -195,6 +195,8 @@ dependencies {
     implementation(libs.androidx.glance.material3)
     // Glance 1.2.0 asks for WorkManager 2.7.1; pin a current stable one.
     implementation(libs.androidx.work.runtime)
+    // Spec 16: the website list arrives through the Play install referrer (all variants).
+    implementation(libs.installreferrer)
     // Spec 13: Do Cloud. Only Auth (anonymous), Functions (callables) and Messaging (data push).
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
@@ -314,6 +316,9 @@ val checkAlarmManifests = tasks.register("checkAlarmManifests") {
             "com.google.android.c2dm.permission.RECEIVE",
             "com.google.android.providers.gsf.permission.READ_GSERVICES",
             "com.evansappstudio.doapp.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            // Spec 16: merged from the Play Install Referrer library (lets it bind Play's referrer
+            // service). Voice add needs no RECORD_AUDIO: the system recogniser holds the microphone.
+            "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
         )
         val removedFirebaseParts = listOf(
             "com.google.firebase.provider.FirebaseInitProvider",

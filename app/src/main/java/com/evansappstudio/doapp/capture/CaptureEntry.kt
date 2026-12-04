@@ -39,6 +39,9 @@ sealed interface LaunchRequest {
     data object Today : LaunchRequest
 
     data object Health : LaunchRequest
+
+    /** Spec 16: a list from the website (`do://import?list=`); [code] may be null or bad (the screen says so). */
+    data class Import(val code: String?) : LaunchRequest
 }
 
 object LaunchRequests {
@@ -66,6 +69,7 @@ object LaunchRequests {
             is DeepLink.Add -> LaunchRequest.Add(linkEntry, link.text)
             DeepLink.Today -> LaunchRequest.Today
             DeepLink.Health -> LaunchRequest.Health
+            is DeepLink.Import -> LaunchRequest.Import(link.code)
             null -> null
         }
     }

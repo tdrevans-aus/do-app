@@ -4,7 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.evansappstudio.doapp.AppContainer
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.evansappstudio.doapp.alarm.Actor
+import com.evansappstudio.doapp.alarm.EditResult
 import com.evansappstudio.doapp.alarm.EventLog
 import com.evansappstudio.doapp.alarm.ReminderSource
 import com.evansappstudio.doapp.alarm.AlertLevel
@@ -43,10 +47,17 @@ class ReminderViewModel(
     suspend fun history(reminder: Reminder): List<HistoryLine> =
         HistoryText.lines(container.reminderEventDao().forReminder(reminder.uuid, EventLog.MAX_PER_REMINDER), reminder)
 
-    /** Spec 14: the item's why, for a reminder that came from Stuff You Should Do. */
+    /**
+     * Spec 14: the item's why, for a reminder that came from Stuff You Should Do. Spec 15:
+     * the current catalogue's why. Spec 17: no region; the shared why only.
+     * Only this box reads the catalogue; the reminder itself is never changed.
+     */
     fun catalogueWhy(reminder: Reminder): String? {
-        if (reminder.source != ReminderSource.CATALOGUE.name) return null
-        return container.catalogue.catalogue.item(reminder.templateId ?: reminder.sourceId)?.why
+        // Spec 17 section E: a renamed job is one of your own Dos, so no catalogue why.
+        if (!reminder.catalogueJob) return null
+        val id = reminder.templateId ?: reminder.sourceId ?: return null
+        return container.catalogue.items().firstOrNull { it.id == id }?.why
+            ?: container.catalogue.catalogue.item(id)?.why
     }
 
     /** Spec 14: Undo on the delete snackbar, inside Spec 9's 30-second window. */
@@ -153,10 +164,36 @@ class ReminderViewModel(
         rule: RepeatRule?,
         dueShift: DueShiftMode?,
         alert: AlertLevel,
+        onResult: (EditResult) -> Unit = {},
     ) {
         viewModelScope.launch {
-            container.commands.update(USER, id, title, dueAt, nagMinutes, rule, dueShift, alert)
+            onResult(container.commands.update(USER, id, title, dueAt, nagMinutes, rule, dueShift, alert))
         }
+    }
+
+    /**
+     * Spec 17 section E: an Edit save that renames a catalogue job, waiting on the confirm
+     * ("This becomes one of your own Dos ...") or, over the free limit, on the paywall. Kept
+     * here so a rotation keeps it. Null when nothing is waiting.
+     */
+    var pendingRename by mutableStateOf<PendingRename?>(null)
+
+    /** Spec 17 section E: the last rename that made a catalogue job one of your own Dos, for Undo. */
+    var renamedForUndo by mutableStateOf<RenamedJob?>(null)
+
+    /** Saves [edit]. Over the free limit it waits on the paywall instead ([PendingRename.onPaywall]). */
+    fun saveRename(edit: PendingRename, onResult: (EditResult) -> Unit) {
+        update(edit.id, edit.title, edit.dueAt, edit.nagMinutes, edit.rule, edit.shift, edit.alert) { result ->
+            pendingRename = if (result == EditResult.BLOCKED_BY_CAP) edit.copy(onPaywall = true) else null
+            if (result == EditResult.SAVED) renamedForUndo = RenamedJob.at(edit.id, edit.oldTitle, edit.title, System.currentTimeMillis())
+            onResult(result)
+        }
+    }
+
+    /** Undo: the old title back, and a catalogue job again. Refused once the window has closed. */
+    fun undoRename(job: RenamedJob) {
+        if (job.remainingMs(System.currentTimeMillis()) <= 0L) return
+        viewModelScope.launch { container.commands.restoreCatalogueJob(USER, job.id, job.oldTitle) }
     }
 
     fun setAlertLevel(id: Long, level: AlertLevel) {
@@ -227,6 +264,39 @@ class ReminderViewModel(
 }
 
 private val USER = Origin(Actor.USER)
+
+/** Spec 17 section E: an Edit save that renames a catalogue job, waiting on the confirm or the paywall. */
+data class PendingRename(
+    val id: Long,
+    val oldTitle: String,
+    val title: String,
+    val dueAt: Long,
+    val nagMinutes: Int?,
+    val rule: RepeatRule?,
+    val shift: DueShiftMode?,
+    val alert: AlertLevel,
+    /** True once saving hit the free limit and the paywall opened. */
+    val onPaywall: Boolean = false,
+)
+
+/** Spec 17 section E: a catalogue job just renamed into an own Do, for the Undo snackbar. */
+/**
+ * Spec 17 section E: a rename that can still be undone. [undoUntil] is fixed when the rename is
+ * saved, so a rotation (which restarts the snackbar) counts down from it rather than starting a
+ * fresh 30 seconds (Spec 17 QA finding 4).
+ */
+data class RenamedJob(val id: Long, val oldTitle: String, val newTitle: String, val undoUntil: Long) {
+    fun remainingMs(now: Long): Long = (undoUntil - now).coerceAtLeast(0L)
+
+    companion object {
+        fun at(id: Long, oldTitle: String, newTitle: String, savedAt: Long): RenamedJob =
+            RenamedJob(id, oldTitle, newTitle, savedAt + com.evansappstudio.doapp.alarm.SoftDelete.UNDO_WINDOW_MS)
+    }
+}
+
+/** Spec 17 section E: true when saving [newTitle] on [reminder] renames a catalogue job (it then counts). */
+fun renamesCatalogueJob(reminder: Reminder, newTitle: String): Boolean =
+    reminder.catalogueJob && newTitle.trim() != reminder.title
 
 class ReminderViewModelFactory(
     private val container: AppContainer,

@@ -88,7 +88,7 @@
     <string name="backup">Backup</string>
     <string name="sub_name">Do Unlimited</string>
     <string name="paywall_title">Keep everything on track</string>
-    <string name="paywall_line">Do Unlimited removes the limit, for reminders you add, pick from the catalogue, or get from your assistant.</string>
+    <string name="paywall_line">Do Unlimited removes the limit on your own Dos: the ones you type, share, say or get from an assistant.</string>
     <string name="paywall_tick_unlimited">Unlimited reminders and repeats</string>
     <string name="paywall_tick_free">Everything else stays free, AI assistants included</string>
     <string name="paywall_tick_nag">If you stop paying, your reminders keep nagging</string>
@@ -97,7 +97,7 @@
     <string name="paywall_price_renewal">%1$s a year. Cancel any time in Google Play.</string>
     <string name="paywall_price_loading">Price loading</string>
     <string name="paywall_store_unavailable">Can\'t reach Google Play right now</string>
-    <string name="paywall_small_print">Renews at %1$s a year after the first year unless cancelled.</string>
+    <string name="paywall_small_print">Renews at %1$s a year after the first year unless canceled.</string>
     <string name="paywall_get">Get Do Unlimited</string>
     <string name="paywall_renew">Renew Do Unlimited</string>
     <string name="paywall_keep_free">Keep %1$s for free</string>
@@ -128,9 +128,9 @@
     <string name="backup_folder_set">A backup folder is set.</string>
     <!-- Spec 11: Stuff You Should Do -->
     <string name="sysd_name">Stuff You Should Do</string>
-    <string name="sysd_chip">Catalogue</string>
+    <string name="sysd_chip">Catalog</string>
     <string name="tab_today">Today</string>
-    <string name="tab_catalogue">Catalogue</string>
+    <string name="tab_catalogue">Catalog</string>
     <string name="sysd_skip">Skip</string>
     <string name="sysd_next">Next</string>
     <string name="sysd_step">Step %1$d of 4</string>
@@ -146,17 +146,9 @@
     <string name="sysd_area_money">Money and admin</string>
     <string name="sysd_area_digital">Digital</string>
     <string name="sysd_picks_title">Some picks for you</string>
-    <string name="sysd_picks_body">Each one repeats and nags until it is done. Untick anything you do not need.</string>
+    <string name="sysd_picks_body">Each one repeats and nags until it is done. Uncheck anything you do not need, and tap how often to change it.</string>
     <string name="sysd_show_more">Show more</string>
     <string name="sysd_show_less">Show less</string>
-    <plurals name="sysd_free_left">
-        <item quantity="one">%1$d free left, counting your first reminder</item>
-        <item quantity="other">%1$d free left, counting your first reminder</item>
-    </plurals>
-    <plurals name="sysd_over_free">
-        <item quantity="one">%1$d more than the free 5</item>
-        <item quantity="other">%1$d more than the free 5</item>
-    </plurals>
     <plurals name="sysd_selected">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
@@ -165,9 +157,8 @@
         <item quantity="one">Add %1$d reminder</item>
         <item quantity="other">Add %1$d reminders</item>
     </plurals>
-    <string name="sysd_nothing_ticked">Nothing ticked</string>
-    <string name="sysd_no_items">Nothing here for these areas where you are.</string>
-    <string name="sysd_check_state">Check your state</string>
+    <string name="sysd_nothing_ticked">Nothing checked</string>
+    <string name="sysd_no_items">Nothing here for these areas.</string>
     <string name="sysd_needs_date">Pick the date</string>
     <string name="sysd_due_on">Due %1$s</string>
     <string name="sysd_change_date">Change date</string>
@@ -190,33 +181,7 @@
     </plurals>
     <string name="sysd_from_completion">%1$s, counted from when you last did it</string>
     <string name="sysd_from_due">%1$s, on a fixed date</string>
-    <string name="sysd_region_line">Using %1$s rules.</string>
-    <string name="sysd_region_outside">Using rules for outside Australia.</string>
-    <string name="sysd_region_nsw_or_act">NSW or ACT?</string>
-    <string name="sysd_region_change">Change</string>
-    <string name="sysd_region_choose">Choose</string>
-    <string name="sysd_region_title">Where are you?</string>
-    <string name="sysd_region_body">Some jobs and intervals depend on your state or territory. Do never asks for your location.</string>
-    <string name="sysd_region_auto">Work it out from my time zone</string>
-    <string name="sysd_region_outside_option">Outside Australia</string>
-    <string name="sysd_state_nsw">New South Wales</string>
-    <string name="sysd_state_vic">Victoria</string>
-    <string name="sysd_state_qld">Queensland</string>
-    <string name="sysd_state_wa">Western Australia</string>
-    <string name="sysd_state_sa">South Australia</string>
-    <string name="sysd_state_tas">Tasmania</string>
-    <string name="sysd_state_act">Australian Capital Territory</string>
-    <string name="sysd_state_nt">Northern Territory</string>
-    <string name="sysd_short_nsw">NSW</string>
-    <string name="sysd_short_vic">Vic</string>
-    <string name="sysd_short_qld">Qld</string>
-    <string name="sysd_short_wa">WA</string>
-    <string name="sysd_short_sa">SA</string>
-    <string name="sysd_short_tas">Tas</string>
-    <string name="sysd_short_act">ACT</string>
-    <string name="sysd_short_nt">NT</string>
-    <string name="sysd_short_au">Australia-wide</string>
-    <string name="sysd_catalogue_title">Catalogue</string>
+    <string name="sysd_catalogue_title">Catalog</string>
     <string name="sysd_search">Search</string>
     <string name="sysd_all_areas">All</string>
     <string name="sysd_add_item">Add</string>
@@ -225,7 +190,7 @@
     <string name="sysd_selected_mark">Selected: %1$s</string>
     <string name="sysd_added_named">Added %1$s. Tap to remove.</string>
     <string name="sysd_suggestions_setting">Stuff You Should Do suggestions</string>
-    <string name="sysd_suggestions_setting_subtitle">Cards on Today. Never a notification. The Catalogue tab stays either way.</string>
+    <string name="sysd_suggestions_setting_subtitle">Cards on Today. Never a notification. The Catalog tab stays either way.</string>
     <string name="sysd_no_matches">No matches.</string>
     <string name="sysd_card_head_start">A head start</string>
     <string name="sysd_card_head_start_body">A few regular jobs people often forget. Add any you want.</string>
@@ -233,10 +198,54 @@
     <string name="sysd_card_seasonal_body">These are usually done around now.</string>
     <string name="sysd_card_related">Next to look after</string>
     <string name="sysd_card_related_body">You did "%1$s". This often goes with it.</string>
-    <string name="sysd_card_open">See the catalogue</string>
+    <string name="sysd_card_open">See the catalog</string>
     <string name="sysd_card_not_now">Not now</string>
     <string name="sysd_card_stop">Stop suggesting</string>
     <string name="sysd_related_line">Related:</string>
+    <!-- Spec 17: how often, sources, and catalogue always free. -->
+    <string name="sysd_how_often_named">How often for %2$s: %1$s. Tap to change.</string>
+    <string name="sysd_sources">Sources</string>
+    <string name="sysd_sources_named">Show sources for %1$s</string>
+    <string name="sysd_sources_hide_named">Hide sources for %1$s</string>
+    <string name="free_tier_line">5 of your own Dos free. Stuff You Should Do is always free.</string>
+    <string name="rename_confirm_title">Make it your own?</string>
+    <string name="rename_confirm_body">This becomes one of your own Dos and counts towards your free 5.</string>
+    <string name="rename_keep_as_it_was">Keep as it was</string>
+    <string name="rename_now_own">\"%1$s\" is now one of your own Dos</string>
+    <!-- Spec 16: a list from the website. -->
+    <string name="import_enter_code">Enter a code from the website</string>
+    <string name="import_enter_code_subtitle">Bring in a list you made on the Stuff You Should Do website</string>
+    <string name="import_title">Your list from the website</string>
+    <string name="import_body">Uncheck anything you don\'t need. Nothing is added until you tap Add.</string>
+    <string name="import_code_label">Code from the website</string>
+    <string name="import_code_hint">DO-XXXX-XXXX</string>
+    <string name="import_continue">Continue</string>
+    <string name="import_bad_code">That code didn\'t work; check it and try again.</string>
+    <string name="import_newer">This list needs a newer version of Do. Update Do, then try again.</string>
+    <string name="import_some_newer">Some items need a newer version of Do.</string>
+    <string name="import_already_added">Already added</string>
+    <string name="import_use_areas">Save the areas you picked on the website?</string>
+    <string name="import_not_now">Not now</string>
+    <string name="import_nothing">Nothing on this list can be added here.</string>
+    <string name="import_nothing_first_run">Nothing on your list from the website can be added here, so pick what you look after instead.</string>
+    <!-- Spec 16: voice add. -->
+    <string name="voice_say_it">Say it</string>
+    <string name="add_field_hint">Say it or type it</string>
+    <!-- Spec 15: topics. Counts are computed, never written into copy. -->
+    <plurals name="sysd_topic_more">
+        <item quantity="one">%1$d more</item>
+        <item quantity="other">%1$d more</item>
+    </plurals>
+    <plurals name="sysd_topic_more_named">
+        <item quantity="one">Show %1$d more job in %2$s</item>
+        <item quantity="other">Show %1$d more jobs in %2$s</item>
+    </plurals>
+    <string name="sysd_topic_hide">Hide</string>
+    <string name="sysd_topic_hide_named">Hide the other jobs in %1$s</string>
+    <string name="sysd_add_all">Add all</string>
+    <string name="sysd_add_all_named">Add all in %1$s</string>
+    <string name="sysd_tick_all">Check all</string>
+    <string name="sysd_tick_all_named">Check all in %1$s</string>
     <!-- Spec 12: capture surfaces -->
     <string name="add_field_label">What needs doing?</string>
     <string name="share_target_label">Add to Do</string>
@@ -259,7 +268,7 @@
     <string name="shortcut_disabled">Not available</string>
     <string name="widget_large_label">Do: next reminders</string>
     <string name="widget_small_label">Do: reminder count</string>
-    <string name="widget_large_description">What is due now and next, with tick to done and a quick add</string>
+    <string name="widget_large_description">What is due now and next, ready to check off, with a quick add</string>
     <string name="widget_small_description">How many reminders are open. Tap to add one.</string>
     <string name="widget_heading">Do</string>
     <plurals name="widget_count">
@@ -348,7 +357,7 @@
     <string name="all_empty">Nothing here.</string>
     <string name="filter_active">Active</string>
     <string name="filter_repeating">Repeating</string>
-    <string name="filter_catalogue">Catalogue</string>
+    <string name="filter_catalogue">Catalog</string>
     <string name="filter_assistant">Assistant</string>
     <string name="filter_done">Done</string>
     <string name="row_open">Edit</string>
@@ -361,9 +370,9 @@
     <string name="row_done_at">Done %1$s</string>
     <string name="first_reminder_title">Your first reminder</string>
     <string name="first_reminder_body">Type it the way you would say it. Do will nag until it is done.</string>
-    <string name="first_example_1">Bins out every Tuesday 7 pm</string>
-    <string name="first_example_2">Call Mum Sunday 4 pm</string>
-    <string name="first_example_3">Pay the car rego in 2 weeks</string>
+    <string name="first_example_1">Take out the trash every Tuesday 7 pm</string>
+    <string name="first_example_2">Call Mom Sunday 4 pm</string>
+    <string name="first_example_3">Renew the car registration in 2 weeks</string>
     <string name="first_example_4">Book the dentist tomorrow 9 am</string>
     <string name="first_permissions_title">Let Do get through</string>
     <string name="first_permissions_body">Allow these so reminders arrive on time and keep nagging. You can skip any; the health check will remind you.</string>
@@ -378,7 +387,7 @@
     <string name="first_perm_full_screen">Full-screen alarms</string>
     <string name="first_perm_full_screen_body">Only for reminders set to Alarm.</string>
     <string name="first_perm_battery">Battery</string>
-    <string name="first_perm_battery_body">Opens the battery list. Pick Do and choose not to optimise it, so nags keep coming.</string>
+    <string name="first_perm_battery_body">Opens the battery list. Pick Do and choose not to optimize it, so nags keep coming.</string>
     <string name="form_next">Next</string>
     <string name="form_change_time">Change the time</string>
     <string name="form_repeats">Repeats</string>
@@ -445,7 +454,7 @@
     <string name="settings_health_ok">Checks what could stop reminders</string>
     <string name="settings_health_badge">Needs a look</string>
     <string name="settings_parse_dates">Understand dates as I type</string>
-    <string name="settings_parse_dates_subtitle">\"Call Mum Sunday 4 pm\" sets Sunday at 4 pm and tidies the title.</string>
+    <string name="settings_parse_dates_subtitle">\"Call Mom Sunday 4 pm\" sets Sunday at 4 pm and tidies the title.</string>
     <string name="settings_backup_value">Backup, restore and export</string>
     <string name="settings_about">About Do</string>
     <string name="settings_open_named">Open settings for %1$s</string>

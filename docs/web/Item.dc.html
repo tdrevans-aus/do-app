@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>How often should you test your safety switches?</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#F7F8FA}
+a{color:#111827}a:hover{color:#C2391B}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #111827; background: #F7F8FA; min-height: 100vh">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E6EB">
+<nav aria-label="Main" style="max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px">
+<a href="Main.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 700; text-decoration: none">Do</a>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; flex-grow: 1; font-size: 15px; font-weight: 500">
+<a href="Guide.dc.html" style="text-decoration: none; padding: 10px 0">Stuff You Should Do</a>
+</div>
+<a href="ListBuilder.dc.html" style="display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #C9CED6; background: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">My list <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 12px; background: #FCEFD9; color: #7A3E0B; font-size: 13px">{{ listCount }}</span></a>
+</nav>
+</header>
+<main style="max-width: 1120px; margin: 0 auto; padding: 28px 24px 64px 24px; display: flex; flex-direction: column; gap: 24px">
+<nav aria-label="Breadcrumb" style="font-size: 14px; color: #4B5563; display: flex; flex-wrap: wrap; gap: 6px">
+<a href="Guide.dc.html">Stuff You Should Do</a><span aria-hidden="true">/</span><a href="Category.dc.html">A home I own</a><span aria-hidden="true">/</span><span>Safety switches (RCDs)</span>
+</nav>
+<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+<article style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: clamp(32px, 5vw, 48px); line-height: 1.08; font-weight: 700">How often should you test your safety switches?</h1>
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 18px; background: #FFFFFF; border: 2px solid #111827">
+<span style="font-size: 14px; font-weight: 600; letter-spacing: 0.04em; color: #4B5563">SHORT ANSWER</span>
+<p style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 30px; font-weight: 700">Every 3 to 6 months</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #374151">Most electrical safety guidance says to press the test button on each safety switch (also called an RCD, RCBO or GFCI) every few months. Rules can differ where you live.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 16px; background: #E8EFFB">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px">
+<span style="font-size: 15px; font-weight: 600; color: #1E3A6E">Where you live</span>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #1E3A6E">Showing
+<select value="{{ place }}" onChange="{{ pickPlace }}" style="height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid #A9BEDF; background: #FFFFFF; font-family: inherit; font-size: 15px; color: #111827">
+<sc-for list="{{ places }}" as="s" hint-placeholder-count="6">
+<option value="{{ s }}">{{ s }}</option>
+</sc-for>
+</select>
+</label>
+</div>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #1E3A6E">{{ localNote }}</p>
+<span style="font-size: 13px; color: #1E3A6E">Worked out from your browser's location settings. Change it any time.</span>
+</div>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600">Why it matters</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #374151">A safety switch cuts the power in a fraction of a second when it senses electricity leaking, for example through a person. Pressing the test button confirms it will still do that in a fault.</p>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600">How to do it</h2>
+<ol style="margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 17px; line-height: 1.55; color: #374151">
+<li>Find the switchboard and the safety switches (often marked RCD, with a T or Test button).</li>
+<li>Press the test button on each one. The power to that circuit should go off.</li>
+<li>Switch it back on. Reset any clocks that lost power.</li>
+<li>If a switch doesn't trip, call a licensed electrician. Don't try to fix it yourself.</li>
+</ol>
+<p style="margin: 0; font-size: 14px; color: #4B5563">General guidance only. Follow your local electrical safety advice.</p>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600">Sources</h2>
+<ul style="margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.6; color: #374151">
+<li>[Link: general electrical safety guidance]</li>
+<li>[Links: local regulators, shown with each place's rules]</li>
+</ul>
+<p style="margin: 0; font-size: 14px; color: #4B5563">Last checked [DATE]. <a href="Suggest.dc.html">Spot something wrong? Tell us.</a></p>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600">People who do this also</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+<sc-for list="{{ related }}" as="r" hint-placeholder-count="3">
+<a href="Item.dc.html" style="display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E3E6EB; text-decoration: none; color: #111827">
+<span style="font-size: 16px; font-weight: 600">{{ r.title }}</span>
+<span style="font-size: 14px; color: #4B5563">{{ r.how }}</span>
+</a>
+</sc-for>
+</div>
+</section>
+</article>
+<aside aria-label="Add to your reminders" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 18px; background: #111827; color: #FFFFFF">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.06em; color: #D1D5DB">NEVER FORGET IT</span>
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px; font-weight: 700; line-height: 1.2">Do will nag you every {{ interval }} until it's done.</span>
+<button onClick="{{ toggle }}" aria-pressed="{{ added }}" style="{{ addStyle }}">{{ addLabel }}</button>
+<a href="ListBuilder.dc.html" style="display: inline-flex; align-items: center; justify-content: center; height: 48px; border-radius: 12px; border: 1px solid #4B5563; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">See my list ({{ listCount }})</a>
+<span style="font-size: 13px; line-height: 1.45; color: #D1D5DB">Your list stays in this browser until you send it to Do. No account needed.</span>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1900}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { place: 'Western Australia', added: false };
+}
+renderVals() {
+const place = this.state.place;
+const notes = {
+'Western Australia': 'WA guidance: test every 3 months.',
+'New South Wales': 'NSW guidance: test at least every 6 months.',
+'Victoria': 'Victorian guidance: test every 3 months.',
+'Queensland': 'Queensland guidance: test every 3 months.',
+'Somewhere else': 'We don’t have local rules for where you are yet. Follow your local electrical safety advice, and tell us what it says.'
+};
+const nsw = place === 'New South Wales';
+const added = this.state.added;
+return {
+place,
+places: Object.keys(notes),
+pickPlace: (e) => this.setState({ place: e.target.value }),
+localNote: notes[place],
+interval: nsw ? '6 months' : '3 months',
+added,
+toggle: () => this.setState({ added: !added }),
+addLabel: added ? 'On my list. Tap to remove' : 'Add to my list',
+addStyle: 'height: 52px; border-radius: 12px; border: 0; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; ' + (added ? 'background: #FCEFD9; color: #5C2E06;' : 'background: #C2391B; color: #FFFFFF;'),
+listCount: added ? 4 : 3,
+related: [
+{ title: 'Test the smoke alarms', how: 'Every month' },
+{ title: 'Check smoke alarm expiry dates', how: 'Every year' },
+{ title: 'Check the hot water system', how: 'Every year' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

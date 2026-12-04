@@ -154,6 +154,8 @@ fun ReminderForm(
     zone: ZoneId = ZoneId.systemDefault(),
     extras: @Composable ColumnScope.() -> Unit = {},
     onDeleteFromBar: (() -> Unit)? = null,
+    /** Spec 16: the "Say it" microphone on Add and the first reminder (not Edit). */
+    voice: Boolean = mode != FormMode.EDIT,
 ) {
     val initialDraft = remember(formKey) { startingDraft(initialDueAt, clock(), zone) }
     var title by rememberSaveable(formKey) { mutableStateOf(initialTitle) }
@@ -373,6 +375,13 @@ fun ReminderForm(
             if (mode == FormMode.FIRST) {
                 Text(stringResource(R.string.first_reminder_body), color = DoLook.Secondary, style = MaterialTheme.typography.bodyMedium)
             }
+            // Spec 16: what the recogniser heard goes in as if typed (added after any words already there).
+            val speech = rememberSpeechInput(stringResource(R.string.add_field_label)) { heard ->
+                title = if (title.isBlank()) heard else title.trimEnd() + " " + heard
+                understoodRaw = null
+            }
+            val showVoice = voice && speech.available
+            val sayIt = stringResource(R.string.voice_say_it)
             OutlinedTextField(
                 value = title,
                 onValueChange = {
@@ -380,6 +389,20 @@ fun ReminderForm(
                     understoodRaw = null
                 },
                 label = { Text(stringResource(R.string.add_field_label)) },
+                placeholder = if (showVoice) {
+                    { Text(stringResource(R.string.add_field_hint)) }
+                } else {
+                    null
+                },
+                trailingIcon = if (showVoice) {
+                    {
+                        IconButton(onClick = speech::listen, modifier = Modifier.semantics { contentDescription = sayIt }) {
+                            Icon(painterResource(R.drawable.ic_mic), contentDescription = null, tint = DoLook.Ink)
+                        }
+                    }
+                } else {
+                    null
+                },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 visualTransformation = underlineMatch(pending),
