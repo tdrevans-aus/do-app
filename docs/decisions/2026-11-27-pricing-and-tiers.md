@@ -12,7 +12,7 @@ Do has grown from "copy Due" into a bigger idea: the Due-style nag engine, the l
 
 ## Decisions
 
-1. **No display ads, ever.** No ad SDK. Ads need daily use at scale, which a nag app does not get, and they damage trust in an app that rings through Do Not Disturb. "Ads" was a common 1-star theme in rival reviews.
+1. **No display ads, ever.** (4 Dec 2026: this means no banner or pop-up ads; it does not rule out sponsored links, see item 10 and `2026-12-04-no-accounts-sponsored-links.md`.) No ad SDK. Ads need daily use at scale, which a nag app does not get, and they damage trust in an app that rings through Do Not Disturb. "Ads" was a common 1-star theme in rival reviews.
 2. **Freemium.** The app is free to install and use, and the main revenue is a paid tier.
 3. **All AI assistant features are free.** That includes on-device capture (natural-language add, share sheet, shortcuts, widget, tile, AppFunctions) and, when built, the cloud agent API (MCP and REST), events back to the agent, and assistant-set alert levels. There is no separate paid "Do Connect" product. Rate limits apply to everyone, to stop abuse, and do not depend on paying.
 4. **One paywall: the number of active reminders.** The free tier allows **5 active (not-done) reminders**. Paid is unlimited. **The repeating cap of 2 (Spec 8, `FreeTier.REPEATING_REMINDER_CAP`) is dropped.** Repeating reminders count towards the 5 like any other, with no separate limit. The catalogue is mostly repeating tasks, so a separate repeat cap would have worked against it.
@@ -21,7 +21,7 @@ Do has grown from "copy Due" into a bigger idea: the Due-style nag engine, the l
 7. **Price: annual subscription only, auto-renewing. A$3.99 for the first year, then A$9.99 a year.** The first year uses Play's introductory pricing (once per user). Over 3 years that is A$23.97, against about A$27 to A$34 for Due (A$12.99 up front plus its A$6.99 a year pass), and Do has a free tier. The ongoing A$9.99 is above Due's A$6.99 pass. The paywall and Play's renewal notice must state the A$9.99 renewal price clearly, so the jump at year 2 is not a surprise. Watch renewal churn at year 2.
 8. **No lifetime option at launch.** One can be added later; removing one after launch would upset people. A 3-year prepaid pass was considered and rejected, because Google Play subscriptions only go up to 1 year, so it could not auto-renew.
 9. **A lapsed subscription never stops reminders.** Every existing reminder keeps nagging. The user cannot add more beyond 5 active until they renew. Backup and export always work.
-10. **Sponsors, affiliate and "Book it" links are a later, second revenue line**, not v1. They come after there is an audience in one region. Paid users can hide them. Health items are never sponsored. A sponsor never changes when or how a reminder fires.
+10. (Confirmed 4 Dec 2026 in `2026-12-04-no-accounts-sponsored-links.md`: no accounts; customer text never promises "no ads".) **Sponsors, affiliate and "Book it" links are a later, second revenue line**, not v1. They come after there is an audience in one region. Paid users can hide them. Health items are never sponsored. A sponsor never changes when or how a reminder fires.
 
 ## Decided 28 Nov 2026 (Tim)
 
