@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -273,7 +274,7 @@ fun tabLabel(tab: DoTab): String = stringResource(
 @Composable
 fun DoTabs(selected: DoTab, settingsBadge: Boolean = false, onSelect: (DoTab) -> Unit) {
     Surface(color = DoLook.Surface) {
-        Column {
+        Column(modifier = Modifier.navigationBarsPadding()) {
             HorizontalDivider(color = DoLook.Line)
             Row(modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 DoTab.entries.forEach { tab ->

@@ -558,4 +558,38 @@ class Spec14RenderTest {
         assertEquals(Triple(0, 1, 1), Triple(done, snooze, stop))
         assertNotNull(compose.onNode(hasContentDescription("Take the bins out").not() and hasText("Take the bins out")).fetchSemanticsNode())
     }
+
+    @Test
+    fun todayEmptyStateSaysNoRemindersDueToday() {
+        compose.setContent {
+            DoLookTheme(dark = true) { TodayScreen(emptyList(), now, perth, false, onOpen = {}, onDone = {}) }
+        }
+        compose.onNodeWithText("No reminders due today.").assertExists()
+        compose.onNodeWithText("Nothing to do", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("You're all clear", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun todayEmptyStateShowsNextWhenSomethingIsComingUp() {
+        val coming = listOf(reminder(1, now + 19 * hour, title = "Call the bank"))
+        compose.setContent {
+            DoLookTheme(dark = true) { TodayScreen(coming, now, perth, false, onOpen = {}, onDone = {}) }
+        }
+        compose.onNodeWithText("No reminders due today.").assertExists()
+        compose.onNodeWithText("Next: Call the bank, Tomorrow").assertExists()
+        compose.onNodeWithText("Coming up").assertExists()
+        compose.onNodeWithText("Call the bank").assertExists()
+    }
+
+    @Test
+    fun todayEmptyStateShowsEvenWhenASuggestionsCardIsPresent() {
+        compose.setContent {
+            DoLookTheme(dark = true) {
+                TodayScreen(emptyList(), now, perth, false, onOpen = {}, onDone = {}, card = { Text("Coming up this time of year") })
+            }
+        }
+        compose.onNodeWithText("Coming up this time of year").assertExists()
+        compose.onNodeWithText("No reminders due today.").assertExists()
+        compose.onNodeWithText("Nothing to do", substring = true).assertDoesNotExist()
+    }
 }

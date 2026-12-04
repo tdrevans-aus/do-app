@@ -268,6 +268,7 @@ class Spec15QaRenderTest {
                 onAddPicked = { list, dates -> added += list.map { it.id }; dated += dates.keys },
             )
         }
+        compose.onNodeWithContentDescription("Show 1 more job in Microchip and pet license").performClick()
         compose.onNodeWithContentDescription("Select all in Microchip and pet license").performClick()
         compose.waitForIdle()
         assertEquals(emptyList<String>(), added)
@@ -302,8 +303,11 @@ class Spec15QaRenderTest {
             }
         }
         compose.onNodeWithContentDescription("Show 1 more job in Air conditioning").assertExists()
+        compose.onNodeWithContentDescription("Select all in Air conditioning").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Show 1 more job in Air conditioning").performClick()
         compose.onNodeWithContentDescription("Select all in Air conditioning").assertExists()
-        // Spec 11b: a topic with everything added has nothing left to select.
+        // Spec 11b: a topic with everything added has nothing left to select, once the rows are visible.
+        compose.onNodeWithContentDescription("Show 2 more jobs in Smoke alarms").performClick()
         compose.onNodeWithContentDescription("Select all in Smoke alarms").assertIsNotEnabled()
     }
 }
