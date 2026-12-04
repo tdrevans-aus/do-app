@@ -2,7 +2,9 @@
 
 Owner: Gareth (PM). Written 3 Dec 2026 (AWST). **A plan and drafts only.** Nothing here is submitted, entered in Play Console or published. Tim decides and does every Play Console step.
 Language: this file is in Australian English. **The listing text itself (sections 2 and 3) is US English**, as Tim decided on 3 Dec 2026 (and as the 2 Dec decision P13 already said for store listings).
-Sources: the code on branch `web/launch-prep` (head `5fba282`, which includes the Do Cloud client; call it "the app" below), `cloud/` at `5fba282` on the same branch, `specs/13-do-cloud-v1.md`, `cloud/README.md`, `cloud/CONTRACT.md`, `specs/05-natural-language-add-and-alert-levels.md` (full-screen intent policy notes) and `specs/07b-play-subscription.md`. **Play Console form wording and policy text change; every answer must be re-checked against the live form and Play policy on the day Tim fills it in. That check has NOT been done.** Anything marked **TBD (Tim)** is unknown to me.
+Sources: the code on branch `web/launch-prep` (head `5fba282`, which includes the Do Cloud client; call it "the app" below), `cloud/` at `5fba282` on the same branch, `specs/13-do-cloud-v1.md`, `cloud/README.md`, `cloud/CONTRACT.md`, `specs/05-natural-language-add-and-alert-levels.md` (full-screen intent policy notes) and `specs/07b-play-subscription.md`. **Play Console form wording and policy text change; every answer must be re-checked against the live form and Play policy on the day Tim fills it in.** The Ads declaration was checked against the live help pages on 5 Dec 2026 (see section 8) and must be checked again on the day Tim fills the form. Anything marked **TBD (Tim)** is unknown to me.
+
+**Updated 5 Dec 2026 (AWST).** Tim confirmed the 4 Dec decision: no user accounts; labelled sponsored links on Stuff You Should Do only, never on nag, alert, notification or alarm screens. The listing copy and the planned Ads declaration below follow that. Details and policy URLs: `docs/decisions/2026-12-05-sponsored-links-app-and-play.md`. The 4 Dec decision itself is in PR #36. Nothing here is submitted, entered in Play Console or published.
 
 ## 1. Basics
 | Field | Value |
@@ -24,7 +26,7 @@ Sources: the code on branch `web/launch-prep` (head `5fba282`, which includes th
 (70 characters.) Alternative: "A reminder app that won't let you forget: it nags until it's done." (66.)
 
 ## 3. Full description draft (US English, limit 4,000 characters)
-Rules applied: no mention of any free limit or reminder count; no "no account" or "no server" claims; no mention of other apps by name; no price in the text (Play shows it); only features that are in the v1 scope in `docs/roadmap/v1.md`; no claims about assistants other than what Spec 13 builds.
+Rules applied: no mention of any free limit or reminder count; no "no server" claims; no mention of other apps by name; no price in the text (Play shows it); no "no ads" or "ad-free" promise; no ADHD or medical claims; only features that are in the v1 scope in `docs/roadmap/v1.md`, plus the planned Sponsored-links line for the first release that includes those links; no claims about assistants other than what Spec 13 builds. "No account needed" is allowed and only means no sign-up or login (roadmap section 6).
 
 > Do is a reminder app for Android that doesn't give up. It rings on time, then keeps nagging until you mark the reminder done.
 >
@@ -41,20 +43,23 @@ Rules applied: no mention of any free limit or reminder count; no "no account" o
 >
 > **Stuff You Should Do**
 > - A free guide to the jobs most people forget, like smoke alarm checks and car registration, with how often most people should do each one. Pick what applies and Do sets up the reminders.
+> - Some jobs may include labeled Sponsored links to partners. These appear only in Stuff You Should Do, never on your reminders or alarms.
 >
 > **Let your AI assistant add reminders**
 > - Connect an assistant such as ChatGPT or Claude to Do. It can add and complete reminders it created, and Do rings on time and nags until you act. You approve anything that wants to ring loudly. Assistants never see the rest of your list and can't change your quiet hours.
 >
 > **Yours to control**
-> - No ads, ever.
+> - Free to download. No account needed.
+> - Do Unlimited is an optional yearly subscription. Manage or cancel it any time in Google Play.
 > - Back up and restore to a file or folder you choose.
-> - Do Unlimited is an optional yearly subscription for more reminders at once. Manage or cancel it any time in Google Play.
 >
 > Questions or feedback: evansappstudio@gmail.com
 
 Notes for Tim:
-- "Do Unlimited ... for more reminders at once" hints at a limit. The 2 Dec decision says the **website** never mentions the limit; the Play listing is a separate surface and the paywall must state the terms clearly. **TBD (Tim):** whether to cut that phrase too. A safer line is: "Do Unlimited is an optional yearly subscription. Manage or cancel it any time in Google Play."
-- Check each feature line against the build that actually ships (Specs 14 to 17 are not decided for v1; "Quick Settings tile", "widget", "share sheet" and "Stuff You Should Do" only stay if Specs 11 and 12 ship).
+- The safer Do Unlimited line is now in the draft ("an optional yearly subscription"), so it no longer says "for more reminders at once."
+- "No account needed" means no sign-up or login. Do Cloud may still use an anonymous device id if a cloud feature is used.
+- The Sponsored-links bullet, and the Yes Ads declaration in section 8, belong on the first release that actually shows those links. If a build ships first without them, drop that bullet and declare that the app does not contain ads, but still do not say "no ads" or "ad-free" in the listing. Sponsored links remain later, not v1, until Tim changes that.
+- Check each feature line against the build that actually ships ("Quick Settings tile", "widget", "share sheet" and "Stuff You Should Do" only stay if those features ship, which they now have on `main`).
 - The levels shown to people in the UI strings are Normal, Loud and Alarm (`res/values/strings.xml`); the code's internal names STANDARD, CRITICAL and PROMINENT are not shown. Alarm is the full-screen one that uses the full-screen intent.
 - Screenshots, feature graphic (1024x500) and icon (512x512): **TBD**, not made. The icon and name still need the Due-derived replacement check (decision P10) and a trademark search (P6, not done).
 
@@ -75,7 +80,7 @@ Principle: answer for the release build with Do Cloud on. If the release build s
 | Install referrer string (the list code from a website link) | First launch after install from a list link | Read from Google Play on the phone; stays on the phone | `PlayReferrerSource.kt`; `do_install.xml` excluded from backup |
 | Speech for voice add | When the person taps the microphone | Handled by the phone's own speech recogniser app (a separate app, not Do); Do receives text only | Manifest `<queries>` for `RECOGNIZE_SPEECH`; website privacy draft |
 
-Not collected (as far as the code shows): name, email, phone number, contacts, location (Spec 17 removed location), photos, files, calendar, health data, advertising id, analytics. No ad SDK and no analytics SDK; `firebase_analytics_collection_deactivated` is set `true` in the manifest. **To check (not run):** the merged release manifest and dependency list, to confirm no other SDK collects data. Firebase Cloud Messaging uses Firebase Installations, which creates an installation id; whether Play expects this declared as "Device or other IDs" is **TBD (Tim / check the live form)**. I have assumed yes, to be safe.
+Not collected (as far as the code shows): name, email, phone number, contacts, location (Spec 17 removed location), photos, files, calendar, health data, advertising id, analytics. No ad SDK and no analytics SDK; `firebase_analytics_collection_deactivated` is set `true` in the manifest. **To check (not run):** the merged release manifest and dependency list, to confirm no other SDK collects data. Firebase Cloud Messaging uses Firebase Installations, which creates an installation id; whether Play expects this declared as "Device or other IDs" is **TBD (Tim / check the live form)**. I have assumed yes, to be safe. Sponsored or affiliate links are not in the app yet; when they ship, review section 4.3 before this "not collected" list is used.
 
 ### 4.2 Suggested answers (draft)
 | Form question | Draft answer | Why |
@@ -93,6 +98,14 @@ Not collected (as far as the code shows): name, email, phone number, contacts, l
 | Is the app designed for children? | No (section 8) | |
 
 Whether the Do Cloud server-side processing needs any additional disclosure for reminder text sent to assistants is a **legal question for Tim**.
+
+### 4.3 Sponsored or affiliate links (not in the app yet)
+When labelled sponsored, affiliate or "Book it" links ship, re-check this form against the [Data safety help page](https://support.google.com/googleplay/android-developer/answer/10787469). Collection includes data the app or any SDK sends off the device. Sharing includes transfers to a third party. Using data to build advertising profiles cannot be treated as ephemeral.
+
+- If Do only opens a partner URL in the system browser, and the URL has only a static referral or affiliate code with no device or user identifiers added by Do, there may be no new in-app collection to declare. The privacy policy should still say that tapping a Sponsored link leaves Do and may let the partner see the visit.
+- If a later build uses an affiliate or ads SDK, appends a device or advertising id, or otherwise sends user or device data to a partner or network, declare that collection and any sharing, including an advertising or marketing purpose if it applies. The "advertising id is not used" row above would then need a review.
+
+The tracking method is still open, so these rows cannot be filled in yet. **TBD (Tim)** before the first release that includes the links. See `docs/decisions/2026-12-05-sponsored-links-app-and-play.md`.
 
 ## 5. Permission declarations
 Source for all rows: `app/src/main/AndroidManifest.xml` and `app/build.gradle.kts` on `web/launch-prep`.
@@ -134,10 +147,15 @@ Based on what the app does, not on a form I have seen today. Do has no violence,
 ## 8. Target audience and content
 - **Draft:** adults and general audience, **not designed for children under 13**. This must match the website privacy line "Do and this website are not directed at children under 13" (`web/src/pages.js`, flagged `TIM`). Whether to target 13+ or 18+ is **TBD (Tim)**. Choosing a child-directed audience would trigger Play's Families policy and a different data safety stance; I recommend not doing that.
 - **News app / COVID / government / financial features declarations:** none apply as far as I can see. Play asks; the answer is No.
-- **Ads declaration:** No ads.
+- **Ads declaration:** **Yes, the app contains ads**, on the first release that shows sponsored links in Stuff You Should Do. Until that release, declare that the app does not contain ads, and do not use "no ads" or "ad-free" in the listing.
+  Policy checked 5 Dec 2026 (AWST), to be re-checked on the day Tim fills the form:
+  - [Ads declaration help](https://support.google.com/googleplay/android-developer/answer/9859455). Sponsored links on catalogue jobs are commercial placements in a content feed and match the native-ads example ("sponsored articles or ads within a feed"). The page says the "Contains ads" label is not meant to cover paid product placement or in-app purchase offers; even so, the safer and recommended answer is Yes when the links ship. Labelling them "Sponsored" is required, but it does not remove the need to declare. Misrepresenting the presence of ads can lead to suspension.
+  - [Ads policy](https://support.google.com/googleplay/android-developer/answer/9857753). Ads must not mimic notifications or the app's own UI, and must not be disruptive. Keep the links off nag, alert, notification and full-screen alarm screens.
+  - [Families Ads and Monetization](https://support.google.com/googleplay/android-developer/answer/9893335). These extra rules apply only if the app targets children. The draft audience above is not designed for children under 13, so they should not apply unless Tim changes that.
+  The planned Console wording is "Yes, the app contains ads." Apps that contain ads show a "Contains ads" label on the store listing. Nothing has been entered in Play Console.
 
 ## 9. Other App content items to expect
-Data deletion URL, account deletion (no user accounts exist; anonymous ids only: **confirm how Play wants this answered**), health apps declaration (Do is not a health app, but has a "health check" of phone settings; **TBD** whether Play's wording could confuse this), financial features (none), advertising id (not used, **confirm in the merged release manifest**), and the app access section (no login needed: Do Cloud features are optional and need Tim's real deploy to test, so Play reviewers may need a note explaining how to pair, **TBD**).
+Data deletion URL, account deletion (no user accounts exist; anonymous ids only: **confirm how Play wants this answered**), health apps declaration (Do is not a health app, but has a "health check" of phone settings; **TBD** whether Play's wording could confuse this), financial features (none), advertising id (not used in today's code, **confirm in the merged release manifest**; review again if an affiliate or ads SDK is added), and the app access section (no login needed: Do Cloud features are optional and need Tim's real deploy to test, so Play reviewers may need a note explaining how to pair, **TBD**).
 
 ## 10. What has to exist before Tim can submit
 1. A named Play developer account and the app created in Play Console (Tim).
