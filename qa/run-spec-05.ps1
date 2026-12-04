@@ -242,9 +242,19 @@ function Ensure-Checkout {
     }
     Push-Location $RepoDir
     try {
-        Invoke-Git -GitArgs @('fetch', 'origin', $ExpectedSha)
+        # GitHub refuses `git fetch origin <short sha>`, so fetch everything and resolve -Ref locally.
+        Invoke-Git -GitArgs @('fetch', '--prune', 'origin')
         if ($LASTEXITCODE -ne 0) { throw "git fetch failed ($LASTEXITCODE)" }
-        Invoke-Git -GitArgs @('checkout', '--detach', 'FETCH_HEAD')
+        $target = $ExpectedSha
+        if ($ExpectedSha -notmatch '^[0-9a-fA-F]{7,40}$') { $target = "origin/$ExpectedSha" }
+        $resolved = Invoke-Git-Out -GitArgs @('rev-parse', '--verify', '--quiet', "$target^{commit}")
+        if (-not $resolved -and $ExpectedSha -match '^[0-9a-fA-F]{40}$') {
+            # A full SHA not on any branch can still be fetched directly.
+            Invoke-Git -GitArgs @('fetch', 'origin', $ExpectedSha)
+            $resolved = Invoke-Git-Out -GitArgs @('rev-parse', '--verify', '--quiet', "$ExpectedSha^{commit}")
+        }
+        if (-not $resolved) { throw "-Ref $ExpectedSha not found after fetch" }
+        Invoke-Git -GitArgs @('checkout', '--detach', ([string]$resolved).Trim())
         if ($LASTEXITCODE -ne 0) { throw "git checkout $ExpectedSha failed ($LASTEXITCODE)" }
         $head = (Invoke-Git-Out -GitArgs @('rev-parse', 'HEAD')).Trim()
         Write-Log ("Checkout OK: {0} (requested -Ref {1})" -f $head, $ExpectedSha)
@@ -694,7 +704,8 @@ function Run-AT09 {
     Save-Text -Name 'AT-09-notification.txt' -Text $dump
     $hasTitle = $dump -match 'T_s5_fire'
     $channel = $dump -match 'reminders'
-    $done = $dump -match 'Mark Done'
+    # Spec 14: the action is now "Done" (was "Mark Done").
+    $done = $dump -cmatch '\[\d+\] "Done"'
     $noFsi = -not ($dump -match 'fullScreenIntent=.+ProminentAlertActivity')
     $detail = "id=$($add.Id) fired=$fired title=$hasTitle channel=$channel done=$done noFullScreen=$noFsi. Human: ringer on and DND off should sound like today's reminders."
     if ($fired -and $hasTitle -and $done -and $noFsi) {

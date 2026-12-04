@@ -17,19 +17,19 @@ mkdirSync(output, { recursive: true });
 const logPath = path.join(output, "emulator.log");
 const log = createWriteStream(logPath);
 
-const firebase = path.join(functionsDir, "node_modules", ".bin", "firebase");
-const vitest = path.join(functionsDir, "node_modules", ".bin", "vitest");
+// On Windows the .bin entries are .cmd shims, which only run through a shell.
+const windows = process.platform === "win32";
+const bin = (name) => path.join(functionsDir, "node_modules", ".bin", windows ? `${name}.cmd` : name);
+const firebase = bin("firebase");
+const vitest = bin("vitest");
 const extra = process.argv.slice(2).join(" ");
-const args = [
-  "emulators:exec",
-  "--project",
-  "demo-do-cloud",
-  "--only",
-  "auth,firestore,functions,pubsub",
-  `cd "${functionsDir}" && "${vitest}" run ${extra}`,
-];
+const env = { ...process.env, FORCE_COLOR: "0" };
+const emulators = ["emulators:exec", "--project", "demo-do-cloud", "--only", "auth,firestore,functions,pubsub"];
 
-const child = spawn(firebase, args, { cwd: cloudDir, env: { ...process.env, FORCE_COLOR: "0" } });
+const child = windows
+  ? // cmd.exe: one command line; the inner command uses cd /d to change drive too.
+    spawn(`"${firebase}" ${emulators.join(" ")} "cd /d ${functionsDir} && ${vitest} run ${extra}"`, { cwd: cloudDir, env, shell: true })
+  : spawn(firebase, [...emulators, `cd "${functionsDir}" && "${vitest}" run ${extra}`], { cwd: cloudDir, env });
 for (const stream of [child.stdout, child.stderr]) {
   stream.on("data", (chunk) => {
     process.stdout.write(chunk);

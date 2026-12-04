@@ -9,18 +9,17 @@ import com.evansappstudio.doapp.data.RepeatPresets
 import com.evansappstudio.doapp.data.RepeatRule
 import com.evansappstudio.doapp.data.RepeatUnit
 import com.evansappstudio.doapp.data.WeekDay
-import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Due's phrases for a repeat rule. Times follow the device 12/24-hour setting. */
+/** Do's phrases for a repeat rule (Spec 14 wording). Times follow the device 12/24-hour setting. */
 object RepeatText {
     fun describe(rule: RepeatRule, dueAt: Long, zone: ZoneId, is24Hour: Boolean, locale: Locale): String {
         if (rule.from == RepeatFrom.COMPLETION) {
-            return "Repeat ${amount(rule.interval, rule.unit)} after completion"
+            return "${amount(rule.interval, rule.unit).replaceFirstChar { it.uppercase() }} after it's done"
         }
         return when (rule.unit) {
             RepeatUnit.MINUTE -> every(rule.interval, "minute", "minutes")
@@ -32,20 +31,21 @@ object RepeatText {
         }
     }
 
+    /**
+     * Spec 14: Do's repeat menu, in Do's order (Never, Every day, Weekdays, Every week on ...,
+     * Every month on ..., Every year on ..., Custom...). The time is shown beside the menu, not in it.
+     */
+    @Suppress("UNUSED_PARAMETER")
     fun menuLabel(choice: RepeatChoice, dueAt: Long, zone: ZoneId, is24Hour: Boolean, locale: Locale): String {
         val zoned = Instant.ofEpochMilli(dueAt).atZone(zone)
-        val time = formatTime(zoned.toLocalTime(), is24Hour, locale)
         return when (choice) {
-            RepeatChoice.OFF -> "Repeat Off"
-            RepeatChoice.DAILY -> "Daily $time"
-            RepeatChoice.WEEKDAYS -> "Weekdays $time"
-            RepeatChoice.WEEKLY -> "${pluralWeekday(zoned.dayOfWeek)} $time"
-            RepeatChoice.MONTHLY -> "${ordinal(zoned.dayOfMonth)} each month at $time"
-            RepeatChoice.YEARLY -> {
-                val date = DateTimeFormatter.ofPattern("d MMM", locale).format(zoned)
-                "Every $date at $time"
-            }
-            RepeatChoice.CUSTOM -> "Custom..."
+            RepeatChoice.OFF -> "Never"
+            RepeatChoice.DAILY -> "Every day"
+            RepeatChoice.WEEKDAYS -> "Weekdays"
+            RepeatChoice.WEEKLY -> "Every week on ${WeekDay.fromDayOfWeek(zoned.dayOfWeek).label()}"
+            RepeatChoice.MONTHLY -> "Every month on the ${ordinal(zoned.dayOfMonth)}"
+            RepeatChoice.YEARLY -> "Every year on ${DateTimeFormatter.ofPattern("d MMM", locale).format(zoned)}"
+            RepeatChoice.CUSTOM -> "Custom…"
         }
     }
 
@@ -82,7 +82,7 @@ object RepeatText {
     ): String {
         val on = rule.monthOn
         val landing = when (on) {
-            is MonthOn.DayOfMonth -> "${ordinal(on.day)} each month"
+            is MonthOn.DayOfMonth -> "Every month on the ${ordinal(on.day)}"
             is MonthOn.Nth -> nthPhrase(on)
             null -> "each month"
         }
@@ -138,16 +138,6 @@ object RepeatText {
             2 -> "${names[0]} and ${names[1]}"
             else -> names.dropLast(1).joinToString(", ") + " and " + names.last()
         }
-    }
-
-    private fun pluralWeekday(day: DayOfWeek): String = when (day) {
-        DayOfWeek.MONDAY -> "Mondays"
-        DayOfWeek.TUESDAY -> "Tuesdays"
-        DayOfWeek.WEDNESDAY -> "Wednesdays"
-        DayOfWeek.THURSDAY -> "Thursdays"
-        DayOfWeek.FRIDAY -> "Fridays"
-        DayOfWeek.SATURDAY -> "Saturdays"
-        DayOfWeek.SUNDAY -> "Sundays"
     }
 
     fun ordinal(day: Int): String {

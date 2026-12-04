@@ -59,6 +59,10 @@ data class SnoozeOption(
  * [nextFire] is [now], and nag stays anchored on the stored due.
  */
 object SnoozeDue {
+    /** Spec 14: the notification's +10 min and the alarm's Snooze 10 min, beside the three options. */
+    const val TEN_MINUTES_INDEX: Int = 3
+    val TEN_MINUTES: SnoozeOption = SnoozeOption(SnoozeKind.FROM_NOW, 10)
+
     val DEFAULTS: List<SnoozeOption> = listOf(
         SnoozeOption(SnoozeKind.FROM_NOW, 60),
         SnoozeOption(SnoozeKind.FROM_NOW, 3 * 60),

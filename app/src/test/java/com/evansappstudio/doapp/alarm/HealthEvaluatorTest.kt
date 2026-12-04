@@ -163,7 +163,7 @@ class HealthEvaluatorTest {
         val fullRow = fullScreen.item(HealthIds.FULL_SCREEN)
         assertEquals(HealthStatus.WARN, fullRow.status)
         assertEquals(
-            "Full-screen alerts are off, so Prominent reminders fall back to a Critical-style notification.",
+            "Full-screen alarms are off, so Alarm reminders ring like Loud ones instead.",
             fullRow.explanation,
         )
         assertEquals(HealthActionKind.FULL_SCREEN, fullRow.fixes.single().kind)
@@ -173,7 +173,7 @@ class HealthEvaluatorTest {
         val dndRow = dnd.item(HealthIds.DND)
         assertEquals(HealthStatus.WARN, dndRow.status)
         assertEquals(
-            "Do Not Disturb access is off, so Critical reminders may be silent when Do Not Disturb is on.",
+            "Do Not Disturb access is off, so Loud reminders may be silent when Do Not Disturb is on.",
             dndRow.explanation,
         )
         assertEquals(HealthActionKind.DND, dndRow.fixes.single().kind)

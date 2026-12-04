@@ -91,7 +91,7 @@ class ShareActivity : ComponentActivity() {
         val saves = ViewModelProvider(this)[ShareSaveModel::class.java]
         setContent {
             val dark = isSystemInDarkTheme()
-            MaterialTheme(colorScheme = if (dark) ShareColours.dark else ShareColours.light) {
+            com.evansappstudio.doapp.ui.DoLookTheme(dark = dark) {
                 val outcome by saves.outcome.collectAsStateWithLifecycle()
                 LaunchedEffect(outcome) {
                     when (outcome) {
@@ -198,28 +198,6 @@ class ShareSaveModel : ViewModel() {
 }
 
 /** Design pass 1 colours for the sheet, with a dark set that follows the system. */
-private object ShareColours {
-    val light = lightColorScheme(
-        primary = Color(0xFF111827),
-        onPrimary = Color(0xFFFFFFFF),
-        surface = Color(0xFFF7F8FA),
-        onSurface = Color(0xFF111827),
-        surfaceContainerLow = Color(0xFFF7F8FA),
-        onSurfaceVariant = Color(0xFF4B5563),
-        background = Color(0xFFF7F8FA),
-        onBackground = Color(0xFF111827),
-    )
-    val dark = darkColorScheme(
-        primary = Color(0xFFF3F4F6),
-        onPrimary = Color(0xFF111827),
-        surface = Color(0xFF111827),
-        onSurface = Color(0xFFF3F4F6),
-        surfaceContainerLow = Color(0xFF111827),
-        onSurfaceVariant = Color(0xFFC7CCD4),
-        background = Color(0xFF111827),
-        onBackground = Color(0xFFF3F4F6),
-    )
-}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable

@@ -9,6 +9,7 @@ import com.evansappstudio.doapp.alarm.QuickTimeSlot
 import com.evansappstudio.doapp.alarm.QuickTimeUnit
 import com.evansappstudio.doapp.alarm.QuickTimes
 import com.evansappstudio.doapp.alarm.QuickTimesSettings
+import com.evansappstudio.doapp.alarm.ShortcutAnchor
 import com.evansappstudio.doapp.alarm.SnoozeDue
 import com.evansappstudio.doapp.alarm.SnoozeKind
 import com.evansappstudio.doapp.alarm.SnoozeOption
@@ -39,6 +40,21 @@ class SettingsStore(context: Context) {
         return NagSchedule.normalize(stored) ?: DEFAULT_NAG_MINUTES
     }
 
+    /** Spec 14: Settings, Nagging, default nag interval. Off is not a default (it reads back as 5). */
+    @SuppressLint("ApplySharedPref")
+    fun setDefaultNagMinutes(minutes: Int) {
+        val nag = NagSchedule.normalize(minutes) ?: DEFAULT_NAG_MINUTES
+        prefs.edit().putInt(KEY_DEFAULT_NAG, nag).commit()
+    }
+
+    /** Spec 14: first run steps 1 and 2 (permissions, first reminder) were shown or skipped. */
+    fun firstRunIntroDone(): Boolean = prefs.getBoolean(KEY_FIRST_RUN_INTRO, false)
+
+    @SuppressLint("ApplySharedPref")
+    fun setFirstRunIntroDone() {
+        prefs.edit().putBoolean(KEY_FIRST_RUN_INTRO, true).commit()
+    }
+
     /** Keys that travel in a backup. Entitlement, purchase tokens and one-shot flags stay out. */
     fun portable(): PortableSettings = PortableSettings(
         defaultNagMinutes = defaultNagMinutes(),
@@ -66,8 +82,8 @@ class SettingsStore(context: Context) {
             editor.putInt(snoozeValueKey(index), stored.value)
         }
         editor.putString(KEY_QAT_POSTPONE, portable.quickTimes.postpone.name)
-        portable.quickTimes.slots.forEachIndexed { index, slot ->
-            val stored = QuickTimeSlot.orNull(slot.kind, slot.amount, slot.unit) ?: QuickTimes.FACTORY[index]
+        QuickTimes.upgrade(portable.quickTimes.slots).forEachIndexed { index, slot ->
+            val stored = QuickTimeSlot.orNull(slot.kind, slot.amount, slot.unit, slot.anchor) ?: QuickTimes.FACTORY[index]
             val normalized = if (stored.kind == SnoozeKind.AT_TIME) {
                 stored.copy(unit = QuickTimeUnit.MINUTE)
             } else {
@@ -76,6 +92,7 @@ class SettingsStore(context: Context) {
             editor.putString(qatKindKey(index), normalized.kind.name)
             editor.putInt(qatAmountKey(index), normalized.amount)
             editor.putString(qatUnitKey(index), normalized.unit.name)
+            editor.putString(qatAnchorKey(index), normalized.anchor.name)
         }
         editor.putString(KEY_WEEK_START, portable.weekStart.name)
         editor.putBoolean(KEY_PARSE_DATES, portable.parseDates)
@@ -123,11 +140,11 @@ class SettingsStore(context: Context) {
             .commit()
     }
 
-    /** Twelve Quick Times slots and postpone behaviour. Missing keys stay on the factory defaults. */
+    /** Twelve time shortcut slots and the overdue rule. Missing keys stay on the factory defaults. */
     fun quickTimes(): QuickTimesSettings {
         val postpone = PostponeMode.fromName(prefs.getString(KEY_QAT_POSTPONE, null))
             ?: QuickTimes.DEFAULT_POSTPONE
-        val slots = List(QuickTimes.SLOT_COUNT) { index -> quickTimeSlot(index) }
+        val slots = QuickTimes.upgrade(List(QuickTimes.SLOT_COUNT) { index -> quickTimeSlot(index) })
         return QuickTimesSettings(slots, postpone)
     }
 
@@ -145,6 +162,7 @@ class SettingsStore(context: Context) {
             .putString(qatKindKey(index), stored.kind.name)
             .putInt(qatAmountKey(index), stored.amount)
             .putString(qatUnitKey(index), stored.unit.name)
+            .putString(qatAnchorKey(index), stored.anchor.name)
             .commit()
     }
 
@@ -274,7 +292,9 @@ class SettingsStore(context: Context) {
             SnoozeKind.FROM_NOW -> QuickTimeUnit.fromName(prefs.getString(qatUnitKey(index), null))
                 ?: return factory
         }
-        return QuickTimeSlot.orNull(kind, amount, unit) ?: factory
+        // Spec 14: a slot written before anchors existed (no anchor key) is Spec 3's DRAFT.
+        val anchor = ShortcutAnchor.fromName(prefs.getString(qatAnchorKey(index), null)) ?: ShortcutAnchor.DRAFT
+        return QuickTimeSlot.orNull(kind, amount, unit, anchor) ?: factory
     }
 
     private fun snoozeKindKey(index: Int) = "snooze_${index}_kind"
@@ -286,6 +306,8 @@ class SettingsStore(context: Context) {
     private fun qatAmountKey(index: Int) = "qat_${index}_amount"
 
     private fun qatUnitKey(index: Int) = "qat_${index}_unit"
+
+    private fun qatAnchorKey(index: Int) = "qat_${index}_anchor"
 
     private fun explainedKey(level: AlertLevel) = "explained_alert_${level.name}"
 
@@ -308,6 +330,7 @@ class SettingsStore(context: Context) {
         private const val KEY_WEEK_START = "week_start"
         private const val KEY_PARSE_DATES = "parse_dates"
         private const val KEY_ALERT_DEFAULT = "alert_default"
+        private const val KEY_FIRST_RUN_INTRO = "first_run_intro"
         private const val DEFAULT_NAG_MINUTES = 5
     }
 }
