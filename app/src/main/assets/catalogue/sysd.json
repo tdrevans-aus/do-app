@@ -727,7 +727,7 @@
           "url": "https://www.energystar.gov/saveathome/heating-cooling/maintenance-checklist"
         }
       ],
-      "sourcesNote": "ENERGY STAR also recommends a cooling-system check in spring. Do already has Book an air conditioner service."
+      "sourcesNote": "ENERGY STAR also recommends a cooling-system check in spring. For that, add \"Book an air conditioner service\" from the Air conditioning topic."
     },
     {
       "id": "home-inventory",
@@ -4509,7 +4509,7 @@
         "name": "General pests"
       },
       "title": "Book a general pest inspection",
-      "why": "A general pest check looks for rodents, cockroaches, and other pests, which is separate from a termite inspection already in Do.",
+      "why": "A general pest check looks for rodents, cockroaches, and other pests, which is separate from a termite inspection.",
       "every": "year",
       "choices": [
         "6months",
@@ -5009,7 +5009,7 @@
         "name": "Evaporative cooling"
       },
       "title": "Service an evaporative (swamp) cooler",
-      "why": "Before the hot weather, check pads, water, and the pump on an evaporative (swamp) cooler. This is separate from a refrigerated air conditioner service already in Do.",
+      "why": "Before the hot weather, check pads, water, and the pump on an evaporative (swamp) cooler. This is separate from a refrigerated air conditioner service.",
       "every": "year",
       "choices": [
         "6months",
@@ -5140,7 +5140,7 @@
         "name": "Household appliances"
       },
       "title": "Deep clean the dryer lint filter",
-      "why": "Detergent and fabric-softener residue can clog the screen even after the usual lint peel. Wash the screen with hot water and a nylon brush, then dry it fully before putting it back. This is separate from cleaning the dryer vent and duct, which is already in Do. Whirlpool tells people not to wash the screen just to remove loose lint.",
+      "why": "Detergent and fabric-softener residue can clog the screen even after the usual lint peel. Wash the screen with hot water and a nylon brush, then dry it fully before putting it back. This is separate from cleaning the dryer vent and duct. Whirlpool tells people not to wash the screen just to remove loose lint.",
       "every": "6months",
       "choices": [
         "3months",
@@ -6574,7 +6574,7 @@
         "name": "Heartworm"
       },
       "title": "Give heartworm prevention",
-      "why": "Heartworm prevention may be a tablet, a spot-on, or an injection given by a vet. Ask your vet which is right, because this is not a single standard. Intestinal worming is a separate reminder already in Do.",
+      "why": "Heartworm prevention may be a tablet, a spot-on, or an injection given by a vet. Ask your vet which is right, because this is not a single standard. Intestinal worming is a separate reminder.",
       "every": "month",
       "choices": [
         "month",

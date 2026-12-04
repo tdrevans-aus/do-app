@@ -505,6 +505,9 @@ BANNED_WORDS = [
     # 4 Dec 2026: leftover Australian/British terms also stay out of customer-facing text.
     "mould", "reticulation", "downpipe", "downpipes", "super", "sum insured", "sums insured",
     "home loan", "sight test",
+    # 5 Dec 2026: cross-reference notes name the other job plainly; "already in Do" and
+    # "Do already has" read like internal notes on the website and in the app.
+    "already in do", "do already has",
 ]
 BANNED_EXACT = ["ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT", "RCD", "RCDs"]
 # Spec 17: never print an emergency number; say "call emergency services".
