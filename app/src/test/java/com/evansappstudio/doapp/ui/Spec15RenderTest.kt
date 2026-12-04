@@ -57,7 +57,7 @@ class Spec15RenderTest {
     @Test
     fun at10CatalogueTabShowsTheLeadExpandsAndAddsAll() {
         val one = ArrayList<String>()
-        val all = ArrayList<List<String>>()
+        val all = ArrayList<Set<String>>()
         compose.setContent {
             DoLookTheme {
                 CatalogueContent(
@@ -65,7 +65,7 @@ class Spec15RenderTest {
                     added = emptySet(),
                     onAdd = { item, _ -> one += item.id },
                     onRemove = {},
-                    onAddAll = { list -> all += list.map { it.id } },
+                    onAddPicked = { list, _ -> all += list.map { it.id }.toSet() },
                 )
             }
         }
@@ -75,8 +75,11 @@ class Spec15RenderTest {
         compose.onNodeWithContentDescription("Show 2 more jobs in Smoke alarms").assertHeightIsAtLeast(48.dp).performClick()
         compose.onNodeWithText("Check smoke alarm expiration dates").assertExists()
         compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").assertExists()
-        compose.onNodeWithContentDescription("Add all in Smoke alarms").assertHeightIsAtLeast(48.dp).performClick()
-        assertEquals(listOf(listOf("home-smoke-alarm-test", "home-smoke-alarm-clean", "home-smoke-alarm-expiry")), all)
+        compose.onNodeWithContentDescription("Select all in Smoke alarms").assertHeightIsAtLeast(48.dp).performClick()
+        // Spec 11b: nothing is added until the sticky button is pressed.
+        assertEquals(emptyList<Set<String>>(), all)
+        compose.onNodeWithText("Add 3 reminders").performClick()
+        assertEquals(listOf(setOf("home-smoke-alarm-test", "home-smoke-alarm-clean", "home-smoke-alarm-expiry")), all)
         assertEquals(emptyList<String>(), one)
         // A single-job topic is one line: no topic name, nothing to expand.
         compose.onNodeWithText("Electrical safety switches (RCD/GFCI)").assertDoesNotExist()
@@ -110,7 +113,7 @@ class Spec15RenderTest {
         compose.onNodeWithText("Test the smoke alarms").performClick()
         assertEquals(mapOf("home-smoke-alarm-test" to true), ticked.toMap())
         compose.onNodeWithText("Check smoke alarm expiration dates").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Check all in Smoke alarms").performClick()
+        compose.onNodeWithContentDescription("Select all in Smoke alarms").performClick()
         compose.waitForIdle()
         assertEquals(mapOf("home-smoke-alarm-test" to true, "home-smoke-alarm-clean" to true, "home-smoke-alarm-expiry" to true), ticked.toMap())
         compose.onNodeWithText("Check smoke alarm expiration dates").assertExists()
@@ -129,7 +132,7 @@ class Spec15RenderTest {
                 PickTopicLine(line, ticked, emptyMap<String, LocalDate>(), open = false, onOpen = {}, onAskDates = { asked += it })
             }
         }
-        compose.onNodeWithContentDescription("Check all in Microchip and pet license").performClick()
+        compose.onNodeWithContentDescription("Select all in Microchip and pet license").performClick()
         assertEquals(mapOf("pets-microchip-details" to true), ticked.toMap())
         assertEquals(listOf(listOf("pets-council-registration")), asked)
     }
@@ -138,7 +141,7 @@ class Spec15RenderTest {
     fun at10TodayCardLineExpandsAndAddsAll() {
         val smoke = items.first { it.id == "home-smoke-alarm-test" }
         val card = SuggestionCard(CardKind.HEAD_START, listOf(smoke, items.first { it.id == "car-tyre-pressure" }))
-        val all = ArrayList<List<String>>()
+        val all = ArrayList<Set<String>>()
         compose.setContent {
             TodayCard(
                 card = card,
@@ -148,7 +151,7 @@ class Spec15RenderTest {
                 onNotNow = {},
                 onStop = {},
                 others = { item -> Topics.mates(item, items) },
-                onAddAll = { list -> all += list.map { it.id } },
+                onAddPicked = { list, _ -> all += list.map { it.id }.toSet() },
             )
         }
         compose.onNodeWithText("Check smoke alarm expiration dates").assertDoesNotExist()
@@ -156,50 +159,39 @@ class Spec15RenderTest {
         compose.onNodeWithText("Check smoke alarm expiration dates").assertExists()
         val toggle = compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").getUnclippedBoundsInRoot()
         assertTrue(compose.onNodeWithText("Check smoke alarm expiration dates").getUnclippedBoundsInRoot().top > toggle.top)
-        compose.onNodeWithContentDescription("Add all in Tires").performClick()
-        assertEquals(listOf(listOf("car-tyre-pressure", "car-tyre-rotation")), all)
+        compose.onNodeWithContentDescription("Select all in Tires").performClick()
+        compose.onNodeWithText("Add 2 reminders").performClick()
+        assertEquals(listOf(setOf("car-tyre-pressure", "car-tyre-rotation")), all)
     }
 
-    // After QA: the card goes once anything is added (as in the app), and every date is still asked
-    // for, one at a time, through the queue the app hosts outside the card.
+    // Spec 11b: Select all asks every date, one at a time, before anything is added.
     @Test
-    fun at10TodayCardAddAllAsksEveryDateAfterTheCardGoes() {
+    fun at10TodayCardSelectAllAsksEveryDateBeforeAdding() {
         val insurance = items.filter { it.topic.id == "insurance" }
         val lead = Topics.lines(insurance).single().lead
-        var card by mutableStateOf<SuggestionCard?>(SuggestionCard(CardKind.HEAD_START, listOf(lead)))
-        val queue = DateQueue()
-        val now = ArrayList<String>()
-        val dated = ArrayList<Pair<String, CardKind?>>()
+        val card = SuggestionCard(CardKind.HEAD_START, listOf(lead))
+        val picked = ArrayList<Pair<Set<String>, Set<String>>>()
         compose.setContent {
-            card?.let { shown ->
-                TodayCard(
-                    card = shown, doneTitle = null, onAdd = { _, _ -> card = null },
-                    onOpenCatalogue = {}, onNotNow = {}, onStop = {},
-                    others = { item -> Topics.mates(item, items) },
-                    onAddAll = { list -> now += list.map { it.id }; card = null },
-                    dateQueue = queue,
-                )
-            }
-            DateQueueHost(queue) { item, _, kind -> dated += item.id to kind; card = null }
+            TodayCard(
+                card = card, doneTitle = null, onAdd = { _, _ -> },
+                onOpenCatalogue = {}, onNotNow = {}, onStop = {},
+                others = { item -> Topics.mates(item, items) },
+                onAddPicked = { list, dates -> picked += list.map { it.id }.toSet() to dates.keys.toSet() },
+            )
         }
-        compose.onNodeWithContentDescription("Add all in Insurance").performClick()
+        compose.onNodeWithContentDescription("Select all in Insurance").performClick()
         compose.waitForIdle()
-        // Both jobs need a date: nothing added yet, two questions waiting.
-        assertEquals(emptyList<String>(), now)
-        assertEquals(insurance.map { it.id }.toSet(), queue.pending.map { it.item.id }.toSet())
         compose.onNodeWithText("OK").performClick()
         compose.waitForIdle()
-        // The card has gone; the second question is still asked.
-        assertEquals(1, dated.size)
         compose.onNodeWithText("OK").performClick()
         compose.waitForIdle()
-        assertEquals(insurance.map { it.id }.toSet(), dated.map { it.first }.toSet())
-        assertTrue(dated.all { it.second == CardKind.HEAD_START })
         compose.onNodeWithText("Cancel").assertDoesNotExist()
+        assertEquals(emptyList<Pair<Set<String>, Set<String>>>(), picked)
+        compose.onNodeWithText("Add ${insurance.size} reminders").performClick()
+        val ids = insurance.map { it.id }.toSet()
+        assertEquals(listOf(ids to ids), picked)
     }
 
-    // Tim, after the QA re-test: the paywall pauses the date questions; "Keep 5 for free" drops
-    // them (those jobs will not be added); buying, or closing the paywall, brings them back.
     @Test
     fun at10ThePaywallPausesTheDateQuestions() {
         val insurance = items.filter { it.topic.id == "insurance" }

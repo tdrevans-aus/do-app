@@ -33,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -195,6 +196,28 @@ fun UndoDeleteSnackbar(
     }
 }
 
+/** Spec 11b: "N reminders added" and "Removed X", each with Undo. */
+@Composable
+private fun CatalogueUndoSnackbars(snackbar: SnackbarHostState, sysd: SysdViewModel) {
+    val added = sysd.lastAdded
+    val removed = sysd.lastRemoved
+    val undo = stringResource(R.string.undo)
+    val addedMessage = added?.let { pluralStringResource(R.plurals.sysd_added_n, it.size, it.size) }
+    val removedMessage = removed?.let { stringResource(R.string.sysd_removed_named, it.first) }
+    LaunchedEffect(added) {
+        val ids = added ?: return@LaunchedEffect
+        val result = snackbar.showSnackbar(addedMessage!!, actionLabel = undo, duration = SnackbarDuration.Short)
+        if (result == SnackbarResult.ActionPerformed) sysd.undoAdd(ids)
+        sysd.lastAdded = null
+    }
+    LaunchedEffect(removed) {
+        val pair = removed ?: return@LaunchedEffect
+        val result = snackbar.showSnackbar(removedMessage!!, actionLabel = undo, duration = SnackbarDuration.Short)
+        if (result == SnackbarResult.ActionPerformed) sysd.undoRemove(pair.second)
+        sysd.lastRemoved = null
+    }
+}
+
 @Composable
 fun ReminderApp(
     container: AppContainer,
@@ -245,6 +268,7 @@ fun ReminderApp(
     DoBackHandler(nav)
     UndoDeleteSnackbar(snackbar, pendingUndo, onUndo = viewModel::restore, onDone = { pendingUndo = null })
     UndoRenameSnackbar(snackbar, viewModel.renamedForUndo, onUndo = viewModel::undoRename, onDone = { viewModel.renamedForUndo = null })
+    CatalogueUndoSnackbars(snackbar, sysd)
 
     fun openUnlock() {
         // Paused before the screen opens, so no date question flashes over the paywall.
@@ -791,8 +815,7 @@ fun ReminderApp(
                                     onNotNow = { sysd.notNow(shown.kind) },
                                     onStop = sysd::stopSuggesting,
                                     others = { item -> sysd.topicMates(item, sysdAdded) },
-                                    onAddAll = { items -> catalogueAddAll(items, shown.kind) },
-                                    dateQueue = sysd.dateQueue,
+                                    onAddPicked = { items, dates -> sysd.addPicked(items, dates, shown.kind) },
                                 )
                             }
                         },
@@ -821,7 +844,7 @@ fun ReminderApp(
                         onAdd = { item, date -> catalogueAdd(item, date) },
                         onRemove = { item -> sysd.remove(item.id) },
                         padding = padding,
-                        onAddAll = { items -> catalogueAddAll(items) },
+                        onAddPicked = { items, dates -> sysd.addPicked(items, dates) },
                         onEnterCode = { openImport(null) },
                     )
                     DoTab.SETTINGS -> {
