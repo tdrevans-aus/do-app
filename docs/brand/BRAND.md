@@ -1,9 +1,9 @@
 # Do brand brief
 
 **Date:** 5 Dec 2026 (AWST)
-**Status:** Foundation for Tim's pick. This PR does not change app or website code.
+**Status:** Logo locked by Tim at 17:22 AWST, 5 Dec 2026 (concept 2 on the Gemini sheet). This PR does not change app or website code.
 **Tokens:** [`tokens.json`](tokens.json)
-**Logo concepts:** [`logo-gemini-prompt.md`](logo-gemini-prompt.md) and roughs in [`concepts/`](concepts/)
+**Logo:** locked mark in [section 11](#11-logo-locked-5-dec-2026); sheet at [`concepts/gemini-sheet-2026-12-05.png`](concepts/gemini-sheet-2026-12-05.png). Earlier concept prompts and roughs are kept as history in [`logo-gemini-prompt.md`](logo-gemini-prompt.md) and [`concepts/`](concepts/).
 
 ## 1. Purpose
 
@@ -194,7 +194,7 @@ Area colours for the Stuff You Should Do strip (website only today) all pass AA 
 - **Display and headings:** Space Grotesk, weights 500 and 700. This is already the website `--display` font.
 - **Body, UI, labels:** Inter, weights 400, 500 and 600. This is already the website `--body` font.
 - **App:** adopt the same two families, replacing `FontFamily.SansSerif`, when the theme is wired to these tokens. Until then the system sans remains a documented stand-in, not the brand.
-- **Favicon and any logo word:** Space Grotesk 700, never Arial or Helvetica, once the mark is redrawn as a vector.
+- **Logo wordmark:** the locked hand-drawn "Do" with the accent underline, not Space Grotesk. Space Grotesk remains the heading font in the UI and on the site, not the logo letters.
 - **Sizes:** keep the current scales (site: hero clamp 40-64px, body 17px, lede 18-20px; app: the `DoLook.typography` sizes above). Do not invent a third scale.
 - **Tracking:** slightly tight on large headings, as the app already does. Body stays open, line-height about 1.5 to 1.6.
 
@@ -218,27 +218,75 @@ Spacing token scale, from sizes already in heavy use: 4, 8, 12, 16, 24, 32, 48. 
 
 UI icons should stay simple, flat and a little rounded: one weight, no skeuomorphism, no emoji as icons. In the app they are mostly white or ink glyphs (delete, mic, shortcuts, notification stat). Catalogue areas may keep their colour chips, but do not rely on colour alone.
 
-The launcher bell can remain a motif if Tim picks that direction. It is not the current brand mark on the website, so it should only appear as a chosen logo, not as a second unofficial icon.
+The brand mark is the locked circle-tick icon (section 11). Do not use the old launcher bell, or the dark tile with the letters "Do" on it, as a second logo.
 
-## 11. Logo requirements
+## 11. Logo (locked 5 Dec 2026)
 
-A final mark is not chosen in this PR. When it is, it must work in all of these forms:
+Locked by Tim at 17:22 AWST, 5 Dec 2026, as concept 2 on his Gemini sheet, used as is. The sheet is at [`concepts/gemini-sheet-2026-12-05.png`](concepts/gemini-sheet-2026-12-05.png).
 
-- **Favicon at 16px.** The word "Do" or a very simple mark must still read. Fine dots and thin strokes will vanish.
-- **Android adaptive icon.** Design on a 108 by 108 dp canvas. Keep the mark inside the 66 dp safe zone in the centre (the system may crop to a circle, squircle or rounded square). Provide a foreground and a background. Add a monochrome layer for Android 13 themed icons (single colour, no gradients, no anti-brand colours baked in).
-- **iOS 1024px App Store icon.** No transparency, no rounded-corner mask in the file (Apple applies the mask). No baked-in shadows that fight the mask.
-- **Single-colour / monochrome.** A one-ink version for official stamps, notifications and the themed Android icon, plus a reversed (white) version for dark and on-accent grounds.
-- **Wordmark.** "Do" in Space Grotesk 700, with a clear lockup next to the mark and a stacked lockup for tight widths.
-- **Clear space and contrast.** Do not put the dark tile on a dark ground without a light keyline. Do not put small "Do" lettering in `#C2391B` on `#0F1115`.
+**The icon:** an ink `#111827` square tile; a white open ring (the gap is at the top right); an orange-red `#C2391B` tick that breaks out of the ring. The icon has no "Do" letters. The phone already shows the app name under the icon, so the letters would be redundant and would fail at 16px.
 
-Avoid: readable text other than "Do", slogans in the icon, photographs, the forest green `#1B4D3E` unless Tim explicitly keeps it, and any medical or therapy cross.
+**The lockup:** the icon plus a hand-drawn "Do" wordmark in ink `#111827`, with an orange-red `#C2391B` underline. This is the logo for headers, the site, and marketing. It is not a Space Grotesk setting of the letters.
 
-## 12. Do and don't
+**Mono and reversed:** follow the bottom row of the sheet. Ink-only on a light ground (icon, lockup, and small sizes), and white-on-ink reversed versions of the same.
+
+### Why this one
+
+- It uses the existing ink and accent palette, so the logo and the product already belong together.
+- It stays calm, and it should still read as distinct on a busy home screen.
+- The bottom row of the sheet shows it working in monochrome, reversed, and at small sizes, including a 16px-class favicon.
+- The tick says "done", which is what Do is for.
+- Circle-tick icons are common, so the hand-drawn wordmark carries the identity. The icon stays a simple mark; the lockup is what makes it Do.
+
+### Colour rule
+
+Neutrals do most of the work (ink, ground, white, muted, lines). Orange-red `#C2391B` is rare, and it means "needs you": overdue, nagging, the buy action, and the main button. Do not use it as decoration, as a large fill, or as body text on a dark surface (it fails WCAG AA there; see section 7).
+
+**Alert-level colours (proposal, not locked):** gentle = grey (muted / secondary), standard = amber (the catalogue amber already in the palette), urgent = orange-red `#C2391B`. Confirm these in the app theme work, do not treat them as final until then.
+
+### Rejected colourways (same sheet)
+
+The icon shape is shared across the sheet. These colourways are not the brand:
+
+- **3 and 7:** gradients. The brand is flat and solid.
+- **6:** blue tile with a yellow tick. Too close to Microsoft To Do and Google Tasks.
+- **5:** forest green, close to the old Android launcher background `#1B4D3E`. That green is retired.
+
+The other colourways (1, 4 and 8) were not chosen. Do not mix them in.
+
+### Earlier concepts (history)
+
+The pre-lock roughs in [`concepts/`](concepts/) (`01-dark-tile.jpg`, `02-tick.jpg`, `03-nudge.jpg`, `04-bell-wordmark.jpg`) and the prompt in [`logo-gemini-prompt.md`](logo-gemini-prompt.md) are kept as history. They are not the logo. Tim's Gemini sheet supersedes them.
+
+### Production requirements
+
+When the mark is redrawn as clean vectors, it must still match concept 2 and work in all of these forms:
+
+- **Favicon at 16px.** Use the icon, not the wordmark. The open ring and the breaking tick must still read. Fine extra strokes will vanish.
+- **Android adaptive icon.** Design on a 108 by 108 dp canvas. Keep the ring and tick inside the 66 dp safe zone in the centre (the system may crop to a circle, squircle or rounded square). Provide a foreground and a background. Add a monochrome layer for Android 13 themed icons, following the sheet's bottom row (single colour, no gradients).
+- **iOS 1024px App Store icon.** No transparency, no rounded-corner mask in the file (Apple applies the mask). No baked-in shadows that fight the mask. No "Do" letters in the icon.
+- **Single-colour / monochrome and reversed.** As the bottom row of the sheet: ink-only, and white on ink.
+- **Wordmark and lockup.** The hand-drawn "Do" with the accent underline, plus the icon-and-wordmark lockup. Do not replace the wordmark with Space Grotesk.
+- **Clear space and contrast.** Do not put the dark tile on a dark ground without a light keyline.
+
+Avoid: any text other than the wordmark "Do", slogans in the icon, photographs, the forest green `#1B4D3E`, gradients, and any medical or therapy cross.
+
+## 12. Next steps
+
+This PR only updates the docs. Work is split as follows.
+
+1. **Claude (website and vectors):** redraw the locked icon and wordmark as clean SVGs in `docs/brand/logo/`: `do-icon.svg`, `do-icon-mono.svg`, `do-wordmark.svg`, and `do-lockup.svg`. Then update the favicon, the social OG image (it still says "Reminders for Android", which is wrong now that iPhone is in v1), and the site header so they use the locked mark and lockup.
+2. **Gareth (app):** once those SVGs are in the repo, build the Android adaptive icon and monochrome layer, the iOS 1024px icon, and move the app theme and fonts onto [`tokens.json`](tokens.json).
+
+Nothing in this list is published, submitted to the stores, or deployed without Tim's go-ahead, as usual.
+
+## 13. Do and don't
 
 **Do**
 
 - Use the shared ink, ground, accent and chip colours on both the site and the app.
-- Let red mean something that needs action.
+- Let orange-red mean "needs you", and let neutrals do the rest.
+- Use the locked circle-tick icon and the hand-drawn wordmark lockup, not a new invention.
 - Speak in US English to users, Australian English in the repo docs.
 - Label sponsored links clearly, and never put them on a nag screen.
 - Keep layouts calm, with room to breathe, especially the left side of marketing heroes (the video brief already asks for this).
@@ -250,9 +298,11 @@ Avoid: readable text other than "Do", slogans in the icon, photographs, the fore
 - Use ADHD, body doubling, medical or therapy language in anything a user sees.
 - Promise "no ads".
 - Set body text in `#C2391B` on a dark surface.
-- Draw a new logo that only works at large sizes, or that bakes in rounded corners for iOS.
-- Change `web/` or app theme code in the same PR as a brand decision. Adopt tokens in follow-up work after Tim picks a mark.
+- Put the letters "Do" in the app icon, or redraw the wordmark in Space Grotesk.
+- Bring back gradients, the blue-and-yellow colourway, or the forest green launcher colour.
+- Draw a logo file that only works at large sizes, or that bakes in rounded corners for iOS.
+- Change `web/` or app theme code in the same PR as a brand decision. Follow the next steps in section 12.
 
-## 13. How the tokens should be consumed
+## 14. How the tokens should be consumed
 
-See the `notes` field in [`tokens.json`](tokens.json). In short: the website maps the file to CSS custom properties on `:root` and a dark class or `prefers-color-scheme`; the app maps it into `DoPalette` and `DoLook.typography` (and the widget colour scheme). This PR only adds the files. It does not edit `web/` or the app.
+See the `notes` field in [`tokens.json`](tokens.json). In short: the website maps the file to CSS custom properties on `:root` and a dark class or `prefers-color-scheme`; the app maps it into `DoPalette` and `DoLook.typography` (and the widget colour scheme). This PR only updates the docs. It does not edit `web/` or the app.
