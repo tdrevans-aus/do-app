@@ -32,6 +32,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,16 +67,25 @@ internal fun rememberPhotoStore(): PhotoStore? {
     return remember(context) { (context.applicationContext as? DoApp)?.container?.photos }
 }
 
+/**
+ * Where photo files are decoded. The app uses the I/O dispatcher. Tests override this
+ * so Compose idling covers the load, and a test does not assert a thumbnail before
+ * it has appeared.
+ */
+internal val LocalPhotoDecodeDispatcher = staticCompositionLocalOf { Dispatchers.IO }
+
 /** A decoded photo no bigger than [maxEdge] pixels on its long edge. Null while loading, or when the file is missing. */
 @Composable
-internal fun rememberPhotoBitmap(store: PhotoStore?, name: String?, maxEdge: Int): State<ImageBitmap?> =
-    produceState<ImageBitmap?>(initialValue = null, store, name, maxEdge) {
+internal fun rememberPhotoBitmap(store: PhotoStore?, name: String?, maxEdge: Int): State<ImageBitmap?> {
+    val decodeOn = LocalPhotoDecodeDispatcher.current
+    return produceState(initialValue = null, store, name, maxEdge, decodeOn) {
         value = if (store == null || name == null) {
             null
         } else {
-            withContext(Dispatchers.IO) { store.thumbnail(name, maxEdge)?.asImageBitmap() }
+            withContext(decodeOn) { store.thumbnail(name, maxEdge)?.asImageBitmap() }
         }
     }
+}
 
 /** The small square on a reminder card. Tap opens the full photo. Draws nothing when the file is missing. */
 @Composable
