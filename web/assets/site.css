@@ -483,3 +483,15 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .pick-topic-name { font-weight: 700; color: var(--area-ink, var(--ink)); }
 .pick-topic-count, .topic-rows .pick-topic-count { padding: 2px 10px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--area-line, var(--line)); font-size: 13px; font-weight: 600; color: var(--area-ink, var(--ink-2)); }
 .pick-topic-toggle .chev { color: var(--area-ink, var(--ink)); }
+
+/* Prototype: pick any interval (dentist and eye test). */
+.freq-any .freq-line { flex-wrap: wrap; gap: 8px 10px; }
+.freq-every { font-size: 14px; font-weight: 600; }
+.freq-num { width: 4.2em; min-height: 40px; padding: 6px 8px; border: 1px solid var(--line-2, #C9CDD4); border-radius: 10px; font: inherit; font-weight: 700; text-align: center; background: #FFFFFF; color: var(--ink); }
+.freq-unit { min-height: 40px; padding: 6px 10px; border: 1px solid var(--line-2, #C9CDD4); border-radius: 10px; font: inherit; font-weight: 600; background: #FFFFFF; color: var(--ink); }
+.freq-pick { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.freq-recline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 2px 0 0; }
+.freq-any .freq-rec { text-align: left; }
+.freq-reset { padding: 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-2); text-decoration: underline; cursor: pointer; }
+.dark .freq-every { color: #FFFFFF; }
+.dark .freq-reset { color: var(--on-dark); }

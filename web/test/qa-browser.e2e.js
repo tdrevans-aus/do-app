@@ -786,3 +786,32 @@ test('Spec 11b: a topic row opens to Select all, which ticks the whole topic; Cl
   assert.deepEqual(log.errors, []);
   await context.close();
 });
+
+test('Prototype: the dentist takes any interval; one the job offers goes in the code, any other stays out and says so', async () => {
+  const { context, page, log } = await open();
+  await page.goto(base + '/stuff-you-should-do/dentist/');
+  await page.check('#cb-aside-health-dentist');
+  const box = page.locator('[data-freq="health-dentist"]');
+  await box.locator('.freq-num').waitFor();
+  assert.equal(await box.locator('.freq-num').inputValue(), '6');
+  assert.equal(await box.locator('.freq-unit').inputValue(), 'MONTH');
+  assert.equal(await box.locator('.freq-rec').textContent(), 'Recommended');
+  await box.locator('.freq-num').fill('4');
+  await box.locator('.freq-num').press('Tab');
+  assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 4 months');
+  assert.equal(await box.locator('.freq-rec').textContent(), 'Recommended: every 6 months');
+  assert.equal(await box.locator('.freq-travel').isVisible(), true, 'says it cannot travel in the code yet');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), { 'health-dentist': 'custom:4:MONTH' });
+  await page.goto(base + '/my-list/#send');
+  const { decodeCode } = await import('../src/lib/listcode.js');
+  assert.deepEqual(decodeCode(await page.locator('[data-code]').textContent()).choices, {}, 'not in the code');
+  const mine = page.locator('[data-chosen] [data-freq="health-dentist"]');
+  await mine.locator('.freq-unit').selectOption('YEAR');
+  await mine.locator('.freq-num').fill('1');
+  await mine.locator('.freq-num').press('Tab');
+  assert.equal(Object.keys(decodeCode(await page.locator('[data-code]').textContent()).choices).length, 1, 'every year is one of its choices, so it travels');
+  await mine.locator('.freq-reset').click();
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), {});
+  assert.deepEqual(log.errors, []);
+  await context.close();
+});

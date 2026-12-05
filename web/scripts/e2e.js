@@ -406,17 +406,18 @@ await check('suggest: an unknown ?topic= is dropped; a suggestion too long for a
 });
 
 await check('keyboard: skip link, tickbox and slider work from the keyboard', async (page) => {
-  await page.goto(base + '/stuff-you-should-do/dentist/');
+  // The dentist tries the any-interval control (prototype), so this uses the safety switches slider.
+  await page.goto(base + '/stuff-you-should-do/safety-switches/');
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Skip to content');
-  await page.locator('#cb-aside-health-dentist').focus();
+  await page.locator('#cb-aside-home-safety-switch-test').focus();
   await page.keyboard.press('Space');
   assert.equal(await count(page), '1');
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.type), 'range', 'the slider is next');
   await page.keyboard.press('ArrowRight');
-  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-valuetext')), 'Every year');
-  assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every year');
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-valuetext')), 'Every 6 months');
+  assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 6 months');
 });
 
 await browser.close();

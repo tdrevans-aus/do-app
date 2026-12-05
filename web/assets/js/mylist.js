@@ -6,7 +6,7 @@ import { intervalFor, frequencyIndex } from './lib/text.js';
 import { copyText, shareOrCopy } from './share.js';
 import { INFO_ICON } from './info.js';
 import { showQr } from './qr.js';
-import { frequencyControl, renderRowControls } from './freq.js';
+import { frequencyControl, renderRowControls, codeKey } from './freq.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -112,13 +112,6 @@ async function start() {
     list.items = [...list.items, ...preTicked(list.areas, list.items, fresh, list.unticked)];
     list.seen = [...list.seen, ...fresh];
     saveList(list);
-  }
-
-  /** The job's chosen frequency key: the stored choice when it is one of its choices, else the default. */
-  function chosenKey(item, list = getList()) {
-    if (item.oneOff) return undefined;
-    const key = list.choices[item.id];
-    return key && (item.choices || []).includes(key) && intervalFor(key, frequencies) ? key : item.every;
   }
 
   /* Step 2 */
@@ -305,7 +298,7 @@ async function start() {
     for (const id of ids) {
       const item = byId.get(id);
       if (!item || item.oneOff) continue;
-      const key = chosenKey(item, list);
+      const key = codeKey(item, frequencies, list);
       const index = frequencyIndex(key, frequencies);
       if (key !== item.every && index >= 0 && Number.isInteger(item.ordinal)) out[item.ordinal] = index;
     }

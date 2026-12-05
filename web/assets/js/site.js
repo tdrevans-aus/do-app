@@ -2,8 +2,8 @@
 // guide search and the suggest form. The pages work as plain HTML without it; this adds the list.
 import { INFO_ICON } from './info.js';
 import { getList, addItems, removeItems, onListChange, loadCatalogue } from './store.js';
-import { intervalFor, intervalPhrase } from './lib/text.js';
-import { chosenKey, renderRowControls } from './freq.js';
+import { intervalPhrase } from './lib/text.js';
+import { chosenInterval, renderRowControls } from './freq.js';
 import { suggestionText, suggestionMailto, knownTopic, MAILTO_MAX } from './lib/suggest.js';
 import { copyText } from './share.js';
 
@@ -96,7 +96,7 @@ function renderSliders() {
   const list = getList();
   $$('[data-nag-interval]').forEach((e) => {
     const item = sliderData.byId.get(e.dataset.nagInterval);
-    const interval = item && intervalFor(chosenKey(item, sliderData.frequencies, list), sliderData.frequencies);
+    const interval = item && chosenInterval(item, sliderData.frequencies, list);
     if (interval) e.textContent = intervalPhrase(interval);
   });
 }

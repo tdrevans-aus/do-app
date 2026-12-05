@@ -3,7 +3,7 @@
 // The label comes from the shared frequency table. A recommendNote shows when a less-often stop
 // is chosen. Used on area pages, topic pages, search results and My list.
 import { getList, setChoice } from './store.js';
-import { howText, intervalFor, lessOften } from './lib/text.js';
+import { howText, intervalFor, intervalPhrase, lessOften } from './lib/text.js';
 
 let uid = 0;
 
@@ -12,6 +12,38 @@ export function chosenKey(item, frequencies, list = getList()) {
   if (item.oneOff) return undefined;
   const key = list.choices[item.id];
   return key && (item.choices || []).includes(key) && intervalFor(key, frequencies) ? key : item.every;
+}
+
+/*
+ * Prototype (Tim, 5 Dec 2026): "pick any interval" on a couple of jobs, to try before it goes to
+ * the app. A free choice is stored as "custom:<every>:<UNIT>". The list code can only carry the
+ * shared table's intervals that the job offers, so a free choice that is not one of them travels
+ * as the job's default for now, and the control says so.
+ */
+export const ANY_INTERVAL = new Set(['health-dentist', 'health-eye-test']);
+const UNIT_KEYS = ['DAY', 'WEEK', 'MONTH', 'YEAR'];
+const MAX_EVERY = 99;
+
+/** { every, unit } from "custom:6:MONTH", or null. */
+export function parseCustom(value) {
+  const m = /^custom:(\d{1,2}):(DAY|WEEK|MONTH|YEAR)$/.exec(value || '');
+  if (!m || Number(m[1]) < 1) return null;
+  return { every: Number(m[1]), unit: m[2] };
+}
+
+const sameInterval = (a, b) => !!a && !!b && a.every === b.every && a.unit === b.unit;
+
+/** The interval the visitor chose for the job, or its default. */
+export function chosenInterval(item, frequencies, list = getList()) {
+  if (item.oneOff) return null;
+  return parseCustom(list.choices[item.id]) || intervalFor(chosenKey(item, frequencies, list), frequencies) || item.interval;
+}
+
+/** The frequency key the list code carries: a free choice only when it is one of the job's choices. */
+export function codeKey(item, frequencies, list = getList()) {
+  const custom = parseCustom(list.choices[item.id]);
+  if (!custom) return chosenKey(item, frequencies, list);
+  return (item.choices || []).find((k) => sameInterval(intervalFor(k, frequencies), custom)) || item.every;
 }
 
 /** "Every month", from the shared table (docs/catalogue/frequencies.json). */
@@ -25,6 +57,7 @@ export function labelFor(key, frequencies) {
  * choices shows its one label; anything else is a slider.
  */
 export function frequencyControl(item, frequencies) {
+  if (ANY_INTERVAL.has(item.id) && !item.oneOff) return anyIntervalControl(item, frequencies);
   const box = document.createElement('div');
   box.className = 'freq';
   box.dataset.freq = item.id;
@@ -86,6 +119,70 @@ export function frequencyControl(item, frequencies) {
   box.sync = (list) => {
     if (document.activeElement === input) return; // not while someone is dragging it
     show(chosenKey(item, frequencies, list));
+  };
+  box.sync(getList());
+  return box;
+}
+
+/** "Every [n] [days/weeks/months/years]", with the recommended interval beside it. */
+function anyIntervalControl(item, frequencies) {
+  const box = document.createElement('div');
+  box.className = 'freq freq-any';
+  box.dataset.freq = item.id;
+  const id = 'freq-' + item.id + '-' + ++uid;
+  const rec = item.interval;
+  box.innerHTML = '<div class="freq-line"><span class="freq-label" aria-hidden="true">How often</span>'
+    + '<span class="freq-pick"><span class="freq-every">Every</span><input type="number" class="freq-num" inputmode="numeric" min="1" max="' + MAX_EVERY + '" step="1">'
+    + '<select class="freq-unit"></select></span></div>'
+    + '<p class="freq-recline"><span class="freq-rec"></span><button type="button" class="freq-reset" hidden>Use recommended</button></p>'
+    + '<p class="recommend" hidden></p><p class="freq-hint freq-travel" hidden></p>';
+  const num = box.querySelector('.freq-num');
+  const unit = box.querySelector('.freq-unit');
+  const recEl = box.querySelector('.freq-rec');
+  const reset = box.querySelector('.freq-reset');
+  const note = box.querySelector('.recommend');
+  const travel = box.querySelector('.freq-travel');
+  num.id = id;
+  num.setAttribute('aria-label', 'How often for ' + item.title + ': every how many');
+  unit.setAttribute('aria-label', 'How often for ' + item.title + ': days, weeks, months or years');
+  const fillUnits = (n) => {
+    const keep = unit.value;
+    unit.replaceChildren(...UNIT_KEYS.map((u) => {
+      const label = intervalPhrase({ every: n, unit: u }).split(' ').pop();
+      return Object.assign(document.createElement('option'), { value: u, textContent: label });
+    }));
+    if (keep) unit.value = keep;
+  };
+  const show = (interval) => {
+    num.value = String(interval.every);
+    fillUnits(interval.every);
+    unit.value = interval.unit;
+    const isRec = sameInterval(interval, rec);
+    recEl.textContent = isRec ? 'Recommended' : 'Recommended: ' + intervalPhrase(rec);
+    recEl.classList.toggle('is-rec', isRec);
+    reset.hidden = isRec;
+    // Less often than recommended: the catalogue's note, when it has one.
+    const days = (i) => i.every * { DAY: 1, WEEK: 7, MONTH: 30.4, YEAR: 365 }[i.unit];
+    const noteText = days(interval) > days(rec) && item.recommendNote ? item.recommendNote : '';
+    note.textContent = noteText;
+    note.hidden = !noteText;
+    const carried = (item.choices || []).some((k) => sameInterval(intervalFor(k, frequencies), interval)) || isRec;
+    travel.textContent = carried ? '' : 'Test only: Do can\'t take this interval from a list yet, so it starts at ' + intervalPhrase(rec) + ' and you can change it in the app.';
+    travel.hidden = carried;
+  };
+  const save = () => {
+    const n = Math.max(1, Math.min(MAX_EVERY, Math.round(Number(num.value)) || 1));
+    const interval = { every: n, unit: unit.value };
+    setChoice(item.id, sameInterval(interval, rec) ? null : 'custom:' + n + ':' + unit.value, item.every);
+    show(interval);
+  };
+  num.addEventListener('input', () => { if (Number(num.value) >= 1) fillUnits(Number(num.value)); });
+  num.addEventListener('change', save);
+  unit.addEventListener('change', save);
+  reset.addEventListener('click', () => { setChoice(item.id, null, item.every); show(rec); num.focus(); });
+  box.sync = (list) => {
+    if (box.contains(document.activeElement)) return;
+    show(chosenInterval(item, frequencies, list));
   };
   box.sync(getList());
   return box;
