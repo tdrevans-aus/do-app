@@ -76,14 +76,17 @@ await check('Spec 17: topic page shows the default, the choices and the sources;
   assert.match(await page.locator('[data-sources-note]').textContent(), /^Advice varies by place; check your local /);
   assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 3 months');
 }, { tz: 'Australia/Perth' });
-// Catalogue v3 added home-smoke-alarm-clean to the smoke alarms topic, so it is "+2 more" and three jobs.
-await check('area page: "+2 more" expands, ticks and Select all share the list', async (page) => {
+// Area pages are one row per topic (Tim, 5 Dec 2026): the Smoke alarms row opens to its three jobs.
+await check('area page: a topic row opens, ticks and Select all share the list, and its count follows', async (page) => {
   await page.goto(base + '/stuff-you-should-do/home/');
-  const more = page.locator('button[data-more][aria-controls="jobs-smoke-alarms"]');
+  const more = page.locator('button[data-topic-toggle][aria-controls="jobs-smoke-alarms"]');
+  assert.equal(await page.locator('#jobs-smoke-alarms').isVisible(), false);
+  assert.match(await more.textContent(), /Smoke alarms\s*0 of 3 ticked/);
   await more.click();
   assert.equal(await more.getAttribute('aria-expanded'), 'true');
   assert.equal(await page.locator('#jobs-smoke-alarms').isVisible(), true);
   await page.check('#cb-home-home-smoke-alarm-test');
+  assert.match(await more.textContent(), /1 of 3 ticked/);
   const all = page.locator('[data-select-all="home-smoke-alarm-test home-smoke-alarm-clean home-smoke-alarm-expiry"]');
   assert.match(await all.textContent(), /^Select all/);
   await all.click();

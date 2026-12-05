@@ -44,6 +44,10 @@ function renderCounts() {
 function renderTicks() {
   const items = new Set(getList().items);
   $$('input[data-item]').forEach((c) => { c.checked = items.has(c.dataset.item); });
+  $$('[data-topic-count]').forEach((e) => {
+    const ids = e.dataset.topicCount.split(' ').filter(Boolean);
+    e.textContent = ids.filter((id) => items.has(id)).length + ' of ' + ids.length + ' ticked';
+  });
   $$('[data-select-all]').forEach((b) => {
     const ids = b.dataset.selectAll.split(' ').filter(Boolean);
     const all = ids.every((id) => items.has(id));
@@ -69,7 +73,7 @@ function bindTicks() {
     addItems(ids);
     // Select all on a rolled-up topic opens it, so the sliders it shows are in sight.
     const list = b.getAttribute('aria-controls') && document.getElementById(b.getAttribute('aria-controls'));
-    const more = list && document.querySelector(`button[data-more][aria-controls="${list.id}"]`);
+    const more = list && document.querySelector(`button[data-more][aria-controls="${list.id}"], button[data-topic-toggle][aria-controls="${list.id}"]`);
     if (more && more.getAttribute('aria-expanded') !== 'true') more.click();
   }));
   renderTicks();
@@ -102,6 +106,16 @@ async function bindSliders() {
 /* ---------- Area page: "+N more" ---------- */
 
 function bindExpanders() {
+  // Area pages: a topic row opens to its jobs.
+  $$('button[data-topic-toggle]').forEach((b) => {
+    const list = document.getElementById(b.getAttribute('aria-controls'));
+    if (!list) return;
+    b.addEventListener('click', () => {
+      const open = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', String(open));
+      list.hidden = !open;
+    });
+  });
   $$('button[data-more]').forEach((b) => {
     const list = document.getElementById(b.getAttribute('aria-controls'));
     if (!list) return;

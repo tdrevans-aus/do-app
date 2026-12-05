@@ -39,9 +39,9 @@ export function frequencyControl(item, frequencies) {
     return box;
   }
   const id = 'freq-' + item.id + '-' + ++uid;
-  box.innerHTML = '<div class="freq-top"><label class="freq-label">How often<span class="sr-only"></span></label><output class="freq-value"></output></div>'
-    + '<input type="range" class="freq-range" min="0" step="1">'
-    + '<div class="freq-ends" aria-hidden="true"><span></span><span></span></div>'
+  // One line: "How often", the slider, then the current label (Tim, 5 Dec 2026: keep it compact).
+  box.innerHTML = '<div class="freq-line"><label class="freq-label">How often<span class="sr-only"></span></label>'
+    + '<input type="range" class="freq-range" min="0" step="1"><output class="freq-value"></output></div>'
     + '<p class="recommend" hidden></p>';
   const label = box.querySelector('label');
   const input = box.querySelector('input');
@@ -58,9 +58,6 @@ export function frequencyControl(item, frequencies) {
   input.setAttribute('list', marks.id);
   input.after(marks);
   output.htmlFor = id;
-  const ends = box.querySelectorAll('.freq-ends span');
-  ends[0].textContent = labelFor(choices[0], frequencies);
-  ends[1].textContent = labelFor(choices[choices.length - 1], frequencies);
   if (item.needsDate) {
     const date = document.createElement('p');
     date.className = 'freq-hint';

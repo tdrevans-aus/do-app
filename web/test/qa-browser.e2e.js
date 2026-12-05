@@ -193,8 +193,8 @@ test('QA: axe (WCAG 2.1 A and AA) finds nothing at 375 and 1280 on every area pa
       await page.goto(base + p);
       await page.waitForLoadState('networkidle');
       if (p.startsWith('/stuff-you-should-do/') && AREAS.includes(p)) {
-        // Open every "+N more" so the hidden job lists are checked too.
-        for (const b of await page.locator('button[data-more]').all()) await b.click();
+        // Open every topic row so the hidden job lists are checked too.
+        for (const b of await page.locator('button[data-topic-toggle]').all()) await b.click();
       }
       await page.addScriptTag({ content: axeSource });
       const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })).violations.map((x) => x.id + ' x' + x.nodes.length));
@@ -725,6 +725,8 @@ test('Spec 11b: ticking a job on an area page shows a slider on its default; a c
   const { context, page, log } = await open();
   await page.goto(base + '/stuff-you-should-do/home/');
   const row = page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') });
+  const openTopic = () => page.click('button[data-topic-toggle][aria-controls="jobs-smoke-alarms"]');
+  await openTopic();
   assert.equal(await row.locator('input[type="range"]').count(), 0, 'no slider before the tick');
   await page.check('#cb-home-home-smoke-alarm-test');
   const range = row.locator('input[type="range"]');
@@ -741,6 +743,7 @@ test('Spec 11b: ticking a job on an area page shows a slider on its default; a c
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), { 'home-smoke-alarm-test': '3months' });
   // A reload keeps it; My list shows the same choice as a slider.
   await page.reload();
+  await openTopic();
   const again = page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') }).locator('input[type="range"]');
   await again.waitFor();
   assert.equal(await again.getAttribute('aria-valuetext'), 'Every 3 months');
@@ -750,20 +753,25 @@ test('Spec 11b: ticking a job on an area page shows a slider on its default; a c
   assert.equal(await chosen.getAttribute('aria-valuetext'), 'Every 3 months');
   // Unticking removes the job and its slider.
   await page.goto(base + '/stuff-you-should-do/home/');
+  await openTopic();
   await page.uncheck('#cb-home-home-smoke-alarm-test');
   assert.equal(await page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') }).locator('input[type="range"]').count(), 0);
   assert.deepEqual(log.errors, []);
   await context.close();
 });
 
-test('Spec 11b: Select all ticks a whole topic and opens it; Clear takes them all off', async () => {
+test('Spec 11b: a topic row opens to Select all, which ticks the whole topic; Clear takes them all off', async () => {
   const { context, page, log } = await open();
   await page.goto(base + '/stuff-you-should-do/home/');
-  const topic = page.locator('li.topic', { has: page.locator('h2 a[href="/stuff-you-should-do/smoke-alarms/"]') });
+  const topic = page.locator('li.topic-row', { has: page.locator('#jobs-smoke-alarms') });
+  const toggle = topic.locator('button[data-topic-toggle]');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  await toggle.click();
+  assert.equal(await topic.locator('.topic-jobs').isVisible(), true, 'the topic opens');
   const sel = topic.locator('[data-select-all]');
   assert.equal(await sel.textContent(), 'Select all in Smoke alarms');
   await sel.click();
-  assert.equal(await topic.locator('.jobs-more').isVisible(), true, 'the topic opens');
+  assert.match(await toggle.textContent(), /3 of 3 ticked/);
   assert.equal(await topic.locator('input[data-item]:checked').count(), 3);
   assert.equal(await topic.locator('input[type="range"]').count(), 3);
   assert.equal(await sel.textContent(), 'Clear selection in Smoke alarms');

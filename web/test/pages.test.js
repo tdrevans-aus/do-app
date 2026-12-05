@@ -74,11 +74,12 @@ test('every topic is on its area page, and every area page lists only real topic
   for (const topic of model.topics) {
     const area = model.areas.find((a) => a.id === topic.category);
     const html = byPath.get(area.path).html;
-    assert.ok(html.includes(`href="${topic.path}"`), topic.id + ' on ' + area.path);
+    // A one-job topic links its "Why?" to the topic; a bigger topic links each job on it.
+    assert.ok(html.includes(`href="${topic.path}"`) || html.includes(`href="${topic.path}#`), topic.id + ' on ' + area.path);
   }
   for (const area of model.areas) {
     const html = byPath.get(area.path).html;
-    for (const m of html.matchAll(/<h2><a href="([^"]+)">/g)) assert.ok(byPath.has(m[1]), m[1]);
+    for (const m of html.matchAll(/<a class="pick-why" href="([^"#]+)/g)) assert.ok(byPath.has(m[1]), m[1]);
     // Each topic has a tickbox for every job it lists for this area, and Select all covers them.
     for (const { topic, items } of area.topics) {
       for (const i of items) assert.ok(html.includes(`id="cb-${area.id}-${i.id}" data-item="${i.id}"`), topic.id + ' ' + i.id);
@@ -273,12 +274,13 @@ test('Spec 11b AT-6: area and topic pages pick with tickboxes; no Add all, Add t
     assert.equal(/data-add=|class="add[ "]/.test(main), false, p.path + ' still has an add button');
     assert.equal(/<button[^>]*>(?:<[^>]+>)*(?:Add all|Add the rest|Add to my list)/.test(main), false, p.path);
   }
-  // Select all / Clear and "+N more" only on topics with more than one job.
+  // Select all / Clear and a one-row topic header only on topics with more than one job (one row per topic).
   for (const area of model.areas) {
     const main = mainOf(byPath.get(area.path).html);
     const multi = area.topics.filter(({ items }) => items.length > 1).length;
     assert.equal((main.match(/data-select-all=/g) || []).length, multi, area.id);
-    assert.equal((main.match(/data-more=/g) || []).length, multi, area.id);
+    assert.equal((main.match(/data-topic-toggle/g) || []).length, multi, area.id);
+    assert.equal((main.match(/data-topic-count=/g) || []).length, multi, area.id);
   }
 });
 

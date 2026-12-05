@@ -157,10 +157,12 @@ function breadcrumbLd(trail) {
  * One job as a tickbox row (Spec 11b section A). Ticking puts it on the browser list at once;
  * site.js then shows the "how often" slider in its slot.
  */
-function tickRow(item, prefix, label = item.title, { slider = true } = {}) {
+function tickRow(item, prefix, label = item.title, { slider = true, why = '' } = {}) {
   const id = `cb-${prefix}-${item.id}`;
-  return html`<li class="job-row"${slider ? raw(' data-row') : ''}><div class="job"><input type="checkbox" id="${id}" data-item="${item.id}"><label for="${id}"><span class="job-title">${label}</span>${label === item.title ? '' : html`<span class="sr-only">: ${item.title}</span>`}</label></div>${slider ? raw('<div class="freq-slot" data-freq-slot></div>') : ''}</li>`;
+  return html`<li class="job-row"${slider ? raw(' data-row') : ''}><div class="job"><input type="checkbox" id="${id}" data-item="${item.id}"><label for="${id}"><span class="job-title">${label}</span>${label === item.title ? '' : html`<span class="sr-only">: ${item.title}</span>`}</label>${why ? html`<a class="pick-why" href="${why}">Why?<span class="sr-only"> ${item.title}</span></a>` : ''}</div>${slider ? raw('<div class="freq-slot" data-freq-slot></div>') : ''}</li>`;
 }
+
+const CHEVRON = raw('<svg class="chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
 
 /** "Select all" / "Clear" for a topic's jobs; site.js keeps its words in step with the list. */
 function selectAll(items, name, controls = '') {
@@ -410,26 +412,16 @@ ${crumbs(trail)}
 <h1 class="display h-page">${area.h1}</h1>
 <p class="body-copy">${area.intro} Tick the jobs you want on your list.</p>
 </div>
-<ul class="topics">
+<ul class="topic-rows">
 ${area.topics.map(({ topic, items }) => {
-    const multi = items.length > 1;
-    const lead = items[0];
+    if (items.length === 1) return tickRow(items[0], area.id, items[0].title, { why: topic.path });
     const listId = 'jobs-' + topic.id;
-    return html`<li class="topic">
-<div class="topic-head">
-<div class="topic-text">
-<h2><a href="${topic.path}">${topic.name}</a></h2>
-<p class="topic-lead">${topicLead(lead)}</p>
-</div>
-</div>
-<ul class="jobs">${tickRow(lead, area.id)}</ul>
-${multi ? html`<ul class="jobs jobs-more" id="${listId}" hidden>
-${items.slice(1).map((i) => tickRow(i, area.id))}
+    return html`<li class="topic-row">
+<button type="button" class="pick-topic-toggle" aria-expanded="false" aria-controls="${listId}" data-topic-toggle><span class="pick-topic-name">${topic.name}</span><span class="pick-topic-count" data-topic-count="${items.map((i) => i.id).join(' ')}">0 of ${items.length} ticked</span>${CHEVRON}</button>
+<ul class="pick-more topic-jobs" id="${listId}" hidden>
+${items.map((i) => tickRow(i, area.id, i.title, { why: topic.path + (topic.items.length > 1 ? '#' + i.id : '') }))}
+<li class="topic-tools">${selectAll(items, topic.name, listId)}</li>
 </ul>
-<div class="topic-tools">
-<button type="button" class="more" aria-expanded="false" aria-controls="${listId}" data-more="+${items.length - 1} more"><span data-text>+${items.length - 1} more</span><span class="sr-only"> in ${topic.name}</span></button>
-${selectAll(items, topic.name, listId)}
-</div>` : ''}
 </li>`;
   })}
 </ul>

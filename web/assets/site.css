@@ -295,17 +295,16 @@ a.card:hover .card-title { color: var(--accent); }
 .recommend { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--blue-ink); }
 /* Spec 11b: the frequency slider under a ticked job. A native range input (keyboard, touch and
    screen readers work as standard), with a 44px tall hit area and the label always visible. */
-.freq { display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: 420px; }
+.freq { display: flex; flex-direction: column; gap: 2px; width: 100%; max-width: 520px; }
 .freq-slot:empty { display: none; }
-.freq-slot { padding: 0 16px 14px 52px; }
-.freq-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.freq-label { font-size: 13px; font-weight: 600; color: var(--muted); }
-.freq-value { font-size: 15px; font-weight: 700; color: var(--ink); }
-.freq-range { width: 100%; height: 44px; margin: 0; accent-color: var(--ink); cursor: pointer; background: transparent; }
-.freq-ends { display: flex; justify-content: space-between; gap: 12px; margin-top: -6px; font-size: 12px; color: var(--muted); }
+.freq-slot { padding: 0 16px 8px 52px; }
+.freq-line { display: flex; align-items: center; gap: 12px; }
+.freq-label { flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.freq-range { flex: 1 1 120px; min-width: 0; height: 40px; margin: 0; accent-color: var(--ink); cursor: pointer; background: transparent; }
+.freq-value { flex: 0 0 7.5em; font-size: 14px; font-weight: 700; color: var(--ink); text-align: right; }
 .freq-note, .freq-hint { margin: 0; font-size: 14px; color: var(--muted); }
 .freq .recommend { margin-top: 2px; }
-.dark .freq-label, .dark .freq-ends, .dark .freq-note, .dark .freq-hint { color: var(--on-dark); }
+.dark .freq-label, .dark .freq-note, .dark .freq-hint { color: var(--on-dark); }
 .dark .freq-value { color: #FFFFFF; }
 .dark .freq-range { accent-color: #FFFFFF; }
 .dark .freq .recommend { color: #BFD3F2; }
@@ -457,3 +456,14 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .video-frame { width: min(100%, 560px); aspect-ratio: 16 / 9; border: 0; border-radius: 16px; background: #000000; }
 .topic > .topic-tools { margin: 0; padding: 10px 16px 14px; }
 .aside .more { background: transparent; color: #FFFFFF; border-color: #6B7280; }
+
+/* Area pages: one row per topic, in one card (Tim, 5 Dec 2026). */
+.topic-rows { list-style: none; margin: 0; padding: 0; border-radius: 16px; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+.topic-rows > li + li { border-top: 1px solid var(--line); }
+.topic-rows > .job-row { border-bottom: 0; }
+.topic-rows > .job-row > .job { padding: 6px 16px; }
+.topic-rows > .job-row > .freq-slot { padding: 0 16px 12px 50px; }
+.topic-jobs .job-row { border-bottom: 0; }
+.topic-jobs .job { padding: 6px 16px 6px 0; }
+.topic-jobs .freq-slot { padding: 0 16px 12px 34px; }
+.topic-jobs .topic-tools { margin: 0; padding: 10px 16px 12px 0; }
