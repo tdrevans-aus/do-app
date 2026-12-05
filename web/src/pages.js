@@ -774,13 +774,13 @@ export function suggestPage(model) {
 
 /* ---------- Privacy and terms (drafts for Tim's review) ---------- */
 
-// The draft marker is a comment and a README note, not visible text (launch prep, 3 Dec 2026).
-const DRAFT = raw('<!-- DRAFT for Tim to review before launch (launch prep, 3 Dec 2026). Check every point against the live app, Do Cloud and Vercel, and set the date. -->');
+// Privacy was approved by Tim on 5 Dec 2026. Change LEGAL_UPDATED whenever privacy or terms change.
+const LEGAL_UPDATED = '2026-12-05';
+const lastUpdated = () => html`<p class="small">Last updated: <time datetime="${LEGAL_UPDATED}">${usDate(LEGAL_UPDATED)}</time></p>`;
 
 export function privacyPage() {
   const email = SITE.contactEmail;
   const body = html`<main id="main" class="wrap wrap-form page legal">
-${DRAFT}
 <h1 class="display h-flow">Privacy</h1>
 <p>Do is a reminder app for Android, made by ${SITE.publisher}. This page explains what this website and the Do app do with your information. In short: no sign-up or login, no ads, no analytics, and your reminders stay on your phone unless you connect an AI assistant through Do Cloud.</p>
 
@@ -832,13 +832,13 @@ ${SITE.countIphoneVisits ? html`<li><strong>Counting iPhone interest.</strong> W
 
 <h2 id="contact">Contact</h2>
 <p>Questions or requests about privacy: email <a href="mailto:${email}">${email}</a>.</p>
-<p class="small">Last updated: [DATE]</p>
+${lastUpdated()}
 </main>`;
   return layout({ path: '/privacy/', title: 'Privacy: Do', description: 'How the Do website and app handle your information: no sign-up, no ads, no analytics, and your reminders stay on your phone unless you connect an AI assistant.', body });
 }
 
-// Terms only: a governing law clause is still to be decided. It stays in the comment, not on the page.
-const TERMS_DRAFT = raw('<!-- DRAFT for Tim to review before launch (launch prep, 3 Dec 2026). Check every point against the live app, Do Cloud and Vercel, and set the date. [Governing law: to be decided by Tim] -->');
+// Governing law: Australia (Tim, 5 Dec 2026). The terms are still marked a draft until Tim signs them off.
+const TERMS_DRAFT = raw('<!-- DRAFT for Tim to review before launch (launch prep, 3 Dec 2026). Check every point against the live app, Do Cloud and Vercel. -->');
 
 export function termsPage() {
   const email = SITE.contactEmail;
@@ -859,12 +859,15 @@ ${TERMS_DRAFT}
 <h2 id="use">Using the site and the app</h2>
 <p>Please don't misuse them, for example by trying to break, overload or get around their security. Outside links go to sites we don't control.</p>
 
+<h2 id="law">Governing law</h2>
+<p>These terms are governed by the law of Western Australia, Australia, and the courts of Western Australia can hear any dispute about them. This doesn't take away consumer rights you have under the law where you live.</p>
+
 <h2 id="changes">Changes</h2>
 <p>We may update these terms. If we do, we'll change this page and the date below.</p>
 
 <h2 id="contact">Contact</h2>
 <p>Email <a href="mailto:${email}">${email}</a>.</p>
-<p class="small">Last updated: [DATE]</p>
+${lastUpdated()}
 </main>`;
   return layout({ path: '/terms/', title: 'Terms: Do', description: 'Terms for the Do website and app: general information, not professional advice; subscriptions are billed and cancelled in Google Play.', body });
 }
