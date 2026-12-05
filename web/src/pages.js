@@ -47,10 +47,10 @@ function header(current) {
   const guideCurrent = current === 'guide-index' ? raw(' aria-current="page"') : current === 'guide' ? raw(' aria-current="true"') : '';
   return html`<a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
-<nav class="wrap nav" aria-label="Main">
+<nav class="wrap nav" aria-label="Main" data-plain-do>
 <a class="logo" href="/">${inlineSvg('do-lockup.svg', 'logo-lockup')}<span class="sr-only">Do, home</span></a>
 <div class="nav-links">
-<a href="${GUIDE_PATH}"${guideCurrent}>${sysdName()}</a>
+<a href="${GUIDE_PATH}"${guideCurrent}>Stuff You Should Do</a>
 <a href="/my-list/"${current === 'my-list' ? raw(' aria-current="page"') : ''}>My list <span class="count" data-list-count>0</span><span class="sr-only"> items</span></a>
 </div>
 <a class="btn btn-dark nav-get" href="${SITE.playUrl}" data-ios-href="${SITE.iphoneLive ? SITE.appStoreUrl : IPHONE_PATH}">Get Do</a>
@@ -139,10 +139,10 @@ ${footer(footerKind)}
 }
 
 function crumbs(trail) {
-  return html`<nav class="crumbs" aria-label="Breadcrumb"><ol>${trail.map((c, i) =>
+  return html`<nav class="crumbs" aria-label="Breadcrumb" data-plain-do><ol>${trail.map((c, i) =>
     i === trail.length - 1
-      ? html`<li><span aria-current="page">${c.path === GUIDE_PATH ? sysdName() : c.name}</span></li>`
-      : html`<li><a href="${c.path}">${c.path === GUIDE_PATH ? sysdName() : c.name}</a></li>`)}</ol></nav>`;
+      ? html`<li><span aria-current="page">${c.name}</span></li>`
+      : html`<li><a href="${c.path}">${c.name}</a></li>`)}</ol></nav>`;
 }
 
 function breadcrumbLd(trail) {

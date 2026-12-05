@@ -104,12 +104,13 @@ test('navigation: every page has the same short header: the guide, My list, and 
     // Get Do goes straight to Google Play (site.js sends iPhones to the iPhone page).
     assert.deepEqual(hrefs, ['/', '/stuff-you-should-do/', '/my-list/', SITE.playUrl], p.path);
     assert.match(h, /<a class="btn btn-dark nav-get" href="[^"]+" data-ios-href="\/iphone\/">Get Do<\/a>/, p.path);
-    // "Stuff You Should Do" ends with the hand-drawn wordmark; screen readers hear "Do".
-    assert.match(h, />Stuff You Should <span class="sysd-do"><svg class="wordmark-inline"[\s\S]*?<\/svg><span class="sr-only">Do<\/span><\/span><\/a>/, p.path);
+    // Menu links stay plain text so they read as links (Tim, 5 Dec 2026); the logo carries the wordmark.
+    assert.match(h, /<a href="\/stuff-you-should-do\/"[^>]*>Stuff You Should Do<\/a>/, p.path);
+    assert.equal(/wordmark-inline|brand-do/.test(h), false, p.path);
     assert.equal(/#how|#price/.test(h), false, p.path);
   }
   assert.match(byPath.get('/my-list/').html, /<a href="\/my-list\/" aria-current="page">My list/);
-  assert.match(byPath.get('/stuff-you-should-do/').html, /<a href="\/stuff-you-should-do\/" aria-current="page">Stuff You Should <span class="sysd-do">/);
+  assert.match(byPath.get('/stuff-you-should-do/').html, /<a href="\/stuff-you-should-do\/" aria-current="page">Stuff You Should Do<\/a>/);
 });
 
 test('rules: no ADHD, body doubling or health claims anywhere, meta and alt text included', () => {

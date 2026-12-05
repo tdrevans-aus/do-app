@@ -47,7 +47,9 @@ const APP_DO = /\bDo\b(?! (?:your|a|an|the|this|it|them|not|Not Disturb)\b)/g;
 /**
  * Every visible "Do" that names the app becomes the hand-drawn wordmark with the orange-red
  * underline (Tim, 5 Dec 2026). Text in the head, attributes, scripts, form fields, inline SVGs
- * and screen-reader-only text is left as it is, and so is "Do" used as a verb.
+ * and screen-reader-only text is left as it is, and so is "Do" used as a verb. Navigation (the header
+ * and breadcrumbs) is marked data-plain-do and keeps plain text, so links still read as links
+ * (Tim, 5 Dec 2026); the header logo already shows the wordmark.
  */
 export function brandDoInPage(page) {
   const out = [];
@@ -72,7 +74,7 @@ export function brandDoInPage(page) {
       const name = part.slice(1).replace(/[\s/>].*$/s, '').toLowerCase();
       const selfClosing = part.endsWith('/>') || VOID.has(name);
       if (!selfClosing) {
-        const skips = SKIP.has(name) || /\bclass="[^"]*\bsr-only\b/.test(part) || /\baria-hidden="true"/.test(part);
+        const skips = SKIP.has(name) || /\bclass="[^"]*\bsr-only\b/.test(part) || /\baria-hidden="true"/.test(part) || /\sdata-plain-do\b/.test(part);
         stack.push({ name, skips });
         if (skips) skip++;
       }

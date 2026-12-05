@@ -51,3 +51,10 @@ test('brand: inline logos keep every shape whole (the tile keeps its size)', asy
   assert.match(readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8'), /\.app-mark \{[^}]*border-radius: 22%/);
   assert.match(lockup, /^<svg class="x" aria-hidden="true" focusable="false" xmlns="http:\/\/www.w3.org\/2000\/svg" viewBox="0 0 \d+ 512">/);
 });
+
+test('brand: the header menu and breadcrumbs keep "Do" as plain text, so links read as links', async () => {
+  const { brandDoInPage } = await import('../src/brand.js');
+  const out = brandDoInPage('<nav data-plain-do><a href="/x/">Stuff You Should Do</a></nav><p>Do nags you.</p>');
+  assert.match(out, /<a href="\/x\/">Stuff You Should Do<\/a><\/nav>/);
+  assert.match(out, /<p><span class="brand-do">/);
+});
