@@ -41,18 +41,27 @@ async function check(name, fn, opts = {}) {
   await context.close();
 }
 const count = (page) => page.locator('.site-header [data-list-count]').textContent();
+// Spec 11b: a job's own tickbox on its topic page (in the aside, or on its job card).
+const tick = (page, id) => page.locator(`#cb-aside-${id}[data-item], #cb-card-${id}[data-item]`).first().click();
+// The "how often" slider for a job on My list, and its label.
+const slider = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"] input[type="range"]`);
+const freq = (page, id) => slider(page, id).getAttribute('aria-valuetext');
+const note = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"] .recommend`);
+// Move a slider to a stop (its index in the job's choices), as dragging would.
+const setStop = (page, id, index) => slider(page, id).fill(String(index));
 
-await check('topic page: add button updates the header count and survives a reload', async (page) => {
+await check('topic page: the tickbox updates the header count, shows the slider and survives a reload', async (page) => {
   await page.goto(base + '/stuff-you-should-do/safety-switches/');
   assert.equal(await count(page), '0');
-  const btn = page.locator('[data-add="home-safety-switch-test"]');
-  await btn.click();
-  assert.equal(await btn.getAttribute('aria-pressed'), 'true');
+  const box = page.locator('#cb-aside-home-safety-switch-test');
+  await box.check();
   assert.equal(await count(page), '1');
-  assert.match(await btn.textContent(), /On my list\. Tap to remove/);
+  const range = page.locator('aside [data-freq="home-safety-switch-test"] input[type="range"]');
+  assert.equal(await range.getAttribute('aria-valuetext'), 'Every 3 months');
   await page.reload();
   assert.equal(await count(page), '1');
-  await page.locator('[data-add="home-safety-switch-test"]').click();
+  assert.equal(await page.locator('#cb-aside-home-safety-switch-test').isChecked(), true);
+  await page.locator('#cb-aside-home-safety-switch-test').uncheck();
   assert.equal(await count(page), '0');
 });
 
@@ -68,19 +77,19 @@ await check('Spec 17: topic page shows the default, the choices and the sources;
   assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 3 months');
 }, { tz: 'Australia/Perth' });
 // Catalogue v3 added home-smoke-alarm-clean to the smoke alarms topic, so it is "+2 more" and three jobs.
-await check('area page: "+2 more" expands, ticks and "Add all" share the list', async (page) => {
+await check('area page: "+2 more" expands, ticks and Select all share the list', async (page) => {
   await page.goto(base + '/stuff-you-should-do/home/');
-  const more = page.locator('button[aria-controls="jobs-smoke-alarms"]');
+  const more = page.locator('button[data-more][aria-controls="jobs-smoke-alarms"]');
   await more.click();
   assert.equal(await more.getAttribute('aria-expanded'), 'true');
   assert.equal(await page.locator('#jobs-smoke-alarms').isVisible(), true);
   await page.check('#cb-home-home-smoke-alarm-test');
-  const all = page.locator('[data-add="home-smoke-alarm-test home-smoke-alarm-clean home-smoke-alarm-expiry"]');
-  assert.equal(await all.getAttribute('aria-pressed'), 'mixed');
-  assert.match(await all.textContent(), /Add the rest/);
+  const all = page.locator('[data-select-all="home-smoke-alarm-test home-smoke-alarm-clean home-smoke-alarm-expiry"]');
+  assert.match(await all.textContent(), /^Select all/);
   await all.click();
   assert.equal(await count(page), '3');
   assert.match(await page.locator('[data-list-phrase]').textContent(), /3 jobs on your list/);
+  assert.match(await all.textContent(), /^Clear/);
   await all.click();
   assert.equal(await count(page), '0');
 });
@@ -128,6 +137,8 @@ await check('build my list: an unticked suggestion stays unticked after adding a
   await page.click('[data-go="picks"]');
   const box = page.locator('#pick-home-smoke-alarm-test');
   assert.equal(await box.isChecked(), true);
+  // The smoke alarms topic is rolled up behind its name: open it first.
+  await page.locator('.pick-topic', { has: box }).locator('.pick-topic-toggle').click();
   await box.uncheck();
   await page.click('[data-step="picks"] [data-go="areas"]');
   await page.click('[data-area="car"]');
@@ -144,24 +155,24 @@ await check('Spec 17: pre-ticks have no cap of 5 (home, car, kids and digital ti
 
 await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows the note, goes in the code and shows on /l/', async (page) => {
   await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
-  await page.locator('[data-add="home-smoke-alarm-test"]').click();
-  await page.locator('[data-add="home-smoke-alarm-expiry"]').click();
+  await tick(page, 'home-smoke-alarm-test');
+  await tick(page, 'home-smoke-alarm-expiry');
   await page.goto(base + '/my-list/#send');
-  const select = page.locator('select[data-choice="home-smoke-alarm-test"]');
-  assert.equal(await select.inputValue(), 'month', 'defaults to every');
-  assert.deepEqual(await select.locator('option').allTextContents(), ['Every month (suggested)', 'Every 3 months', 'Every 6 months', 'Every year']);
-  assert.equal(await page.locator('[data-recommend="home-smoke-alarm-test"]').isVisible(), false);
+  assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every month', 'defaults to every');
+  assert.equal(await slider(page, 'home-smoke-alarm-test').getAttribute('max'), '3', 'four stops');
+  assert.equal(await note(page, 'home-smoke-alarm-test').isVisible(), false);
   const before = await page.locator('[data-code]').textContent();
-  await select.focus();
-  await select.selectOption('3months');
-  assert.equal(await page.locator('[data-recommend="home-smoke-alarm-test"]').textContent(), 'Most fire services say test smoke alarms monthly.');
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.choice), 'home-smoke-alarm-test', 'focus stays on the choice');
+  await slider(page, 'home-smoke-alarm-test').focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 3 months');
+  assert.equal(await note(page, 'home-smoke-alarm-test').textContent(), 'Most fire services say test smoke alarms monthly.');
+  assert.equal(await page.evaluate(() => document.activeElement.type), 'range', 'focus stays on the slider');
   const code = await page.locator('[data-code]').textContent();
   assert.notEqual(code, before);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')));
   assert.deepEqual(stored.choices, { 'home-smoke-alarm-test': '3months' }, 'only the non-default choice is kept');
   await page.reload();
-  assert.equal(await page.locator('select[data-choice="home-smoke-alarm-test"]').inputValue(), '3months');
+  assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 3 months');
   assert.equal(await page.locator('[data-code]').textContent(), code);
   const { decodeCode } = await import('../src/lib/listcode.js');
   const r = decodeCode(code);
@@ -172,34 +183,38 @@ await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows t
   assert.equal(await page.locator('[data-landing-items] [data-how="home-smoke-alarm-expiry"]').textContent(), 'every year');
   // Back to the default: the note goes and the code is the plain one again.
   await page.goto(base + '/my-list/#send');
-  await page.locator('select[data-choice="home-smoke-alarm-test"]').selectOption('month');
-  assert.equal(await page.locator('[data-recommend="home-smoke-alarm-test"]').isVisible(), false);
+  await setStop(page, 'home-smoke-alarm-test', 0);
+  assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every month');
+  assert.equal(await note(page, 'home-smoke-alarm-test').isVisible(), false);
   assert.equal(await page.locator('[data-code]').textContent(), before);
   // A more-often choice shows no note (tire pressures: every 2 weeks).
   await page.goto(base + '/stuff-you-should-do/tires/');
-  await page.locator('[data-add="car-tyre-pressure"]').click();
+  await tick(page, 'car-tyre-pressure');
   await page.goto(base + '/my-list/#send');
-  await page.locator('select[data-choice="car-tyre-pressure"]').selectOption('2weeks');
-  assert.equal(await page.locator('[data-recommend="car-tyre-pressure"]').isVisible(), false);
-  await page.locator('select[data-choice="car-tyre-pressure"]').selectOption('3months');
-  assert.match(await page.locator('[data-recommend="car-tyre-pressure"]').textContent(), /monthly/);
+  await setStop(page, 'car-tyre-pressure', 0);
+  assert.equal(await freq(page, 'car-tyre-pressure'), 'Every 2 weeks');
+  assert.equal(await note(page, 'car-tyre-pressure').isVisible(), false);
+  await setStop(page, 'car-tyre-pressure', 3);
+  assert.equal(await freq(page, 'car-tyre-pressure'), 'Every 3 months');
+  assert.match(await note(page, 'car-tyre-pressure').textContent(), /monthly/);
 });
 
 await check('Spec 17 (QA S17-1): a choice survives taking the job off and back on, stays out of the code meanwhile, and Clear removes it', async (page) => {
   await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
-  await page.locator('[data-add="home-smoke-alarm-test"]').click();
+  await tick(page, 'home-smoke-alarm-test');
   await page.goto(base + '/my-list/#send');
-  await page.locator('select[data-choice="home-smoke-alarm-test"]').selectOption('6months');
+  await setStop(page, 'home-smoke-alarm-test', 2);
+  assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 6 months');
   await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
-  await page.locator('[data-add="home-smoke-alarm-test"]').click();
-  await page.locator('[data-add="home-smoke-alarm-expiry"]').click();
+  await tick(page, 'home-smoke-alarm-test');
+  await tick(page, 'home-smoke-alarm-expiry');
   await page.goto(base + '/my-list/#send');
   const { decodeCode } = await import('../src/lib/listcode.js');
   assert.deepEqual(decodeCode(await page.locator('[data-code]').textContent()).choices, {}, 'off the list: not in the code');
   await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
-  await page.locator('[data-add="home-smoke-alarm-test"]').click();
+  await tick(page, 'home-smoke-alarm-test');
   await page.goto(base + '/my-list/#send');
-  assert.equal(await page.locator('select[data-choice="home-smoke-alarm-test"]').inputValue(), '6months');
+  assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 6 months');
   page.once('dialog', (d) => d.accept());
   await page.click('[data-clear]');
   assert.equal(await page.evaluate(() => localStorage.getItem('do.list.v1')), null, 'Clear removes the choices too');
@@ -210,8 +225,8 @@ await check('Spec 17: opening a list with a choice on this device keeps the choi
   await page.goto(base + '/l/' + encodeList({ ordinals: [0, 2], choices: { 0: 6 } }));
   await page.click('[data-edit-list]');
   await page.waitForURL(/\/my-list\//);
-  assert.equal(await page.locator('select[data-choice="home-smoke-alarm-test"]').inputValue(), '6months');
-  assert.equal(await page.locator('select[data-choice="home-safety-switch-test"]').inputValue(), '3months');
+  assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 6 months');
+  assert.equal(await freq(page, 'home-safety-switch-test'), 'Every 3 months');
 });
 
 await check('Spec 17: a list too long for one code says so plainly', async (page) => {
@@ -260,7 +275,7 @@ await check('Spec 17 F.2 and AT 8: step pills go back to reached steps; later st
 
 await check('Spec 17 F.3 and AT 8: Share calls navigator.share with the title, text and /l/ link', async (page) => {
   await page.goto(base + '/stuff-you-should-do/dentist/');
-  await page.locator('[data-add="health-dentist"]').click();
+  await tick(page, 'health-dentist');
   await page.goto(base + '/my-list/#send');
   await page.click('[data-share]');
   await page.waitForFunction(() => window.__shared.length > 0);
@@ -280,7 +295,7 @@ await check('Spec 17 F.3 and AT 8: Share calls navigator.share with the title, t
 await check('Spec 17 F.3 and AT 8: without navigator.share, Share copies the link and says "Link copied"; Copy code still works', async (page) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
   await page.goto(base + '/stuff-you-should-do/dentist/');
-  await page.locator('[data-add="health-dentist"]').click();
+  await tick(page, 'health-dentist');
   await page.goto(base + '/my-list/#send');
   assert.equal(await page.evaluate(() => typeof navigator.share), 'undefined');
   await page.click('[data-share]');
@@ -384,13 +399,18 @@ await check('suggest: an unknown ?topic= is dropped; a suggestion too long for a
   assert.equal(requests.some((u) => u.startsWith('mailto:')), false, 'no email app opened');
 });
 
-await check('keyboard: skip link and add button work from the keyboard', async (page) => {
+await check('keyboard: skip link, tickbox and slider work from the keyboard', async (page) => {
   await page.goto(base + '/stuff-you-should-do/dentist/');
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Skip to content');
-  await page.locator('[data-add="health-dentist"]').focus();
-  await page.keyboard.press('Enter');
+  await page.locator('#cb-aside-health-dentist').focus();
+  await page.keyboard.press('Space');
   assert.equal(await count(page), '1');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.type), 'range', 'the slider is next');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-valuetext')), 'Every year');
+  assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every year');
 });
 
 await browser.close();
