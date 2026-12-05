@@ -4,16 +4,17 @@ The website builds from these three files, not from the app's copies:
 
 | File | Copied from | Branch and commit |
 | --- | --- | --- |
-| `sysd.json` | `app/src/main/assets/catalogue/sysd.json` | `do/catalogue-sysd-v3` (PR #26) at 8cbcf5d |
-| `ordinals.json` | `docs/catalogue/ordinals.json` | same |
-| `frequencies.json` | `docs/catalogue/frequencies.json` | same |
-| `listcode_v2.py` | `docs/catalogue/listcode_v2.py` (reference codec, used by a test) | same |
-| `LIST-FORMAT.md` | `docs/web/LIST-FORMAT.md` (the list code spec) | same |
+| `sysd.json` | `app/src/main/assets/catalogue/sysd.json` | `main` at d11584a (PR #34), copied 5 Dec 2026 |
+| `ordinals.json` | `docs/catalogue/ordinals.json` | unchanged since `do/catalogue-sysd-v3` (PR #26) at 8cbcf5d; matches `main` at d11584a |
+| `frequencies.json` | `docs/catalogue/frequencies.json` | same as `ordinals.json` |
+| `listcode_v2.py` | `docs/catalogue/listcode_v2.py` (reference codec, used by a test) | same as `ordinals.json` |
+| `LIST-FORMAT.md` | `docs/web/LIST-FORMAT.md` (the list code spec) | PR #26 at 8cbcf5d |
 
-Catalogue v3: schema 3, `catalogueVersion` 4, 150 items in 92 topics.
+Catalogue schema 4 (Spec 11b), `catalogueVersion` 5, 150 items in 92 topics. One item is a
+one-off: `renter-inspection-prep` (needsDate, remindDaysBefore 2, no frequency).
 
-Why a copy: the Android app on `main` is being rebuilt separately and still carries an
-older catalogue (schema 1, 57 items). The website owner must not edit the app's files.
+Why a copy: the app and the website ship separately, and the website owner must not edit the
+app's files. The app on `main` now has the same catalogue (`npm run check-catalogue`).
 
 Rules:
 

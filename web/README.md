@@ -2,7 +2,7 @@
 
 The website for Do at `https://do.evansappstudio.co.uk`: the home page, the Stuff You Should Do guide and the "build my list" flow that sends a list to the app.
 
-It's a static site. `npm run build` reads a read-only snapshot of the catalogue in `catalogue/` (catalogue v3: `sysd.json`, schema 3, 150 items; `ordinals.json`; `frequencies.json`; see `catalogue/SOURCE.md`) and writes plain HTML into `dist/`. The app on `main` is being rebuilt separately and still has an older catalogue, so the site keeps its own copy and never edits the app's files. `npm run check-catalogue` compares the two. Adding or changing catalogue items needs no code change: rebuild and the new pages, counts, search, sitemap and list codes follow. The look, structure and wording come from `docs/web/*.dc.html`; the list code follows `docs/web/LIST-FORMAT.md`.
+It's a static site. `npm run build` reads a read-only snapshot of the catalogue in `catalogue/` (`sysd.json`, schema 4, `catalogueVersion` 5, 150 items; `ordinals.json`; `frequencies.json`; see `catalogue/SOURCE.md`) and writes plain HTML into `dist/`. The site keeps its own copy, refreshed by copying from the app, and never edits the app's files. `npm run check-catalogue` compares the two. Adding or changing catalogue items needs no code change: rebuild and the new pages, counts, search, sitemap and list codes follow. The look, structure and wording come from `docs/web/*.dc.html`; the list code follows `docs/web/LIST-FORMAT.md`.
 
 ## Run it
 
