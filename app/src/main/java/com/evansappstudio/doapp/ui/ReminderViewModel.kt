@@ -23,6 +23,7 @@ import com.evansappstudio.doapp.capture.CaptureEntry
 import com.evansappstudio.doapp.capture.CaptureResult
 import com.evansappstudio.doapp.data.DueShiftMode
 import com.evansappstudio.doapp.data.Reminder
+import com.evansappstudio.doapp.photo.PhotoEdit
 import com.evansappstudio.doapp.data.RepeatPromptMode
 import com.evansappstudio.doapp.data.RepeatRule
 import com.evansappstudio.doapp.data.WeekStart
@@ -148,10 +149,11 @@ class ReminderViewModel(
         nagMinutes: Int?,
         rule: RepeatRule?,
         alert: AlertLevel,
+        photoName: String? = null,
         onResult: (created: Boolean) -> Unit = {},
     ) {
         viewModelScope.launch {
-            val result = container.capture.add(entry, title, dueAt, nagMinutes, rule, alert)
+            val result = container.capture.add(entry, title, dueAt, nagMinutes, rule, alert, photoName = photoName)
             onResult(result is CaptureResult.Saved)
         }
     }
@@ -164,10 +166,11 @@ class ReminderViewModel(
         rule: RepeatRule?,
         dueShift: DueShiftMode?,
         alert: AlertLevel,
+        photo: PhotoEdit = PhotoEdit.Keep,
         onResult: (EditResult) -> Unit = {},
     ) {
         viewModelScope.launch {
-            onResult(container.commands.update(USER, id, title, dueAt, nagMinutes, rule, dueShift, alert))
+            onResult(container.commands.update(USER, id, title, dueAt, nagMinutes, rule, dueShift, alert, photo))
         }
     }
 
@@ -183,7 +186,7 @@ class ReminderViewModel(
 
     /** Saves [edit]. Over the free limit it waits on the paywall instead ([PendingRename.onPaywall]). */
     fun saveRename(edit: PendingRename, onResult: (EditResult) -> Unit) {
-        update(edit.id, edit.title, edit.dueAt, edit.nagMinutes, edit.rule, edit.shift, edit.alert) { result ->
+        update(edit.id, edit.title, edit.dueAt, edit.nagMinutes, edit.rule, edit.shift, edit.alert, edit.photo) { result ->
             pendingRename = if (result == EditResult.BLOCKED_BY_CAP) edit.copy(onPaywall = true) else null
             if (result == EditResult.SAVED) renamedForUndo = RenamedJob.at(edit.id, edit.oldTitle, edit.title, System.currentTimeMillis())
             onResult(result)
@@ -277,6 +280,8 @@ data class PendingRename(
     val alert: AlertLevel,
     /** True once saving hit the free limit and the paywall opened. */
     val onPaywall: Boolean = false,
+    /** Spec 19: what the save does to the photo. */
+    val photo: PhotoEdit = PhotoEdit.Keep,
 )
 
 /** Spec 17 section E: a catalogue job just renamed into an own Do, for the Undo snackbar. */

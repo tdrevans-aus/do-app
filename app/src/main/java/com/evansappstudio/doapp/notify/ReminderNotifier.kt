@@ -29,12 +29,16 @@ import com.evansappstudio.doapp.alarm.SnoozeDue
 import com.evansappstudio.doapp.alarm.SnoozeLabels
 import com.evansappstudio.doapp.alarm.SnoozeOption
 import com.evansappstudio.doapp.alarm.SnoozeReceiver
+import com.evansappstudio.doapp.photo.PhotoStore
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 class ReminderNotifier(
     context: Context,
+    /** Spec 19: the photo file name for a reminder id (from the device-protected mirror), or null. */
+    private val photoOf: (Long) -> String? = { null },
+    private val photos: PhotoStore? = null,
     private val optionsProvider: () -> List<SnoozeOption>,
 ) {
     private val appContext = context.applicationContext
@@ -194,9 +198,23 @@ class ReminderNotifier(
             .setOnlyAlertOnce(!sound)
             .setAutoCancel(false)
             .setContentIntent(contentIntent(id))
-            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-            .setCustomBigContentView(expandedView(context, title, dueAt, done, snoozes, decision, stop))
             .addExtras(reminderExtras(id, title, dueAt, decision))
+        // Spec 19: a reminder with a photo shows it as a big picture. That style replaces the custom
+        // expanded layout, so Done, +10 min, Later and Stop sound stay as the standard action row.
+        val picture = pictureFor(id)
+        if (picture != null) {
+            builder.setLargeIcon(picture.icon)
+            builder.setStyle(
+                NotificationCompat.BigPictureStyle()
+                    .bigPicture(picture.big)
+                    .bigLargeIcon(null as android.graphics.Bitmap?)
+                    .setBigContentTitle(title)
+                    .setSummaryText(dueText(dueAt)),
+            )
+        } else {
+            builder.setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            builder.setCustomBigContentView(expandedView(context, title, dueAt, done, snoozes, decision, stop))
+        }
         if (decision.effective == AlertLevel.CRITICAL) {
             builder.setSubText(context.getString(R.string.critical_label))
             builder.color = context.getColor(R.color.critical_label)
@@ -235,6 +253,32 @@ class ReminderNotifier(
             notification.flags = notification.flags or Notification.FLAG_INSISTENT
         }
         manager.notify(ReminderIds.asInt(id), notification)
+    }
+
+    private class Picture(val big: android.graphics.Bitmap, val icon: android.graphics.Bitmap)
+
+    /** The reminder's photo, sized for a notification. Null when it has none or the file cannot be read yet (before unlock). */
+    private fun pictureFor(id: Long): Picture? {
+        val store = photos ?: return null
+        return try {
+            val name = photoOf(id) ?: return null
+            val big = store.thumbnail(name, NOTIFICATION_PICTURE_EDGE) ?: return null
+            val iconSize = NOTIFICATION_ICON_EDGE
+            val scale = iconSize.toFloat() / maxOf(big.width, big.height)
+            val icon = if (scale >= 1f) {
+                big
+            } else {
+                android.graphics.Bitmap.createScaledBitmap(
+                    big,
+                    maxOf(1, (big.width * scale).toInt()),
+                    maxOf(1, (big.height * scale).toInt()),
+                    true,
+                )
+            }
+            Picture(big, icon)
+        } catch (error: Throwable) {
+            null
+        }
     }
 
     private fun postSummary(count: Int) {
@@ -662,6 +706,10 @@ class ReminderNotifier(
         const val PROMINENT_CHANNEL_ID = "reminders_prominent"
         const val SUMMARY_CHANNEL_ID = "reminders_summary"
         const val GROUP_KEY = "com.evansappstudio.doapp.REMINDERS"
+
+        /** Longest edge of the picture handed to the system; the stored photo is larger. */
+        const val NOTIFICATION_PICTURE_EDGE = 1024
+        const val NOTIFICATION_ICON_EDGE = 192
         private const val EXTRA_ID = "doapp_id"
         private const val EXTRA_TITLE = "doapp_title"
         private const val EXTRA_DUE = "doapp_due"

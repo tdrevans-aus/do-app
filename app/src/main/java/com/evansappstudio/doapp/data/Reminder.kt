@@ -55,6 +55,11 @@ data class Reminder(
      */
     @ColumnInfo(defaultValue = "0")
     val catalogueJob: Boolean = false,
+    /**
+     * Spec 19: the file name of this reminder's one photo, in app-private `files/photos/`, or null.
+     * Never a path (see PhotoNames.isValid). Not synced by Do Cloud. Migration 6 to 7 adds it.
+     */
+    val photoName: String? = null,
 ) {
     fun repeatRule(): RepeatRule? = RepeatRule.fromColumns(
         interval = repeatInterval,

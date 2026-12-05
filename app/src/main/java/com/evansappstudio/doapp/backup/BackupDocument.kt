@@ -88,6 +88,11 @@ data class PortableReminder(
      * the file has no such key (older files): import then uses the migration rule, [source] CATALOGUE.
      */
     val catalogueJob: Boolean? = null,
+    /**
+     * Spec 19 (backup schema 3): the reminder's photo, a JPEG as standard Base64, or null. Absent in
+     * older files and when the photo was missing or over the file's photo budget; import then keeps no photo.
+     */
+    val photoJpegBase64: String? = null,
 )
 
 /**
@@ -174,7 +179,17 @@ fun PortableReminder.toReminder(id: Long, isItem: ((String) -> Boolean)? = null)
 )
 
 object BackupNames {
-    const val SCHEMA_VERSION = 2
+    /**
+     * Schema 3 (Spec 19) adds the optional per-reminder `photoJpeg`. Files of schema 1 and 2 still import.
+     */
+    const val SCHEMA_VERSION = 3
+
+    /**
+     * The most photo data (Base64 characters) one backup file carries. The file limit on import is
+     * [BackupController.MAX_BYTES]; keeping photos under this leaves room for the reminders and keeps
+     * writing and reading inside the phone's memory. Photos past it are left out; the reminder is not.
+     */
+    const val PHOTO_BUDGET_CHARS = 24 * 1024 * 1024
     const val APP_ID = "com.evansappstudio.doapp"
     const val AUTO_GAP_MS = 24L * 60L * 60L * 1000L
     private val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm")

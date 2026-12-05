@@ -1,6 +1,7 @@
 package com.evansappstudio.doapp.capture
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -8,6 +9,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +24,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.evansappstudio.doapp.photo.PhotoStore
+import com.evansappstudio.doapp.ui.PhotoThumb
+import kotlinx.coroutines.Dispatchers
 import com.evansappstudio.doapp.alarm.cutText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,12 +83,19 @@ class ShareActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val container = (application as DoApp).container
         val now = System.currentTimeMillis()
-        val draft = CaptureDrafts.fromText(
+        val image = sharedImage(intent)
+        val textDraft = CaptureDrafts.fromText(
             raw = sharedText(intent),
             now = now,
             zone = ZoneId.systemDefault(),
             parseDates = container.settings.parseDatesEnabled(),
         )
+        // Spec 19: a shared picture with no text opens an empty title (the person types it); never read from the picture.
+        val draft = textDraft ?: if (image != null) {
+            CaptureDraft(text = "", title = "", dueAt = CaptureTimes.defaultDue(now, ZoneId.systemDefault()), rule = null, matched = null)
+        } else {
+            null
+        }
         if (draft == null) {
             Toast.makeText(this, R.string.share_empty, Toast.LENGTH_SHORT).show()
             finish()
@@ -89,10 +103,22 @@ class ShareActivity : ComponentActivity() {
         }
         val caller = callerPackage()
         val saves = ViewModelProvider(this)[ShareSaveModel::class.java]
+        val pictures = ViewModelProvider(this)[SharePhotoModel::class.java]
+        if (image != null) {
+            pictures.load(container.photos) { contentResolver.openInputStream(image) }
+        }
         setContent {
             val dark = isSystemInDarkTheme()
             com.evansappstudio.doapp.ui.DoLookTheme(dark = dark) {
                 val outcome by saves.outcome.collectAsStateWithLifecycle()
+                val picture by pictures.state.collectAsStateWithLifecycle()
+                LaunchedEffect(picture) {
+                    // No text and the picture would not load: nothing to save.
+                    if (picture is SharePhoto.Failed) {
+                        Toast.makeText(this@ShareActivity, R.string.photo_failed, Toast.LENGTH_SHORT).show()
+                        if (textDraft == null) finish()
+                    }
+                }
                 LaunchedEffect(outcome) {
                     when (outcome) {
                         ShareOutcome.SAVED -> {
@@ -108,6 +134,8 @@ class ShareActivity : ComponentActivity() {
                 }
                 ShareSheet(
                     draft = draft,
+                    picture = picture,
+                    onRemovePicture = { pictures.discard(container.photos) },
                     outcome = outcome,
                     onSave = { title, dueAt ->
                         // dueAt is null while the parsed (or default) date is kept.
@@ -119,11 +147,16 @@ class ShareActivity : ComponentActivity() {
                                 nagMinutes = container.settings.defaultNagMinutes(),
                                 alertLevel = container.settings.defaultAlertLevel(),
                                 callerPackage = caller,
+                                photoName = (pictures.state.value as? SharePhoto.Ready)?.name,
                             )
                         }
                     },
                     onUnlockShown = saves::clear,
-                    onCancel = { finish() },
+                    onCancel = {
+                        // Spec 19: nothing was saved, so the stored copy of the picture goes too.
+                        if (saves.outcome.value != ShareOutcome.SAVED) pictures.discard(container.photos)
+                        finish()
+                    },
                     // Spec 10: only an active Do Unlimited subscription lifts the cap.
                     unlocked = { SubscriptionState.of(container.entitlement.read()).liftsCap },
                     unlockScreen = { onBack ->
@@ -157,11 +190,56 @@ class ShareActivity : ComponentActivity() {
     }
 
     companion object {
+        /** The one image of a Share (ACTION_SEND, an image type), or null. Several images or other types are not taken. */
+        fun sharedImage(intent: Intent?): Uri? {
+            if (intent?.action != Intent.ACTION_SEND) return null
+            val type = intent.type ?: return null
+            if (!type.startsWith("image/")) return null
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+            }
+        }
+
         fun sharedText(intent: Intent?): String? {
             if (intent?.action != Intent.ACTION_SEND) return null
             return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
                 ?: intent.getStringExtra(Intent.EXTRA_SUBJECT)
         }
+    }
+}
+
+/** The picture shared to Do: being made into a stored photo, ready (stored as [name]), or unusable. */
+sealed interface SharePhoto {
+    data object None : SharePhoto
+
+    data object Loading : SharePhoto
+
+    data class Ready(val name: String) : SharePhoto
+
+    data object Failed : SharePhoto
+}
+
+/** Holds the shared picture across rotation, so it is stored once. */
+class SharePhotoModel : ViewModel() {
+    val state = MutableStateFlow<SharePhoto>(SharePhoto.None)
+
+    fun load(store: PhotoStore, open: () -> java.io.InputStream?) {
+        if (state.value != SharePhoto.None) return
+        state.value = SharePhoto.Loading
+        viewModelScope.launch(Dispatchers.IO) {
+            val name = store.import(open)
+            state.value = if (name == null) SharePhoto.Failed else SharePhoto.Ready(name)
+        }
+    }
+
+    /** Removes the stored copy (cancel, or Remove photo). */
+    fun discard(store: PhotoStore) {
+        val ready = state.value as? SharePhoto.Ready
+        if (ready != null) store.delete(ready.name)
+        if (state.value !is SharePhoto.Failed) state.value = SharePhoto.None
     }
 }
 
@@ -203,6 +281,8 @@ class ShareSaveModel : ViewModel() {
 @Composable
 private fun ShareSheet(
     draft: CaptureDraft,
+    picture: SharePhoto,
+    onRemovePicture: () -> Unit,
     outcome: ShareOutcome?,
     onSave: (title: String, dueAt: Long?) -> Unit,
     onUnlockShown: () -> Unit,
@@ -265,6 +345,23 @@ private fun ShareSheet(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            when (picture) {
+                is SharePhoto.Ready -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    PhotoThumb(picture.name, title.ifBlank { stringResource(R.string.photo_section) }, size = 72)
+                    TextButton(onClick = onRemovePicture, modifier = Modifier.heightIn(min = 44.dp)) {
+                        Text(stringResource(R.string.photo_remove))
+                    }
+                }
+                SharePhoto.Loading -> Text(
+                    stringResource(R.string.photo_adding),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                else -> Unit
+            }
             Text(
                 text = QuickTimes.formatDateTime(dueAt, zone, is24Hour, locale),
                 style = MaterialTheme.typography.titleMedium,
@@ -307,7 +404,7 @@ private fun ShareSheet(
             }
             Button(
                 onClick = { onSave(title.trim(), if (choice == ShareChoice.PARSED) null else dueAt) },
-                enabled = !saving && title.isNotBlank(),
+                enabled = !saving && title.isNotBlank() && picture != SharePhoto.Loading,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.share_save)) }
             TextButton(

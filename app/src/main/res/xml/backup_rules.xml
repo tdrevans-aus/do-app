@@ -9,4 +9,5 @@
         <!-- Spec 16: do_install.xml (install referrer state, a waiting website list) is left out on purpose. -->
     <!-- Device-protected prefs. sharedpref would miss this file. -->
     <include domain="device_sharedpref" path="do_quiet.xml" />
+    <!-- Spec 19: photos (files/photos) stay out of Auto Backup: its 25 MB limit would take the database with it. -->
 </full-backup-content>

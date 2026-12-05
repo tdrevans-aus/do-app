@@ -41,6 +41,7 @@ internal fun schedulerFixture(): Fixture {
         dndActive = { fx.dnd },
         zone = { fx.zone },
         clock = { fx.clockMillis },
+        photos = fx.photoFiles,
     )
     fx.commands = ReminderCommands(fx.scheduler)
     return fx
@@ -61,6 +62,9 @@ internal class Fixture(
     var zone: ZoneId = ZoneId.of("Australia/Perth")
     var clockMillis: Long = 1_700_000_000_000L
     var transactions = 0
+
+    /** Spec 19: records which photo files the scheduler asked to delete or sweep. */
+    val photoFiles = RecordingPhotoFiles()
     lateinit var scheduler: Scheduler
     lateinit var commands: ReminderCommands
 
@@ -204,6 +208,7 @@ internal class MemoryReminderDao : ReminderDao {
         patternDueAt: Long?,
         alertLevel: String,
         catalogueJob: Boolean,
+        photoName: String?,
         now: Long,
     ): Int = change(id, liveOnly = true) {
         it.copy(
@@ -218,6 +223,7 @@ internal class MemoryReminderDao : ReminderDao {
             patternDueAt = patternDueAt,
             alertLevel = alertLevel,
             catalogueJob = catalogueJob,
+            photoName = photoName,
         ).bumped(now)
     }
 
@@ -280,4 +286,19 @@ internal class MemoryReminderEventDao : ReminderEventDao {
     }
 
     override suspend fun count(): Int = rows.size
+}
+
+/** Spec 19: a [com.evansappstudio.doapp.photo.PhotoFiles] that only writes down what it was asked. */
+internal class RecordingPhotoFiles : com.evansappstudio.doapp.photo.PhotoFiles {
+    val deleted = ArrayList<String>()
+    var sweptReferenced: Set<String>? = null
+
+    override fun delete(name: String) {
+        deleted += name
+    }
+
+    override fun sweepUnused(referenced: Set<String>, now: Long): Int {
+        sweptReferenced = referenced
+        return 0
+    }
 }

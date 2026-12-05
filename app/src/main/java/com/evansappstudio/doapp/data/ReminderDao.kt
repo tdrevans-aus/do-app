@@ -89,6 +89,7 @@ interface ReminderDao {
             "repeatInterval = :repeatInterval, repeatUnit = :repeatUnit, repeatFrom = :repeatFrom, " +
             "repeatWeekDays = :repeatWeekDays, repeatMonthOn = :repeatMonthOn, " +
             "patternDueAt = :patternDueAt, alertLevel = :alertLevel, catalogueJob = :catalogueJob, " +
+            "photoName = :photoName, " +
             "updatedAt = :now, version = version + 1 " +
             "WHERE id = :id AND isDone = 0 AND deletedAt IS NULL",
     )
@@ -105,6 +106,7 @@ interface ReminderDao {
         patternDueAt: Long?,
         alertLevel: String,
         catalogueJob: Boolean,
+        photoName: String?,
         now: Long,
     ): Int
 
@@ -142,6 +144,7 @@ suspend fun ReminderDao.updateDetails(reminder: Reminder, now: Long): Int {
         patternDueAt = reminder.patternDueAt,
         alertLevel = reminder.alertLevel,
         catalogueJob = reminder.catalogueJob,
+        photoName = reminder.photoName,
         now = now,
     )
 }

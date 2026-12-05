@@ -423,6 +423,8 @@ private fun ReminderRowCard(
                     )
                 }
             }
+            // Spec 19: the photo, small. Tap for full size. Nothing is drawn when the file is gone.
+            PhotoThumb(reminder.photoName, reminder.title, modifier = Modifier.padding(end = 8.dp))
             if (!reminder.isDone) {
                 // Reset if this row comes back open after Done (Undo), so the button is fresh.
                 androidx.compose.runtime.key(reminder.id, reminder.isDone) {
