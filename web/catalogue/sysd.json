@@ -1,6 +1,6 @@
 {
-  "schema": 3,
-  "catalogueVersion": 4,
+  "schema": 4,
+  "catalogueVersion": 5,
   "topics": [
     {
       "id": "smoke-alarms",
@@ -20,7 +20,7 @@
     },
     {
       "id": "safety-switches",
-      "name": "Electrical safety switches (RCD/GFCI)",
+      "name": "GFCI and safety switches",
       "sources": [
         {
           "label": "Electrical Safety Foundation: GFCIs",
@@ -82,7 +82,7 @@
     },
     {
       "id": "water-heater",
-      "name": "Water heater (hot water system)",
+      "name": "Water heater",
       "sources": [
         {
           "label": "U.S. Department of Energy: Home energy checklist",
@@ -182,7 +182,7 @@
     },
     {
       "id": "renters-insurance",
-      "name": "Renters (contents) insurance",
+      "name": "Renters insurance",
       "sources": [
         {
           "label": "NAIC: Protect your belongings with renters insurance",
@@ -727,7 +727,7 @@
           "url": "https://www.energystar.gov/saveathome/heating-cooling/maintenance-checklist"
         }
       ],
-      "sourcesNote": "ENERGY STAR also recommends a cooling-system check in spring. Do already has Book an air conditioner service."
+      "sourcesNote": "ENERGY STAR also recommends a cooling-system check in spring. For that, add \"Book an air conditioner service\" from the Air conditioning topic."
     },
     {
       "id": "home-inventory",
@@ -737,7 +737,7 @@
     },
     {
       "id": "mold-damp",
-      "name": "Mold and damp",
+      "name": "Mold and moisture",
       "sources": [],
       "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
     },
@@ -802,7 +802,7 @@
     },
     {
       "id": "renter-sums-insured",
-      "name": "Renters sums insured",
+      "name": "Renters coverage",
       "sources": [],
       "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
     },
@@ -981,7 +981,7 @@
     },
     {
       "id": "insurance-cover",
-      "name": "Sums insured",
+      "name": "Coverage amounts",
       "sources": [],
       "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
     },
@@ -1125,17 +1125,17 @@
     },
     {
       "id": "home-safety-switch-test",
-      "version": 4,
+      "version": 5,
       "category": "home",
       "areas": [
         "home"
       ],
       "topic": {
         "id": "safety-switches",
-        "name": "Electrical safety switches (RCD/GFCI)"
+        "name": "GFCI and safety switches"
       },
-      "title": "Test electrical safety switches (RCD/GFCI)",
-      "why": "Pressing the test button on each electrical safety switch (RCD or GFCI) confirms it will cut the power in a fault. If one won't trip or won't reset, call a licensed electrician.",
+      "title": "Test GFCI and safety switches",
+      "why": "Pressing the test button on each GFCI or safety switch confirms it will cut the power in a fault. If one won't trip or won't reset, call a licensed electrician.",
       "every": "3months",
       "choices": [
         "month",
@@ -1313,16 +1313,16 @@
     },
     {
       "id": "home-hot-water-check",
-      "version": 4,
+      "version": 5,
       "category": "home",
       "areas": [
         "home"
       ],
       "topic": {
         "id": "water-heater",
-        "name": "Water heater (hot water system)"
+        "name": "Water heater"
       },
-      "title": "Check the water heater (hot water system)",
+      "title": "Check the water heater",
       "why": "Look around the unit for leaks, rust or scorch marks. If the manufacturer's instructions say to test the relief valve lever, lift it gently and keep clear of the hot water. Leave gas, electrical and valve repairs to a licensed plumber or electrician, and call your gas company's emergency line if you smell gas.",
       "every": "year",
       "choices": [
@@ -1494,7 +1494,7 @@
     },
     {
       "id": "home-leak-check",
-      "version": 3,
+      "version": 4,
       "category": "home",
       "areas": [
         "home"
@@ -1504,7 +1504,7 @@
         "name": "Water leaks"
       },
       "title": "Check for leaks around the house",
-      "why": "Look under sinks, around toilets and faucets (taps), and at the water heater's overflow pipe for drips, damp, stains or a musty smell. Call a licensed plumber to fix what you find.",
+      "why": "Look under sinks, around toilets and faucets, and at the water heater's overflow pipe for drips, moisture, stains or a musty smell. Call a licensed plumber to fix what you find.",
       "every": "6months",
       "choices": [
         "3months",
@@ -1542,7 +1542,7 @@
     },
     {
       "id": "home-water-meter-test",
-      "version": 3,
+      "version": 4,
       "category": "home",
       "areas": [
         "home"
@@ -1552,7 +1552,7 @@
         "name": "Water leaks"
       },
       "title": "Do a water meter leak test",
-      "why": "Turn off every faucet (tap) and water-using appliance, including sprinklers, and let toilets finish filling. Read the water meter, then again after an hour without using water. If it has moved, or its small leak indicator is turning, call a licensed plumber.",
+      "why": "Turn off every faucet and water-using appliance, including sprinklers, and let toilets finish filling. Read the water meter, then again after an hour without using water. If it has moved, or its small leak indicator is turning, call a licensed plumber.",
       "every": "6months",
       "choices": [
         "3months",
@@ -1586,7 +1586,7 @@
     },
     {
       "id": "renter-inspection-prep",
-      "version": 2,
+      "version": 3,
       "category": "renter",
       "areas": [
         "renter"
@@ -1596,22 +1596,14 @@
         "name": "Inspections and condition"
       },
       "title": "Get ready for the rental inspection",
-      "why": "A tidy home and a list of issues makes inspections easier. How often they happen depends on your lease and local rules.",
-      "every": "3months",
-      "choices": [
-        "3months",
-        "6months",
-        "year"
-      ],
-      "interval": {
-        "every": 3,
-        "unit": "MONTH"
-      },
+      "why": "A tidy home and a list of issues makes inspections easier. Add the inspection date and Do reminds you two days before.",
+      "oneOff": true,
+      "remindDaysBefore": 2,
       "repeatFrom": "COMPLETION",
       "suggestedMonth": null,
       "suggestedTime": "09:00",
       "alertLevel": "NORMAL",
-      "needsDate": false,
+      "needsDate": true,
       "priority": 44,
       "preTick": false,
       "related": [
@@ -1676,17 +1668,17 @@
     },
     {
       "id": "renter-contents-insurance",
-      "version": 3,
+      "version": 4,
       "category": "renter",
       "areas": [
         "renter"
       ],
       "topic": {
         "id": "renters-insurance",
-        "name": "Renters (contents) insurance"
+        "name": "Renters insurance"
       },
-      "title": "Review your renters (contents) insurance",
-      "why": "Your landlord's insurance usually won't cover your belongings, so check your renters (contents) insurance still fits.",
+      "title": "Review your renters insurance",
+      "why": "Your landlord's insurance usually won't cover your belongings, so check your renters insurance still fits.",
       "every": "year",
       "choices": [
         "6months",
@@ -2844,7 +2836,7 @@
     },
     {
       "id": "health-eye-test",
-      "version": 3,
+      "version": 4,
       "category": "health",
       "areas": [
         "health"
@@ -2853,7 +2845,7 @@
         "id": "eye-tests",
         "name": "Eye exams"
       },
-      "title": "Book an eye exam or sight test",
+      "title": "Book an eye exam",
       "why": "Eye exams check your vision and eye health. Ask your eye doctor how often.",
       "every": "2years",
       "choices": [
@@ -2990,7 +2982,7 @@
     },
     {
       "id": "health-prescriptions-check",
-      "version": 3,
+      "version": 4,
       "category": "health",
       "areas": [
         "health"
@@ -2999,7 +2991,7 @@
         "id": "medicines",
         "name": "Medicines and first aid"
       },
-      "title": "Check your prescription refills (repeats)",
+      "title": "Check your prescription refills",
       "why": "Checking early means you won't run out. Ask your doctor or pharmacist about your medicines.",
       "every": "3months",
       "choices": [
@@ -3348,7 +3340,7 @@
     },
     {
       "id": "money-super-check",
-      "version": 3,
+      "version": 4,
       "category": "money",
       "areas": [
         "money"
@@ -3358,7 +3350,7 @@
         "name": "Retirement savings"
       },
       "title": "Check your retirement savings",
-      "why": "Checking the balance, fees and any insurance in your retirement savings (401(k), pension or super), and finding old accounts, can make a big difference.",
+      "why": "Checking the balance, fees and any insurance in your retirement savings (401(k) or pension), and finding old accounts, can make a big difference.",
       "every": "year",
       "choices": [
         "6months",
@@ -3749,7 +3741,7 @@
     },
     {
       "id": "home-bore-pump",
-      "version": 1,
+      "version": 2,
       "category": "home",
       "areas": [
         "home"
@@ -3758,7 +3750,7 @@
         "id": "garden-irrigation",
         "name": "Garden irrigation"
       },
-      "title": "Service the well or bore pump",
+      "title": "Service the well pump",
       "why": "Book a service for a well, rainwater, or pressure pump, and check for leaks or a drop in pressure. Intervals vary by pump and maker.",
       "every": "year",
       "choices": [
@@ -3972,7 +3964,7 @@
     },
     {
       "id": "home-downpipes",
-      "version": 1,
+      "version": 2,
       "category": "home",
       "areas": [
         "home"
@@ -3981,8 +3973,8 @@
         "id": "outdoor-and-structure",
         "name": "Decks, fences and drains"
       },
-      "title": "Clear storm drains and downspouts (downpipes)",
-      "why": "Blocked downspouts (downpipes) and yard drains can flood eaves and overflow toward the house. This is separate from a gutter clean.",
+      "title": "Clear storm drains and downspouts",
+      "why": "Blocked downspouts and yard drains can flood eaves and overflow toward the house. This is separate from a gutter clean.",
       "every": "6months",
       "choices": [
         "3months",
@@ -4459,7 +4451,7 @@
     },
     {
       "id": "home-mould-check",
-      "version": 1,
+      "version": 2,
       "category": "home",
       "areas": [
         "home",
@@ -4467,10 +4459,10 @@
       ],
       "topic": {
         "id": "mold-damp",
-        "name": "Mold and damp"
+        "name": "Mold and moisture"
       },
-      "title": "Check for mold (mould) and damp",
-      "why": "Look at wet rooms, window frames, closets, and the ceiling for mold (mould), staining, or a musty smell, and fix leaks and ventilation.",
+      "title": "Check for mold and moisture",
+      "why": "Look at wet rooms, window frames, closets, and the ceiling for mold, staining, or a musty smell, and fix leaks and ventilation.",
       "every": "6months",
       "choices": [
         "3months",
@@ -4517,7 +4509,7 @@
         "name": "General pests"
       },
       "title": "Book a general pest inspection",
-      "why": "A general pest check looks for rodents, cockroaches, and other pests, which is separate from a termite inspection already in Do.",
+      "why": "A general pest check looks for rodents, cockroaches, and other pests, which is separate from a termite inspection.",
       "every": "year",
       "choices": [
         "6months",
@@ -4693,7 +4685,7 @@
     },
     {
       "id": "home-retic-battery",
-      "version": 1,
+      "version": 2,
       "category": "home",
       "areas": [
         "home"
@@ -4702,7 +4694,7 @@
         "id": "garden-irrigation",
         "name": "Garden irrigation"
       },
-      "title": "Replace the irrigation (reticulation) controller battery",
+      "title": "Replace the irrigation controller battery",
       "why": "A backup battery in a watering controller can keep your programs when the power drops. Replace it on a regular schedule.",
       "every": "year",
       "choices": [
@@ -4737,7 +4729,7 @@
     },
     {
       "id": "home-retic-service",
-      "version": 1,
+      "version": 2,
       "category": "home",
       "areas": [
         "home"
@@ -4746,7 +4738,7 @@
         "id": "garden-irrigation",
         "name": "Garden irrigation"
       },
-      "title": "Check the irrigation (reticulation) system for leaks",
+      "title": "Check the irrigation system for leaks",
       "why": "Walk the stations, look for broken heads, leaks, and dry patches, and adjust the controller for the season. This is especially useful in dry climates.",
       "every": "6months",
       "choices": [
@@ -5017,7 +5009,7 @@
         "name": "Evaporative cooling"
       },
       "title": "Service an evaporative (swamp) cooler",
-      "why": "Before the hot weather, check pads, water, and the pump on an evaporative (swamp) cooler. This is separate from a refrigerated air conditioner service already in Do.",
+      "why": "Before the hot weather, check pads, water, and the pump on an evaporative (swamp) cooler. This is separate from a refrigerated air conditioner service.",
       "every": "year",
       "choices": [
         "6months",
@@ -5148,7 +5140,7 @@
         "name": "Household appliances"
       },
       "title": "Deep clean the dryer lint filter",
-      "why": "Detergent and fabric-softener residue can clog the screen even after the usual lint peel. Wash the screen with hot water and a nylon brush, then dry it fully before putting it back. This is separate from cleaning the dryer vent and duct, which is already in Do. Whirlpool tells people not to wash the screen just to remove loose lint.",
+      "why": "Detergent and fabric-softener residue can clog the screen even after the usual lint peel. Wash the screen with hot water and a nylon brush, then dry it fully before putting it back. This is separate from cleaning the dryer vent and duct. Whirlpool tells people not to wash the screen just to remove loose lint.",
       "every": "6months",
       "choices": [
         "3months",
@@ -5226,7 +5218,7 @@
     },
     {
       "id": "home-irrigation-winterize",
-      "version": 1,
+      "version": 2,
       "category": "home",
       "areas": [
         "home"
@@ -5235,7 +5227,7 @@
         "id": "garden-irrigation",
         "name": "Garden irrigation"
       },
-      "title": "Winterize the irrigation (reticulation) system",
+      "title": "Winterize the irrigation system",
       "why": "Blow out or drain lines before freezing weather so pipes and heads are less likely to burst. Skip this in climates that do not freeze.",
       "every": "year",
       "choices": [
@@ -5674,17 +5666,17 @@
     },
     {
       "id": "renter-contents-sum",
-      "version": 1,
+      "version": 2,
       "category": "renter",
       "areas": [
         "renter"
       ],
       "topic": {
         "id": "renter-sums-insured",
-        "name": "Renters sums insured"
+        "name": "Renters coverage"
       },
-      "title": "Check renters insurance sum insured",
-      "why": "This is more specific than a general renters insurance review: walk through what you own and check the sum insured still covers it.",
+      "title": "Check renters insurance coverage",
+      "why": "This is more specific than a general renters insurance review: walk through what you own and check the coverage amount still covers it.",
       "every": "year",
       "choices": [
         "6months",
@@ -5707,6 +5699,8 @@
         "home-inventory-photos"
       ],
       "keywords": [
+        "renters coverage",
+        "coverage amount",
         "renters sum insured",
         "contents underinsurance",
         "renter contents value"
@@ -6254,7 +6248,7 @@
     },
     {
       "id": "kids-holiday-care",
-      "version": 1,
+      "version": 2,
       "category": "kids",
       "areas": [
         "kids"
@@ -6263,7 +6257,7 @@
         "id": "kids-care-admin",
         "name": "Childcare and admin"
       },
-      "title": "Book holiday, camp, or after-school care",
+      "title": "Book vacation, camp, or after-school care",
       "why": "Programs can fill early. Set a reminder ahead of the breaks you use.",
       "every": "year",
       "choices": [
@@ -6580,7 +6574,7 @@
         "name": "Heartworm"
       },
       "title": "Give heartworm prevention",
-      "why": "Heartworm prevention may be a tablet, a spot-on, or an injection given by a vet. Ask your vet which is right, because this is not a single standard. Intestinal worming is a separate reminder already in Do.",
+      "why": "Heartworm prevention may be a tablet, a spot-on, or an injection given by a vet. Ask your vet which is right, because this is not a single standard. Intestinal worming is a separate reminder.",
       "every": "month",
       "choices": [
         "month",
@@ -7290,17 +7284,17 @@
     },
     {
       "id": "money-contents-sum",
-      "version": 1,
+      "version": 2,
       "category": "money",
       "areas": [
         "money"
       ],
       "topic": {
         "id": "insurance-cover",
-        "name": "Sums insured"
+        "name": "Coverage amounts"
       },
-      "title": "Review home insurance sums insured",
-      "why": "Check that building and contents sums still cover rebuild costs and what you own, including recent purchases or renovations. This is more specific than a general insurance renewal reminder.",
+      "title": "Review home insurance coverage amounts",
+      "why": "Check that building and personal property coverage still covers rebuild costs and what you own, including recent purchases or renovations. This is more specific than a general insurance renewal reminder.",
       "every": "year",
       "choices": [
         "6months",
@@ -7323,6 +7317,7 @@
         "home-inventory-photos"
       ],
       "keywords": [
+        "coverage amounts",
         "sum insured",
         "underinsurance",
         "rebuild cost",
@@ -7380,7 +7375,7 @@
     },
     {
       "id": "money-loan-review",
-      "version": 1,
+      "version": 2,
       "category": "money",
       "areas": [
         "money"
@@ -7389,7 +7384,7 @@
         "id": "loans-savings",
         "name": "Loans and savings"
       },
-      "title": "Review your mortgage or home loan and interest rate",
+      "title": "Review your mortgage and interest rate",
       "why": "Compare your rate, extra-payment options, and whether the loan still suits you.",
       "every": "year",
       "choices": [
@@ -7423,7 +7418,7 @@
     },
     {
       "id": "money-salary-sacrifice",
-      "version": 1,
+      "version": 2,
       "category": "money",
       "areas": [
         "money"
@@ -7432,7 +7427,7 @@
         "id": "retirement-contributions",
         "name": "Retirement contributions"
       },
-      "title": "Review payroll contributions to retirement accounts (401(k), pension or super)",
+      "title": "Review payroll contributions to retirement accounts",
       "why": "Check whether paycheck contributions still fit your income, contribution limits, and cash needs. Look up the current official limits rather than a remembered number.",
       "every": "year",
       "choices": [
@@ -7469,7 +7464,7 @@
     },
     {
       "id": "money-retirement-beneficiaries",
-      "version": 1,
+      "version": 2,
       "category": "money",
       "areas": [
         "money"
@@ -7478,8 +7473,8 @@
         "id": "retirement-beneficiaries",
         "name": "Retirement beneficiaries"
       },
-      "title": "Check beneficiary nominations on retirement accounts (401(k), pension or super)",
-      "why": "Check who is listed on retirement accounts and that their details are current. A missing or outdated nomination can send money to the wrong person. This is separate from insurance beneficiaries.",
+      "title": "Check beneficiaries on retirement accounts",
+      "why": "Check who is listed on retirement accounts and that their details are current. A missing or outdated beneficiary can send money to the wrong person. This is separate from insurance beneficiaries.",
       "every": "year",
       "choices": [
         "year",
