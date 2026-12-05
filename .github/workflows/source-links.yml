@@ -1,0 +1,54 @@
+name: Source links
+
+# Checks every catalogue source link from a GitHub runner (the build machines can't reach
+# them). Fails only on 404, 410 or a DNS failure; 403, 429 and timeouts are listed as
+# "blocked or flaky", and a page reached through a redirect to another site or to the home
+# page as "moved, check by hand", in the job summary.
+# Actions are pinned to commit SHAs (the version is in the comment); to update one, look up
+# the tag's commit, for example: git ls-remote https://github.com/actions/checkout refs/tags/v4.4.0
+
+on:
+  push:
+    paths:
+      - "web/**"
+      - ".github/workflows/source-links.yml"
+  workflow_dispatch:
+  schedule:
+    # Mondays 21:17 UTC (Tuesday morning in Perth).
+    - cron: "17 21 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # No token left in .git/config while npm ci runs install scripts.
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Check source links
+        run: npm run check-sources
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: source-check
+          path: web/source-check.json
+          if-no-files-found: warn

@@ -1,0 +1,31 @@
+{
+  "name": "do-website",
+  "private": true,
+  "version": "1.0.0",
+  "description": "The Do website: Stuff You Should Do guide, built from the app's catalogue.",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "build": "node src/build.js",
+    "test": "node --test \"test/*.test.js\"",
+    "check-links": "node scripts/check-links.js",
+    "serve": "node scripts/serve.js",
+    "screenshots": "node scripts/screenshots.js",
+    "e2e": "node scripts/e2e.js",
+    "verify": "npm run build && npm test && npm run check-links",
+    "og-image": "node scripts/og-image.js",
+    "check-sources": "node scripts/check-sources.js",
+    "check-golive": "node scripts/check-golive.js",
+    "check-catalogue": "node scripts/check-catalogue.js",
+    "e2e:landing": "node --test test/landing.e2e.js"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/space-grotesk": "^5.3.0"
+  }
+}
