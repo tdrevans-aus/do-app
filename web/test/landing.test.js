@@ -1,6 +1,7 @@
 // The landing redesign (specs/web-landing-redesign.md on docs/web-landing-redesign, 4 Dec 2026)
 // and the navigation fix: landing, then "pick what you forget", then Google Play.
 import { test } from 'node:test';
+import { unbrandDo } from '../src/brand.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadModel } from '../src/catalogue.js';
@@ -9,7 +10,8 @@ import { notFoundPage, stripItems, JOURNEY } from '../src/pages.js';
 import { SITE } from '../src/config.js';
 
 const model = loadModel();
-const pages = [...renderSite(model), { path: '/404', html: notFoundPage(model) }];
+// Wording checks read "Do" as the plain word; test/brand.test.js checks the wordmark markup.
+const pages = [...renderSite(model), { path: '/404', html: notFoundPage(model) }].map((p) => ({ ...p, html: unbrandDo(p.html) }));
 const byPath = new Map(pages.map((p) => [p.path, p]));
 const home = byPath.get('/').html;
 const main = home.slice(home.indexOf('<main'), home.indexOf('</main>'));
@@ -23,7 +25,7 @@ test('landing: the headline and lede are the spec\'s preferred ones', () => {
   assert.match(home, /<h1 id="hero-h" class="display h-hero">Your head is holding fifty things at once\.<\/h1>/);
   assert.ok(text(main).includes('The permission slip, the pest treatment, the dryer vent. Put them in Do, the reminder app for your phone, and it keeps nagging until you mark each one done.'));
   // Tim, 4 Dec: make it obvious there's an app called Do. Its name and what it is sit above the headline.
-  assert.match(main, /<p class="app-id"><span class="app-mark" aria-hidden="true">Do<\/span><span><span class="app-name">Do<\/span><span class="app-what">The reminder app that won(&#39;|')t let you forget<\/span><\/span><\/p>\s*<h1/);
+  assert.match(main, /<p class="app-id"><span class="app-mark"><svg class="app-icon" aria-hidden="true" focusable="false"[^>]*>[\s\S]*?<\/svg><\/span><span><span class="app-name"><svg class="app-wordmark" aria-hidden="true" focusable="false"[^>]*>[\s\S]*?<\/svg><span class="sr-only">Do<\/span><\/span><span class="app-what">The reminder app that won(&#39;|')t let you forget<\/span><\/span><\/p>\s*<h1/);
   assert.ok(main.indexOf('class="hero-phone"') < main.indexOf('id="stuff"'), 'the app picture is in the hero');
   assert.equal((main.match(/<h1\b/g) || []).length, 1);
   // The old opener is now only the title tag.
@@ -59,7 +61,7 @@ test('landing: the strip lists every catalogue job once, with an area tag and no
   // No count: the catalogue grows (Tim, 4 Dec 2026).
   assert.ok(text(main).includes('The things most people mean to do, and usually keep in their head.'));
   assert.equal(/\b150\b|hundred and fifty/i.test(readable(home)), false, 'no job count on the home page');
-  assert.ok(text(main).includes('Scroll them. Add the ones that are yours.'));
+  assert.ok(text(main).includes('Pick the ones that apply to you.'));
 });
 
 test('landing: stripItems mixes areas and has no repeats', () => {
@@ -73,7 +75,8 @@ test('landing: stripItems mixes areas and has no repeats', () => {
 test('landing: the strip is a keyboard-reachable region with a pause button, and works without JavaScript', () => {
   assert.match(main, /<div class="strip" data-strip tabindex="0" role="region" aria-label="Things people forget\. Scroll sideways to see them all\.">/);
   // The button is hidden until strip.js starts the movement, so no-JS and reduced motion get a still list.
-  assert.match(main, /<button type="button" class="btn btn-outline strip-toggle" data-strip-toggle hidden>Pause<\/button>/);
+  // A small round icon button (Tim, 5 Dec 2026), named for screen readers.
+  assert.match(main, /<button type="button" class="strip-toggle" data-strip-toggle aria-label="Pause the moving list" aria-pressed="false" hidden><svg class="icon-pause"[\s\S]*?<svg class="icon-play"[\s\S]*?<\/svg><\/button>/);
   assert.match(home, /<script type="module" src="\/assets\/v\/[0-9a-f]+\/js\/strip\.js"><\/script>/);
   const css = readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8');
   assert.match(css, /\.strip \{[^}]*overflow-x: auto/);
@@ -95,17 +98,21 @@ test('navigation: three numbered steps take you from the landing page to your li
   assert.ok((main.match(/class="play-badge"/g) || []).length >= 2);
 });
 
-test('navigation: every page has the same short header: the guide, My list, and Get Do', () => {
+test('navigation: every page has the same short header: the guide, My list, and the Google Play badge', () => {
   for (const p of pages) {
     const h = p.html.slice(p.html.indexOf('<header'), p.html.indexOf('</header>'));
-    const hrefs = [...h.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    const get = p.path === '/' ? '#get' : '/#get';
-    assert.deepEqual(hrefs, ['/', '/stuff-you-should-do/', '/my-list/', get], p.path);
-    assert.match(h, /<a class="btn btn-dark nav-get" href="[^"]+">Get Do<\/a>/, p.path);
+    const hrefs = [...h.matchAll(/\shref="([^"]+)"/g)].map((m) => m[1]);
+    // The header button is the Google Play badge and goes straight to Google Play, the same as the
+    // badge on the page (Tim, 5 Dec 2026); site.js swaps in the App Store badge and the iPhone page on iOS.
+    assert.deepEqual(hrefs, ['/', '/stuff-you-should-do/', '/my-list/', SITE.playUrl], p.path);
+    assert.match(h, /<a class="nav-get" href="[^"]+" data-ios-href="\/iphone\/"><img class="nav-badge" src="[^"]*\/badges\/google-play-badge\.png" alt="Get it on Google Play"[^>]* data-ios-src="[^"]*\/badges\/app-store-badge\.svg" data-ios-alt="App Store: coming soon"><\/a>/, p.path);
+    // Menu links stay plain text so they read as links (Tim, 5 Dec 2026); the logo carries the wordmark.
+    assert.match(h, /<a href="\/stuff-you-should-do\/"[^>]*>Stuff You Should Do<\/a>/, p.path);
+    assert.equal(/wordmark-inline|brand-do/.test(h), false, p.path);
     assert.equal(/#how|#price/.test(h), false, p.path);
   }
   assert.match(byPath.get('/my-list/').html, /<a href="\/my-list\/" aria-current="page">My list/);
-  assert.match(byPath.get('/stuff-you-should-do/').html, /<a href="\/stuff-you-should-do\/" aria-current="page">Stuff You Should Do/);
+  assert.match(byPath.get('/stuff-you-should-do/').html, /<a href="\/stuff-you-should-do\/" aria-current="page">Stuff You Should Do<\/a>/);
 });
 
 test('rules: no ADHD, body doubling or health claims anywhere, meta and alt text included', () => {
@@ -123,7 +130,7 @@ test('rules: the home page has no prices, promises nothing about ads, and market
   // Sponsored links are a planned revenue line (pricing decision, item 10), so no ad promise.
   assert.equal(/no ads|ad-free|ads, ever/i.test(text(main)), false);
   assert.ok(text(main).includes('Free to download.'));
-  assert.ok(text(main).includes('Do Unlimited is an optional yearly subscription.'));
+  assert.ok(text(main).includes('Do Unlimited is an optional subscription.'));
   assert.equal(/widget|Gemini|share (it )?to Do|anything you share|share your list/i.test(t), false);
 });
 
@@ -169,7 +176,7 @@ test('iPhone: with counting on, only the iPhone page loads Vercel\'s counter, an
     SITE.countIphoneVisits = true;
     assert.match(iphonePage(model), /<script defer src="\/_vercel\/insights\/script\.js"><\/script>/);
     assert.equal(/_vercel\/insights/.test(homePage(model)), false);
-    assert.ok(text(privacyPage(model)).includes('We count visits to the "Do for iPhone" page with Vercel Web Analytics, which sets no cookies'));
+    assert.ok(text(unbrandDo(privacyPage(model))).includes('We count visits to the "Do for iPhone" page with Vercel Web Analytics, which sets no cookies'));
   } finally {
     Object.assign(SITE, saved);
   }
@@ -187,9 +194,9 @@ test('video: no video until Tim sets one; then a play button that loads YouTube 
     // Without JavaScript the button is a plain link to the video on YouTube.
     assert.match(m, /<a class="video-play" href="https:\/\/www\.youtube\.com\/watch\?v=abcDEF12345" data-video-play>/);
     assert.equal(/<iframe/.test(m), false, 'no player until play is pressed');
-    const h = homePage(model);
+    const h = unbrandDo(homePage(model));
     assert.match(h, /js\/video\.js"><\/script>/);
-    assert.ok(text(privacyPage(model)).includes("Nothing loads from YouTube until you press play."));
+    assert.ok(text(unbrandDo(privacyPage(model))).includes("Nothing loads from YouTube until you press play."));
   } finally {
     Object.assign(SITE, saved);
   }
@@ -214,10 +221,12 @@ test('wording: on the home page no sentence starts with "Do" meaning the app (it
 
 test('strip: each card is shaded by its area', () => {
   const css = readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8');
+  // One tint, line and ink per area, shared by the strip and the list builder's groups.
   for (const a of model.areas) {
-    assert.match(css, new RegExp(`\\.strip-item\\.area-${a.id} \\{ background: #[0-9A-F]{6}; border-color: #[0-9A-F]{6}; \\}`), a.id);
-    assert.match(css, new RegExp(`\\.area-${a.id} \\.strip-tag \\{ color: #[0-9A-F]{6}; \\}`), a.id);
+    assert.match(css, new RegExp(`\\.area-${a.id} \\{ --area-bg: #[0-9A-F]{6}; --area-line: #[0-9A-F]{6}; --area-ink: #[0-9A-F]{6}; \\}`), a.id);
   }
+  assert.match(css, /\.strip-item\[class\*="area-"\] \{ background: var\(--area-bg\); border-color: var\(--area-line\); \}/);
+  assert.match(css, /\.pick-toggle \{[^}]*background: var\(--area-bg/);
   const cards = [...main.matchAll(/<li class="strip-item area-([a-z]+)"><span class="strip-tag">([^<]+)<\/span>/g)];
   assert.equal(cards.length, model.items.length);
   for (const [, id, tag] of cards) assert.equal(model.areas.find((a) => a.id === id).short, tag);

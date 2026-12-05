@@ -20,6 +20,7 @@
 // QA: independent checks of the generated pages, the CSP and the Vercel settings.
 // Reads the catalogue directly and checks the HTML that renderSite() produces.
 import { test } from 'node:test';
+import { unbrandDo } from '../src/brand.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { loadModel, loadJson, CATALOGUE_PATH } from '../src/catalogue.js';
@@ -29,7 +30,8 @@ import { howText } from '../src/lib/text.js';
 
 const catalogue = loadJson(CATALOGUE_PATH);
 const model = loadModel();
-const pages = renderSite(model);
+// Wording checks read "Do" as the plain word; test/brand.test.js checks the wordmark markup.
+const pages = renderSite(model).map((p) => ({ ...p, html: unbrandDo(p.html) }));
 const byPath = new Map(pages.map((p) => [p.path, p]));
 const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 const css = readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8');
@@ -305,7 +307,7 @@ test('QA Spec 17 (as changed 3 Dec 2026): the free limit appears nowhere, the ho
     if (m) hits.push(p.path + ': ' + m[0]);
   }
   assert.deepEqual(hits, []);
-  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\. Do Unlimited is an optional yearly subscription\.</);
+  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\.</);
 });
 
 test('QA Spec 17: customer-facing text is US English (no tyre, colour, rego, licence, organise, centre, favour, metre, cheque, kerb, aluminium)', () => {

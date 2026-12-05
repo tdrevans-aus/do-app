@@ -1,6 +1,7 @@
 // Page templates. Every page is plain HTML; site.js adds the list and search.
 
 import { html, raw, jsonScript } from './html.js';
+import { inlineSvg, brandDoInPage } from './brand.js';
 import { SITE } from './config.js';
 import { ASSET_BASE } from './assets.js';
 import { GUIDE_PATH } from './catalogue.js';
@@ -19,7 +20,15 @@ export const url = (path) => SITE.origin + path;
 /** The iPhone coming-soon page, linked from the iPhone button until Do is in the App Store. */
 export const IPHONE_PATH = '/iphone/';
 
-const PHONE_ICON = raw('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><path d="M11 18h2"></path></svg>');
+/**
+ * "Stuff You Should Do" as a name (menu, labels, breadcrumbs): its last word is the hand-drawn
+ * wordmark with the underline (BRAND.md section 11). Screen readers hear the plain words.
+ * Running text keeps the plain words.
+ */
+export function sysdName() {
+  return html`Stuff You Should <span class="sysd-do">${inlineSvg('do-wordmark.svg', 'wordmark-inline')}<span class="sr-only">Do</span></span>`;
+}
+
 
 /** Keeps meta descriptions to a length search results show. */
 export function clip(text, max = 160) {
@@ -30,21 +39,21 @@ export function clip(text, max = 160) {
 
 /**
  * The header is the same on every page: the logo, the two places a visitor goes (the guide
- * and their list), and one button to get the app. Three choices, no section anchors, so it
- * reads the same on a phone. "Get Do" goes to the store badges on the home page.
+ * and their list), and one badge to get the app. Three choices, no section anchors, so it
+ * reads the same on a phone. The button is the Google Play badge (the App Store badge on iOS).
  */
 function header(current) {
   const isHome = current === 'home';
   const guideCurrent = current === 'guide-index' ? raw(' aria-current="page"') : current === 'guide' ? raw(' aria-current="true"') : '';
   return html`<a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
-<nav class="wrap nav" aria-label="Main">
-<a class="logo" href="/">Do<span class="sr-only">, home</span></a>
+<nav class="wrap nav" aria-label="Main" data-plain-do>
+<a class="logo" href="/">${inlineSvg('do-lockup.svg', 'logo-lockup')}<span class="sr-only">Do, home</span></a>
 <div class="nav-links">
 <a href="${GUIDE_PATH}"${guideCurrent}>Stuff You Should Do</a>
 <a href="/my-list/"${current === 'my-list' ? raw(' aria-current="page"') : ''}>My list <span class="count" data-list-count>0</span><span class="sr-only"> items</span></a>
 </div>
-<a class="btn btn-dark nav-get" href="${isHome ? '#get' : '/#get'}">Get Do</a>
+<a class="nav-get" href="${SITE.playUrl}" data-ios-href="${SITE.iphoneLive ? SITE.appStoreUrl : IPHONE_PATH}"><img class="nav-badge" src="${ASSET_BASE}/badges/google-play-badge.png" alt="Get it on Google Play" width="155" height="60" data-ios-src="${ASSET_BASE}/badges/app-store-badge.svg" data-ios-alt="${SITE.iphoneLive ? 'Download on the App Store' : 'App Store: coming soon'}"></a>
 </nav>
 </header>`;
 }
@@ -70,9 +79,10 @@ function footer(kind) {
 /**
  * The store badges, both official and unmodified, served from this site: Google Play (a link
  * to the Play listing, or with data-play-link the listing with the list as referrer) and the
- * App Store. Until Do is in the App Store (SITE.iphoneLive), the second button is our own
- * "Do for iPhone" link to the coming-soon page, not Apple's badge: Apple's badge may only
- * link to the app's App Store page. Visits to that page show the demand (Tim, 4 Dec 2026).
+ * App Store. Until Do is in the App Store (SITE.iphoneLive), Apple's badge is shown as a plain
+ * image, not a link (Apple's badge may only link to the app's App Store page), with a
+ * "Coming soon" link under it to the iPhone page, whose visits show the demand (Tim, 5 Dec 2026).
+ * Set SITE.iphoneLive and SITE.appStoreUrl and the badge becomes the link.
  * Sizing: the Play PNG (646 by 250) has Google's transparent padding built in; at 60 px tall
  * its visible badge is about 40 px, the same height as the App Store badge (Google asks for
  * the Play badge to be the same size or larger than other stores' badges, padding kept).
@@ -82,13 +92,13 @@ export function storeBadges({ href = SITE.playUrl, attrs = '' } = {}) {
 <a class="play-badge" href="${href}"${raw(attrs)}><img src="${ASSET_BASE}/badges/google-play-badge.png" alt="Get it on Google Play" width="155" height="60"></a>
 ${SITE.iphoneLive
     ? html`<a class="app-store-badge" href="${SITE.appStoreUrl}"><img src="${ASSET_BASE}/badges/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a>`
-    : html`<a class="iphone-soon" href="${IPHONE_PATH}">${PHONE_ICON}<span>Do for iPhone</span></a>`}
+    : html`<span class="app-store-soon"><img src="${ASSET_BASE}/badges/app-store-badge.svg" alt="App Store" width="120" height="40"><a class="iphone-soon" href="${IPHONE_PATH}">Coming soon<span class="sr-only"> to the App Store</span></a></span>`}
 </div>`;
 }
 
 export function layout({ path, title, description, body, current = null, footerKind = 'guide', scripts = ['site.js'], jsonLd = [], noindex = false, ogType = 'website', canonicalUrl = true }) {
   const canonical = url(path);
-  return `<!doctype html>
+  return brandDoInPage(`<!doctype html>
 <html lang="en-US">
 <head>
 <meta charset="utf-8">
@@ -125,11 +135,11 @@ ${body}
 ${footer(footerKind)}
 </body>
 </html>
-`;
+`);
 }
 
 function crumbs(trail) {
-  return html`<nav class="crumbs" aria-label="Breadcrumb"><ol>${trail.map((c, i) =>
+  return html`<nav class="crumbs" aria-label="Breadcrumb" data-plain-do><ol>${trail.map((c, i) =>
     i === trail.length - 1
       ? html`<li><span aria-current="page">${c.name}</span></li>`
       : html`<li><a href="${c.path}">${c.name}</a></li>`)}</ol></nav>`;
@@ -199,15 +209,18 @@ export const JOURNEY = [
 /** The lock-screen nag, showing what the app does. Drawn in HTML, no image. */
 function phoneMock() {
   return html`<div class="hero-phone">
-<div class="phone" role="img" aria-label="A Do nag on a phone lock screen: Pick up the prescription, nagging every 5 minutes until you mark it done.">
+<div class="phone" role="img" aria-label="A Do nag on a phone lock screen at 4:35 PM: Pick up the prescription, nagging every hour until you mark it done.">
 <div class="phone-screen" aria-hidden="true">
-<span class="phone-time">2:35</span>
+<span class="phone-island"></span>
+<span class="phone-date">Thursday, December 3</span>
+<span class="phone-time">4:35<small>PM</small></span>
 <div class="nag">
 <div class="nag-top"><b>Do</b><span class="nag-n">Nag 2</span></div>
 <span class="nag-title">Pick up the prescription</span>
-<span class="nag-sub">Nagging every 5 min until you mark it done.</span>
+<span class="nag-sub">Nagging every hour until you mark it done.</span>
 <div class="nag-actions"><span class="nag-done">Done</span><span>+10 min</span><span>Later...</span></div>
 </div>
+<span class="phone-home"></span>
 </div>
 </div>
 </div>`;
@@ -232,21 +245,21 @@ ${phoneMock()}
 
 export function homePage(model) {
   const pillars = [
-    { chip: 'You', cls: 'chip-grey', title: 'Type it the way you say it', body: '"Bins out every Thursday 7pm." The app works out the when.' },
-    { chip: 'Stuff You Should Do', cls: 'chip-amber', title: 'Start with what people forget', body: 'Say what you look after: a home, a car, kids. You see the jobs that come with them, and tick the ones you want.', link: { href: '/my-list/', text: 'Pick what you look after' } },
+    { chip: 'You', cls: 'chip-grey', title: 'Just say it', body: '"Bins out every Thursday 7pm." Say it or type it, and the app works out the when.' },
+    { chip: sysdName(), cls: 'chip-amber', title: 'Start with what people forget', body: 'Say what you look after: a home, a car, kids. You see the jobs that come with them, and tick the ones you want.', link: { href: '/my-list/', text: 'Pick what you look after' } },
     { chip: 'Your AI assistant', cls: 'chip-blue', title: 'Let your assistant set it', body: 'Connect an AI assistant such as ChatGPT or Claude. It adds reminders through Do Cloud, and the app makes sure you actually hear about them.' },
   ];
   const strip = stripItems(model);
   const body = html`<main id="main">
 <section class="wrap hero hero-text" aria-labelledby="hero-h">
 <div class="hero-copy">
-<p class="app-id"><span class="app-mark" aria-hidden="true">Do</span><span><span class="app-name">Do</span><span class="app-what">The reminder app that won't let you forget</span></span></p>
+<p class="app-id"><span class="app-mark">${inlineSvg('do-icon.svg', 'app-icon')}</span><span><span class="app-name">${inlineSvg('do-wordmark.svg', 'app-wordmark')}<span class="sr-only">Do</span></span><span class="app-what">The reminder app that won't let you forget</span></span></p>
 <h1 id="hero-h" class="display h-hero">Your head is holding fifty things at once.</h1>
 <p class="lede">The permission slip, the pest treatment, the dryer vent. Put them in Do, the reminder app for your phone, and it keeps nagging until you mark each one done.</p>
 <div id="get" class="hero-actions">
 ${storeBadges()}
 </div>
-<p class="small">Free to download. <a href="#stuff">See the stuff people forget</a></p>
+<p class="small">Free to download.</p>
 </div>
 ${heroMedia()}
 </section>
@@ -257,10 +270,10 @@ ${JOURNEY.map((j) => html`<li><a class="journey-step" href="${j.href}"><span cla
 </nav>
 <section id="stuff" class="gasp" aria-labelledby="stuff-h">
 <div class="wrap">
-<p class="eyebrow eyebrow-amber">Stuff You Should Do</p>
+<p class="eyebrow eyebrow-amber">${sysdName()}</p>
 <h2 id="stuff-h" class="display h-section maxw-760">The things most people mean to do, and usually keep in their head.</h2>
-<p class="body-copy">Scroll them. Add the ones that are yours.</p>
-<div class="strip-controls"><button type="button" class="btn btn-outline strip-toggle" data-strip-toggle hidden>Pause</button></div>
+<p class="body-copy">Pick the ones that apply to you.</p>
+<div class="strip-controls"><button type="button" class="strip-toggle" data-strip-toggle aria-label="Pause the moving list" aria-pressed="false" hidden><svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg><svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 2.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L5.7 2.1a.8.8 0 0 0-1.2.7z"/></svg></button></div>
 </div>
 <div class="strip" data-strip tabindex="0" role="region" aria-label="Things people forget. Scroll sideways to see them all.">
 <div class="strip-track" data-strip-track>
@@ -277,7 +290,7 @@ ${strip.map((s) => html`<li class="strip-item area-${s.area}"><span class="strip
 <section id="does" class="band" aria-labelledby="does-h">
 <div class="wrap section does">
 <div class="does-copy">
-<h2 id="does-h" class="display h-section">Then it keeps at you until it's done.</h2>
+<h2 id="does-h" class="display h-section">Then it keeps at you until it's done. You choose how often.</h2>
 <p class="body-copy">Your reminders ring on time. The app can get through Do Not Disturb when you say it matters, and it respects your quiet hours. Then it nags until you mark it done.</p>
 <p class="body-copy">The app works offline, with no sign-up or login. Do Cloud is optional, for people who connect an assistant.</p>
 </div>
@@ -292,8 +305,8 @@ ${pillars.map((p) => html`<div class="pillar"><span class="chip ${p.cls}">${p.ch
 <section id="price" class="price dark" aria-labelledby="price-h">
 <div class="wrap section">
 <div class="price-copy">
-<h2 id="price-h" class="display h-section" data-pricing-line>Free to download. Stuff You Should Do is always free. Do Unlimited is an optional yearly subscription.</h2>
-<p>See ${SITE.iphoneLive ? 'Google Play or the App Store' : 'Google Play'} for the Unlimited price where you are. If you stop paying, your reminders keep nagging.</p>
+<h2 id="price-h" class="display h-section" data-pricing-line>Free to download. Stuff You Should Do is always free.</h2>
+<p data-pricing-note>Do Unlimited is an optional subscription.</p>
 </div>
 ${storeBadges()}
 </div>
@@ -332,7 +345,7 @@ function areaExamples(area) {
 export function guidePage(model) {
   const body = html`<main id="main" class="wrap page">
 <div class="intro">
-<p class="eyebrow eyebrow-amber">Stuff You Should Do</p>
+<p class="eyebrow eyebrow-amber">${sysdName()}</p>
 <h1 class="display h-guide">The things people forget, and how often to do them</h1>
 <p class="lede">Jobs for your home, car, health, money, kids, pets and digital life, with more added as we check them. Each one comes with a sensible default for how often, and you choose what suits you. Pick what applies and Do will remind you.</p>
 </div>
@@ -661,7 +674,7 @@ export function landingPage() {
   const body = html`<main id="main" class="wrap wrap-narrow page gap-24" data-landing>
 <noscript><p class="notice">Opening a list needs JavaScript. You can still <a href="${GUIDE_PATH}">browse the guide</a>.</p></noscript>
 <section class="stack gap-16" data-landing-list hidden aria-labelledby="landing-h">
-<p class="eyebrow eyebrow-amber">A list from Stuff You Should Do</p>
+<p class="eyebrow eyebrow-amber">A list from ${sysdName()}</p>
 <h1 id="landing-h" class="display h-flow" data-landing-title>A list for Do</h1>
 <p class="body-copy" data-landing-meta></p>
 <p class="notice" data-newer hidden>Some items need a newer version of Do.</p>
@@ -782,7 +795,7 @@ export function privacyPage() {
   const email = SITE.contactEmail;
   const body = html`<main id="main" class="wrap wrap-form page legal">
 <h1 class="display h-flow">Privacy</h1>
-<p>Do is a reminder app for Android, made by ${SITE.publisher}. This page explains what this website and the Do app do with your information. In short: no sign-up or login, no ads, no analytics, and your reminders stay on your phone unless you connect an AI assistant through Do Cloud.</p>
+<p>Do is a reminder app for Android and iPhone, made by ${SITE.publisher}. This page explains what this website and the Do app do with your information. In short: no sign-up or login, no ads, no analytics, and your reminders stay on your phone unless you connect an AI assistant through Do Cloud.</p>
 
 <h2 id="website">This website</h2>
 <ul>

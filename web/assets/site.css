@@ -53,13 +53,21 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 /* Header */
 .site-header { background: var(--card); border-bottom: 1px solid var(--line); }
 .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding-top: 14px; padding-bottom: 14px; }
-.logo { font-family: var(--display); font-size: 26px; font-weight: 700; text-decoration: none; color: var(--ink); }
+.logo { display: inline-flex; align-items: center; text-decoration: none; color: var(--ink); }
+.logo-lockup { display: block; height: 34px; width: auto; }
+/* The wordmark "Do" at the end of "Stuff You Should Do", sized to the text around it. */
+.sysd-do { display: inline-block; white-space: nowrap; }
+.wordmark-inline { display: inline-block; height: 1.45em; width: auto; vertical-align: -0.42em; }
+.brand-do { display: inline-block; white-space: nowrap; }
 .nav-links { display: flex; flex-wrap: wrap; gap: 4px 24px; flex-grow: 1; font-size: 15px; font-weight: 500; }
 .nav-links a { text-decoration: none; padding: 10px 0; }
 .nav-links a[aria-current] { border-bottom: 2px solid var(--ink); }
 .nav-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .nav-links a .count { margin-left: 4px; }
-.nav-get { flex-shrink: 0; gap: 0; }
+.nav-get { flex-shrink: 0; display: inline-flex; align-items: center; border-radius: 8px; }
+/* The Google Play PNG has its own clear space; the App Store SVG has none, so it's drawn smaller to match. */
+.nav-badge { display: block; height: 52px; width: auto; }
+.nav-badge.is-ios { height: 36px; margin: 8px 0; }
 
 /* Buttons and button-like links */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; border: 1px solid transparent; text-align: center; }
@@ -114,9 +122,13 @@ a.card:hover .card-title { color: var(--accent); }
 .hero-copy { flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
 .hero-copy .lede { font-size: 19px; max-width: 560px; }
 .hero-phone { flex: 1 1 280px; display: flex; justify-content: center; }
-.phone { width: 300px; max-width: 100%; border-radius: 36px; background: #1F2430; padding: 14px; }
-.phone-screen { border-radius: 26px; background: #2B3240; padding: 56px 12px 18px; display: flex; flex-direction: column; gap: 12px; }
-.phone-time { text-align: center; font-family: var(--display); font-size: 52px; color: #FFFFFF; }
+.phone { width: 270px; max-width: 100%; aspect-ratio: 9 / 19; border-radius: 44px; background: #1F2430; padding: 11px; }
+.phone-screen { position: relative; height: 100%; border-radius: 34px; background: #2B3240; padding: 44px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.phone-island { position: absolute; top: 12px; left: 50%; width: 76px; height: 22px; margin-left: -38px; border-radius: 11px; background: #11141B; }
+.phone-date { margin-top: 18px; text-align: center; font-size: 14px; font-weight: 500; color: #D1D5DB; }
+.phone-time { text-align: center; font-family: var(--display); font-size: 58px; line-height: 1; color: #FFFFFF; margin-bottom: 18px; }
+.phone-time small { font-size: 20px; margin-left: 6px; }
+.phone-home { margin-top: auto; align-self: center; width: 96px; height: 4px; border-radius: 2px; background: #9AA1AD; }
 .nag { background: #FFFFFF; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .nag-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
 .nag-top b { color: var(--ink); }
@@ -150,9 +162,12 @@ a.card:hover .card-title { color: var(--accent); }
 /* The App Store badge is shown exactly as Apple supplies it: no filter, opacity or recolouring. */
 .app-store-badge { display: inline-block; line-height: 0; border-radius: 8px; }
 .app-store-badge img { display: block; width: 120px; height: 40px; }
+/* Until Do is in the App Store: Apple's badge as a plain image, and a "Coming soon" link under it. */
+.app-store-soon { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
+.app-store-soon img { display: block; width: 120px; height: 40px; }
+.iphone-soon { font-size: 13px; font-weight: 500; color: var(--muted); }
+.dark .iphone-soon, .aside.dark .iphone-soon { color: var(--on-dark); }
 /* Until Do is in the App Store: our own button, sized like the badges, not Apple's artwork. */
-.iphone-soon { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 8px; background: #000000; color: #FFFFFF; border: 1px solid #A6A6A6; font-size: 15px; font-weight: 600; text-decoration: none; }
-.iphone-soon:hover { color: #FFFFFF; background: #1F2937; }
 
 /* Footer */
 .site-footer { display: flex; flex-wrap: wrap; gap: 12px 28px; padding-top: 32px; padding-bottom: 48px; font-size: 14px; color: var(--muted); }
@@ -235,8 +250,23 @@ a.card:hover .card-title { color: var(--accent); }
 .area-btn { min-height: 64px; padding: 12px 16px; border-radius: 14px; text-align: left; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; background: var(--card); color: var(--ink); border: 2px solid #D5D8DE; }
 .area-btn[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
 .picks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.pick { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
-.pick-area { font-size: 13px; font-weight: 600; color: var(--muted); }
+.pick { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+/* Step 2: one group per area, rolled up behind its coloured header (the area colours of the home page strip). */
+.picks { gap: 12px; }
+.pick-group { border-radius: 16px; border: 1px solid var(--area-line, var(--line)); background: var(--card); overflow: hidden; }
+.pick-head { margin: 0; font-size: inherit; }
+.pick-toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 12px 16px; border: 0; background: var(--area-bg, var(--soft)); font-family: inherit; text-align: left; cursor: pointer; color: var(--ink); }
+.pick-area-name { flex-grow: 1; font-size: 17px; font-weight: 700; color: var(--area-ink, var(--ink)); }
+.pick-count { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.pick-total { color: var(--muted); font-weight: 500; }
+.pick-toggle .chev { width: 18px; height: 18px; flex-shrink: 0; color: var(--area-ink, var(--ink)); transition: transform 0.15s; }
+.pick-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.pick-lines, .pick-more { list-style: none; margin: 0; padding: 0; }
+.pick-line + .pick-line { border-top: 1px solid var(--line); }
+.pick-more { padding-left: 36px; background: var(--paper, #F7F8FA); }
+.pick-more li { border-top: 1px solid var(--line); }
+.pick-more-btn { flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) { .pick-toggle .chev { transition: none; } }
 .chosen { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 17px; color: var(--ink-2); }
 .chosen b { color: var(--ink); font-weight: 600; }
 .chosen-choices { list-style: none; padding: 0; gap: 8px; }
@@ -314,8 +344,10 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .hero-text { padding-top: 56px; padding-bottom: 40px; gap: 40px; }
 .hero-text .h-hero { margin: 0; }
 .app-id { display: flex; align-items: center; gap: 12px; margin: 0; }
-.app-mark { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; background: var(--ink); color: #FFFFFF; font-family: var(--display); font-weight: 700; font-size: 22px; }
-.app-name { display: block; font-family: var(--display); font-weight: 700; font-size: 20px; line-height: 1.1; }
+.app-mark { display: inline-flex; flex-shrink: 0; width: 48px; height: 48px; border-radius: 22%; overflow: hidden; }
+.app-icon { display: block; width: 100%; height: 100%; }
+.app-name { display: block; line-height: 1; }
+.app-wordmark { display: block; height: 26px; width: auto; margin-bottom: 2px; }
 .app-what { display: block; font-size: 15px; color: var(--muted); }
 .hero-text .lede { font-size: 20px; max-width: 640px; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
@@ -331,8 +363,15 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .gasp { padding-top: 56px; padding-bottom: 56px; background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .gasp .wrap > * + * { margin-top: 12px; }
 .gasp .h-section { margin-top: 8px; }
+/* The pause control is a small round icon button at the strip's top right (WCAG 2.2.2 needs one). */
 .strip-controls { display: flex; justify-content: flex-end; }
-.strip-toggle { min-width: 96px; }
+.gasp .wrap > .strip-controls { margin-top: -28px; }
+.strip-toggle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 18px; border: 1px solid var(--line-2); background: var(--card); color: var(--muted); cursor: pointer; }
+.strip-toggle[hidden] { display: none; }
+.strip-toggle:hover { color: var(--ink); border-color: var(--ink); }
+.strip-toggle svg { width: 14px; height: 14px; fill: currentColor; }
+.strip-toggle .icon-play, .strip-toggle.is-paused .icon-pause { display: none; }
+.strip-toggle.is-paused .icon-play { display: block; }
 .strip { margin-top: 20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 4px 0 16px; }
 .strip:focus-visible { outline-offset: -3px; }
 .strip-track { display: flex; width: max-content; padding-left: max(24px, calc((100vw - 1120px) / 2 + 24px)); }
@@ -341,14 +380,15 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .strip-item { display: flex; flex-direction: column; gap: 4px; width: 220px; min-height: 76px; padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--amber-line); }
 .strip-tag { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--amber); }
 /* Each area has its own light tint; the tag colours pass WCAG AA on their tint. */
-.strip-item.area-home { background: #FFF3E3; border-color: #F0CFA0; } .area-home .strip-tag { color: #8A4500; }
-.strip-item.area-renter { background: #F3EEFB; border-color: #D6C8EF; } .area-renter .strip-tag { color: #5B3A99; }
-.strip-item.area-car { background: #E9F1FB; border-color: #BCD2EE; } .area-car .strip-tag { color: #1E4FA0; }
-.strip-item.area-kids { background: #FDEDF1; border-color: #F3C3CF; } .area-kids .strip-tag { color: #A3264A; }
-.strip-item.area-pets { background: #EBF6EC; border-color: #BFE0C3; } .area-pets .strip-tag { color: #2E6B34; }
-.strip-item.area-health { background: #E7F6F5; border-color: #B5E0DD; } .area-health .strip-tag { color: #0F6B66; }
-.strip-item.area-money { background: #F2F6E4; border-color: #D3DFAE; } .area-money .strip-tag { color: #4D6114; }
-.strip-item.area-digital { background: #EEF0F6; border-color: #CDD3E2; } .area-digital .strip-tag { color: #3B4A6B; }
+.area-home { --area-bg: #FFF3E3; --area-line: #F0CFA0; --area-ink: #8A4500; }
+.area-renter { --area-bg: #F3EEFB; --area-line: #D6C8EF; --area-ink: #5B3A99; }
+.area-car { --area-bg: #E9F1FB; --area-line: #BCD2EE; --area-ink: #1E4FA0; }
+.area-kids { --area-bg: #FDEDF1; --area-line: #F3C3CF; --area-ink: #A3264A; }
+.area-pets { --area-bg: #EBF6EC; --area-line: #BFE0C3; --area-ink: #2E6B34; }
+.area-health { --area-bg: #E7F6F5; --area-line: #B5E0DD; --area-ink: #0F6B66; }
+.area-money { --area-bg: #F2F6E4; --area-line: #D3DFAE; --area-ink: #4D6114; }
+.area-digital { --area-bg: #EEF0F6; --area-line: #CDD3E2; --area-ink: #3B4A6B; }
+.strip-item[class*="area-"] { background: var(--area-bg); border-color: var(--area-line); } .strip-item[class*="area-"] .strip-tag { color: var(--area-ink); }
 .strip-title { font-size: 16px; font-weight: 500; line-height: 1.35; }
 .gasp-actions { margin-top: 8px; }
 
@@ -359,7 +399,7 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 @media (max-width: 640px) {
   .nav { gap: 4px 16px; }
   .nav-links { order: 3; flex-basis: 100%; gap: 4px 20px; }
-  .nav-get { margin-left: auto; min-height: 40px; }
+  .nav-get { margin-left: auto; }
   .hero-text { padding-top: 36px; }
   .hero-text .lede { font-size: 18px; }
   .price .h-section { font-size: 24px; }

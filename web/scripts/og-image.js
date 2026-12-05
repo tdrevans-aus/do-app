@@ -21,6 +21,9 @@ async function loadPlaywright() {
   }
 }
 
+// The locked lockup (concept 2): docs/brand/logo/do-lockup.svg, copied into assets/brand/.
+const LOCKUP = 'data:image/svg+xml;base64,' + readFileSync(path.join(WEB, 'assets/brand/do-lockup.svg')).toString('base64');
+
 const font = (pkg, file) => 'data:font/woff2;base64,' + readFileSync(path.join(path.dirname(require.resolve(pkg + '/package.json')), 'files', file)).toString('base64');
 
 export function cardHtml() {
@@ -29,29 +32,26 @@ export function cardHtml() {
 @font-face { font-family: 'Inter'; font-weight: 600; src: url('${font('@fontsource/inter', 'inter-latin-600-normal.woff2')}') format('woff2'); }
 @font-face { font-family: 'Space Grotesk'; font-weight: 700; src: url('${font('@fontsource/space-grotesk', 'space-grotesk-latin-700-normal.woff2')}') format('woff2'); }
 * { box-sizing: border-box; margin: 0; }
-body { width: 1200px; height: 630px; background: #111827; color: #FFFFFF; font-family: Inter, sans-serif; display: flex; }
+body { width: 1200px; height: 630px; background: #F7F8FA; color: #111827; font-family: Inter, sans-serif; display: flex; }
 .card { flex: 1; display: flex; gap: 56px; align-items: center; padding: 72px 80px; }
 .copy { flex: 1; display: flex; flex-direction: column; gap: 26px; }
-.logo { display: flex; align-items: center; gap: 18px; }
-.mark { position: relative; width: 84px; height: 84px; border-radius: 20px; background: #FFFFFF; color: #111827; font-family: 'Space Grotesk'; font-weight: 700; font-size: 40px; display: flex; align-items: center; justify-content: center; }
-.mark i { position: absolute; top: 12px; right: 12px; width: 14px; height: 14px; border-radius: 50%; background: #C2391B; }
-.name { font-family: 'Space Grotesk'; font-weight: 700; font-size: 40px; }
+.logo { display: block; height: 84px; width: auto; align-self: flex-start; }
 h1 { font-family: 'Space Grotesk'; font-weight: 700; font-size: 68px; line-height: 1.02; letter-spacing: -0.5px; }
-p { font-size: 28px; line-height: 1.35; color: #D1D5DB; max-width: 640px; }
+p { font-size: 28px; line-height: 1.35; color: #4B5563; max-width: 640px; }
 .tag { align-self: flex-start; font-size: 22px; font-weight: 600; color: #5C2E06; background: #FCEFD9; border-radius: 10px; padding: 8px 16px; }
-.nag { width: 330px; background: #FFFFFF; color: #111827; border-radius: 26px; padding: 26px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 0 0 14px #2B3240; }
+.nag { width: 330px; background: #FFFFFF; color: #111827; border-radius: 26px; padding: 26px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 0 0 14px #1F2430; }
 .top { display: flex; justify-content: space-between; font-size: 18px; color: #4B5563; }
 .top b { color: #111827; } .top span { color: #C2391B; font-weight: 600; }
 .t { font-size: 24px; font-weight: 600; } .s { font-size: 18px; color: #4B5563; }
 .done { text-align: center; padding: 14px 0; border-radius: 14px; background: #111827; color: #FFFFFF; font-size: 20px; font-weight: 600; }
 </style></head><body><div class="card">
 <div class="copy">
-<div class="logo"><span class="mark">Do<i></i></span><span class="name">Reminders for Android</span></div>
+<img class="logo" src="${LOCKUP}" alt="Do">
 <h1>It won't let you forget.</h1>
 <p>Do rings on time and nags until it's done. Start with Stuff You Should Do: the things people forget, and how often to do them.</p>
 <span class="tag">Stuff You Should Do is always free</span>
 </div>
-<div class="nag"><div class="top"><b>Do</b><span>Nag 2</span></div><div class="t">Test the smoke alarms</div><div class="s">Nagging every 5 min until you mark it done.</div><div class="done">Done</div></div>
+<div class="nag"><div class="top"><b>Do</b><span>Nag 2</span></div><div class="t">Test the smoke alarms</div><div class="s">Nagging every hour until you mark it done.</div><div class="done">Done</div></div>
 </div></body></html>`;
 }
 

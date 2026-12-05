@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1185 512" width="1185" height="512" role="img" aria-labelledby="t">
+  <title id="t">Do</title>
+  <!-- Lockup: do-icon.svg plus do-wordmark.svg, made from them by make-lockup.py. Edit those, then run it again. -->
+  <g>
+  <!-- Locked 5 Dec 2026: concept 2 (docs/brand/BRAND.md section 11). Square tile; no baked-in corner radius. -->
+  <rect width="512" height="512" rx="112" fill="#111827"/>
+  <!-- Open ring, gap at the top right. -->
+  <path d="M309.9 129A138 138 0 1 0 379 193.3" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round"/>
+  <!-- The tick breaks out through the gap. -->
+  <path d="M182 256L242 319L406 134" fill="none" stroke="#C2391B" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(630.8 -24.4) scale(0.78)">
+  <!-- Hand-drawn "Do" (concept 2), marker strokes with round ends, ink with the orange-red underline. Not Space Grotesk. -->
+  <g fill="none" stroke="#111827" stroke-linecap="round" stroke-linejoin="round" stroke-width="64">
+    <path d="M140 152L138 498"/>
+    <path d="M82 156C150 140 228 133 288 146C366 166 394 254 391 322C387 420 330 494 252 503L100 505"/>
+    <ellipse cx="530" cy="395" rx="82" ry="104" stroke-width="60"/>
+  </g>
+  <path d="M106 622Q390 596 678 609" fill="none" stroke="#C2391B" stroke-width="42" stroke-linecap="round"/>
+  </g>
+</svg>

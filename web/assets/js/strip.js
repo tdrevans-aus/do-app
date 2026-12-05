@@ -28,7 +28,12 @@ export function initStrip(root = document) {
   let last = 0;
 
   toggle.hidden = false;
-  const label = () => { toggle.textContent = state.paused ? 'Play' : 'Pause'; toggle.setAttribute('aria-label', state.paused ? 'Start the moving list' : 'Pause the moving list'); };
+  // A small round icon button (pause bars, or a play triangle once paused).
+  const label = () => {
+    toggle.classList.toggle('is-paused', state.paused);
+    toggle.setAttribute('aria-pressed', String(state.paused));
+    toggle.setAttribute('aria-label', state.paused ? 'Start the moving list' : 'Pause the moving list');
+  };
   label();
   toggle.addEventListener('click', () => { state.paused = !state.paused; label(); });
 

@@ -2,6 +2,7 @@
 // the suggest page by email, the home page, share image tags, caching headers, fingerprinted
 // assets, the sitemap and robots.txt.
 import { test } from 'node:test';
+import { unbrandDo } from '../src/brand.js';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,7 +17,8 @@ import { goLiveProblems } from '../scripts/check-golive.js';
 import { usDate } from '../src/lib/text.js';
 
 const model = loadModel();
-const pages = [...renderSite(model), { path: '/404', html: notFoundPage(model) }];
+// Wording checks read "Do" as the plain word; test/brand.test.js checks the wordmark markup.
+const pages = [...renderSite(model), { path: '/404', html: notFoundPage(model) }].map((p) => ({ ...p, html: unbrandDo(p.html) }));
 const byPath = new Map(pages.map((p) => [p.path, p]));
 const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 const unescape = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -80,7 +82,7 @@ test('launch: "Last checked" shows only for topics with a sourcesChecked date, i
   const frequencies = loadJson(FREQUENCIES_PATH);
   for (const t of catalogue.topics) delete t.sourcesChecked;
   catalogue.topics.find((t) => t.id === 'smoke-alarms').sourcesChecked = '2026-12-03';
-  const site = renderSite(buildModel(catalogue, ordinals, frequencies));
+  const site = renderSite(buildModel(catalogue, ordinals, frequencies)).map((p) => ({ ...p, html: unbrandDo(p.html) }));
   const page = (id) => site.find((p) => p.path === GUIDE_PATH + id + '/').html;
   assert.ok(page('smoke-alarms').includes('<span data-sources-checked>Last checked <time datetime="2026-12-03">December 3, 2026</time>.</span>'));
   assert.equal(/Last checked/.test(page('dentist')), false, 'hidden without a date');
@@ -128,8 +130,9 @@ test('launch: the home page has no search box, so no button can look attached to
   const h = mainOf(byPath.get('/').html);
   assert.equal(/<form|<input|role="search"/.test(h), false);
   // Its buttons sit in their own row under the intro, not beside a field.
-  // Landing redesign: the hero's buttons are the store badges and a jump to the strip.
-  assert.match(h, /<div id="get" class="hero-actions">\s*<div class="store-badges">[\s\S]*?<\/div>\s*<\/div>\s*<p class="small">Free to download\. <a href="#stuff">See the stuff people forget<\/a><\/p>/);
+  // The hero's buttons are the store badges. No jump link under them: the journey's first step is
+  // right below (Tim, 5 Dec 2026).
+  assert.match(h, /<div id="get" class="hero-actions">\s*<div class="store-badges">[\s\S]*?<\/div>\s*<\/div>\s*<p class="small">Free to download\.<\/p>/);
 });
 
 /* ---------- Share image and tags ---------- */
@@ -252,9 +255,10 @@ test('launch: the official store badges: Play links to the listing; iPhone goes 
       assert.equal(a[3], ASSET_BASE + '/badges/google-play-badge.png');
       if (!a[2]) assert.equal(unescape(a[1]), SITE.playUrl);
       if (p.path === '/iphone/') continue;
-      // Apple's badge may only link to the app's App Store page, so until then it's our own button.
-      assert.match(block, /<a class="iphone-soon" href="\/iphone\/"><svg[^>]*>[\s\S]*?<\/svg><span>Do for iPhone<\/span><\/a>/, p.path);
-      assert.equal(block.includes('app-store-badge.svg'), false, p.path);
+      // Apple's badge may only link to the app's App Store page, so until then it is a plain image
+      // (not inside a link) with a "Coming soon" link to the iPhone page under it.
+      assert.match(block, /<span class="app-store-soon"><img src="[^"]+\/badges\/app-store-badge\.svg" alt="App Store" width="120" height="40"><a class="iphone-soon" href="\/iphone\/">Coming soon<span class="sr-only"> to the App Store<\/span><\/a><\/span>/, p.path);
+      assert.equal(/<a[^>]*>\s*<img[^>]*app-store-badge/.test(block), false, p.path + ': the badge is not a link yet');
       assert.equal(/tabindex|aria-disabled|opacity|filter|grayscale/.test(block), false, p.path);
     }
   }
@@ -298,7 +302,7 @@ test('launch: no built page (text, meta, share tags) or visitor-facing script me
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\. Do Unlimited is an optional yearly subscription\.</);
+  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\.</);
   assert.match(SITE.ogImageAlt + ' ' + readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8'), /always free/);
   assert.equal(LIMIT.test(readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8')), false, 'share image text');
   assert.match('Your own reminders: 5 free, or go Unlimited.', LIMIT);
