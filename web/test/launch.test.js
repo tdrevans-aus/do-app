@@ -65,6 +65,7 @@ test('launch: the terms page covers general information, local rules, no warrant
   const text = visible(mainOf(h));
   for (const re of [/general information/, /not professional, legal, financial, medical or safety advice/, /check your local rules/,
     /without warranties of any kind/, /subscription billed by Google Play/, /Cancel any time in Google Play/]) assert.match(text, re);
+  assert.equal(/<!--\s*DRAFT/.test(h), false, 'terms approved 5 Dec 2026');
   assert.match(text, /governed by the law of Western Australia, Australia/);
   assert.match(text, /Last updated: December 5, 2026/);
   assert.equal(/placeholder|draft|\[Tim|\[DATE\]/i.test(text) || h.includes('[Governing law'), false);
@@ -212,11 +213,11 @@ test('launch (QA L1): only a known topic id goes into the suggestion; the fields
 });
 
 test('launch: the go-live guard lists what is left, and passes once it is all done', () => {
-  // Tim confirmed the contact mailbox on 3 Dec 2026, and privacy, the date and governing law on
-  // 5 Dec 2026, so the real config leaves only the terms draft marker.
+  // Tim confirmed the contact mailbox on 3 Dec 2026, and privacy, terms, the date and governing
+  // law on 5 Dec 2026, so the real config leaves nothing.
   assert.equal(SITE.contactEmail, 'evansappstudio@gmail.com');
   const same = [{ name: 'sysd.json', ok: true, why: 'matches' }];
-  assert.deepEqual(goLiveProblems(pages, SITE, same).map((l) => [l.what.split(' ')[0], l.pages]), [['DRAFT', ['/terms/']]]);
+  assert.deepEqual(goLiveProblems(pages, SITE, same), []);
   // Each check still catches its placeholder.
   const marked = [{ path: '/x/', html: '<!-- DRAFT x --><p>Last updated: [DATE]</p><!-- [Governing law: x] -->' }];
   const left = goLiveProblems(marked, { ...SITE, contactEmailConfirmed: false }, same).map((l) => l.what);

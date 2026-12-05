@@ -774,7 +774,7 @@ export function suggestPage(model) {
 
 /* ---------- Privacy and terms (drafts for Tim's review) ---------- */
 
-// Privacy was approved by Tim on 5 Dec 2026. Change LEGAL_UPDATED whenever privacy or terms change.
+// Privacy and terms were approved by Tim on 5 Dec 2026. Change LEGAL_UPDATED whenever privacy or terms change.
 const LEGAL_UPDATED = '2026-12-05';
 const lastUpdated = () => html`<p class="small">Last updated: <time datetime="${LEGAL_UPDATED}">${usDate(LEGAL_UPDATED)}</time></p>`;
 
@@ -837,13 +837,11 @@ ${lastUpdated()}
   return layout({ path: '/privacy/', title: 'Privacy: Do', description: 'How the Do website and app handle your information: no sign-up, no ads, no analytics, and your reminders stay on your phone unless you connect an AI assistant.', body });
 }
 
-// Governing law: Australia (Tim, 5 Dec 2026). The terms are still marked a draft until Tim signs them off.
-const TERMS_DRAFT = raw('<!-- DRAFT for Tim to review before launch (launch prep, 3 Dec 2026). Check every point against the live app, Do Cloud and Vercel. -->');
+// Terms approved by Tim on 5 Dec 2026; governing law Australia (Western Australia).
 
 export function termsPage() {
   const email = SITE.contactEmail;
   const body = html`<main id="main" class="wrap wrap-form page legal">
-${TERMS_DRAFT}
 <h1 class="display h-flow">Terms</h1>
 <p>These terms cover this website and the Do app, made by ${SITE.publisher}. By using them you agree to these terms.</p>
 

@@ -97,7 +97,7 @@ test('QA: no em or en dashes anywhere in the built text, the client catalogue or
 test('QA: placeholders are visibly marked (privacy, terms, sources, Play badge)', () => {
   // Launch prep: privacy and terms are drafts marked by a comment; "Last checked" follows sourcesChecked.
   assert.equal(/<!-- DRAFT/.test(byPath.get('/privacy/').html), false, 'privacy approved 5 Dec 2026');
-  assert.match(byPath.get('/terms/').html, /<!-- DRAFT for Tim to review/);
+  assert.equal(/<!-- DRAFT/.test(byPath.get('/terms/').html), false, 'terms approved 5 Dec 2026');
   for (const t of model.topics) {
     const h = byPath.get(t.path).html;
     if (t.sourcesChecked) assert.ok(h.includes('<time datetime="' + t.sourcesChecked + '">'), t.id);
