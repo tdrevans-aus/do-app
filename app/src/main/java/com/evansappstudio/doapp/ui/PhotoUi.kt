@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +56,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
+import kotlin.coroutines.CoroutineContext
 
 // Spec 19: photo on a reminder. Everything here uses the system Photo Picker and the system camera
 // app, so Do never asks for camera or storage permission.
@@ -66,16 +68,24 @@ internal fun rememberPhotoStore(): PhotoStore? {
     return remember(context) { (context.applicationContext as? DoApp)?.container?.photos }
 }
 
+/**
+ * Where photos are decoded. Off the main thread in the app; tests provide a context that runs the
+ * decode inline, so it finishes inside Compose's idling instead of on a thread the test cannot wait on.
+ */
+internal val LocalPhotoDecodeContext = staticCompositionLocalOf<CoroutineContext> { Dispatchers.IO }
+
 /** A decoded photo no bigger than [maxEdge] pixels on its long edge. Null while loading, or when the file is missing. */
 @Composable
-internal fun rememberPhotoBitmap(store: PhotoStore?, name: String?, maxEdge: Int): State<ImageBitmap?> =
-    produceState<ImageBitmap?>(initialValue = null, store, name, maxEdge) {
+internal fun rememberPhotoBitmap(store: PhotoStore?, name: String?, maxEdge: Int): State<ImageBitmap?> {
+    val decodeContext = LocalPhotoDecodeContext.current
+    return produceState<ImageBitmap?>(initialValue = null, store, name, maxEdge, decodeContext) {
         value = if (store == null || name == null) {
             null
         } else {
-            withContext(Dispatchers.IO) { store.thumbnail(name, maxEdge)?.asImageBitmap() }
+            withContext(decodeContext) { store.thumbnail(name, maxEdge)?.asImageBitmap() }
         }
     }
+}
 
 /** The small square on a reminder card. Tap opens the full photo. Draws nothing when the file is missing. */
 @Composable
