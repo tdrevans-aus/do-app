@@ -241,7 +241,7 @@ export function homePage(model) {
   const body = html`<main id="main">
 <section class="wrap hero hero-text" aria-labelledby="hero-h">
 <div class="hero-copy">
-<p class="app-id"><span class="app-mark">${inlineSvg('do-icon.svg', 'app-icon')}</span><span><span class="app-name">Do</span><span class="app-what">The reminder app that won't let you forget</span></span></p>
+<p class="app-id"><span class="app-mark">${inlineSvg('do-icon.svg', 'app-icon')}</span><span><span class="app-name">${inlineSvg('do-wordmark.svg', 'app-wordmark')}<span class="sr-only">Do</span></span><span class="app-what">The reminder app that won't let you forget</span></span></p>
 <h1 id="hero-h" class="display h-hero">Your head is holding fifty things at once.</h1>
 <p class="lede">The permission slip, the pest treatment, the dryer vent. Put them in Do, the reminder app for your phone, and it keeps nagging until you mark each one done.</p>
 <div id="get" class="hero-actions">

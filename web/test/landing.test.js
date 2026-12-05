@@ -23,7 +23,7 @@ test('landing: the headline and lede are the spec\'s preferred ones', () => {
   assert.match(home, /<h1 id="hero-h" class="display h-hero">Your head is holding fifty things at once\.<\/h1>/);
   assert.ok(text(main).includes('The permission slip, the pest treatment, the dryer vent. Put them in Do, the reminder app for your phone, and it keeps nagging until you mark each one done.'));
   // Tim, 4 Dec: make it obvious there's an app called Do. Its name and what it is sit above the headline.
-  assert.match(main, /<p class="app-id"><span class="app-mark"><svg class="app-icon" aria-hidden="true" focusable="false"[^>]*>[\s\S]*?<\/svg><\/span><span><span class="app-name">Do<\/span><span class="app-what">The reminder app that won(&#39;|')t let you forget<\/span><\/span><\/p>\s*<h1/);
+  assert.match(main, /<p class="app-id"><span class="app-mark"><svg class="app-icon" aria-hidden="true" focusable="false"[^>]*>[\s\S]*?<\/svg><\/span><span><span class="app-name"><svg class="app-wordmark" aria-hidden="true" focusable="false"[^>]*>[\s\S]*?<\/svg><span class="sr-only">Do<\/span><\/span><span class="app-what">The reminder app that won(&#39;|')t let you forget<\/span><\/span><\/p>\s*<h1/);
   assert.ok(main.indexOf('class="hero-phone"') < main.indexOf('id="stuff"'), 'the app picture is in the hero');
   assert.equal((main.match(/<h1\b/g) || []).length, 1);
   // The old opener is now only the title tag.
