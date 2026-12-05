@@ -1,6 +1,9 @@
 package com.evansappstudio.doapp.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -91,10 +94,56 @@ class DoneButtonRenderTest {
         repeat(3) { compose.mainClock.advanceTimeByFrame() }
         compose.mainClock.advanceTimeBy(TICK_MS / 2L)
         assertTrue("card must stay while the tick draws", done.isEmpty())
-        compose.mainClock.advanceTimeBy(TICK_MS * 2L)
+        compose.mainClock.advanceTimeBy((TICK_MS / 2L) + (TICK_HOLD_MS / 2L))
+        assertTrue("card must stay while the completed tick is held", done.isEmpty())
+        compose.mainClock.advanceTimeBy(TICK_HOLD_MS.toLong())
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals(listOf(7L), done)
+    }
+
+    @Test
+    fun rowStaysOnTheCompletedTickThenLeavesTheList() {
+        compose.mainClock.autoAdvance = false
+        var items by mutableStateOf(listOf(reminder(7, "Bins")))
+        compose.setContent {
+            DoLookTheme(dark = false) {
+                TodayScreen(items, now, perth, false, onOpen = {}, onDone = { id -> items = items.filter { it.id != id } })
+            }
+        }
+        compose.onNodeWithText("Bins").assertExists()
+        compose.onNodeWithContentDescription("Mark Bins done").performClick()
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("Bins").assertExists()
+        compose.mainClock.advanceTimeBy(700)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithText("Bins").assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingDoneOnTwoRowsMarksBoth() {
+        val done = ArrayList<Long>()
+        compose.setContent {
+            DoLookTheme(dark = false) {
+                TodayScreen(
+                    listOf(reminder(7, "Bins"), reminder(8, "Pool")),
+                    now, perth, false, onOpen = {}, onDone = { done += it },
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Mark Bins done").performClick()
+        compose.onNodeWithContentDescription("Mark Pool done").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(7L, 8L), done)
+    }
+
+    @Test
+    fun tickHoldShortensWhenAnimationsAreOff() {
+        assertEquals(TICK_HOLD_MS, tickHoldMs(1f))
+        assertEquals(TICK_HOLD_MS, tickHoldMs(0.5f))
+        assertEquals(TICK_HOLD_REDUCED_MS, tickHoldMs(0f))
     }
 
     @Test

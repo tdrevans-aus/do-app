@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -38,12 +39,14 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.evansappstudio.doapp.R
+import kotlinx.coroutines.delay
 
 /**
  * The reminder card's Done button: a tick and the word "Done", so it can't be read as an
- * on/off switch. Tapping fills it and draws the tick for [TICK_MS], then calls [onDone].
- * Compose scales the animation by the system animator duration scale, so with animations off
- * (or reduced motion) the tick lands at once and [onDone] runs straight away.
+ * on/off switch. Tapping fills it and draws the tick for [TICK_MS], holds the completed
+ * tick for [TICK_HOLD_MS], then calls [onDone] so the row can leave the list.
+ * Compose scales the tick by the system animator duration scale, so with animations off
+ * the tick lands at once and the hold is shortened to [TICK_HOLD_REDUCED_MS].
  */
 @Composable
 fun DoneButton(title: String, onDone: () -> Unit, modifier: Modifier = Modifier) {
@@ -54,6 +57,17 @@ fun DoneButton(title: String, onDone: () -> Unit, modifier: Modifier = Modifier)
     LaunchedEffect(tapped) {
         if (!tapped) return@LaunchedEffect
         progress.animateTo(1f, tween(durationMillis = TICK_MS, easing = LinearEasing))
+        val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
+        val holdMs = tickHoldMs(scale)
+        if (scale == 0f) {
+            // A tween would be skipped when animations are off, so use a short
+            // real-time delay to keep the completed tick visible.
+            delay(holdMs.toLong())
+        } else {
+            // A tween so the hold follows the animator scale and the Compose
+            // test clock can see it.
+            Animatable(0f).animateTo(1f, tween(durationMillis = holdMs, easing = LinearEasing))
+        }
         latestDone()
     }
     val ink = DoLook.Ink
@@ -104,5 +118,18 @@ private fun TickMark(progress: Float, colour: Color) {
     }
 }
 
-/** How long the tick takes to draw before the card leaves, at normal animation speed. */
+/** How long the tick takes to draw, at normal animation speed. */
 const val TICK_MS = 320
+
+/** How long the completed tick stays on the row before the row starts to leave. */
+const val TICK_HOLD_MS = 400
+
+/** When system animations are off, still show the completed tick briefly. */
+const val TICK_HOLD_REDUCED_MS = 150
+
+/** Fade-out when the row leaves the list after Done. */
+const val TICK_LEAVE_MS = 220
+
+/** Hold after the tick; shortened when the system animator duration scale is 0. */
+fun tickHoldMs(durationScale: Float): Int =
+    if (durationScale == 0f) TICK_HOLD_REDUCED_MS else TICK_HOLD_MS

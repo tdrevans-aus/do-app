@@ -1,5 +1,6 @@
 package com.evansappstudio.doapp.ui
 
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -170,7 +171,7 @@ fun TodayScreen(
             // Spec 14b: "Now" with no count and no red. Red stays on the rows that are nagging.
             val fold = NowFold.of(groups.now, now, expanded = nowExpanded)
             item(key = "h-now") { SectionHeading(stringResource(R.string.today_now)) }
-            items(fold.shown, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete) }
+            items(fold.shown, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete, Modifier.animateItem(fadeOutSpec = tween(TICK_LEAVE_MS))) }
             if (fold.folded.isNotEmpty()) {
                 item(key = "now-more") {
                     val more = pluralStringResource(R.plurals.today_more_open, fold.folded.size, fold.folded.size)
@@ -184,11 +185,11 @@ fun TodayScreen(
         if (card != null) item(key = "sysd-card") { card() }
         if (groups.laterToday.isNotEmpty()) {
             item(key = "h-later") { SectionHeading(stringResource(R.string.today_later)) }
-            items(groups.laterToday, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete) }
+            items(groups.laterToday, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete, Modifier.animateItem(fadeOutSpec = tween(TICK_LEAVE_MS))) }
         }
         if (groups.comingUp.isNotEmpty()) {
             item(key = "h-coming") { SectionHeading(stringResource(R.string.today_coming_up)) }
-            items(groups.comingUp, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete) }
+            items(groups.comingUp, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete, Modifier.animateItem(fadeOutSpec = tween(TICK_LEAVE_MS))) }
         }
         if (groups.noneDueToday) {
             item {
@@ -266,7 +267,7 @@ fun AllScreen(
         if (shown.isEmpty()) {
             item { Text(stringResource(R.string.all_empty), color = DoLook.Secondary, modifier = Modifier.padding(16.dp)) }
         }
-        items(shown, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete) }
+        items(shown, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete, Modifier.animateItem(fadeOutSpec = tween(TICK_LEAVE_MS))) }
         item { Spacer(Modifier.padding(40.dp)) }
     }
 }
@@ -297,9 +298,10 @@ fun ReminderRow(
     onOpen: (Long) -> Unit,
     onDone: (Long) -> Unit,
     onDelete: ((Reminder) -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     if (onDelete == null) {
-        ReminderRowCard(reminder, now, zone, is24Hour, onOpen, onDone)
+        ReminderRowCard(reminder, now, zone, is24Hour, onOpen, onDone, modifier)
         return
     }
     val deleteSaid = stringResource(R.string.row_delete_named, reminder.title)
@@ -318,7 +320,7 @@ fun ReminderRow(
                 SwipeToDismissBoxValue.Settled -> Unit
             }
         },
-        modifier = Modifier.semantics {
+        modifier = modifier.semantics {
             customActions = listOf(CustomAccessibilityAction(deleteSaid) { onDelete(reminder); true })
         },
     ) {
@@ -365,6 +367,7 @@ private fun ReminderRowCard(
     is24Hour: Boolean,
     onOpen: (Long) -> Unit,
     onDone: (Long) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val locale = deviceLocale()
     val nagging = isNagging(reminder, now)
@@ -378,7 +381,7 @@ private fun ReminderRowCard(
         color = DoLook.Surface,
         shape = RoundedCornerShape(12.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, if (nagging) DoLook.Alarm else DoLook.Line),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 64.dp)) {
             Column(
@@ -426,8 +429,9 @@ private fun ReminderRowCard(
             // Spec 19: the photo, small. Tap for full size. Nothing is drawn when the file is gone.
             PhotoThumb(reminder.photoName, reminder.title, modifier = Modifier.padding(end = 8.dp))
             if (!reminder.isDone) {
-                // Reset if this row comes back open after Done (Undo), so the button is fresh.
-                androidx.compose.runtime.key(reminder.id, reminder.isDone) {
+                // Reset if this row comes back open after Done (Undo or a repeat
+                // advancing to the next due), so the button is fresh.
+                androidx.compose.runtime.key(reminder.id, reminder.isDone, reminder.dueAt) {
                     DoneButton(
                         title = reminder.title,
                         onDone = { onDone(reminder.id) },
