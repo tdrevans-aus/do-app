@@ -61,7 +61,7 @@ class CloudInboxTest {
         val request = cx.create(AGENT_A, "call Mum tomorrow 6pm", dueAt = null, repeat = "every day")
         cx.cloud.runPull()
         val wire = (cx.resultOf(request) as RequestResult.Done).reminder
-        assertEquals("call Mum", wire.title)
+        assertEquals("Call Mum", wire.title)
         assertEquals(perth(2023, 11, 16, 18, 0), wire.dueAt)
         assertTrue(wire.repeat!!.isNotEmpty())
     }

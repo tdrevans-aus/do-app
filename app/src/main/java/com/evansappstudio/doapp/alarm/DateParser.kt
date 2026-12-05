@@ -176,7 +176,8 @@ object DateParser {
             val connector = connectorOf(tokens[index])
             val pieceIndex = if (connector != null) index + 1 else index
             if (connector != null && pieceIndex >= tokens.size) break
-            val piece = nextPiece(tokens, bits, pieceIndex) ?: break
+            val piece = (if (connector == Connector.AT) atHourPiece(tokens, bits, pieceIndex) else null)
+                ?: nextPiece(tokens, bits, pieceIndex) ?: break
             if (piece.next <= pieceIndex) break
             if (connector != null && !connectorFits(connector, piece.kind)) break
             if (!first && connector == null && piece.kind == PieceKind.REPEAT) break
@@ -188,6 +189,20 @@ object DateParser {
         if (index == start || bits.isBlank()) return null
         val valid = !bits.invalid && (bits.time != null || bits.dateKind != DateKind.NONE || bits.offset != null || bits.rule != null)
         return Attempt(index, valid, bits)
+    }
+
+    /** "at 9", "at 17": a bare hour straight after "at" is a time on the hour. */
+    private fun atHourPiece(tokens: List<Tok>, bits: Bits, index: Int): Piece? {
+        if (bits.time != null || bits.rule != null || bits.invalid) return null
+        val token = tokens.getOrNull(index) ?: return null
+        if (!AT_HOUR.matches(token.compact)) return null
+        val hour = token.compact.toInt()
+        if (hour !in 0..23) return null
+        // "at 9" with no date on a 12-hour phone takes the sooner of 9 am and 9 pm, like "9:30".
+        return Piece(index + 1, PieceKind.TIME) {
+            it.time = LocalTime.of(hour, 0)
+            it.bareClock = true
+        }
     }
 
     private fun nextPiece(tokens: List<Tok>, bits: Bits, index: Int): Piece? {
@@ -639,11 +654,26 @@ object DateParser {
             } ?: return null
             return DurationPart(index + 1, spec)
         }
-        val value = numberValue(token) ?: return null
+        val value = numberValue(token) ?: wordNumberAfterIn(tokens, index) ?: return null
         val unit = tokens.getOrNull(index + 1)?.norm?.let { unitName(it) } ?: return null
         val spec = durationSpec(value, unit) ?: return null
         return DurationPart(index + 2, spec)
     }
+
+    /**
+     * "in one hour", "in an hour", "in two days": a number word only counts straight after "in",
+     * so "one day pass" or "once a day" are left alone.
+     */
+    private fun wordNumberAfterIn(tokens: List<Tok>, index: Int): Double? {
+        if (index == 0 || tokens[index - 1].norm != "in") return null
+        return NUMBER_WORDS[tokens[index].norm]
+    }
+
+    private val NUMBER_WORDS: Map<String, Double> = mapOf(
+        "a" to 1.0, "an" to 1.0, "one" to 1.0, "two" to 2.0, "three" to 3.0, "four" to 4.0,
+        "five" to 5.0, "six" to 6.0, "seven" to 7.0, "eight" to 8.0, "nine" to 9.0, "ten" to 10.0,
+        "eleven" to 11.0, "twelve" to 12.0, "fifteen" to 15.0, "twenty" to 20.0, "thirty" to 30.0,
+    )
 
     private fun durationSpec(value: Double, unit: String): OffsetSpec? {
         val whole = value.roundToLong()
@@ -1183,6 +1213,7 @@ object DateParser {
     }
 
     private val BARE_CLOCK = Regex("""^\d{1,2}:\d{2}$""")
+    private val AT_HOUR = Regex("""^\d{1,2}$""")
 
     private val WEEKDAYS: Map<String, WeekDay> = mapOf(
         "mon" to WeekDay.MON,

@@ -231,7 +231,7 @@ fun CatalogueChip(modifier: Modifier = Modifier) {
 }
 
 /**
- * Spec 14: every reminder row says where it came from (You, Catalogue, Assistant). Spec 17
+ * Spec 14: a reminder row says where it came from (Catalogue, Assistant); your own carry no chip. Spec 17
  * section E: the Catalogue chip follows [catalogueJob], so a renamed job shows as You.
  */
 @Composable
@@ -241,9 +241,14 @@ fun SourceChip(source: String, catalogueJob: Boolean, modifier: Modifier = Modif
         catalogueJob -> CatalogueChip(modifier)
         ReminderSource.fromName(source) == ReminderSource.AGENT ->
             Tag(stringResource(R.string.chip_assistant), palette.assistantInk, palette.assistantGround, modifier)
-        else -> Tag(stringResource(R.string.chip_you), palette.youInk, palette.youGround, modifier)
+        // A reminder you added yourself carries no chip: "You" was noise on every card.
+        else -> Unit
     }
 }
+
+/** True when [SourceChip] draws something: Catalogue and Assistant reminders, not your own. */
+fun hasSourceChip(source: String, catalogueJob: Boolean): Boolean =
+    catalogueJob || ReminderSource.fromName(source) == ReminderSource.AGENT
 
 @Composable
 fun Tag(text: String, ink: Color, ground: Color, modifier: Modifier = Modifier) {

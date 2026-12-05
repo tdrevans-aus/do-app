@@ -359,7 +359,6 @@
     <string name="today_later">Later today</string>
     <string name="today_coming_up">Coming up</string>
     <string name="today_empty">No reminders due today.</string>
-    <string name="today_next">Next: %1$s, %2$s</string>
     <string name="all_free_indicator" tools:ignore="PluralsCandidate">%1$d of %2$d free</string>
     <string name="all_free_hint">Opens Do Unlimited</string>
     <string name="all_search">Search</string>

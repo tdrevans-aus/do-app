@@ -73,6 +73,7 @@ import com.evansappstudio.doapp.alarm.AlertLevel
 import com.evansappstudio.doapp.alarm.AlertPermissions
 import com.evansappstudio.doapp.alarm.AlertPolicy
 import com.evansappstudio.doapp.alarm.DateParser
+import com.evansappstudio.doapp.alarm.TitleTidy
 import com.evansappstudio.doapp.alarm.PostponeMode
 import com.evansappstudio.doapp.alarm.QuickTimeBase
 import com.evansappstudio.doapp.alarm.QuickTimeDay
@@ -202,7 +203,7 @@ fun ReminderForm(
         understoodRaw = title
         understoodKey = ParsePreview.key(match)
         understoodPrev = listOf(draftDueAt.toString(), draftExact.toString(), ruleText, patternText).joinToString("|")
-        title = match.title
+        title = TitleTidy.tidy(match.title)
         draftDueAt = match.dueAt
         draftExact = true
         if (match.rule != null) {
@@ -267,7 +268,14 @@ fun ReminderForm(
     }
 
     fun persist(shift: DueShiftMode?) {
-        onSave(saveTitle.trim(), dueAt, nagMinutes.takeIf { it != 0 }, draftRule, shift, level)
+        // A lead-in ("remind me to") is dropped on Add even when no date words were found, unless
+        // the user has just undone the parse: Undo means "keep my words".
+        val finalTitle = if (mode != FormMode.EDIT && parseDates && undoneKey == null) {
+            TitleTidy.tidyPlain(saveTitle)
+        } else {
+            saveTitle.trim()
+        }
+        onSave(finalTitle, dueAt, nagMinutes.takeIf { it != 0 }, draftRule, shift, level)
     }
 
     fun finishSave() {

@@ -22,6 +22,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Slider
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -137,6 +140,7 @@ private fun everyText(every: Int, unit: RepeatUnit): String = when (unit) {
  * less-often stop than the default is chosen. An item with fewer than two choices shows its
  * label as plain text and no slider. Shown only once a row is ticked.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun FrequencySlider(item: LocalItem, chosen: String?, onChoose: (String) -> Unit, modifier: Modifier = Modifier) {
     val key = FrequencyChoice.current(item.item, chosen)
@@ -179,6 +183,17 @@ fun FrequencySlider(item: LocalItem, chosen: String?, onChoose: (String) -> Unit
                 valueRange = 0f..(stops.size - 1).toFloat(),
                 steps = (stops.size - 2).coerceAtLeast(0),
                 modifier = Modifier.fillMaxWidth(),
+                // A round thumb sitting on the track. The default tall bar with a gap on each side
+                // looked cut off at the far left (the first stop), as if the slider had no value.
+                thumb = {
+                    SliderDefaults.Thumb(
+                        interactionSource = remember { MutableInteractionSource() },
+                        thumbSize = DpSize(24.dp, 24.dp),
+                    )
+                },
+                track = { sliderState ->
+                    SliderDefaults.Track(sliderState = sliderState, thumbTrackGapSize = 0.dp)
+                },
             )
         }
         FrequencyChoice.note(item.item, chosen)?.let { note ->
