@@ -1,5 +1,6 @@
 // Runs on every page: the "My list" count, job tickboxes and their sliders, area page expanders,
 // guide search and the suggest form. The pages work as plain HTML without it; this adds the list.
+import { INFO_ICON } from './info.js';
 import { getList, addItems, removeItems, onListChange, loadCatalogue } from './store.js';
 import { intervalFor, intervalPhrase } from './lib/text.js';
 import { chosenKey, renderRowControls } from './freq.js';
@@ -19,6 +20,14 @@ if (IOS) {
     img.classList.add('is-ios');
   }
 }
+/** The i link to a job's own page, on a search result row. */
+function infoLink(item) {
+  const a = el('a', { class: 'pick-why', href: item.url, title: 'About this job' });
+  a.innerHTML = INFO_ICON;
+  a.append(el('span', { class: 'sr-only', text: 'About ' + item.title }));
+  return a;
+}
+
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -179,7 +188,7 @@ async function bindGuide() {
       return el('li', { class: 'job-row', 'data-row': '' },
         el('div', { class: 'job' }, box,
           el('label', { for: id }, el('span', { class: 'job-title', text: i.title })),
-          el('a', { class: 'pick-why', href: i.url }, 'Why?', el('span', { class: 'sr-only', text: ' ' + i.title }))),
+          infoLink(i)),
         el('div', { class: 'freq-slot', 'data-freq-slot': '' }));
     }));
     if (!sliderData) sliderData = { byId: new Map(catalogue.items.map((x) => [x.id, x])), frequencies: catalogue.frequencies || [] };

@@ -204,12 +204,12 @@ test('QA launch: "Last checked" appears on exactly the 22 topics the Source link
   assert.equal(model.topics.length, 92);
   const shown = [];
   for (const t of model.topics) {
-    const h = pages.find((p) => p.path === t.path).html;
+    const h = pages.find((p) => p.path === t.lead.path).html;
     const m = h.match(/<span data-sources-checked>Last checked <time datetime="(\d{4}-\d{2}-\d{2})">([A-Z][a-z]+ \d{1,2}, \d{4})<\/time>\.<\/span>/g) || [];
     assert.ok(m.length <= 1, t.id);
     if (m.length) shown.push(t.id);
     assert.equal((h.match(/Last checked/g) || []).length, m.length, t.id + ': no stray "Last checked"');
   }
   assert.deepEqual(shown.sort(), [...dated].sort());
-  for (const p of pages) if (!p.kind || !p.kind.startsWith('topic')) assert.equal(/Last checked|\[DATE\] ?\./.test(p.html.replace(/Last updated: \[DATE\]/g, '')), false, p.path);
+  for (const p of pages) if (p.kind !== 'job') assert.equal(/Last checked|\[DATE\] ?\./.test(p.html.replace(/Last updated: \[DATE\]/g, '')), false, p.path);
 });

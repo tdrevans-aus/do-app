@@ -4,6 +4,7 @@ import { getList, saveList, addItems, removeItems, clearList, onListChange, load
 import { encodeList, formatCode, listLinks } from './lib/listcode.js';
 import { intervalFor, frequencyIndex } from './lib/text.js';
 import { copyText, shareOrCopy } from './share.js';
+import { INFO_ICON } from './info.js';
 import { showQr } from './qr.js';
 import { frequencyControl, renderRowControls } from './freq.js';
 
@@ -178,10 +179,11 @@ async function start() {
       why.href = item.url;
       why.target = '_blank';
       why.rel = 'noopener';
-      why.append('Why?');
+      why.title = 'About this job';
+      why.innerHTML = INFO_ICON;
       const sr = document.createElement('span');
       sr.className = 'sr-only';
-      sr.textContent = ' ' + item.title + ' (opens in a new tab)';
+      sr.textContent = 'About ' + item.title + ' (opens in a new tab)';
       why.append(sr);
       li.append(why);
     }

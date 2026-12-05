@@ -26,9 +26,9 @@ const PAGES = [
   { name: 'guide', path: '/stuff-you-should-do/' },
   { name: 'guide-search', path: '/stuff-you-should-do/?q=gutters' },
   { name: 'area-home', path: '/stuff-you-should-do/home/', act: async (p) => { await p.click('button[aria-controls="jobs-smoke-alarms"]'); } },
-  { name: 'topic-single-safety-switches', path: '/stuff-you-should-do/safety-switches/' },
-  { name: 'topic-multi-smoke-alarms', path: '/stuff-you-should-do/smoke-alarms/' },
-  { name: 'topic-health-dentist', path: '/stuff-you-should-do/dentist/' },
+  { name: 'job-safety-switches', path: '/stuff-you-should-do/safety-switches/' },
+  { name: 'job-smoke-alarm-test', path: '/stuff-you-should-do/test-the-smoke-alarms/' },
+  { name: 'job-health-dentist', path: '/stuff-you-should-do/dentist/' },
   { name: 'my-list-areas', path: '/my-list/#areas' },
   { name: 'my-list-picks', path: '/my-list/#areas', act: async (p) => {
     await p.click('[data-area="home"]');

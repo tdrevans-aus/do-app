@@ -4,14 +4,16 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, readdirSync, statSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { loadModel, buildModel, loadJson, CATALOGUE_PATH, ORDINALS_PATH, GUIDE_PATH } from '../src/catalogue.js';
-import { renderSite, build, clientCatalogue } from '../src/build.js';
+import { renderSite, build, clientCatalogue, topicRedirects } from '../src/build.js';
 import { checkLinks } from '../scripts/check-links.js';
 import { howText, questionFor, splitWhy } from '../src/lib/text.js';
+import { unbrandDo } from '../src/brand.js';
 
 const model = loadModel();
 const pages = renderSite(model);
 const byPath = new Map(pages.map((p) => [p.path, p]));
-const topicPages = pages.filter((p) => p.kind && p.kind.startsWith('topic'));
+// One page per job (Tim, 5 Dec 2026); each carries its job (p.item) and topic (p.topic).
+const topicPages = pages.filter((p) => p.kind === 'job');
 
 // The banned list from docs/catalogue/convert_sysd.py (Spec 15 AT-2 and its QA additions).
 // Spec 17: "super" is allowed in "(401(k), pension or super)", as in the converter.
@@ -53,15 +55,16 @@ const pageOf = (id) => topicPages.filter((p) => new RegExp('<li class="job-row" 
 
 test('the catalogue builds into the expected page set', () => {
   assert.equal(byPath.size, pages.length);
-  assert.equal(topicPages.length, model.topics.length);
+  assert.equal(topicPages.length, model.items.length);
   assert.equal(pages.filter((p) => p.kind === 'area').length, 8);
   for (const p of ['/', GUIDE_PATH, '/my-list/', '/l/', '/suggest/', '/privacy/', '/terms/']) assert.ok(byPath.has(p), p);
 });
 
-test('every catalogue item appears on exactly one topic page', () => {
+test('every catalogue item has exactly one page of its own', () => {
   for (const item of model.items) {
     const on = pageOf(item.id);
     assert.equal(on.length, 1, item.id);
+    assert.equal(on[0].path, item.path, item.id);
     const html = on[0].html;
     // Spec 11b: a tickbox (no Add button) with a slot for its slider.
     assert.ok(html.includes(`data-item="${item.id}"`), item.id + ' has its own tickbox');
@@ -74,8 +77,8 @@ test('every topic is on its area page, and every area page lists only real topic
   for (const topic of model.topics) {
     const area = model.areas.find((a) => a.id === topic.category);
     const html = byPath.get(area.path).html;
-    // A one-job topic links its "Why?" to the topic; a bigger topic links each job on it.
-    assert.ok(html.includes(`href="${topic.path}"`) || html.includes(`href="${topic.path}#`), topic.id + ' on ' + area.path);
+    // Each job's i (about) link goes to its own page.
+    for (const i of topic.items.filter((x) => x.areas.includes(area.id))) assert.ok(html.includes(`href="${i.path}"`), i.id + ' on ' + area.path);
   }
   for (const area of model.areas) {
     const html = byPath.get(area.path).html;
@@ -145,12 +148,12 @@ test('SEO: one h1, question titles, descriptions, canonical URLs, Open Graph, JS
   }
   for (const p of topicPages) {
     const title = decode(p.html.match(/<title>([^<]+)<\/title>/)[1]);
-    if (p.topic.items.length > 1) assert.equal(title, p.topic.name + ': what to do and how often', p.path);
-    else assert.match(title, /^How often should you .+\?$/, p.path);
+    // One page per job: its title is the job's question.
+    assert.match(title, /^(How often|When) should you .+\?$/, p.path);
     const crumbs = p.html.match(/<nav class="crumbs"[\s\S]*?<\/nav>/)[0];
     assert.ok(crumbs.includes(`href="${p.topic.area.path}"`), p.path + ' breadcrumb');
     const faq = [...p.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((d) => d['@type'] === 'FAQPage');
-    assert.equal(faq.mainEntity.length, p.topic.items.length);
+    assert.equal(faq.mainEntity.length, 1);
   }
   assert.ok(byPath.get('/l/').html.includes('<meta name="robots" content="noindex">'));
 });
@@ -164,15 +167,15 @@ test('single-job and multi-job layouts', () => {
   assert.ok(single.includes('Doing it safely'));
   assert.ok(single.includes('call a licensed electrician'));
   assert.ok(single.includes('<ul class="jobs jobs-aside"><li class="job-row" data-row><div class="job"><input type="checkbox" id="cb-aside-home-safety-switch-test" data-item="home-safety-switch-test"><label for="cb-aside-home-safety-switch-test"><span class="job-title">Add to my list</span><span class="sr-only">: Test GFCI and safety switches</span></label></div><div class="freq-slot" data-freq-slot></div></li></ul>'));
-  const multi = byPath.get(GUIDE_PATH + 'smoke-alarms/').html;
-  assert.ok(multi.includes('Smoke alarms: what to do and how often</h1>'));
-  assert.ok(multi.includes('<li>Test the smoke alarms every month</li>'));
-  assert.ok(multi.includes('data-select-all="home-smoke-alarm-test home-smoke-alarm-clean home-smoke-alarm-expiry"'));
-  for (const id of ['home-smoke-alarm-test', 'home-smoke-alarm-clean', 'home-smoke-alarm-expiry']) {
-    assert.ok(multi.includes(`id="cb-card-${id}" data-item="${id}"`), id + ' card tickbox');
-    assert.ok(multi.includes(`id="cb-aside-${id}" data-item="${id}"`), id + ' aside tickbox');
-  }
-  assert.equal(/Add all \d|Add the rest/.test(multi), false);
+  // A job in a bigger topic has its own page too, with the same layout (Tim, 5 Dec 2026).
+  assert.equal(byPath.has(GUIDE_PATH + 'smoke-alarms/'), false, 'no roll-up page');
+  const job = byPath.get(GUIDE_PATH + 'test-the-smoke-alarms/').html;
+  assert.ok(job.includes('<p class="answer-big" data-how="home-smoke-alarm-test">Every month</p>'));
+  assert.ok(job.includes('id="cb-aside-home-smoke-alarm-test" data-item="home-smoke-alarm-test"'));
+  assert.equal(/data-select-all|data-choices|In Do you can choose/.test(unbrandDo(job)), false);
+  // Its related jobs start with the rest of its topic.
+  assert.ok(job.indexOf('href="/stuff-you-should-do/clean-the-smoke-alarms/"') > 0);
+  assert.equal(/Add all \d|Add the rest/.test(job), false);
 });
 
 test('sitemap and robots', () => {
@@ -180,7 +183,7 @@ test('sitemap and robots', () => {
   try {
     build(dir);
     const sitemap = readFileSync(path.join(dir, 'sitemap.xml'), 'utf8');
-    for (const t of model.topics) assert.ok(sitemap.includes(`<loc>https://do.evansappstudio.co.uk${t.path}</loc>`));
+    for (const i of model.items) assert.ok(sitemap.includes(`<loc>https://do.evansappstudio.co.uk${i.path}</loc>`), i.id);
     assert.equal(sitemap.includes('/l/'), false);
     assert.equal(readFileSync(path.join(dir, 'robots.txt'), 'utf8').includes('Disallow: /l/'), false, '/l/ crawlable so its noindex is seen');
     assert.match(readFileSync(path.join(dir, 'robots.txt'), 'utf8'), /Sitemap: https:\/\/do\.evansappstudio\.co\.uk\/sitemap\.xml/);
@@ -190,7 +193,7 @@ test('sitemap and robots', () => {
     assert.ok(result.checked > 500);
     // And the checker does catch one.
     const guide = path.join(dir, 'stuff-you-should-do/index.html');
-    writeFileSync(guide, readFileSync(guide, 'utf8').replace('</main>', '<a href="/stuff-you-should-do/nope/">x</a><a href="/stuff-you-should-do/smoke-alarms/#nope">y</a></main>'));
+    writeFileSync(guide, readFileSync(guide, 'utf8').replace('</main>', '<a href="/stuff-you-should-do/nope/">x</a><a href="/stuff-you-should-do/test-the-smoke-alarms/#nope">y</a></main>'));
     assert.equal(checkLinks(dir).broken.length, 2);
     writeFileSync(guide, readFileSync(guide, 'utf8').replace('</main>', '<a href="">e</a><a href="/stuff-you-should-do/undefined/">u</a></main>'));
     assert.equal(checkLinks(dir).broken.length, 4, 'empty and undefined links are broken');
@@ -293,4 +296,16 @@ test('Spec 11b AT-7: no frequency in area page leads or picker row titles', () =
     assert.equal(/class="job-how"/.test(main), false, area.id);
   }
   for (const item of model.items) assert.equal(freq.test(item.title), false, item.id);
+});
+
+
+test('one page per job: each bigger topic\'s old address redirects (vercel.json) to its lead job', () => {
+  const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.deepEqual(vercel.redirects, topicRedirects(model), 'run the redirects sync in vercel.json');
+  for (const r of vercel.redirects) {
+    assert.equal(byPath.has(r.source), false, r.source + ' is not also a page');
+    assert.ok(byPath.has(r.destination), r.destination);
+  }
+  const paths = model.items.map((i) => i.path);
+  assert.equal(new Set(paths).size, paths.length, 'one address per job');
 });

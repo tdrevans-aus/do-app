@@ -68,7 +68,8 @@ await check('topic page: the tickbox updates the header count, shows the slider 
 await check('Spec 17: topic page shows the default, the choices and the sources; no region panel, whatever the time zone', async (page) => {
   await page.goto(base + '/stuff-you-should-do/safety-switches/');
   assert.equal(await page.locator('[data-how="home-safety-switch-test"]').textContent(), 'Every 3 months');
-  assert.match(await page.locator('[data-choices="home-safety-switch-test"]').textContent(), /every month, every 3 months, every 6 months or every year/);
+  // The slider shows the choices; the page does not list them (Tim, 5 Dec 2026).
+  assert.equal(await page.locator('[data-choices]').count(), 0);
   assert.equal(await page.locator('select').count(), 0);
   const text = await page.locator('main').innerText();
   assert.doesNotMatch(text, /Where you live|Western Australia|Australia|local rules/i);
@@ -157,8 +158,9 @@ await check('Spec 17: pre-ticks have no cap of 5 (home, car, kids and digital ti
 });
 
 await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows the note, goes in the code and shows on /l/', async (page) => {
-  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
+  await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
   await tick(page, 'home-smoke-alarm-test');
+  await page.goto(base + '/stuff-you-should-do/check-smoke-alarm-expiration-dates/');
   await tick(page, 'home-smoke-alarm-expiry');
   await page.goto(base + '/my-list/#send');
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every month', 'defaults to every');
@@ -191,7 +193,7 @@ await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows t
   assert.equal(await note(page, 'home-smoke-alarm-test').isVisible(), false);
   assert.equal(await page.locator('[data-code]').textContent(), before);
   // A more-often choice shows no note (tire pressures: every 2 weeks).
-  await page.goto(base + '/stuff-you-should-do/tires/');
+  await page.goto(base + '/stuff-you-should-do/check-the-tire-pressures/');
   await tick(page, 'car-tyre-pressure');
   await page.goto(base + '/my-list/#send');
   await setStop(page, 'car-tyre-pressure', 0);
@@ -203,18 +205,19 @@ await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows t
 });
 
 await check('Spec 17 (QA S17-1): a choice survives taking the job off and back on, stays out of the code meanwhile, and Clear removes it', async (page) => {
-  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
+  await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
   await tick(page, 'home-smoke-alarm-test');
   await page.goto(base + '/my-list/#send');
   await setStop(page, 'home-smoke-alarm-test', 2);
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 6 months');
-  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
+  await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
   await tick(page, 'home-smoke-alarm-test');
+  await page.goto(base + '/stuff-you-should-do/check-smoke-alarm-expiration-dates/');
   await tick(page, 'home-smoke-alarm-expiry');
   await page.goto(base + '/my-list/#send');
   const { decodeCode } = await import('../src/lib/listcode.js');
   assert.deepEqual(decodeCode(await page.locator('[data-code]').textContent()).choices, {}, 'off the list: not in the code');
-  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
+  await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
   await tick(page, 'home-smoke-alarm-test');
   await page.goto(base + '/my-list/#send');
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 6 months');

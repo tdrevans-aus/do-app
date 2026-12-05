@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { loadModel, GUIDE_PATH } from './catalogue.js';
 import { SITE } from './config.js';
 import { ASSET_BASE, fingerprintedFiles } from './assets.js';
-import { homePage, guidePage, areaPage, topicPage, myListPage, landingPage, suggestPage, privacyPage, termsPage, notFoundPage, iphonePage, IPHONE_PATH } from './pages.js';
+import { homePage, guidePage, areaPage, jobPage, myListPage, landingPage, suggestPage, privacyPage, termsPage, notFoundPage, iphonePage, IPHONE_PATH } from './pages.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(HERE, '..');
@@ -21,7 +21,7 @@ export function renderSite(model = loadModel()) {
     { path: '/', html: homePage(model), sitemap: true },
     { path: GUIDE_PATH, html: guidePage(model), sitemap: true, kind: 'guide' },
     ...model.areas.map((a) => ({ path: a.path, html: areaPage(model, a), sitemap: true, kind: 'area', area: a })),
-    ...model.topics.map((t) => ({ path: t.path, html: topicPage(model, t), sitemap: true, kind: t.items.length > 1 ? 'topic-multi' : 'topic-single', topic: t })),
+    ...model.items.map((i) => ({ path: i.path, html: jobPage(model, i), sitemap: true, kind: 'job', item: i, topic: model.topicMap.get(i.topic.id) })),
     { path: '/my-list/', html: myListPage(model), sitemap: true, kind: 'my-list' },
     { path: '/l/', html: landingPage(model), sitemap: false, kind: 'landing' },
     { path: '/suggest/', html: suggestPage(model), sitemap: true },
@@ -49,13 +49,13 @@ export function clientCatalogue(model) {
       id: a.id, name: a.name, short: a.short, path: a.path,
       topics: a.topics.map(({ topic, items }) => ({ id: topic.id, items: items.map((i) => i.id) })),
     })),
-    topics: model.topics.map((t) => ({ id: t.id, name: t.name, category: t.category, path: t.path, lead: t.lead.id })),
+    topics: model.topics.map((t) => ({ id: t.id, name: t.name, category: t.category, path: t.lead.path, lead: t.lead.id })),
     items: model.items.map((i) => ({
       id: i.id, ordinal: i.ordinal, title: i.title, category: i.category, areas: i.areas,
       topic: i.topic.id, topicName: i.topic.name, interval: i.interval, repeatFrom: i.repeatFrom,
       needsDate: i.needsDate, health: i.health, priority: i.priority, preTick: i.preTick, fileIndex: i.fileIndex,
       every: i.every, choices: i.choices, oneOff: !!i.oneOff, remindDaysBefore: i.oneOff ? i.remindDaysBefore : null, recommendNote: i.recommendNote || null, keywords: i.keywords,
-      url: model.topicMap.get(i.topic.id).items.length > 1 ? model.topicMap.get(i.topic.id).path + '#' + i.id : model.topicMap.get(i.topic.id).path,
+      url: i.path,
     })),
   };
 }
@@ -117,4 +117,10 @@ function mkdirp(out, rel) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const result = build(process.argv[2] ? path.resolve(process.argv[2]) : undefined);
   console.log(`Built ${result.pages} pages (${Object.entries(result.counts).map(([k, v]) => k + ' ' + v).join(', ')}, plus 404) from ${result.items} items in ${result.topics} topics into ${path.relative(process.cwd(), result.out) || '.'}`);
+}
+
+/** The redirects a one-page-per-job site needs: each bigger topic's old address to its lead job. */
+export function topicRedirects(model) {
+  return model.topics.filter((t) => t.items.length > 1)
+    .map((t) => ({ source: t.path, destination: t.lead.path, permanent: true }));
 }

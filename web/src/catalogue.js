@@ -156,6 +156,12 @@ export function picksOrder(a, b) {
   return a.fileIndex - b.fileIndex;
 }
 
+/** "Check your driver's license (expiration) date" -> "check-your-drivers-license-date". */
+export function jobSlug(title) {
+  return title.toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/['\u2019]/g, '').replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
 /** Builds the site model from the catalogue and ordinals. */
 export function buildModel(catalogue, ordinalsFile, frequencyFile = loadJson(FREQUENCIES_PATH)) {
   const frequencies = frequencyTable(frequencyFile);
@@ -200,6 +206,23 @@ export function buildModel(catalogue, ordinalsFile, frequencyFile = loadJson(FRE
     return { ...area, path: GUIDE_PATH + area.slug + '/', topics: areaTopics, jobCount };
   });
 
+  // One page per job (Tim, 5 Dec 2026). A one-job topic keeps the topic's address; a job in a
+  // bigger topic gets an address from its title, and the topic's old address redirects to its
+  // lead job (vercel.json; test/pages.test.js checks the list).
+  const taken = new Set([...topics.map((t) => t.id), ...AREAS.map((a) => a.slug)]);
+  for (const t of topics) {
+    for (const item of t.items) {
+      if (t.items.length === 1) {
+        item.path = t.path;
+        continue;
+      }
+      const slug = jobSlug(item.title);
+      if (taken.has(slug)) throw new Error('Two pages want ' + GUIDE_PATH + slug + '/ (' + item.id + ')');
+      taken.add(slug);
+      item.path = GUIDE_PATH + slug + '/';
+    }
+  }
+
   for (const t of topics) {
     // The area page the topic belongs to (with its path), for breadcrumbs.
     t.area = areas.find((a) => a.id === t.category);
@@ -211,6 +234,19 @@ export function buildModel(catalogue, ordinalsFile, frequencyFile = loadJson(FRE
     for (const item of t.items) for (const rid of item.related || []) add(byId.get(rid) && topicOf(byId.get(rid)));
     for (const other of topics) if (other.category === t.category) add(other);
     t.related = related.slice(0, 3);
+  }
+  // A job page's related jobs: the rest of its topic, then the jobs it names, then the leads of
+  // related topics.
+  for (const item of items) {
+    const t = topicOf(item);
+    const out = [];
+    const add = (other) => {
+      if (other && other !== item && !out.includes(other)) out.push(other);
+    };
+    for (const other of t.items) add(other);
+    for (const rid of item.related || []) add(byId.get(rid));
+    for (const other of t.related) add(other.lead);
+    item.relatedJobs = out.slice(0, 4);
   }
 
   return { items, byId, topics, topicMap, areas, frequencies, ordinals: ordinalsFile, catalogueVersion: catalogue.catalogueVersion };

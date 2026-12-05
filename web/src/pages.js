@@ -159,8 +159,11 @@ function breadcrumbLd(trail) {
  */
 function tickRow(item, prefix, label = item.title, { slider = true, why = '' } = {}) {
   const id = `cb-${prefix}-${item.id}`;
-  return html`<li class="job-row"${slider ? raw(' data-row') : ''}><div class="job"><input type="checkbox" id="${id}" data-item="${item.id}"><label for="${id}"><span class="job-title">${label}</span>${label === item.title ? '' : html`<span class="sr-only">: ${item.title}</span>`}</label>${why ? html`<a class="pick-why" href="${why}">Why?<span class="sr-only"> ${item.title}</span></a>` : ''}</div>${slider ? raw('<div class="freq-slot" data-freq-slot></div>') : ''}</li>`;
+  return html`<li class="job-row"${slider ? raw(' data-row') : ''}><div class="job"><input type="checkbox" id="${id}" data-item="${item.id}"><label for="${id}"><span class="job-title">${label}</span>${label === item.title ? '' : html`<span class="sr-only">: ${item.title}</span>`}</label>${why ? html`<a class="pick-why" href="${why}" title="About this job">${INFO}<span class="sr-only">About ${item.title}</span></a>` : ''}</div>${slider ? raw('<div class="freq-slot" data-freq-slot></div>') : ''}</li>`;
 }
+
+// The "About this job" link on a tickbox row: an i in a circle (Tim, 5 Dec 2026, was "Why?").
+const INFO = raw('<svg class="info-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="6.4" r="1.1" fill="currentColor"/><path d="M10 9.2v5.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>');
 
 const CHEVRON = raw('<svg class="chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
 
@@ -414,12 +417,12 @@ ${crumbs(trail)}
 </div>
 <ul class="topic-rows">
 ${area.topics.map(({ topic, items }) => {
-    if (items.length === 1) return tickRow(items[0], area.id, items[0].title, { why: topic.path });
+    if (items.length === 1) return tickRow(items[0], area.id, items[0].title, { why: items[0].path });
     const listId = 'jobs-' + topic.id;
     return html`<li class="topic-row">
 <button type="button" class="pick-topic-toggle" aria-expanded="false" aria-controls="${listId}" data-topic-toggle><span class="pick-topic-name">${topic.name}</span><span class="pick-topic-count" data-topic-count="${items.map((i) => i.id).join(' ')}">0 of ${items.length} ticked</span>${CHEVRON}</button>
 <ul class="pick-more topic-jobs" id="${listId}" hidden>
-${items.map((i) => tickRow(i, area.id, i.title, { why: topic.path + (topic.items.length > 1 ? '#' + i.id : '') }))}
+${items.map((i) => tickRow(i, area.id, i.title, { why: i.path }))}
 <li class="topic-tools">${selectAll(items, topic.name, listId)}</li>
 </ul>
 </li>`;
@@ -437,12 +440,12 @@ ${items.map((i) => tickRow(i, area.id, i.title, { why: topic.path + (topic.items
       '@context': 'https://schema.org',
       '@type': 'ItemList',
       name: area.h1,
-      itemListElement: area.topics.map(({ topic }, i) => ({ '@type': 'ListItem', position: i + 1, name: topic.name, url: url(topic.path) })),
+      itemListElement: area.topics.flatMap(({ items }) => items).map((job, i) => ({ '@type': 'ListItem', position: i + 1, name: job.title, url: url(job.path) })),
     }],
   });
 }
 
-/* ---------- Topic page ---------- */
+/* ---------- Job page ---------- */
 
 function answerNote(item) {
   const parts = [];
@@ -451,12 +454,6 @@ function answerNote(item) {
   else if (item.needsDate) parts.push('Go by your own due date, which is different for everyone.');
   else if (item.repeatFrom === 'COMPLETION') parts.push('Counted from the last time you did it.');
   return parts.join(' ');
-}
-
-/** "In Do you can choose every month, every 3 months or every year." */
-function choicesLine(item, model) {
-  if (!item.choices || item.choices.length < 2) return '';
-  return 'In Do you can choose ' + choicesPhrase(item, model.frequencies) + '.';
 }
 
 /**
@@ -474,12 +471,12 @@ ${topic.sourcesNote ? html`<p class="small" data-sources-note>${topic.sourcesNot
 </section>`;
 }
 
-function relatedSection(topic, heading) {
-  if (!topic.related.length) return '';
+function relatedSection(item, heading) {
+  if (!item.relatedJobs.length) return '';
   return html`<section class="prose gap-12" aria-labelledby="related-h">
 <h2 class="h2" id="related-h">${heading}</h2>
 <div class="cards cards-sm">
-${topic.related.map((t) => html`<a class="card card-sm" href="${t.path}"><span class="card-title">${t.items.length > 1 ? t.name : t.lead.title}</span><span class="card-meta">${howText(t.lead)}</span></a>`)}
+${item.relatedJobs.map((j) => html`<a class="card card-sm" href="${j.path}"><span class="card-title">${j.title}</span><span class="card-meta">${howText(j)}</span></a>`)}
 </div>
 </section>`;
 }
@@ -490,11 +487,11 @@ function safetyBlock(item, { heading = true } = {}) {
   return html`${heading ? html`<p class="safe-title">Doing it safely</p>` : ''}<ul class="safety">${safety.map((s) => html`<li>${s}</li>`)}</ul>`;
 }
 
-function faqLd(topic) {
+function faqLd(item) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: topic.items.map((i) => ({
+    mainEntity: [item].map((i) => ({
       '@type': 'Question',
       name: questionForItem(i),
       // The same words as the page: the default frequency, then the whole why.
@@ -503,26 +500,17 @@ function faqLd(topic) {
   };
 }
 
-export function topicPage(model, topic) {
-  const multi = topic.items.length > 1;
+export function jobPage(model, item) {
+  const topic = model.topicMap.get(item.topic.id);
   const area = topic.area;
-  const trail = [GUIDE_CRUMB, { name: area.name, path: area.path }, { name: topic.name, path: topic.path }];
-  const lead = topic.lead;
-  let main;
-  let title;
-  let description;
-  let aside;
-
-  if (!multi) {
-    const { reason, safety } = splitWhy(lead.why);
-    title = questionForItem(lead);
-    description = howText(lead) + '. ' + reason;
-    main = html`<h1 class="display h-page" id="${lead.id}">${title}</h1>
+  const trail = [GUIDE_CRUMB, { name: area.name, path: area.path }, { name: item.title, path: item.path }];
+  const { reason, safety } = splitWhy(item.why);
+  const title = questionForItem(item);
+  const main = html`<h1 class="display h-page" id="${item.id}">${title}</h1>
 <div class="answer">
 <p class="answer-label">SHORT ANSWER</p>
-<p class="answer-big" data-how="${lead.id}">${howText(lead)}</p>
-${choicesLine(lead, model) ? html`<p class="answer-note" data-choices="${lead.id}">${choicesLine(lead, model)}</p>` : ''}
-${answerNote(lead) ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
+<p class="answer-big" data-how="${item.id}">${howText(item)}</p>
+${answerNote(item) ? html`<p class="answer-note">${answerNote(item)}</p>` : ''}
 </div>
 <section class="prose" aria-labelledby="why-h">
 <h2 class="h2" id="why-h">Why it matters</h2>
@@ -530,49 +518,20 @@ ${answerNote(lead) ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
 </section>
 ${safety.length ? html`<section class="prose" aria-labelledby="safe-h">
 <h2 class="h2" id="safe-h">Doing it safely</h2>
-${safetyBlock(lead, { heading: false })}
+${safetyBlock(item, { heading: false })}
 <p class="small">General guidance only. Follow your local safety advice.</p>
 </section>` : ''}
 ${sourcesSection(topic)}
-${relatedSection(topic, 'People who do this also')}`;
-    aside = html`<aside class="aside dark" aria-label="Add to your reminders">
+${relatedSection(item, 'People who do this also')}`;
+  const aside = html`<aside class="aside dark" aria-label="Add to your reminders">
 <p class="kicker">NEVER FORGET IT</p>
-${lead.oneOff
-    ? html`<p class="pitch">Do will remind you ${oneOffPhrase(lead)}.</p>`
-    : html`<p class="pitch">Do will nag you <span data-nag-interval="${lead.id}">${intervalPhrase(lead.interval)}</span> until it's done.</p>`}
-<ul class="jobs jobs-aside">${tickRow(lead, 'aside', 'Add to my list')}</ul>
+${item.oneOff
+    ? html`<p class="pitch">Do will remind you ${oneOffPhrase(item)}.</p>`
+    : html`<p class="pitch">Do will nag you <span data-nag-interval="${item.id}">${intervalPhrase(item.interval)}</span> until it's done.</p>`}
+<ul class="jobs jobs-aside">${tickRow(item, 'aside', 'Add to my list')}</ul>
 <a class="btn btn-on-dark" href="/my-list/"><span>See my list (<span data-list-count>0</span>)</span></a>
 <p class="tiny">Your list stays in this browser until you send it to Do. No account needed.</p>
 </aside>`;
-  } else {
-    title = topic.name + ': what to do and how often';
-    description = topic.name + ': ' + joinAnd(topic.items.map((i) => lowerFirst(i.title) + ' ' + lowerFirst(howText(i)))) + '. ' + sentences(lead.why)[0];
-    main = html`<h1 class="display h-page">${topic.name}: what to do and how often</h1>
-<div class="answer">
-<p class="answer-label">SHORT ANSWER</p>
-<ul class="answer-list">${topic.items.map((i) => html`<li>${i.title} ${lowerFirst(howText(i))}</li>`)}</ul>
-${topic.health ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
-</div>
-${topic.items.map((i) => html`<section class="jobcard" id="${i.id}" aria-labelledby="h-${i.id}">
-<div class="jobcard-head">
-<div><p class="job-q">${questionForItem(i)}</p><h2 id="h-${i.id}">${i.title}</h2><span class="how" data-how="${i.id}">${howText(i)}</span></div>
-</div>
-<ul class="jobs jobs-card">${tickRow(i, 'card', 'Add to my list')}</ul>
-<p class="body-copy">${splitWhy(i.why).reason}</p>
-${choicesLine(i, model) ? html`<p class="small" data-choices="${i.id}">${choicesLine(i, model)}</p>` : ''}
-${safetyBlock(i)}
-</section>`)}
-${sourcesSection(topic)}
-${relatedSection(topic, 'People who look after ' + lowerFirst(topic.name) + ' also')}`;
-    aside = html`<aside class="aside dark" aria-label="Add to your reminders">
-<p class="kicker">NEVER FORGET THEM</p>
-<p class="pitch">Do nags you about each one until it's done.</p>
-<ul class="jobs jobs-aside">${topic.items.map((i) => tickRow(i, 'aside', i.title, { slider: false }))}</ul>
-<div class="topic-tools">${selectAll(topic.items, topic.name)}</div>
-<a class="btn btn-on-dark" href="/my-list/"><span>See my list (<span data-list-count>0</span>)</span></a>
-<p class="tiny">Your list stays in this browser until you send it to Do. No account needed.</p>
-</aside>`;
-  }
 
   const body = html`<main id="main" class="wrap page page-tight">
 ${crumbs(trail)}
@@ -584,13 +543,13 @@ ${aside}
 </div>
 </main>`;
   return layout({
-    path: topic.path,
+    path: item.path,
     title,
-    description: clip(description),
+    description: clip(howText(item) + '. ' + reason),
     body,
     ogType: 'article',
     current: 'guide',
-    jsonLd: [breadcrumbLd(trail), faqLd(topic)],
+    jsonLd: [breadcrumbLd(trail), faqLd(item)],
   });
 }
 

@@ -76,7 +76,8 @@ async function open(opts = {}) {
 }
 
 const AREAS = ['home', 'renting', 'car', 'kids', 'pets', 'health', 'money', 'digital'].map((a) => '/stuff-you-should-do/' + a + '/');
-const TOPICS = ['smoke-alarms', 'safety-switches', 'dentist', 'adult-vaccines', 'car-registration', 'medicines', 'bills', 'kids-check-ups', 'rental-repairs', 'tax']
+// One page per job (Tim, 5 Dec 2026): a sample of job pages, from one-job and bigger topics.
+const TOPICS = ['test-the-smoke-alarms', 'safety-switches', 'dentist', 'check-your-immunization-record', 'car-registration', 'check-your-prescription-refills', 'review-your-subscriptions', 'book-a-checkup-for-the-kids', 'send-your-repairs-list-to-your-landlord-or-property-manager', 'tax']
   .map((t) => '/stuff-you-should-do/' + t + '/');
 const OTHER = ['/', '/stuff-you-should-do/', '/stuff-you-should-do/?q=gutters', '/my-list/', '/l/082G21BD', '/l/', '/l/082G21BZ', '/suggest/', '/privacy/', '/terms/', '/no-such-page/'];
 
@@ -96,8 +97,9 @@ test('QA: no time zone brings back a region picker; every place gets the one def
 test('QA: no job is Australia-only or hidden by place (Spec 17)', async () => {
   // Was "an Australia-only job and a hidden job read correctly by region".
   const { context, page } = await open({ timezoneId: 'Europe/London', locale: 'en-GB' });
-  await page.goto(base + '/stuff-you-should-do/bills/');
+  await page.goto(base + '/stuff-you-should-do/compare-your-energy-plan/');
   assert.equal(await page.locator('[data-how="money-energy-plan-compare"]').textContent(), 'Every year');
+  await page.goto(base + '/stuff-you-should-do/review-your-subscriptions/');
   assert.equal(await page.locator('[data-how="money-subscriptions-review"]').textContent(), 'Every 3 months');
   await page.goto(base + '/stuff-you-should-do/tax/');
   assert.doesNotMatch(await page.locator('main').innerText(), /only for now|doesn't suggest/);
@@ -207,7 +209,7 @@ test('QA: axe (WCAG 2.1 A and AA) finds nothing at 375 and 1280 on every area pa
 
 test('QA: dark colour scheme and forced reduced motion keep the light, contrast-checked page', async () => {
   const { context, page } = await open({ colorScheme: 'dark', reducedMotion: 'reduce', bypassCSP: true });
-  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
+  await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   assert.equal(bg, 'rgb(247, 248, 250)');
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto');
@@ -381,8 +383,8 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
 
 test('QA re-test 2: removing a job on a topic page keeps it unticked later; adding it back clears that', async () => {
   const { context, page } = await open();
-  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
-  const box = page.locator('#cb-card-home-smoke-alarm-test');
+  await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
+  const box = page.locator('#cb-aside-home-smoke-alarm-test');
   await box.check();
   await box.uncheck();
   await page.goto(base + '/my-list/');
@@ -704,9 +706,10 @@ test('my list step 2: one rolled-up group per area, in its colour, one line per 
   const topicBefore = await topicToggle.textContent();
   // Each job links to its guide page, in a new tab.
   const why = page.locator('#pick-home-smoke-alarm-test').locator('xpath=ancestor::div[contains(@class,"pick")][1]').locator('a.pick-why');
-  assert.equal(await why.getAttribute('href'), '/stuff-you-should-do/smoke-alarms/#home-smoke-alarm-test');
+  assert.equal(await why.getAttribute('href'), '/stuff-you-should-do/test-the-smoke-alarms/');
   assert.equal(await why.getAttribute('target'), '_blank');
-  assert.match(await why.textContent(), /^Why\? Test the smoke alarms \(opens in a new tab\)$/);
+  assert.equal(await why.textContent(), 'About Test the smoke alarms (opens in a new tab)');
+  assert.equal(await why.locator('svg.info-icon').count(), 1, 'an i icon, not the word Why?');
   // Ticking updates the header count and the list.
   const before = await toggle.textContent();
   await page.check('#pick-home-smoke-alarm-clean');
