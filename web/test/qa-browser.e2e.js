@@ -698,6 +698,11 @@ test('my list step 2: one rolled-up group per area, in its colour, one line per 
   assert.equal(await page.locator('#pick-home-smoke-alarm-test').isVisible(), true);
   assert.equal(await page.locator('#pick-home-smoke-alarm-clean').isVisible(), true);
   const topicBefore = await topicToggle.textContent();
+  // Each job links to its guide page, in a new tab.
+  const why = page.locator('#pick-home-smoke-alarm-test').locator('xpath=ancestor::div[contains(@class,"pick")][1]').locator('a.pick-why');
+  assert.equal(await why.getAttribute('href'), '/stuff-you-should-do/smoke-alarms/#home-smoke-alarm-test');
+  assert.equal(await why.getAttribute('target'), '_blank');
+  assert.match(await why.textContent(), /^Why\? Test the smoke alarms \(opens in a new tab\)$/);
   // Ticking updates the header count and the list.
   const before = await toggle.textContent();
   await page.check('#pick-home-smoke-alarm-clean');

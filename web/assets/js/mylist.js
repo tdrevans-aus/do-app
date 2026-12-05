@@ -163,6 +163,20 @@ async function start() {
     li.querySelector('label').htmlFor = id;
     li.querySelector('.job-title').textContent = item.title;
     li.querySelector('.job-how').textContent = howTextFor(item, chosenKey(item, list), frequencies);
+    // The job's guide page (why it matters, how often, sources), in a new tab so the list stays put.
+    if (item.url) {
+      const why = document.createElement('a');
+      why.className = 'pick-why';
+      why.href = item.url;
+      why.target = '_blank';
+      why.rel = 'noopener';
+      why.append('Why?');
+      const sr = document.createElement('span');
+      sr.className = 'sr-only';
+      sr.textContent = ' ' + item.title + ' (opens in a new tab)';
+      why.append(sr);
+      li.append(why);
+    }
     return li;
   }
 

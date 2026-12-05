@@ -265,6 +265,8 @@ a.card:hover .card-title { color: var(--accent); }
 .pick-line + .pick-line { border-top: 1px solid var(--line); }
 .pick-more { padding-left: 36px; background: var(--paper, #F7F8FA); }
 .pick-more li { border-top: 1px solid var(--line); }
+.pick-why { flex-shrink: 0; padding: 10px 4px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.pick-why:hover { color: var(--accent); }
 .pick-topic-toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 12px 16px; border: 0; background: var(--card); font-family: inherit; text-align: left; cursor: pointer; color: var(--ink); }
 .pick-topic-name { flex-grow: 1; font-size: 16px; font-weight: 600; }
 .pick-topic-count { font-size: 14px; color: var(--muted); white-space: nowrap; }
