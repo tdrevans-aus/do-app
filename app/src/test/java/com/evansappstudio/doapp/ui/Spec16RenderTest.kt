@@ -208,7 +208,7 @@ class Spec16RenderTest {
         compose.mainClock.advanceTimeBy(ParsePreview.SETTLE_MS + 200)
         compose.onNodeWithText("Do understood").assertExists()
         compose.onNode(hasSetTextAction() and hasText(heard)).assertDoesNotExist()
-        compose.onNode(hasSetTextAction()).assertTextContains("bins out", substring = true)
+        compose.onNode(hasSetTextAction()).assertTextContains("Bins out", substring = true)
     }
 
     @Test

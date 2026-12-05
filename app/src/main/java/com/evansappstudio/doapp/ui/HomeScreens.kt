@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SwipeToDismissBox
@@ -195,13 +194,7 @@ fun TodayScreen(
             item {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.today_empty), color = DoLook.Secondary)
-                    val next = groups.comingUp.firstOrNull()
-                    if (next != null) {
-                        Text(
-                            stringResource(R.string.today_next, next.title, nextDueDay(next.dueAt, now, zone, deviceLocale())),
-                            color = DoLook.Secondary,
-                        )
-                    }
+                    // Coming up (above) already names the next reminder, so no "Next:" line repeats it.
                 }
             }
         }
@@ -292,7 +285,7 @@ fun filterLabel(filter: AllFilter): String = stringResource(
 /**
  * One reminder row. With [onDelete], swiping the row left deletes it (the caller shows
  * the Undo snackbar) and swiping an open reminder right marks it done. TalkBack users get
- * "Delete" as an action instead of the swipe; Done is already the row's checkbox.
+ * "Delete" as an action instead of the swipe; Done is already the row's Done button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -406,18 +399,20 @@ private fun ReminderRowCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = DoLook.Secondary,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SourceChip(reminder.source, reminder.catalogueJob)
-                    val rule = reminder.repeatRule()
-                    if (rule != null) {
-                        val repeats = RepeatText.describe(rule, reminder.dueAt, zone, is24Hour, locale)
-                        val said = stringResource(R.string.row_repeats, repeats)
-                        Text(
-                            "↻",
-                            color = DoLook.Secondary,
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.semantics { contentDescription = said },
-                        )
+                val rule = reminder.repeatRule()
+                if (hasSourceChip(reminder.source, reminder.catalogueJob) || rule != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SourceChip(reminder.source, reminder.catalogueJob)
+                        if (rule != null) {
+                            val repeats = RepeatText.describe(rule, reminder.dueAt, zone, is24Hour, locale)
+                            val said = stringResource(R.string.row_repeats, repeats)
+                            Text(
+                                "↻",
+                                color = DoLook.Secondary,
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.semantics { contentDescription = said },
+                            )
+                        }
                     }
                 }
                 if (nagging) {
@@ -429,13 +424,13 @@ private fun ReminderRowCard(
                 }
             }
             if (!reminder.isDone) {
-                val doneSaid = stringResource(R.string.row_done_named, reminder.title)
-                Box(
-                    modifier = Modifier.padding(end = 4.dp).semantics {
-                        contentDescription = doneSaid
-                    },
-                ) {
-                    Checkbox(checked = false, onCheckedChange = { if (it) onDone(reminder.id) })
+                // Reset if this row comes back open after Done (Undo), so the button is fresh.
+                androidx.compose.runtime.key(reminder.id, reminder.isDone) {
+                    DoneButton(
+                        title = reminder.title,
+                        onDone = { onDone(reminder.id) },
+                        modifier = Modifier.padding(end = 12.dp),
+                    )
                 }
             } else {
                 Spacer(Modifier.width(12.dp))
