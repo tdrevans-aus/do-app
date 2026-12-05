@@ -290,7 +290,7 @@ ${strip.map((s) => html`<li class="strip-item area-${s.area}"><span class="strip
 <section id="does" class="band" aria-labelledby="does-h">
 <div class="wrap section does">
 <div class="does-copy">
-<h2 id="does-h" class="display h-section">Then it keeps at you until it's done.</h2>
+<h2 id="does-h" class="display h-section">Then it keeps at you until it's done. You choose how often.</h2>
 <p class="body-copy">Your reminders ring on time. The app can get through Do Not Disturb when you say it matters, and it respects your quiet hours. Then it nags until you mark it done.</p>
 <p class="body-copy">The app works offline, with no sign-up or login. Do Cloud is optional, for people who connect an assistant.</p>
 </div>
@@ -795,7 +795,7 @@ export function privacyPage() {
   const email = SITE.contactEmail;
   const body = html`<main id="main" class="wrap wrap-form page legal">
 <h1 class="display h-flow">Privacy</h1>
-<p>Do is a reminder app for Android, made by ${SITE.publisher}. This page explains what this website and the Do app do with your information. In short: no sign-up or login, no ads, no analytics, and your reminders stay on your phone unless you connect an AI assistant through Do Cloud.</p>
+<p>Do is a reminder app for Android and iPhone, made by ${SITE.publisher}. This page explains what this website and the Do app do with your information. In short: no sign-up or login, no ads, no analytics, and your reminders stay on your phone unless you connect an AI assistant through Do Cloud.</p>
 
 <h2 id="website">This website</h2>
 <ul>
