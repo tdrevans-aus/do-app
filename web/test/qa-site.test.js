@@ -25,6 +25,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { loadModel, loadJson, CATALOGUE_PATH } from '../src/catalogue.js';
 import { renderSite } from '../src/build.js';
 import { notFoundPage } from '../src/pages.js';
+import { howText } from '../src/lib/text.js';
 
 const catalogue = loadJson(CATALOGUE_PATH);
 const model = loadModel();
@@ -274,8 +275,11 @@ test('QA Spec 17: each topic page shows each job\'s default, and the FAQ answer 
     const faq = ld(h).find((d) => d['@type'] === 'FAQPage');
     assert.equal(faq.mainEntity.length, t.items.length, t.id);
     t.items.forEach((item, i) => {
+      if (item.oneOff) assert.ok(text.includes(howText(item)), t.id + ' shows ' + howText(item));
+      else {
       const f = JSON.parse(readFileSync(new URL('../catalogue/frequencies.json', import.meta.url), 'utf8')).frequencies.find((x) => x.key === item.every);
       assert.match(text, new RegExp(f.label.replace(/ /g, '\\s'), 'i'), t.id + ' shows ' + f.label);
+      }
       const q = faq.mainEntity[i];
       assert.ok(text.includes(q.name), t.id + ': FAQ question not visible: ' + q.name);
       const answerHead = q.acceptedAnswer.text.split('.')[0];

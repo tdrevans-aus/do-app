@@ -6,6 +6,9 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { createServer } from './serve.js';
+import { readFileSync } from 'node:fs';
+// Read from the snapshot, so a catalogue rename (PR #34) doesn't break the check.
+const GFCI_TITLE = JSON.parse(readFileSync(new URL('../catalogue/sysd.json', import.meta.url), 'utf8')).items.find((i) => i.id === 'home-safety-switch-test').title;
 
 async function loadPlaywright() {
   try {
@@ -214,7 +217,7 @@ await check('Spec 17: opening a list with a choice on this device keeps the choi
 await check('Spec 17: a list too long for one code says so plainly', async (page) => {
   await page.goto(base + '/my-list/');
   const catalogue = await page.evaluate(() => fetch('/assets/catalogue.json').then((r) => r.json()));
-  const choices = Object.fromEntries(catalogue.items.map((i) => [i.id, i.choices.find((c) => c !== i.every)]));
+  const choices = Object.fromEntries(catalogue.items.map((i) => [i.id, (i.choices || []).find((c) => c !== i.every)]));
   await page.evaluate((list) => localStorage.setItem('do.list.v1', JSON.stringify(list)), { items: catalogue.items.map((i) => i.id), areas: ['home'], seen: ['home'], unticked: [], choices });
   await page.goto(base + '/my-list/#send');
   assert.match(await page.locator('[data-too-long]').textContent(), /^This list is too long to fit in one code\. Take a few jobs off/);
@@ -312,7 +315,7 @@ await check('Spec 17 F.1 and AT 8: "Build my list" is apart from the search box,
 await check('landing: section 7 (b), a typed lower-case code, a wrong CRC, a version 1 code, an unknown ordinal', async (page) => {
   // Spec 17: list code version 2 examples; titles in US English.
   await page.goto(base + '/l/082G21BD');
-  assert.deepEqual(await page.locator('[data-landing-items] b').allTextContents(), ['Test the smoke alarms', 'Test electrical safety switches (RCD/GFCI)']);
+  assert.deepEqual(await page.locator('[data-landing-items] b').allTextContents(), ['Test the smoke alarms', GFCI_TITLE]);
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
   await page.goto(base + '/l/?c=do-082g-21bd');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');

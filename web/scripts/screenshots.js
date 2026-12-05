@@ -75,7 +75,7 @@ async function main() {
         if (pg.tooLong) {
           // Every job with a non-default choice: over 96 bytes, so the plain "too long" message shows.
           const cat = JSON.parse(readFileSync(path.join(WEB, 'dist/assets/catalogue.json'), 'utf8'));
-          const choices = Object.fromEntries(cat.items.map((i) => [i.id, i.choices.find((c) => c !== i.every)]));
+          const choices = Object.fromEntries(cat.items.map((i) => [i.id, (i.choices || []).find((c) => c !== i.every)]));
           await context.addInitScript((list) => localStorage.setItem('do.list.v1', JSON.stringify(list)),
             { items: cat.items.map((i) => i.id), areas: ['home'], seen: ['home'], choices });
         }

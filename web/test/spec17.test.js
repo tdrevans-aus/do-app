@@ -92,6 +92,15 @@ test('Spec 17: the browser catalogue carries the frequency table, each default a
   client.frequencies.forEach((f, i) => assert.equal(f.index, i));
   for (const item of client.items) {
     const src = catalogue.items.find((i) => i.id === item.id);
+    assert.equal(item.oneOff, !!src.oneOff, item.id);
+    if (item.oneOff) {
+      // Spec 11b: no frequency to carry, only how many days ahead the reminder is due.
+      assert.equal(item.every, undefined, item.id);
+      assert.equal(item.choices, undefined, item.id);
+      assert.equal(item.remindDaysBefore, src.remindDaysBefore ?? 0, item.id);
+      continue;
+    }
+    assert.equal(item.remindDaysBefore, null, item.id);
     assert.equal(item.every, src.every, item.id);
     assert.deepEqual(item.choices, src.choices, item.id);
     assert.equal(item.recommendNote, src.recommendNote || null, item.id);
@@ -150,7 +159,7 @@ test('Spec 17: My list has the "how often" pieces and handles a list too long fo
   assert.match(store, /try \{[\s\S]*localStorage[\s\S]*\} catch/);
   // The encoder does refuse a list with every item and a choice for each (over 96 bytes).
   const all = {};
-  for (const item of model.items) all[item.ordinal] = frequencyIndex(item.choices.find((c) => c !== item.every), model.frequencies);
+  for (const item of model.items) if (!item.oneOff) all[item.ordinal] = frequencyIndex(item.choices.find((c) => c !== item.every), model.frequencies);
   assert.throws(() => encodeList({ ordinals: model.items.map((i) => i.ordinal), choices: all }), /List too long/);
 });
 
@@ -166,6 +175,14 @@ test('Spec 17: topic pages show each default frequency and the choices, matching
     const main = mainOf(p.html);
     const faq = [...p.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((d) => d['@type'] === 'FAQPage');
     for (const item of p.topic.items) {
+      if (item.oneOff) {
+        const shown = unescape((main.match(new RegExp('data-how="' + item.id + '">([^<]+)<')) || [])[1] || '');
+        assert.equal(shown, howText(item), item.id);
+        assert.equal(main.includes('data-choices="' + item.id + '"'), false, item.id + ' has nothing to choose');
+        const q = faq.mainEntity.find((e) => e.acceptedAnswer.text.endsWith(item.why));
+        assert.equal(q.acceptedAnswer.text, howText(item) + '. ' + item.why, item.id + ' FAQ answer matches the page');
+        continue;
+      }
       const want = howText(item, intervalFor(item.every, model.frequencies));
       assert.equal(want, howText(item), item.id + ' interval matches its default');
       const shown = unescape((main.match(new RegExp('data-how="' + item.id + '">([^<]+)<')) || [])[1] || '');

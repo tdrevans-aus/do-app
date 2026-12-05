@@ -2,7 +2,7 @@
 // Spec 17: nothing about where people live; each job on the list has a "how often" choice from its choices.
 import { getList, saveList, addItems, removeItems, clearList, onListChange, setChoice, loadCatalogue } from './store.js';
 import { encodeList, formatCode, listLinks } from './lib/listcode.js';
-import { howTextFor, intervalFor, intervalPhrase, capitalise, frequencyIndex, lessOften } from './lib/text.js';
+import { howText, howTextFor, intervalFor, intervalPhrase, capitalise, frequencyIndex, lessOften } from './lib/text.js';
 import { copyText, shareOrCopy } from './share.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -113,6 +113,7 @@ async function start() {
 
   /** The job's chosen frequency key: the stored choice when it is one of its choices, else the default. */
   function chosenKey(item, list = getList()) {
+    if (item.oneOff) return undefined;
     const key = list.choices[item.id];
     return key && (item.choices || []).includes(key) && intervalFor(key, frequencies) ? key : item.every;
   }
@@ -150,6 +151,15 @@ async function start() {
     li.dataset.item = item.id;
     const b = document.createElement('b');
     b.textContent = item.title;
+    if (item.oneOff) {
+      // A one-off has nothing to choose here: Do asks for the date (Spec 11b; a list code can't carry it).
+      const when = document.createElement('p');
+      when.className = 'how-field';
+      when.dataset.oneOff = item.id;
+      when.textContent = howText(item) + '. Do asks for the date when you add it.';
+      li.append(b, when);
+      return li;
+    }
     const label = document.createElement('label');
     label.className = 'how-field';
     const select = document.createElement('select');
@@ -177,6 +187,7 @@ async function start() {
   function syncChoices(list) {
     for (const li of $$('[data-chosen] li')) {
       const item = byId.get(li.dataset.item);
+      if (!item || item.oneOff) continue;
       const key = chosenKey(item, list);
       const select = li.querySelector('select');
       if (select.value !== key) select.value = key;
@@ -192,6 +203,7 @@ async function start() {
     const out = {};
     for (const id of ids) {
       const item = byId.get(id);
+      if (!item || item.oneOff) continue;
       const key = chosenKey(item, list);
       const index = frequencyIndex(key, frequencies);
       if (key !== item.every && index >= 0 && Number.isInteger(item.ordinal)) out[item.ordinal] = index;

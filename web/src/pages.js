@@ -5,7 +5,7 @@ import { SITE } from './config.js';
 import { ASSET_BASE } from './assets.js';
 import { GUIDE_PATH } from './catalogue.js';
 import {
-  howText, questionFor, joinAnd, splitWhy, lowerFirst, intervalPhrase, sentences, addAllLabel, choicesPhrase, usDate,
+  howText, questionFor, questionForItem, oneOffPhrase, joinAnd, splitWhy, lowerFirst, intervalPhrase, sentences, addAllLabel, choicesPhrase, usDate,
 } from './lib/text.js';
 import { SUGGEST_LIMITS } from './lib/suggest.js';
 
@@ -437,6 +437,7 @@ ${items.map((i) => html`<li class="job"><input type="checkbox" id="cb-${area.id}
 function answerNote(item) {
   const parts = [];
   if (item.health) parts.push("This is a reminder, not medical advice: ask your doctor or health professional what's right for you.");
+  else if (item.oneOff) parts.push("It doesn't repeat. Do asks for the date when you add it, then reminds you " + oneOffPhrase(item) + '.');
   else if (item.needsDate) parts.push('Go by your own due date, which is different for everyone.');
   else if (item.repeatFrom === 'COMPLETION') parts.push('Counted from the last time you did it.');
   return parts.join(' ');
@@ -485,7 +486,7 @@ function faqLd(topic) {
     '@type': 'FAQPage',
     mainEntity: topic.items.map((i) => ({
       '@type': 'Question',
-      name: questionFor(i.title),
+      name: questionForItem(i),
       // The same words as the page: the default frequency, then the whole why.
       acceptedAnswer: { '@type': 'Answer', text: howText(i) + '. ' + i.why },
     })),
@@ -504,7 +505,7 @@ export function topicPage(model, topic) {
 
   if (!multi) {
     const { reason, safety } = splitWhy(lead.why);
-    title = questionFor(lead.title);
+    title = questionForItem(lead);
     description = howText(lead) + '. ' + reason;
     main = html`<h1 class="display h-page" id="${lead.id}">${title}</h1>
 <div class="answer">
@@ -526,7 +527,9 @@ ${sourcesSection(topic)}
 ${relatedSection(topic, 'People who do this also')}`;
     aside = html`<aside class="aside dark" aria-label="Add to your reminders">
 <p class="kicker">NEVER FORGET IT</p>
-<p class="pitch">Do will nag you <span data-nag-interval>${intervalPhrase(lead.interval)}</span> until it's done.</p>
+${lead.oneOff
+    ? html`<p class="pitch">Do will remind you ${oneOffPhrase(lead)}.</p>`
+    : html`<p class="pitch">Do will nag you <span data-nag-interval>${intervalPhrase(lead.interval)}</span> until it's done.</p>`}
 ${addButton({ ids: [lead.id], style: 'single', name: lead.title, extraClass: 'add-big' })}
 <a class="btn btn-on-dark" href="/my-list/"><span>See my list (<span data-list-count>0</span>)</span></a>
 <p class="tiny">Your list stays in this browser until you send it to Do. No account needed.</p>
@@ -542,7 +545,7 @@ ${topic.health ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
 </div>
 ${topic.items.map((i) => html`<section class="jobcard" id="${i.id}" aria-labelledby="h-${i.id}">
 <div class="jobcard-head">
-<div><p class="job-q">${questionFor(i.title)}</p><h2 id="h-${i.id}">${i.title}</h2><span class="how" data-how="${i.id}">${howText(i)}</span></div>
+<div><p class="job-q">${questionForItem(i)}</p><h2 id="h-${i.id}">${i.title}</h2><span class="how" data-how="${i.id}">${howText(i)}</span></div>
 ${addButton({ ids: [i.id], style: 'job', name: i.title })}
 </div>
 <p class="body-copy">${splitWhy(i.why).reason}</p>

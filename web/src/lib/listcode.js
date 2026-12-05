@@ -204,6 +204,7 @@ export function decodeCode(typed) {
  * (`item.every`), quietly. `index` is undefined when the code carried no choice for it.
  */
 export function choiceKey(item, index, frequencyKeys) {
+  if (item.oneOff) return undefined; // a one-off has no frequency (Spec 11b)
   const key = Number.isInteger(index) ? frequencyKeys[index] : undefined;
   return key && (item.choices || []).includes(key) ? key : item.every;
 }
