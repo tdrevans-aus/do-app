@@ -51,7 +51,7 @@ p { font-size: 28px; line-height: 1.35; color: #4B5563; max-width: 640px; }
 <p>Do rings on time and nags until it's done. Start with Stuff You Should Do: the things people forget, and how often to do them.</p>
 <span class="tag">Stuff You Should Do is always free</span>
 </div>
-<div class="nag"><div class="top"><b>Do</b><span>Nag 2</span></div><div class="t">Test the smoke alarms</div><div class="s">Nagging every 5 min until you mark it done.</div><div class="done">Done</div></div>
+<div class="nag"><div class="top"><b>Do</b><span>Nag 2</span></div><div class="t">Test the smoke alarms</div><div class="s">Nagging every hour until you mark it done.</div><div class="done">Done</div></div>
 </div></body></html>`;
 }
 

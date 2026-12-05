@@ -1,6 +1,7 @@
 // The landing redesign (specs/web-landing-redesign.md on docs/web-landing-redesign, 4 Dec 2026)
 // and the navigation fix: landing, then "pick what you forget", then Google Play.
 import { test } from 'node:test';
+import { unbrandDo } from '../src/brand.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadModel } from '../src/catalogue.js';
@@ -9,7 +10,8 @@ import { notFoundPage, stripItems, JOURNEY } from '../src/pages.js';
 import { SITE } from '../src/config.js';
 
 const model = loadModel();
-const pages = [...renderSite(model), { path: '/404', html: notFoundPage(model) }];
+// Wording checks read "Do" as the plain word; test/brand.test.js checks the wordmark markup.
+const pages = [...renderSite(model), { path: '/404', html: notFoundPage(model) }].map((p) => ({ ...p, html: unbrandDo(p.html) }));
 const byPath = new Map(pages.map((p) => [p.path, p]));
 const home = byPath.get('/').html;
 const main = home.slice(home.indexOf('<main'), home.indexOf('</main>'));
@@ -59,7 +61,7 @@ test('landing: the strip lists every catalogue job once, with an area tag and no
   // No count: the catalogue grows (Tim, 4 Dec 2026).
   assert.ok(text(main).includes('The things most people mean to do, and usually keep in their head.'));
   assert.equal(/\b150\b|hundred and fifty/i.test(readable(home)), false, 'no job count on the home page');
-  assert.ok(text(main).includes('Scroll them. Add the ones that are yours.'));
+  assert.ok(text(main).includes('Pick the ones that apply to you.'));
 });
 
 test('landing: stripItems mixes areas and has no repeats', () => {
@@ -98,14 +100,16 @@ test('navigation: three numbered steps take you from the landing page to your li
 test('navigation: every page has the same short header: the guide, My list, and Get Do', () => {
   for (const p of pages) {
     const h = p.html.slice(p.html.indexOf('<header'), p.html.indexOf('</header>'));
-    const hrefs = [...h.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    const get = p.path === '/' ? '#get' : '/#get';
-    assert.deepEqual(hrefs, ['/', '/stuff-you-should-do/', '/my-list/', get], p.path);
-    assert.match(h, /<a class="btn btn-dark nav-get" href="[^"]+">Get Do<\/a>/, p.path);
+    const hrefs = [...h.matchAll(/\shref="([^"]+)"/g)].map((m) => m[1]);
+    // Get Do goes straight to Google Play (site.js sends iPhones to the iPhone page).
+    assert.deepEqual(hrefs, ['/', '/stuff-you-should-do/', '/my-list/', SITE.playUrl], p.path);
+    assert.match(h, /<a class="btn btn-dark nav-get" href="[^"]+" data-ios-href="\/iphone\/">Get Do<\/a>/, p.path);
+    // "Stuff You Should Do" ends with the hand-drawn wordmark; screen readers hear "Do".
+    assert.match(h, />Stuff You Should <span class="sysd-do"><svg class="wordmark-inline"[\s\S]*?<\/svg><span class="sr-only">Do<\/span><\/span><\/a>/, p.path);
     assert.equal(/#how|#price/.test(h), false, p.path);
   }
   assert.match(byPath.get('/my-list/').html, /<a href="\/my-list\/" aria-current="page">My list/);
-  assert.match(byPath.get('/stuff-you-should-do/').html, /<a href="\/stuff-you-should-do\/" aria-current="page">Stuff You Should Do/);
+  assert.match(byPath.get('/stuff-you-should-do/').html, /<a href="\/stuff-you-should-do\/" aria-current="page">Stuff You Should <span class="sysd-do">/);
 });
 
 test('rules: no ADHD, body doubling or health claims anywhere, meta and alt text included', () => {
@@ -169,7 +173,7 @@ test('iPhone: with counting on, only the iPhone page loads Vercel\'s counter, an
     SITE.countIphoneVisits = true;
     assert.match(iphonePage(model), /<script defer src="\/_vercel\/insights\/script\.js"><\/script>/);
     assert.equal(/_vercel\/insights/.test(homePage(model)), false);
-    assert.ok(text(privacyPage(model)).includes('We count visits to the "Do for iPhone" page with Vercel Web Analytics, which sets no cookies'));
+    assert.ok(text(unbrandDo(privacyPage(model))).includes('We count visits to the "Do for iPhone" page with Vercel Web Analytics, which sets no cookies'));
   } finally {
     Object.assign(SITE, saved);
   }
@@ -187,9 +191,9 @@ test('video: no video until Tim sets one; then a play button that loads YouTube 
     // Without JavaScript the button is a plain link to the video on YouTube.
     assert.match(m, /<a class="video-play" href="https:\/\/www\.youtube\.com\/watch\?v=abcDEF12345" data-video-play>/);
     assert.equal(/<iframe/.test(m), false, 'no player until play is pressed');
-    const h = homePage(model);
+    const h = unbrandDo(homePage(model));
     assert.match(h, /js\/video\.js"><\/script>/);
-    assert.ok(text(privacyPage(model)).includes("Nothing loads from YouTube until you press play."));
+    assert.ok(text(unbrandDo(privacyPage(model))).includes("Nothing loads from YouTube until you press play."));
   } finally {
     Object.assign(SITE, saved);
   }

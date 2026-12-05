@@ -121,10 +121,8 @@ test('landing e2e: the journey links go to the strip, the list builder and the s
   await page.click('.journey a[href="/my-list/"]');
   await page.waitForURL(/\/my-list\/$/);
   assert.equal(await page.locator('h1:visible').first().textContent(), 'What do you look after?');
-  // From any other page, Get Do lands on the home page's badges.
-  await page.click('.nav-get');
-  await page.waitForURL(/\/#get$/);
-  assert.equal(await page.locator('#get .play-badge').isVisible(), true);
+  // Get Do goes straight to Google Play (not a jump down the page).
+  assert.equal(await page.locator('.nav-get').getAttribute('href'), 'https://play.google.com/store/apps/details?id=com.evansappstudio.doapp');
   await context.close();
 });
 

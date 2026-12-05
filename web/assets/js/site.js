@@ -6,6 +6,10 @@ import { suggestionText, suggestionMailto, knownTopic, MAILTO_MAX } from './lib/
 import { copyText } from './share.js';
 
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+// "Get Do" goes straight to Google Play; on an iPhone or iPad, to the iPhone page (or App Store).
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (IOS) for (const a of $$('[data-ios-href]')) a.href = a.dataset.iosHref;
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {

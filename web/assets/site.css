@@ -55,6 +55,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding-top: 14px; padding-bottom: 14px; }
 .logo { display: inline-flex; align-items: center; text-decoration: none; color: var(--ink); }
 .logo-lockup { display: block; height: 34px; width: auto; }
+/* The wordmark "Do" at the end of "Stuff You Should Do", sized to the text around it. */
+.sysd-do { display: inline-block; white-space: nowrap; }
+.wordmark-inline { display: inline-block; height: 1.45em; width: auto; vertical-align: -0.42em; }
+.brand-do { display: inline-block; white-space: nowrap; }
 .nav-links { display: flex; flex-wrap: wrap; gap: 4px 24px; flex-grow: 1; font-size: 15px; font-weight: 500; }
 .nav-links a { text-decoration: none; padding: 10px 0; }
 .nav-links a[aria-current] { border-bottom: 2px solid var(--ink); }
@@ -115,9 +119,13 @@ a.card:hover .card-title { color: var(--accent); }
 .hero-copy { flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
 .hero-copy .lede { font-size: 19px; max-width: 560px; }
 .hero-phone { flex: 1 1 280px; display: flex; justify-content: center; }
-.phone { width: 300px; max-width: 100%; border-radius: 36px; background: #1F2430; padding: 14px; }
-.phone-screen { border-radius: 26px; background: #2B3240; padding: 56px 12px 18px; display: flex; flex-direction: column; gap: 12px; }
-.phone-time { text-align: center; font-family: var(--display); font-size: 52px; color: #FFFFFF; }
+.phone { width: 270px; max-width: 100%; aspect-ratio: 9 / 19; border-radius: 44px; background: #1F2430; padding: 11px; }
+.phone-screen { position: relative; height: 100%; border-radius: 34px; background: #2B3240; padding: 44px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.phone-island { position: absolute; top: 12px; left: 50%; width: 76px; height: 22px; margin-left: -38px; border-radius: 11px; background: #11141B; }
+.phone-date { margin-top: 18px; text-align: center; font-size: 14px; font-weight: 500; color: #D1D5DB; }
+.phone-time { text-align: center; font-family: var(--display); font-size: 58px; line-height: 1; color: #FFFFFF; margin-bottom: 18px; }
+.phone-time small { font-size: 20px; margin-left: 6px; }
+.phone-home { margin-top: auto; align-self: center; width: 96px; height: 4px; border-radius: 2px; background: #9AA1AD; }
 .nag { background: #FFFFFF; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .nag-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
 .nag-top b { color: var(--ink); }
@@ -151,9 +159,12 @@ a.card:hover .card-title { color: var(--accent); }
 /* The App Store badge is shown exactly as Apple supplies it: no filter, opacity or recolouring. */
 .app-store-badge { display: inline-block; line-height: 0; border-radius: 8px; }
 .app-store-badge img { display: block; width: 120px; height: 40px; }
+/* Until Do is in the App Store: Apple's badge as a plain image, and a "Coming soon" link under it. */
+.app-store-soon { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
+.app-store-soon img { display: block; width: 120px; height: 40px; }
+.iphone-soon { font-size: 13px; font-weight: 500; color: var(--muted); }
+.dark .iphone-soon, .aside.dark .iphone-soon { color: var(--on-dark); }
 /* Until Do is in the App Store: our own button, sized like the badges, not Apple's artwork. */
-.iphone-soon { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 8px; background: #000000; color: #FFFFFF; border: 1px solid #A6A6A6; font-size: 15px; font-weight: 600; text-decoration: none; }
-.iphone-soon:hover { color: #FFFFFF; background: #1F2937; }
 
 /* Footer */
 .site-footer { display: flex; flex-wrap: wrap; gap: 12px 28px; padding-top: 32px; padding-bottom: 48px; font-size: 14px; color: var(--muted); }

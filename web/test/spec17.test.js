@@ -2,6 +2,7 @@
 // the pricing line, and the section F fixes), on the pages renderSite() builds and the
 // browser scripts. The browser behaviour is checked in scripts/e2e.js.
 import { test } from 'node:test';
+import { unbrandDo } from '../src/brand.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,7 +16,8 @@ import { encodeList, decodeCode, choiceKey } from '../src/lib/listcode.js';
 const catalogue = loadJson(CATALOGUE_PATH);
 const frequencyFile = loadJson(FREQUENCIES_PATH);
 const model = loadModel();
-const pages = [...renderSite(model), { path: '/404', html: notFoundPage(model) }];
+// Wording checks read "Do" as the plain word; test/brand.test.js checks the wordmark markup.
+const pages = [...renderSite(model), { path: '/404', html: notFoundPage(model) }].map((p) => ({ ...p, html: unbrandDo(p.html) }));
 const byPath = new Map(pages.map((p) => [p.path, p]));
 const topicPages = pages.filter((p) => p.kind && p.kind.startsWith('topic'));
 const JS_DIR = new URL('../assets/js/', import.meta.url);
