@@ -180,6 +180,8 @@ private fun reminderFields(reminder: PortableReminder): LinkedHashMap<String, Js
     // Spec 17 section E, optional on read (older files use the source rule). Every export sets it.
     reminder.catalogueJob?.let { fields["catalogueJob"] = JsonValue.Bool(it) }
     reminder.updatedAt?.let { fields["updatedAt"] = JsonValue.Num(it) }
+    // Spec 19 (schema 3), optional on read: older files and photo-less reminders have no key.
+    reminder.photoJpegBase64?.let { fields["photoJpeg"] = JsonValue.Str(it) }
 }
 
 private fun decodeSettings(value: JsonValue?): PortableSettings? {
@@ -294,6 +296,8 @@ private fun decodeReminder(value: JsonValue): PortableReminder? {
         approval = (Approval.fromName(lenientString(obj.fields["approval"])) ?: Approval.DEFAULT).name,
         requestedAlertLevel = AlertLevel.fromName(lenientString(obj.fields["requestedAlertLevel"]))?.name,
         catalogueJob = optionalBool(obj.fields["catalogueJob"]),
+        // Lenient like the other schema 2 and 3 keys: a wrong type or an empty value means no photo, never a failure.
+        photoJpegBase64 = lenientString(obj.fields["photoJpeg"])?.takeIf { it.isNotBlank() },
     )
 }
 

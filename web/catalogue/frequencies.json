@@ -1,0 +1,90 @@
+{
+  "format": 1,
+  "note": "Append-only (Spec 17 section C). The index is what a list code carries (7 bits, so at most 128 keys); never change or reuse an index or a key. A new frequency takes the next index. See docs/web/LIST-FORMAT.md section 2.",
+  "frequencies": [
+    {
+      "index": 0,
+      "key": "week",
+      "every": 1,
+      "unit": "WEEK",
+      "label": "Every week"
+    },
+    {
+      "index": 1,
+      "key": "2weeks",
+      "every": 2,
+      "unit": "WEEK",
+      "label": "Every 2 weeks"
+    },
+    {
+      "index": 2,
+      "key": "month",
+      "every": 1,
+      "unit": "MONTH",
+      "label": "Every month"
+    },
+    {
+      "index": 3,
+      "key": "2months",
+      "every": 2,
+      "unit": "MONTH",
+      "label": "Every 2 months"
+    },
+    {
+      "index": 4,
+      "key": "3months",
+      "every": 3,
+      "unit": "MONTH",
+      "label": "Every 3 months"
+    },
+    {
+      "index": 5,
+      "key": "4months",
+      "every": 4,
+      "unit": "MONTH",
+      "label": "Every 4 months"
+    },
+    {
+      "index": 6,
+      "key": "6months",
+      "every": 6,
+      "unit": "MONTH",
+      "label": "Every 6 months"
+    },
+    {
+      "index": 7,
+      "key": "year",
+      "every": 1,
+      "unit": "YEAR",
+      "label": "Every year"
+    },
+    {
+      "index": 8,
+      "key": "2years",
+      "every": 2,
+      "unit": "YEAR",
+      "label": "Every 2 years"
+    },
+    {
+      "index": 9,
+      "key": "3years",
+      "every": 3,
+      "unit": "YEAR",
+      "label": "Every 3 years"
+    },
+    {
+      "index": 10,
+      "key": "5years",
+      "every": 5,
+      "unit": "YEAR",
+      "label": "Every 5 years"
+    },
+    {
+      "index": 11,
+      "key": "10years",
+      "every": 10,
+      "unit": "YEAR",
+      "label": "Every 10 years"
+    }
+  ]
+}

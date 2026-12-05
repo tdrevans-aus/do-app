@@ -1,6 +1,7 @@
 package com.evansappstudio.doapp.capture
 
 import com.evansappstudio.doapp.alarm.DateParser
+import com.evansappstudio.doapp.alarm.TitleTidy
 import com.evansappstudio.doapp.alarm.cutText
 import com.evansappstudio.doapp.data.RepeatRule
 import java.time.DayOfWeek
@@ -74,7 +75,7 @@ object CaptureDrafts {
         if (match == null) {
             return CaptureDraft(text = text, title = text, dueAt = fallback, rule = null, matched = null)
         }
-        val title = leftover(text, match.start, match.end).ifEmpty { text }
+        val title = leftover(text, match.start, match.end).let { TitleTidy.tidy(it) }.ifEmpty { text }
         return CaptureDraft(
             text = text,
             title = title,

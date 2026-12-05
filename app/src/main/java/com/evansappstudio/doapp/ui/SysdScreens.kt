@@ -22,6 +22,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Slider
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -137,6 +140,7 @@ private fun everyText(every: Int, unit: RepeatUnit): String = when (unit) {
  * less-often stop than the default is chosen. An item with fewer than two choices shows its
  * label as plain text and no slider. Shown only once a row is ticked.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun FrequencySlider(item: LocalItem, chosen: String?, onChoose: (String) -> Unit, modifier: Modifier = Modifier) {
     val key = FrequencyChoice.current(item.item, chosen)
@@ -179,6 +183,17 @@ fun FrequencySlider(item: LocalItem, chosen: String?, onChoose: (String) -> Unit
                 valueRange = 0f..(stops.size - 1).toFloat(),
                 steps = (stops.size - 2).coerceAtLeast(0),
                 modifier = Modifier.fillMaxWidth(),
+                // A round thumb sitting on the track. The default tall bar with a gap on each side
+                // looked cut off at the far left (the first stop), as if the slider had no value.
+                thumb = {
+                    SliderDefaults.Thumb(
+                        interactionSource = remember { MutableInteractionSource() },
+                        thumbSize = DpSize(24.dp, 24.dp),
+                    )
+                },
+                track = { sliderState ->
+                    SliderDefaults.Track(sliderState = sliderState, thumbTrackGapSize = 0.dp)
+                },
             )
         }
         FrequencyChoice.note(item.item, chosen)?.let { note ->
@@ -274,8 +289,8 @@ private fun ItemText(item: LocalItem, showWhy: Boolean, modifier: Modifier = Mod
 }
 
 /**
- * Spec 15 and 11b: under a topic line with more than one job, "+N more" (or "Hide jobs") and
- * a Select all / Clear text toggle. The count is computed.
+ * Spec 15 and 11b: under a topic line with more than one job, "Show N more" (or "Hide jobs").
+ * Select all / Clear is shown only when two or more jobs are visible. The count is computed.
  */
 @Composable
 private fun TopicActions(
@@ -295,6 +310,7 @@ private fun TopicActions(
     }
     val allLabel = stringResource(if (allSelected) R.string.sysd_clear else R.string.sysd_select_all)
     val allSaid = stringResource(if (allSelected) R.string.sysd_clear_named else R.string.sysd_select_all_named, name)
+    val visible = if (open) more + 1 else 1
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         TextButton(
             onClick = onToggle,
@@ -302,11 +318,13 @@ private fun TopicActions(
         ) {
             Text(if (open) stringResource(R.string.sysd_topic_hide) else pluralStringResource(R.plurals.sysd_topic_more, more, more))
         }
-        TextButton(
-            onClick = onAll,
-            enabled = allEnabled,
-            modifier = Modifier.heightIn(min = DoLook.MinTouch).semantics { contentDescription = allSaid },
-        ) { Text(allLabel) }
+        if (visible >= 2) {
+            TextButton(
+                onClick = onAll,
+                enabled = allEnabled,
+                modifier = Modifier.heightIn(min = DoLook.MinTouch).semantics { contentDescription = allSaid },
+            ) { Text(allLabel) }
+        }
     }
 }
 
@@ -516,18 +534,13 @@ private fun PicksContent(
                             Text(stringResource(R.string.sysd_skip))
                         }
                         Spacer(Modifier.weight(1f))
-                        Button(
-                            onClick = { onAdd(viewModel.plan(chosen, dates.toMap(), frequencies.toMap())) },
-                            enabled = count > 0,
-                            modifier = Modifier.heightIn(min = DoLook.MinTouch),
-                        ) {
-                            Text(
-                                if (count == 0) {
-                                    stringResource(R.string.sysd_nothing_ticked)
-                                } else {
-                                    pluralStringResource(R.plurals.sysd_add_n, count, count)
-                                },
-                            )
+                        if (count > 0) {
+                            Button(
+                                onClick = { onAdd(viewModel.plan(chosen, dates.toMap(), frequencies.toMap())) },
+                                modifier = Modifier.heightIn(min = DoLook.MinTouch),
+                            ) {
+                                Text(pluralStringResource(R.plurals.sysd_add_n, count, count))
+                            }
                         }
                     }
                 }
@@ -595,8 +608,9 @@ private fun PicksContent(
 }
 
 /**
- * Spec 15: one topic on step 4. The lead's row; when the topic has more jobs, "N more"
- * opens them (each with its own tick) and "Select all" ticks every job in the topic. A job
+ * Spec 15: one topic on step 4. The lead's row; when the topic has more jobs, "Show N more"
+ * opens them (each with its own tick) and "Select all" (once two or more are visible) ticks
+ * every job in the topic. A job
  * that needs a date is ticked once its date is picked ([onAskDates], one at a time).
  */
 @Composable
@@ -868,16 +882,16 @@ private fun PickerDateQuestions(queue: String, items: List<LocalItem>, picker: P
     }
 }
 
-/** The sticky confirm: "Add N reminders", or a disabled "Nothing checked". */
+/** The sticky confirm: "Add N reminders", hidden until at least one job is ticked. */
 @Composable
 private fun AddBar(count: Int, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    if (count == 0) return
     Surface(color = DoLook.Surface, modifier = modifier.fillMaxWidth()) {
         Button(
             onClick = onAdd,
-            enabled = count > 0,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = DoLook.MinTouch),
         ) {
-            Text(if (count == 0) stringResource(R.string.sysd_nothing_ticked) else pluralStringResource(R.plurals.sysd_add_n, count, count))
+            Text(pluralStringResource(R.plurals.sysd_add_n, count, count))
         }
     }
 }
@@ -1063,6 +1077,7 @@ fun CatalogueContent(
  * The one Stuff You Should Do card on Today, below Now. Spec 11b: tickbox rows and one
  * "Add N reminders"; nothing is added until it is pressed.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TodayCard(
     card: SuggestionCard,
@@ -1071,7 +1086,7 @@ fun TodayCard(
     onOpenCatalogue: () -> Unit,
     onNotNow: () -> Unit,
     onStop: () -> Unit,
-    /** Spec 15: the other jobs in an item's topic, not added, for "+N more" and "Select all". */
+    /** Spec 15: the other jobs in an item's topic, not added, for "Show N more" and "Select all". */
     others: (LocalItem) -> List<LocalItem> = { emptyList() },
     onAddPicked: (List<LocalItem>, Map<String, LocalDate>) -> Unit = { list, dates -> list.forEach { onAdd(it, dates[it.id]) } },
 ) {
@@ -1113,18 +1128,19 @@ fun TodayCard(
                         showWhy = false,
                     )
                 }
-                Button(
-                    onClick = {
-                        onAddPicked(FrequencyChoice.apply(chosen, picker.frequencies.toMap()), picker.dates.filterKeys { id -> chosen.any { it.id == id } })
-                        picker.clear(chosen.map { it.id })
-                    },
-                    enabled = chosen.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = DoLook.MinTouch),
-                ) {
-                    Text(if (chosen.isEmpty()) stringResource(R.string.sysd_nothing_ticked) else pluralStringResource(R.plurals.sysd_add_n, chosen.size, chosen.size))
+                if (chosen.isNotEmpty()) {
+                    Button(
+                        onClick = {
+                            onAddPicked(FrequencyChoice.apply(chosen, picker.frequencies.toMap()), picker.dates.filterKeys { id -> chosen.any { it.id == id } })
+                            picker.clear(chosen.map { it.id })
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = DoLook.MinTouch),
+                    ) {
+                        Text(pluralStringResource(R.plurals.sysd_add_n, chosen.size, chosen.size))
+                    }
                 }
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     TextButton(onClick = onOpenCatalogue, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
