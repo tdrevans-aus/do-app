@@ -7,8 +7,11 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Looper
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,6 +25,7 @@ import com.evansappstudio.doapp.alarm.QuickTimes
 import com.evansappstudio.doapp.data.Reminder
 import com.evansappstudio.doapp.photo.PhotoNames
 import com.evansappstudio.doapp.photo.PhotoStore
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -72,20 +76,36 @@ class PhotoRenderTest {
         photoName = photo,
     )
 
-    private fun row(reminder: Reminder) {
+    // Decode on the main thread so Compose idling covers the load. On Robolectric the
+    // test shares the main thread, and waitUntil does not always pump a Dispatchers.IO
+    // result back into the composition before it times out.
+    private fun show(content: @Composable () -> Unit) {
         compose.setContent {
+            CompositionLocalProvider(LocalPhotoDecodeDispatcher provides Dispatchers.Main.immediate) {
+                content()
+            }
+        }
+    }
+
+    private fun row(reminder: Reminder) {
+        show {
             DoLookTheme(dark = false) {
                 ReminderRow(reminder, now, perth, false, onOpen = {}, onDone = {}, onDelete = {})
             }
         }
     }
 
+    private fun waitForPhotoCount(description: String, count: Int) {
+        compose.waitUntil(5_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.onAllNodesWithContentDescriptionCount(description) == count
+        }
+    }
+
     @Test
     fun aCardWithAPhotoShowsAThumbnailDescribedAsPhotoForTheTitle() {
         row(reminder("Fix this", storedPhoto()))
-        compose.waitUntil(5_000) {
-            compose.onAllNodesWithContentDescriptionCount("Photo for Fix this") == 1
-        }
+        waitForPhotoCount("Photo for Fix this", 1)
         compose.onNodeWithContentDescription("Photo for Fix this").assertIsDisplayed()
         // The title is exactly what was typed.
         compose.onNodeWithText("Fix this").assertIsDisplayed()
@@ -94,11 +114,11 @@ class PhotoRenderTest {
     @Test
     fun tappingTheThumbnailOpensTheFullPhotoAndCloseGoesBack() {
         row(reminder("Fix this", storedPhoto()))
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescriptionCount("Photo for Fix this") == 1 }
+        waitForPhotoCount("Photo for Fix this", 1)
         compose.onNodeWithContentDescription("Photo for Fix this").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescriptionCount("Photo for Fix this") == 2 }
+        waitForPhotoCount("Photo for Fix this", 2)
         compose.onNodeWithText("Close photo").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescriptionCount("Photo for Fix this") == 1 }
+        waitForPhotoCount("Photo for Fix this", 1)
     }
 
     @Test
@@ -119,18 +139,18 @@ class PhotoRenderTest {
     @Test
     fun theAlarmScreenShowsThePhotoToo() {
         val name = storedPhoto()
-        compose.setContent {
+        show {
             DoLookTheme(dark = false) {
                 AlarmScreen("Fix this", "Wed 25 Nov, 6 pm", 5, {}, {}, {}, photo = name)
             }
         }
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescriptionCount("Photo for Fix this") == 1 }
+        waitForPhotoCount("Photo for Fix this", 1)
         compose.onNodeWithContentDescription("Photo for Fix this").assertIsDisplayed()
         compose.onNodeWithText("Done").assertIsDisplayed()
     }
 
     private fun form(state: PhotoFormState?, title: String = "Fix this") {
-        compose.setContent {
+        show {
             DoLookTheme(dark = false) {
                 ReminderForm(
                     mode = FormMode.ADD,
@@ -215,7 +235,7 @@ class PhotoRenderTest {
     fun theFormShowsThePhotoWithItsDescription() {
         val name = storedPhoto()
         form(PhotoFormState(appStore(), name, initial = name) {}, title = "Fix this")
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescriptionCount("Photo for Fix this") == 1 }
+        waitForPhotoCount("Photo for Fix this", 1)
         compose.onNodeWithContentDescription("Photo for Fix this").performScrollTo().assertIsDisplayed()
     }
 
