@@ -109,6 +109,8 @@ class CloudInbox(
         }
 
         /** A reminder as CONTRACT.md's `<Reminder>`. */
+        // Spec 19: Do Cloud does not sync photos. A WireReminder has no photo field, so a reminder with a
+        // photo syncs as it did before (title, time, repeat, level) and the photo stays on this phone.
         fun wire(row: Reminder, needsOnPhone: List<String> = emptyList()): WireReminder = WireReminder(
             uuid = row.uuid,
             title = cutText(row.title, WireReminder.MAX_TITLE),

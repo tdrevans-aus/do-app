@@ -10,6 +10,9 @@ import com.evansappstudio.doapp.data.RepeatFrom
 import com.evansappstudio.doapp.data.RepeatRule
 import com.evansappstudio.doapp.data.WeekStart
 import com.evansappstudio.doapp.data.updateDetails
+import com.evansappstudio.doapp.photo.PhotoEdit
+import com.evansappstudio.doapp.photo.PhotoFiles
+import com.evansappstudio.doapp.photo.PhotoNames
 import kotlinx.coroutines.sync.Mutex
 import java.time.ZoneId
 import java.util.UUID
@@ -57,6 +60,8 @@ class Scheduler(
     private val clock: () -> Long = { System.currentTimeMillis() },
     /** Spec 13: told after a fire is logged (the cloud mirror sync). Must return at once. */
     private val onFired: (Long) -> Unit = {},
+    /** Spec 19: deletes a photo file once no reminder uses it (purge, replace, a changed or removed photo). */
+    private val photos: PhotoFiles = PhotoFiles.None,
 ) {
     private val gate = Mutex()
 
@@ -83,6 +88,7 @@ class Scheduler(
         templateVersion: Int? = null,
         approval: Approval = Approval.DEFAULT,
         requestedAlertLevel: AlertLevel? = null,
+        photoName: String? = null,
     ): Long? = guarded {
         check(unlocked()) { "Cannot save a reminder before unlock" }
         alignRoomLocked(zone())
@@ -119,6 +125,7 @@ class Scheduler(
             approval = approval.name,
             requestedAlertLevel = requestedAlertLevel?.name,
             catalogueJob = catalogueJob,
+            photoName = photoName?.takeIf { PhotoNames.isValid(it) },
         ).withRepeat(rule, pattern)
         val id = tx {
             val inserted = dao().insert(row)
@@ -325,6 +332,7 @@ class Scheduler(
         dueShift: DueShiftMode? = null,
         alertLevel: AlertLevel = AlertLevel.STANDARD,
         origin: Origin = Origin(Actor.USER),
+        photo: PhotoEdit = PhotoEdit.Keep,
     ): EditResult = guarded {
         check(unlocked()) { "Cannot save a reminder before unlock" }
         alignRoomLocked(zone())
@@ -380,11 +388,16 @@ class Scheduler(
             nagMinutes = nag,
             alertLevel = alertLevel.name,
             catalogueJob = existing.catalogueJob && !becomesOwn,
+            photoName = when (photo) {
+                PhotoEdit.Keep -> existing.photoName
+                is PhotoEdit.Set -> photo.name?.takeIf { PhotoNames.isValid(it) }
+            },
         ).withRepeat(finalRule, finalPattern)
+        val photoChanged = stored.photoName != existing.photoName
         val nagChanged = nag != existing.nagMinutes
         val scheduleChanged = finalDue != existing.dueAt
         val levelChanged = stored.alertLevel != existing.alertLevel
-        if (!scheduleChanged && !nagChanged && !titleChanged && !levelChanged && sameSeries(existing, stored)) {
+        if (!scheduleChanged && !nagChanged && !titleChanged && !levelChanged && !photoChanged && sameSeries(existing, stored)) {
             return@guarded EditResult.UNCHANGED
         }
         tx {
@@ -396,6 +409,11 @@ class Scheduler(
                 }
                 record(existing.uuid, EventType.EDITED, origin, detail)
             }
+        }
+        if (photoChanged) {
+            // The notification and the alarm screen read the photo from the mirror.
+            mirror.get(id)?.let { mirror.upsert(it.copy(photo = stored.photoName)) }
+            existing.photoName?.let(photos::delete)
         }
         if (scheduleChanged) {
             armDue(stored, clock(), dismiss = true)
@@ -427,7 +445,7 @@ class Scheduler(
                 )
             }
         }
-        if (titleChanged && !levelChanged) {
+        if ((titleChanged || photoChanged) && !levelChanged) {
             notifications.refreshIfShowing(id, cleanTitle, stored.dueAt, stored.alert())
         }
         changed()
@@ -646,7 +664,8 @@ class Scheduler(
     ): List<Long> = guarded {
         check(unlocked()) { "Cannot save a reminder before unlock" }
         alignRoomLocked(zone())
-        for (row in dao().allIncludingDeleted()) {
+        val replaced = dao().allIncludingDeleted()
+        for (row in replaced) {
             alarms.cancel(row.id)
             notifications.dismiss(row.id)
             mirror.remove(row.id)
@@ -660,6 +679,9 @@ class Scheduler(
                 record(incoming.uuid, EventType.IMPORTED, origin, EventLog.detail("mode" to "replace"))
             }
         }
+        // Spec 19: the old rows are gone, so their photos go (a photo the import brought back has a new name).
+        val kept = reminders.mapNotNull { it.photoName }.toSet()
+        replaced.mapNotNull { it.photoName }.filter { it !in kept }.forEach(photos::delete)
         rescheduleAllLocked()
         reconcileQuietLocked()
         changed()
@@ -686,9 +708,13 @@ class Scheduler(
                     record(incoming.uuid, EventType.IMPORTED, origin, EventLog.detail("mode" to "merge"))
                 } else {
                     // Merge onto a local row is a change to it: version never goes down.
+                    // Spec 19: a file with no photo (an older backup) never takes a local photo away.
+                    val photoName = incoming.photoName ?: local.photoName
+                    if (local.photoName != null && photoName != local.photoName) photos.delete(local.photoName)
                     dao().update(
                         incoming.copy(
                             id = local.id,
+                            photoName = photoName,
                             version = maxOf(local.version, incoming.version) + 1,
                             updatedAt = clock(),
                         ),
@@ -843,6 +869,12 @@ class Scheduler(
             purgeLocked(SoftDelete.PURGE_AFTER_DAYS)
         } catch (error: Throwable) {
             // A purge failure must never stop alarms being re-armed. The rows stay for the next run.
+            DoAlarmLog.handlingFailed(id = -1, error)
+        }
+        try {
+            // Spec 19: photos from a cancelled form or a failed save that no reminder uses.
+            photos.sweepUnused(dao().allIncludingDeleted().mapNotNull { it.photoName }.toSet(), now)
+        } catch (error: Throwable) {
             DoAlarmLog.handlingFailed(id = -1, error)
         }
         val pending = mirror.all().filter { it.pendingDone }
@@ -1327,6 +1359,8 @@ class Scheduler(
         for (row in doomed) {
             alarms.cancel(row.id)
             mirror.remove(row.id)
+            // Spec 19: a purged reminder takes its photo with it. (A soft delete keeps the file for Undo.)
+            row.photoName?.let(photos::delete)
         }
         return removed
     }

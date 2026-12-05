@@ -331,9 +331,12 @@ object HealthEvaluator {
         } else {
             "Reminders have not been backed up to a folder you chose."
         }
+        // Never set up is a suggestion, not a fault: it must not leave the Settings dot orange for
+        // good on a phone where everything that delivers reminders is allowed. Only a backup that
+        // was tried and failed warns.
         return item(
             HealthIds.BACKUP,
-            HealthStatus.WARN,
+            if (facts.backupFailed) HealthStatus.WARN else HealthStatus.CHECK,
             "Reminders Not Backed Up",
             explanation,
             HealthFix("Fix", HealthActionKind.BACKUP),

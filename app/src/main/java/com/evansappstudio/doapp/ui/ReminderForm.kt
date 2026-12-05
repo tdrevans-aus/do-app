@@ -73,6 +73,7 @@ import com.evansappstudio.doapp.alarm.AlertLevel
 import com.evansappstudio.doapp.alarm.AlertPermissions
 import com.evansappstudio.doapp.alarm.AlertPolicy
 import com.evansappstudio.doapp.alarm.DateParser
+import com.evansappstudio.doapp.alarm.TitleTidy
 import com.evansappstudio.doapp.alarm.PostponeMode
 import com.evansappstudio.doapp.alarm.QuickTimeBase
 import com.evansappstudio.doapp.alarm.QuickTimeDay
@@ -156,6 +157,8 @@ fun ReminderForm(
     onDeleteFromBar: (() -> Unit)? = null,
     /** Spec 16: the "Say it" microphone on Add and the first reminder (not Edit). */
     voice: Boolean = mode != FormMode.EDIT,
+    /** Spec 19: the photo block. Null hides it (the first-run reminder, and screens that have no photo). */
+    photo: PhotoFormState? = null,
 ) {
     val initialDraft = remember(formKey) { startingDraft(initialDueAt, clock(), zone) }
     var title by rememberSaveable(formKey) { mutableStateOf(initialTitle) }
@@ -202,7 +205,7 @@ fun ReminderForm(
         understoodRaw = title
         understoodKey = ParsePreview.key(match)
         understoodPrev = listOf(draftDueAt.toString(), draftExact.toString(), ruleText, patternText).joinToString("|")
-        title = match.title
+        title = TitleTidy.tidy(match.title)
         draftDueAt = match.dueAt
         draftExact = true
         if (match.rule != null) {
@@ -267,7 +270,14 @@ fun ReminderForm(
     }
 
     fun persist(shift: DueShiftMode?) {
-        onSave(saveTitle.trim(), dueAt, nagMinutes.takeIf { it != 0 }, draftRule, shift, level)
+        // A lead-in ("remind me to") is dropped on Add even when no date words were found, unless
+        // the user has just undone the parse: Undo means "keep my words".
+        val finalTitle = if (mode != FormMode.EDIT && parseDates && undoneKey == null) {
+            TitleTidy.tidyPlain(saveTitle)
+        } else {
+            saveTitle.trim()
+        }
+        onSave(finalTitle, dueAt, nagMinutes.takeIf { it != 0 }, draftRule, shift, level)
     }
 
     fun finishSave() {
@@ -434,6 +444,7 @@ fun ReminderForm(
                 )
             }
             if (related != null) RelatedLine(items = related(title), onAdd = onAddRelated)
+            if (photo != null) PhotoSection(photo, title)
 
             FormSection(stringResource(R.string.form_next))
             Surface(

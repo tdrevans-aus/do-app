@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Spec 19: only the camera hand-off folder in the cache. Stored photos are never shared. -->
+    <cache-path name="camera" path="camera/" />
+</paths>

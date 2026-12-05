@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.evansappstudio.doapp.ui.DoLook
 import com.evansappstudio.doapp.ui.DoLookTheme
+import com.evansappstudio.doapp.ui.PhotoThumb
 import com.evansappstudio.doapp.DoApp
 import com.evansappstudio.doapp.R
 import kotlinx.coroutines.launch
@@ -69,12 +70,15 @@ class ProminentAlertActivity : ComponentActivity() {
         }
         // The mirror is readable before unlock too.
         val nag = runCatching { app.container.mirror.get(reminderId)?.nagMinutes }.getOrNull() ?: 0
+        // Spec 19: the photo file name is in the mirror too; the file itself needs the phone unlocked.
+        val photo = runCatching { app.container.mirror.get(reminderId)?.photo }.getOrNull()
         setContent {
             DoLookTheme {
                 AlarmScreen(
                     title = title.ifBlank { getString(R.string.app_name) },
                     due = formatDue(dueAt),
                     nagMinutes = nag,
+                    photo = photo,
                     onDone = { attend { app.container.commands.markDone(NOTIFICATION, reminderId) } },
                     onSnooze = {
                         attend {
@@ -199,6 +203,8 @@ internal fun AlarmScreen(
     onDone: () -> Unit,
     onSnooze: () -> Unit,
     onStopSound: () -> Unit,
+    /** Spec 19: the reminder's photo file name, or null. Tap it for full size. */
+    photo: String? = null,
 ) {
     Surface(color = DoLook.Ground, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -219,6 +225,7 @@ internal fun AlarmScreen(
                     color = DoLook.Alarm,
                 )
             }
+            PhotoThumb(photo, title, size = 160)
             Button(
                 onClick = onDone,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),

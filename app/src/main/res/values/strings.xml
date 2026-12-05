@@ -233,8 +233,8 @@
     <string name="add_field_hint">Say it or type it</string>
     <!-- Spec 15: topics. Counts are computed, never written into copy. -->
     <plurals name="sysd_topic_more">
-        <item quantity="one">%1$d more</item>
-        <item quantity="other">%1$d more</item>
+        <item quantity="one">Show %1$d more</item>
+        <item quantity="other">Show %1$d more</item>
     </plurals>
     <plurals name="sysd_topic_more_named">
         <item quantity="one">Show %1$d more job in %2$s</item>
@@ -358,7 +358,7 @@
     </plurals>
     <string name="today_later">Later today</string>
     <string name="today_coming_up">Coming up</string>
-    <string name="today_empty">Nothing to do. Tap Add when something comes up.</string>
+    <string name="today_empty">No reminders due today.</string>
     <string name="all_free_indicator" tools:ignore="PluralsCandidate">%1$d of %2$d free</string>
     <string name="all_free_hint">Opens Do Unlimited</string>
     <string name="all_search">Search</string>
@@ -479,4 +479,17 @@
     <string name="empty_reminders">No reminders</string>
     <string name="repeat_fewer">One fewer</string>
     <string name="repeat_more">One more</string>
+    <!-- Spec 19: one photo per reminder. -->
+    <string name="photo_section">Photo</string>
+    <string name="photo_choose">Choose photo</string>
+    <string name="photo_take">Take photo</string>
+    <string name="photo_remove">Remove photo</string>
+    <string name="photo_for">Photo for %1$s</string>
+    <string name="photo_failed">Could not add that photo</string>
+    <string name="photo_camera_missing">There is no camera app to use</string>
+    <string name="photo_missing">This photo is no longer on this phone</string>
+    <string name="photo_view_close">Close photo</string>
+    <string name="photo_open_full">View full size</string>
+    <string name="photo_adding">Adding photo</string>
+    <string name="share_photo_added">Photo added</string>
 </resources>

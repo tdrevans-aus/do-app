@@ -106,7 +106,7 @@ On top of that, the paywall and the Settings row that opens it must, in Australi
 - State that the plan auto-renews unless cancelled.
 - Offer a control that opens Play's subscription management page for this product and package, in the documented form `https://play.google.com/store/account/subscriptions?sku=<productId>&package=com.evansappstudio.doapp`, built from `FreeTier.PRODUCT_ID` and the running package name. That is how the user cancels. The app does not cancel the billing itself.
 - Use "Renew" rather than "Get" (or the equivalent verbs Tim confirms) when `everSubscribed` is true and the subscription is not `ACTIVE`.
-- Drop Spec 7's pitch that this is a one-time purchase and that there is no subscription. "No ads" and "no account" remain true and may still be said.
+- Drop Spec 7's pitch that this is a one-time purchase and that there is no subscription. "No account" may still be said, and only means no sign-up or login. Do not say "no ads" or "ad-free" (4 and 5 Dec 2026; `docs/decisions/2026-12-05-sponsored-links-app-and-play.md`).
 - If Play cannot be reached and no price has been loaded, say so, keep Buy disabled, and do not invent a price. A later successful query fills it in.
 
 Do not invent marketing slogans or Due copy. A short plain explanation is enough: what they get (unlimited active reminders), what they pay (Play's intro and renewal prices), that it renews, and how to cancel in Google Play. Also say that if they stop paying, reminders they already have keep nagging. Draft PR #10 uses the working name "Do Unlimited"; Tim confirms the Play product title when he creates it.

@@ -7,6 +7,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -177,9 +179,9 @@ class Spec17RenderTest {
         compose.onNodeWithText("\"Pay rent\" is now one of your own Dos").assertDoesNotExist()
     }
 
-    // QA finding 1: a renamed job's row says You, not Catalog.
+    // QA finding 1: a renamed job's row is not Catalog; it is the user's own now, so it has no chip.
     @Test
-    fun aRenamedJobsChipSaysYou() {
+    fun aRenamedJobHasNoCatalogChip() {
         compose.setContent {
             DoLookTheme {
                 androidx.compose.foundation.layout.Column {
@@ -188,7 +190,7 @@ class Spec17RenderTest {
                 }
             }
         }
-        compose.onNodeWithText("You").assertExists()
-        compose.onNodeWithText("Catalog").assertExists()
+        compose.onNodeWithText("You").assertDoesNotExist()
+        compose.onAllNodesWithText("Catalog").assertCountEquals(1)
     }
 }

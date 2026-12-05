@@ -113,6 +113,8 @@ class Spec15RenderTest {
         compose.onNodeWithText("Test the smoke alarms").performClick()
         assertEquals(mapOf("home-smoke-alarm-test" to true), ticked.toMap())
         compose.onNodeWithText("Check smoke alarm expiration dates").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Select all in Smoke alarms").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Show 2 more jobs in Smoke alarms").performClick()
         compose.onNodeWithContentDescription("Select all in Smoke alarms").performClick()
         compose.waitForIdle()
         assertEquals(mapOf("home-smoke-alarm-test" to true, "home-smoke-alarm-clean" to true, "home-smoke-alarm-expiry" to true), ticked.toMap())
@@ -127,11 +129,13 @@ class Spec15RenderTest {
         val line = Topics.lines(items).first { it.topicId == "pet-id" }
         val ticked = mutableStateMapOf<String, Boolean>()
         val asked = ArrayList<List<String>>()
+        var open by mutableStateOf(false)
         compose.setContent {
             DoLookTheme {
-                PickTopicLine(line, ticked, emptyMap<String, LocalDate>(), open = false, onOpen = {}, onAskDates = { asked += it })
+                PickTopicLine(line, ticked, emptyMap<String, LocalDate>(), open, onOpen = { open = it }, onAskDates = { asked += it })
             }
         }
+        compose.onNodeWithContentDescription("Show 1 more job in Microchip and pet license").performClick()
         compose.onNodeWithContentDescription("Select all in Microchip and pet license").performClick()
         assertEquals(mapOf("pets-microchip-details" to true), ticked.toMap())
         assertEquals(listOf(listOf("pets-council-registration")), asked)
@@ -159,6 +163,7 @@ class Spec15RenderTest {
         compose.onNodeWithText("Check smoke alarm expiration dates").assertExists()
         val toggle = compose.onNodeWithContentDescription("Hide the other jobs in Smoke alarms").getUnclippedBoundsInRoot()
         assertTrue(compose.onNodeWithText("Check smoke alarm expiration dates").getUnclippedBoundsInRoot().top > toggle.top)
+        compose.onNodeWithContentDescription("Show 1 more job in Tires").performClick()
         compose.onNodeWithContentDescription("Select all in Tires").performClick()
         compose.onNodeWithText("Add 2 reminders").performClick()
         assertEquals(listOf(setOf("car-tyre-pressure", "car-tyre-rotation")), all)
@@ -179,6 +184,8 @@ class Spec15RenderTest {
                 onAddPicked = { list, dates -> picked += list.map { it.id }.toSet() to dates.keys.toSet() },
             )
         }
+        compose.onNodeWithContentDescription("Select all in Insurance").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Show 1 more job in Insurance").performClick()
         compose.onNodeWithContentDescription("Select all in Insurance").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("OK").performClick()

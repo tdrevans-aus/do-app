@@ -1,6 +1,6 @@
 # Do: product strategy
 
-**Version:** draft 1, 27 Nov 2026 (AWST, Australia/Perth)
+**Version:** draft 1, 27 Nov 2026 (AWST, Australia/Perth). **Updated 5 Dec 2026:** the iPhone app is in v1; Google Play and the App Store launch together (section 9A).
 **Owner:** Tim Evans (Evans App Studio). For Gareth (PM) to review.
 **Status:** Draft for Tim's sign-off. Pricing and tiers are decided (see `docs/decisions/2026-11-27-pricing-and-tiers.md`). Everything else here is a proposal unless marked "decided".
 
@@ -32,7 +32,7 @@ Proposed, not researched with users:
 - **Secondary:** people who already use an AI assistant (Gemini, ChatGPT, Claude) to plan, and want what it sets to actually reach them. Assistants can now schedule things (ChatGPT Tasks, Gemini Scheduled Actions), but they are capped at about 10 active tasks and don't nag or ring through Do Not Disturb.
 - **The catalogue user:** homeowners, renters and car owners who know they "should" clean the gutters or test the smoke alarm, but have no system for it.
 
-Market: Australia first (English, AWST-tested, AUD pricing), then other English-speaking markets. **Android first, iPhone close behind** (see section 9A; decided 27 Nov 2026). The earlier "iOS later, not instead" is replaced: Do will launch on Apple too, where it sits next to Due.
+Market: Australia first (English, AWST-tested, AUD pricing), then other English-speaking markets. **Google Play and the App Store launch together** (see section 9A; decided 5 Dec 2026). This replaces the 27 Nov 2026 "Android first, iPhone close behind" plan, and the earlier "iOS later, not instead": Do launches on Apple too, where it sits next to Due.
 
 ## 3. Positioning
 
@@ -47,7 +47,7 @@ Market: Australia first (English, AWST-tested, AUD pricing), then other English-
 | Google Tasks, Todoist, TickTick | Capture, lists, AI agents can already write to them | They notify once. Do enforces. |
 | ChatGPT Tasks, Gemini Scheduled Actions | The assistant sets the reminder itself | About 10 active tasks, paid tiers, no nag, no ring-through. Do is their last mile. |
 | Home maintenance apps (HomeZada, BrightNest, Centriq, many 2026 iOS apps, Mantle and Kepthouse on Android) | Home-specific task libraries, inventory | Mostly iOS, mostly US, mostly a due-day ping plus weekly digest, mostly US$59 to US$199 a year. None nag. |
-| Thumbtack (US) | Free maintenance plan with built-in booking (pay-per-lead) | Not in Australia. Do is a reminder first; "Book it" comes later. |
+| Thumbtack (US) | Free maintenance plan with built-in booking (pay-per-lead) | Not in Australia. Do is a reminder first; labelled "Book it" links sit on Stuff You Should Do only (in v1 as of 5 Dec 2026). |
 | Tody, Sweepy (chores) | Indoor cleaning cadence | Do covers the whole of life admin, not only cleaning, and enforces. |
 
 **The gap Do fills:** nobody combines (1) an Android nag engine you can trust, (2) open capture from any AI, and (3) a ready-made list of life maintenance. Each exists alone.
@@ -100,17 +100,17 @@ All of it is free (decided). Agent-created reminders count towards the 5 active 
 
 **Built already:** repeats "from completion" (Spec 4) are exactly the completion-anchored behaviour Tim's notes asked for. Only the catalogue data, the template link and the picker UI are new.
 
-**Later (post-launch):** remote catalogue updates, the link field ("Get it" for consumables, "Book it" for services), then sponsors. Rules: paid users can hide links, health items are never sponsored, and a sponsor never changes when or how a reminder fires (decided).
+**The link field and sponsors are in v1** (5 Dec 2026): "Get it" for consumables, "Book it" for services, and labelled sponsored links on Stuff You Should Do. Rules: clearly labelled plain links, never on nag screens, paid users can hide links, health items are never sponsored, and a sponsor never changes when or how a reminder fires (decided). Remote catalogue updates are a separate build-order item; v1 ships catalogue content in the APK.
 
 **Name:** "Stuff You Should Do" (roadmap) or "Stuff You Can Do" (Tim, 27 Nov). Open. A trademark check is needed, since "Stuff You Should Know" is a well-known podcast.
 
-### Pillar 4: Commerce (the second revenue line). Later, not v1.
+### Pillar 4: Commerce (the second revenue line). In v1 (changed 5 Dec 2026).
 
-The competitor scan found that affiliate links on cheap consumables earn little (Amazon AU is about 1 to 12% by category, mostly low), and the real money in home maintenance is service leads (Thumbtack's pay-per-lead; hipages' tradie subscriptions, about A$2,300 a year per tradie). Both need an audience in one region first. So: launch without it, measure which catalogue items people add, then approach partners for the categories with buying intent (gutters, HVAC service, car service, pest control).
+The competitor scan found that affiliate links on cheap consumables earn little (Amazon AU is about 1 to 12% by category, mostly low), and the real money in home maintenance is service leads (Thumbtack's pay-per-lead; hipages' tradie subscriptions, about A$2,300 a year per tradie). The links themselves are in v1: clearly labelled, plain links on Stuff You Should Do only, never on nag screens, never on health items, and hideable by paid users. Approaching partners, and which categories to start with, follows in the build order after the catalogue is in use (gutters, HVAC service, car service, pest control are the scan's suggested starting points).
 
 ## 5. Business model (decided 27 Nov 2026)
 
-- No display ads, ever. Freemium.
+- No display ads, ever (no banner or pop-up ads, no ad SDK). Labelled sponsored links on Stuff You Should Do jobs are in v1 (5 Dec 2026) and are not a "no ads" promise; the Play listing declares that the app contains ads. See PR #36 and `docs/decisions/2026-12-05-sponsored-links-app-and-play.md`. Freemium.
 - Free: the whole app, all AI features, the catalogue, up to **5 active reminders** (the only limit; the repeating cap of 2 is dropped).
 - Paid: unlimited. Annual subscription only, **A$3.99 the first year, then A$9.99 a year**, auto-renewing. No lifetime option at launch.
 - A lapsed subscription never stops existing reminders; it only blocks adding beyond 5 active.
@@ -152,7 +152,7 @@ How each item in the handoff's roadmap (section 5), and in Tim's 27 Nov notes, f
 | Monetisation re-decision (handoff) | Before release | **Done 27 Nov** | Decision note |
 | Spec 9 groundwork: command layer, event log, source and sync fields (26 Nov paper) | Recommended, not approved | **v1, the next build after PR #8**, widened with category and template fields | Everything new (catalogue, agents, share sheet, widget) writes reminders through it. No network, no hosting needed |
 | Billing: one-time `do_unlock` | Built (Spec 7) | **Change in v1** to an annual subscription with an introductory first year, and an "expired" entitlement state | Decided 27 Nov |
-| Stuff You Should Do (27 Nov) | v1.1, after a competitor scan and spec | **Thin slice in v1** (bundled catalogue and picker, no links); links and sponsors post-launch | It solves the empty-app problem and drives upgrades through the 5 limit. The competitor scan is done (this document); Nico's scan can deepen it |
+| Stuff You Should Do (27 Nov) | v1.1, after a competitor scan and spec | **Thin slice in v1** (bundled catalogue and picker), with labelled sponsored, affiliate and "Book it" links also in v1 (5 Dec 2026) | It solves the empty-app problem and drives upgrades through the 5 limit. The competitor scan is done (this document); Nico's scan can deepen it |
 | Capture surfaces: share sheet, widget, Quick Settings tile, shortcuts (research Shoulds) | After v1 | **v1** | They are the free, on-device half of the AI last mile |
 | On-device AppFunctions (26 Nov paper: v2) | v2 | **v1 if the API is ready; confirm** | No server; cheapest proof of the AI story |
 | Cloud agent API, MCP and REST (26 Nov paper: v2; proposed light Spec 10 "Do Connect") | v2, or v1 if re-scoped, as a paid add-on | **At launch (decided 27 Nov 2026), free, as Spec 13** | Decided: AI is free and the cloud API ships with the Android launch. Needs a hosting account |
@@ -164,7 +164,7 @@ How each item in the handoff's roadmap (section 5), and in Tim's 27 Nov notes, f
 | Tim's notes: instant re-post on swipe | | **No for now** | Section 4, pillar 1 |
 | Tim's notes: Room in WAL mode | | Already the Room default on modern Android; nothing to do | |
 | Tim's notes: fixed versus completion-anchored repeats | | **Already built** (Spec 4) | |
-| iOS | Later, not instead | **Changed 27 Nov 2026: iPhone close behind Android.** An iPhone engine test starts early, in parallel; shared core logic from Spec 9 | Tim plans to launch on Apple too |
+| iOS | Later, not instead; then "iPhone close behind Android" (27 Nov 2026) | **Changed 5 Dec 2026: the iPhone app is in v1. Google Play and the App Store launch together.** Build Android first, then iPhone; launch only once iPhone passes the same reliability bar. An iPhone engine test runs in parallel; shared core logic from Spec 9. The 27 Nov plan is superseded | Tim decided both stores launch together |
 | Due-derived names, wording and layouts (Specs 2 to 5) | Copied on purpose | **Replace before any launch** (see `DUE-DIFFERENTIATION-REVIEW.md`); in the design now, in code with the new UI spec | Do now launches next to Due |
 | Name and trademark check | Not planned | **Now, before brand or icon work** | "Do" sounds like "Due" and is weak as a mark |
 | Repo visibility | Public | **Make private, or remove the Due research and notes** | Public repo shows the roadmap and documents copying |
@@ -180,7 +180,7 @@ How each item in the handoff's roadmap (section 5), and in Tim's 27 Nov notes, f
 **Build, in order:**
 
 4. **PR #8** (quiet hours, cap removed): CI, the shorter phone rerun (AT-20 to AT-28), three hands-on ATs (05, 10, 12), Gareth's sign-off, Tim's OK to merge.
-5. **Spec 9: data foundation (approved by Tim, 27 Nov 2026).** `ReminderCommands` layer that every entry point calls; Room v5 fields (source, sourceId, category, templateId, templateVersion, updatedAt, version, deletedAt, approval, requested alert level); `reminder_event` log; backup keys for the new fields; onboarding profile and suggestion state. No network, no UI change. **Core logic (repeats, natural-language parsing, quiet hours, catalogue, the commands) stays free of Android code so it can be shared with iPhone later**, for example through Kotlin Multiplatform.
+5. **Spec 9: data foundation (approved by Tim, 27 Nov 2026).** `ReminderCommands` layer that every entry point calls; Room v5 fields (source, sourceId, category, templateId, templateVersion, updatedAt, version, deletedAt, approval, requested alert level); `reminder_event` log; backup keys for the new fields; onboarding profile and suggestion state. No network, no UI change. **Core logic (repeats, natural-language parsing, quiet hours, catalogue, the commands) stays free of Android code so it can be shared with the iPhone app**, for example through Kotlin Multiplatform.
 6. **Spec 10: subscription billing.** Annual product with the introductory first year, entitlement with "expired", paywall wording that shows the renewal price.
 7. **Spec 11: Stuff You Should Do v1.** Catalogue data and schema (from `docs/catalogue/sysd-starter.json`, with region tags down to state), state worked out from the time zone, first-run life areas and picks (opt out, up to 5 pre-ticked), Catalogue tab, the offer rules.
 8. **Spec 12: capture surfaces.** Share sheet, widget, Quick Settings tile, shortcuts and deep link, and AppFunctions entry points (built now; switched on for Gemini when Google opens access).
@@ -192,45 +192,45 @@ How each item in the handoff's roadmap (section 5), and in Tim's 27 Nov notes, f
 
 - **iPhone engine test** (section 9A). Small, time-boxed, separate from the Android specs.
 
-**After the Android launch:**
+**Then, before a joint launch:**
 
-- **iPhone app** using the shared core and the engine test's findings, launching a couple of months after Android, with what was learned (pricing, onboarding, Stuff You Should Do) already in.
-- Catalogue links, then sponsors and "Book it"; timers; the other Shoulds.
+- **iPhone app** using the shared core and the engine test's findings, built after the Android app (nearly done, Tim can test it). Google Play and the App Store launch together, only once the iPhone app passes the same reliability bar as Android.
+- Catalogue links, sponsors and "Book it" are in v1 (5 Dec 2026). Timers and the other Shoulds remain a build-order question, not decided in this update.
 
-## 9A. Launch plan: Android first, iPhone close behind (decided by Tim, 27 Nov 2026)
+## 9A. Launch plan: Google Play and the App Store launch together (decided by Tim, 5 Dec 2026)
 
-**Recommendation.** Launch on Android first. Build for both from now on, prove the iPhone nag engine early in parallel, and launch on iPhone a couple of months after Android.
+**Decision.** The iPhone app is in v1. Google Play and the App Store launch together. Build order: Android first (nearly done, Tim can test it), then iPhone. Launch only once the iPhone app passes the same reliability bar as Android.
 
-**Why not both at once:**
+This replaces the 27 Nov 2026 plan of "Android first, iPhone close behind" (launch on iPhone a couple of months after Android). That earlier plan's reason was that the iPhone nag engine still needed proving, QA could not be split across two platforms at once, and pricing and onboarding could be learned on one store first. Those points still inform the build order. They no longer mean a staggered store launch.
 
-1. **iPhone is a new app, not a port.** Do is native Android (Kotlin, Compose, `setAlarmClock()`). On iOS the core engine works differently: an app can only have 64 scheduled local notifications at a time, which limits queued nags; ringing through silent mode and Focus needs Apple's Critical Alerts entitlement, which Apple grants case by case; AlarmKit (iOS 26) is the likely path but is untested for Do. The engine is the moat, so it needs proving on iPhone on its own terms.
-2. **Double the QA.** One build team and one tester cannot hold the Specs 1 to 8 standard on two platforms without halving the speed.
-3. **Learn once, apply twice.** Pricing, Stuff You Should Do in first run and the paywall are untested. Fixing them on one platform is cheaper.
-4. **On iPhone, Do sits next to Due.** Apple's review is stricter about apps that resemble existing ones. Arriving with a proven, clearly different product is safer.
+**What this still needs (not done):**
 
-**On the risk of being copied and beaten to Apple:**
+1. An [Apple Developer Program](https://developer.apple.com/programs/whats-included/) membership, 99 USD per membership year (or local currency where available). Tim's go-ahead is required. The account has not been created, and no agent will enrol without that go-ahead.
+2. Someone with an iPhone to test the app. Tim is on Android. Not arranged.
 
-- Features can't be protected, so launching both at once does not stop copying; Due could add a catalogue or AI features at any time.
-- Copying follows visible traction. A head start of a few months matters less than arriving with the better product.
-- What protects Do: a nag engine people trust, a genuinely good catalogue, a name Do owns, and not publishing the roadmap (make the repo private).
+**The reliability bar, and why the engine still has to be proved first:**
 
-**When to switch to launching both together:** if the iPhone engine test shows the engine works without a fight, there is budget for two build and QA tracks, or there is a single big launch-day publicity push planned.
+1. **iPhone is a new app, not a port.** Do is native Android (Kotlin, Compose, `setAlarmClock()`). On iOS the core engine works differently: an app can only have 64 scheduled local notifications at a time, which limits queued nags; ringing through silent mode and Focus may need Apple's Critical Alerts entitlement, which Apple grants case by case ([entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.usernotifications.critical-alerts), [capability requests](https://developer.apple.com/help/account/capabilities/capability-requests/)); [AlarmKit](https://developer.apple.com/documentation/alarmkit) (iOS 26) is a likely path but is untested for Do. The engine is the moat, so it needs proving on iPhone on its own terms before either store ships.
+2. **The same QA standard.** The iPhone app must meet the same reliability bar as Specs 1 to 8 on Android: a reminder fires on time, nags at a set interval until Done, survives the app being closed and the phone restarting, and (where allowed) gets through silent mode and Focus.
+3. **On iPhone, Do sits next to Due.** Apple's review is stricter about apps that resemble existing ones. Arriving with a clearly different product, after the Android app has already been held to that bar, is safer.
+
+**On the risk of being copied and beaten to Apple:** features can't be protected, so a staggered launch would not stop copying; Due could add a catalogue or AI features at any time. What protects Do: a nag engine people trust, a genuinely good catalogue, a name Do owns, and not publishing the roadmap (make the repo private before go-live).
 
 ### iPhone engine test (roadmap item)
 
-- **Goal:** prove, on a real iPhone, that Do's nag-until-done behaviour can work: a reminder fires on time, nags at a set interval until Done, survives the app being closed and the phone restarting, and (where allowed) gets through silent mode and Focus.
+- **Goal:** prove, on a real iPhone, that Do's nag-until-done behaviour can work: a reminder fires on time, nags at a set interval until Done, survives the app being closed and the phone restarting, and (where allowed) gets through silent mode and Focus. The joint launch waits on this bar being met by the product app, not only the test app. Plan: `docs/ios/IPHONE-ENGINE-TEST-PLAN.md` (approved 27 Nov 2026).
 - **Questions to answer:** what AlarmKit allows for repeated nags; how to stay within the 64-notification limit (for example rolling re-scheduling); whether Critical Alerts is needed and whether Apple is likely to grant it (apply early: it has the longest lead time); how the Loud and Alarm levels map to iOS; what can be shared from the Spec 9 core.
 - **Shape:** a throwaway test app, not product code; time-boxed (suggest two weeks); result written up as a short report with a recommendation on the iPhone build approach.
-- **Needs:** an Apple Developer account and a test iPhone. **Approved by Tim, 27 Nov 2026.**
-- **When:** soon after PR #8, in parallel with Spec 9.
+- **Needs:** the Apple Developer Program membership and an iPhone tester, as above. The engine test itself was **approved by Tim, 27 Nov 2026.**
+- **When:** in parallel with the remaining Android work, so the iPhone product app can follow without holding the joint launch to a second, later window.
 
 ## 9B. Architecture: local-first with a thin cloud (decided by Tim, 27 Nov 2026)
 
 The original "no server" design was right for a pure reminder app. With the cloud agent API at launch, an iPhone app, and subscriptions across two stores, Do now needs a small cloud. It does **not** become cloud-first.
 
 - **The phone stays the authority** for every reminder and alarm. Do works fully with no network and no account. If the cloud is down, nothing stops nagging.
-- **A thin cloud ("Do Cloud")** with four jobs: receive assistant requests and push them to the phone; relay the phone's events back to the assistant; verify purchases with Google Play (and later the App Store), which also fixes the resubscribe gap found in Spec 10's QA; and, later, optional sync between devices.
-- **No account by default.** A device gets an anonymous identity only when it first uses a cloud feature. An account (Sign in with Google or Apple) is only for using two devices or carrying a subscription across Android and iPhone, later.
+- **A thin cloud ("Do Cloud")** with four jobs: receive assistant requests and push them to the phone; relay the phone's events back to the assistant; verify purchases with Google Play and the App Store, which also fixes the resubscribe gap found in Spec 10's QA; and optional sync between devices (sync is listed here as a cloud job, not as a decided v1 scope item; see `docs/roadmap/v1.md`).
+- **No account by default.** A device gets an anonymous identity only when it first uses a cloud feature. An account (Sign in with Google or Apple) would only be for using two devices or carrying a subscription across Android and iPhone. That account model is not decided as a v1 scope item in this update.
 - **Store the minimum:** assistant requests until processed, events for assistant-created reminders for 30 days, nothing else. Unpairing an assistant deletes its data. Future sync can be end-to-end encrypted.
 - **Hosting: Firebase recommended** (push for Android and iPhone, anonymous and Google/Apple sign-in, Cloud Functions and Firestore in one place). Cloudflare is the cheaper, less locked-in alternative. The phone talks to the cloud through one small interface so the host can be swapped. Firebase's Cloud Functions need the pay-as-you-go plan; free users' load is bounded by the 5-reminder cap.
 - **Build without an account first:** Spec 13 is built and tested against the Firebase Emulator Suite. Tim creates the real Firebase project (his account, his go-ahead) only when it is time to deploy.
@@ -242,7 +242,8 @@ The phone side needs no redesign: Spec 9's stable ids, versions, soft delete, ev
 
 **Decided by Tim, 27 Nov 2026:**
 
-- Launch plan: Android first, iPhone close behind (9A).
+- Launch plan: Android first, iPhone close behind (9A). **Superseded 5 Dec 2026.**
+- **Launch plan: the iPhone app is in v1; Google Play and the App Store launch together (9A, decided by Tim, 5 Dec 2026).** Build Android first, then iPhone; launch only once iPhone passes the same reliability bar. Needs an Apple Developer Program membership (Tim's go-ahead, not created) and an iPhone tester.
 - Name: keep "Do".
 - Repo: stays public until launch; making it private (or removing the Due material) is a pre go-live action.
 - Spec 9 (data foundation): approved as the next build after PR #8.
@@ -261,6 +262,8 @@ The phone side needs no redesign: Spec 9's stable ids, versions, soft delete, ev
 
 1. Creating the Firebase project for Do Cloud (Tim, before deploy; not needed to build).
 2. Applying for Google's AppFunctions early access (Tim, with a Google developer account).
+3. Apple Developer Program enrolment (Tim's go-ahead required; 99 USD per membership year; not created).
+4. An iPhone tester (Tim is on Android; not arranged).
 
 ## Sources (competitor scan, 27 Nov 2026)
 

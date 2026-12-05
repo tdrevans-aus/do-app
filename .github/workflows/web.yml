@@ -1,0 +1,64 @@
+name: Website
+
+# Runs the website's checks (everything under web/) on pull requests and on main, so a
+# website change shows a tick or a cross. The app's own checks are in ci.yml.
+# Actions are pinned to commit SHAs (the version is in the comment).
+
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - ".github/workflows/web.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Internal links
+        run: npm run check-links
+
+      - name: Install the browser for the browser tests
+        run: |
+          npm install -g playwright@1.49.1
+          npx -y playwright@1.49.1 install --with-deps chromium
+
+      - name: Browser tests (landing page)
+        run: node --test test/landing.e2e.js
+
+      - name: Browser tests (QA)
+        run: node --test test/qa-browser.e2e.js
+
+      - name: Browser checks (e2e)
+        run: npm run e2e

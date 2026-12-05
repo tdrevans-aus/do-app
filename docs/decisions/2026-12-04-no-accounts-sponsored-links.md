@@ -2,7 +2,7 @@
 
 **Date:** 4 Dec 2026 (AWST, Australia/Perth)
 **Decided by:** Tim Evans
-**Status:** Decided. The website follows it in PR #32. The app, the Play listing and the privacy draft still need the changes under "What this changes".
+**Status:** Decided 4 Dec 2026. The no-accounts, no-list-database, no display ads, and no "no ads" promise points still stand. On 5 Dec 2026 Tim put sponsored links in v1; that supersedes the "later, not v1" line below. See `2026-12-05-sponsored-links-app-and-play.md`. The website follows the 4 Dec wording in PR #32. The app, the Play listing and the privacy draft follow-up is in that 5 Dec note.
 
 This confirms and sharpens two parts of the 27 Nov pricing decision (`2026-11-27-pricing-and-tiers.md`): item 1 (no display ads) and item 10 (sponsors, affiliate and "Book it" links).
 
@@ -32,6 +32,6 @@ Tim also asked whether Do needs user accounts, or a database of people's lists, 
 
 ## Still open
 
-- **When sponsored links ship.** Item 10 of the 27 Nov decision says "later, not v1". Tim hasn't changed that, so it stands.
+- **When sponsored links ship.** Item 10 of the 27 Nov decision said "later, not v1" on 4 Dec. **Changed 5 Dec 2026:** the links are in v1. See `2026-12-05-sponsored-links-app-and-play.md`.
 - **Local services and location.** Item 10 said links come "after there is an audience in one region", but location was dropped on 2 Dec. Local "Book it" links (a pest control company near you) need at least a ZIP code. Options: ask for it only when someone taps "Book it", or start with national sponsors and affiliates that need no location.
 - **What "hide sponsored links" looks like** for Do Unlimited users, and whether the website shows sponsored links too.
