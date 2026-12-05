@@ -34,8 +34,10 @@ EXPANSION_TOPICS = ROOT / "docs" / "catalogue" / "sysd-expansion-topics.json"
 # Spec 17: schema 3 (every, choices, recommendNote, topic sources; no local rules or
 # regions). Catalogue version 4 adds the SYSD v3 expansion items, paidService and
 # serviceType, and turns the live flu item into a general vaccines reminder.
-SCHEMA = 3
-CATALOGUE_VERSION = 4
+# Spec 11b: schema 4 adds one-off date jobs (`oneOff`, `remindDaysBefore`); catalogue
+# version 5 makes the rental inspection one.
+SCHEMA = 4
+CATALOGUE_VERSION = 5
 
 # The starter file uses today's stored names; the asset uses Do's names.
 ALERT_NAMES = {"STANDARD": "NORMAL", "CRITICAL": "LOUD", "PROMINENT": "ALARM"}
@@ -80,7 +82,6 @@ FREQUENCY = {
     "home-leak-check": ("6months", ["3months", "6months", "year"], None),
     "home-water-meter-test": ("6months", ["3months", "6months", "year"], None),
     "renter-report-problems": ("year", ["3months", "6months", "year"], None),
-    "renter-inspection-prep": ("3months", ["3months", "6months", "year"], None),
     "renter-lease-end-check": ("year", ["6months", "year", "2years"], None),
     "renter-contents-insurance": ("year", ["6months", "year", "2years"], None),
     "renter-repairs-list": ("3months", ["month", "3months", "6months"], None),
@@ -150,17 +151,17 @@ AREAS = {
 # hot-water, contents-insurance). Topic ids are not stored anywhere.
 TOPICS = {
     "smoke-alarms": ("Smoke alarms", ["home-smoke-alarm-test", "home-smoke-alarm-expiry"]),
-    "safety-switches": ("Electrical safety switches (RCD/GFCI)", ["home-safety-switch-test"]),
+    "safety-switches": ("GFCI and safety switches", ["home-safety-switch-test"]),
     "roof-gutters": ("Roof and gutters", ["home-gutters-clean", "home-roof-check"]),
     "air-conditioning": ("Air conditioning", ["home-aircon-filter-clean", "home-aircon-service"]),
     "water-leaks": ("Water leaks", ["home-leak-check", "home-water-meter-test"]),
-    "water-heater": ("Water heater (hot water system)", ["home-hot-water-check"]),
+    "water-heater": ("Water heater", ["home-hot-water-check"]),
     "termites": ("Termites", ["home-termite-inspection"]),
     "clothes-dryer": ("Clothes dryer", ["home-dryer-vent-clean"]),
     "rental-inspections": ("Inspections and condition", ["renter-inspection-prep", "renter-condition-photos"]),
     "rental-repairs": ("Repairs", ["renter-report-problems", "renter-repairs-list"]),
     "lease": ("Your lease", ["renter-lease-end-check"]),
-    "renters-insurance": ("Renters (contents) insurance", ["renter-contents-insurance"]),
+    "renters-insurance": ("Renters insurance", ["renter-contents-insurance"]),
     "car-registration": ("Car registration", ["car-rego-renewal"]),
     "car-service": ("Car service", ["car-service"]),
     "tires": ("Tires", ["car-tyre-pressure", "car-tyre-rotation"]),
@@ -415,7 +416,8 @@ SPEC17_CHANGED = {
 
 
 # 3 Dec 2026 (Tim): global phrasing where a US-only term would not be understood
-# elsewhere, for example GFCI → "electrical safety switches (RCD/GFCI)".
+# elsewhere. 4 Dec 2026: those parentheticals (RCD, mould, reticulation, and the
+# like) came off titles and other customer-facing text; keywords still keep them.
 GLOBAL_NAMES_CHANGED = {
     "home-safety-switch-test",
     "home-hot-water-check",
@@ -431,17 +433,65 @@ SYSD_V3_CHANGED = {
     "health-flu-vaccine",
 }
 
+# Spec 11b (Tim, 3 Dec 2026): the rental inspection becomes a one-off date job.
+SPEC11B_CHANGED = {
+    "renter-inspection-prep",
+}
+
+# 4 Dec 2026: drop Australian/British terms from titles, why text and topic names
+# (plain US/global wording). Item ids stay the same.
+US_PLAIN_CHANGED = {
+    "home-safety-switch-test",
+    "home-hot-water-check",
+    "home-leak-check",
+    "home-water-meter-test",
+    "renter-contents-insurance",
+    "health-eye-test",
+    "health-prescriptions-check",
+    "money-super-check",
+    "home-bore-pump",
+    "home-downpipes",
+    "home-mould-check",
+    "home-retic-battery",
+    "home-retic-service",
+    "home-irrigation-winterize",
+    "renter-contents-sum",
+    "kids-holiday-care",
+    "money-contents-sum",
+    "money-loan-review",
+    "money-salary-sacrifice",
+    "money-retirement-beneficiaries",
+}
+
 
 def item_version(item_id):
     before = 3 if item_id in VERSION_3 else 2 if item_id in VERSION_2 else 1
     v = before + 1 if item_id in SPEC17_CHANGED else before
     v = v + 1 if item_id in GLOBAL_NAMES_CHANGED else v
-    return v + 1 if item_id in SYSD_V3_CHANGED else v
+    v = v + 1 if item_id in SYSD_V3_CHANGED else v
+    v = v + 1 if item_id in SPEC11B_CHANGED else v
+    return v + 1 if item_id in US_PLAIN_CHANGED else v
+
+
+def check_one_off(item):
+    """Spec 11b section E: a one-off has a date, no repeat and no frequency fields."""
+    item_id = item["id"]
+    if not item.get("needsDate"):
+        sys.exit(f"{item_id}: a one-off needs needsDate")
+    for key in ("every", "choices", "interval", "recommendNote"):
+        if key in item:
+            sys.exit(f"{item_id}: a one-off has no {key}")
+    if item_id in FREQUENCY:
+        sys.exit(f"{item_id}: a one-off is in FREQUENCY")
+    days_before = item.get("remindDaysBefore", 0)
+    if not isinstance(days_before, int) or isinstance(days_before, bool) or not 0 <= days_before <= 365:
+        sys.exit(f"{item_id}: bad remindDaysBefore {days_before!r}")
+    return days_before
 
 
 # Spec 15: shared words must be true anywhere. These never appear in a title, why,
 # recommendNote, topic name or source label (whole words; the short forms are
-# case-sensitive). Spec 17: "super" is allowed in "(401(k), pension or super)".
+# case-sensitive). Keywords may still use these as search aliases (they are never shown).
 BANNED_WORDS = [
     "rego", "medicare", "centrelink", "superannuation", "bushfire", "bond", "lodge",
     "council", "logbook", "australia", "australian", "your state", "state's",
@@ -452,8 +502,14 @@ BANNED_WORDS = [
     "tyre", "tyres", "colour", "colours", "licence", "licences", "storey", "storeys", "windscreen",
     "torch", "immunisation", "immunisations", "enrolment", "organise", "organised", "air-con", "aircon",
     "check-up", "check-ups",
+    # 4 Dec 2026: leftover Australian/British terms also stay out of customer-facing text.
+    "mould", "reticulation", "downpipe", "downpipes", "super", "sum insured", "sums insured",
+    "home loan", "sight test",
+    # 5 Dec 2026: cross-reference notes name the other job plainly; "already in Do" and
+    # "Do already has" read like internal notes on the website and in the app.
+    "already in do", "do already has",
 ]
-BANNED_EXACT = ["ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT"]
+BANNED_EXACT = ["ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT", "RCD", "RCDs"]
 # Spec 17: never print an emergency number; say "call emergency services".
 EMERGENCY_NUMBER = re.compile(r"(?<![\d$,.])(911|000|999|112|111|triple zero)(?![\d,])", re.IGNORECASE)
 # Spec 17: no "Using WA rules" style line anywhere.
@@ -462,7 +518,8 @@ USING_RULES = re.compile(r"\busing\b.*\brules\b", re.IGNORECASE)
 
 # Organisation names in source labels may use their own words ("Parasite Council"), so
 # labels are checked only for these, emergency numbers and "Using ... rules".
-LABEL_BANNED = ["rego", "tyre", "tyres", "colour", "colours", "licence", "licences"]
+LABEL_BANNED = ["rego", "tyre", "tyres", "colour", "colours", "licence", "licences",
+                "mould", "reticulation", "downpipe", "downpipes"]
 
 
 def banned_in(text, words=None):
@@ -847,7 +904,7 @@ def convert(starter, frequencies):
         topic_of[item["id"]] = tid
 
     def check_table(name, table, field):
-        needed = {item["id"] for item in starter if field not in item}
+        needed = {item["id"] for item in starter if field not in item and not (field == "every" and item.get("oneOff"))}
         missing = needed - set(table)
         extra = set(table) - known
         if missing or extra:
@@ -891,7 +948,8 @@ def convert(starter, frequencies):
         hits = banned_in(topic_name[topic_id])
         if hits:
             sys.exit(f"topic {topic_id}: name has {hits}")
-    versioned = VERSION_2 | VERSION_3 | NEW_IN_V2 | SPEC17_CHANGED | GLOBAL_NAMES_CHANGED | SYSD_V3_CHANGED
+    versioned = (VERSION_2 | VERSION_3 | NEW_IN_V2 | SPEC17_CHANGED | GLOBAL_NAMES_CHANGED | SYSD_V3_CHANGED
+                 | SPEC11B_CHANGED | US_PLAIN_CHANGED)
     for item_id in versioned:
         if item_id not in known:
             sys.exit(f"unknown version entry {item_id}")
@@ -901,7 +959,14 @@ def convert(starter, frequencies):
         for key in ("regions", "rulesVary", "localRules", "hiddenIn", "interval"):
             if key in item:
                 sys.exit(f"{item_id}: the starter still has {key} (Spec 17 removed it)")
-        every, choices, note = frequency_for(item, frequencies)
+        one_off = bool(item.get("oneOff", False))
+        if one_off:
+            days_before = check_one_off(item)
+            every, choices, note = None, None, None
+        else:
+            if "remindDaysBefore" in item:
+                sys.exit(f"{item_id}: remindDaysBefore is only for one-offs")
+            every, choices, note = frequency_for(item, frequencies)
         hits = banned_in(item["title"]) + banned_in(item["why"]) + (banned_in(note) if note else [])
         if hits:
             sys.exit(f"{item_id}: text has {hits}")
@@ -917,7 +982,6 @@ def convert(starter, frequencies):
         if not paid and item.get("serviceType"):
             sys.exit(f"{item_id}: serviceType set but paidService is false")
         topic_id = topic_of[item_id]
-        _, n, unit = frequencies[every]
         if "preTick" in item:
             pre_tick = bool(item["preTick"])
         else:
@@ -926,6 +990,13 @@ def convert(starter, frequencies):
             needs_date = bool(item["needsDate"])
         else:
             needs_date = item_id in NEEDS_DATE
+        if one_off:
+            # Spec 11b: no every, choices or interval; due remindDaysBefore days before the date.
+            repeat = {"oneOff": True, "remindDaysBefore": days_before}
+        else:
+            # Spec 17: the default frequency key and its choices; interval spells out `every`.
+            _, n, unit = frequencies[every]
+            repeat = {"every": every, "choices": choices, "interval": {"every": n, "unit": unit}}
         out = {
             "id": item_id,
             "version": item_version(item_id),
@@ -934,10 +1005,7 @@ def convert(starter, frequencies):
             "topic": {"id": topic_id, "name": topic_name[topic_id]},
             "title": item["title"],
             "why": item["why"],
-            # Spec 17: the default frequency key and its choices; interval spells out `every`.
-            "every": every,
-            "choices": choices,
-            "interval": {"every": n, "unit": unit},
+            **repeat,
             "repeatFrom": item["repeatFrom"],
             "suggestedMonth": item["suggestedMonth"],
             "suggestedTime": item["suggestedTime"],

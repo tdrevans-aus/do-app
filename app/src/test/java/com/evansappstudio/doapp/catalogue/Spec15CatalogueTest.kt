@@ -55,8 +55,9 @@ class Spec15CatalogueTest {
         val parse = CatalogueParser.parse(bundledText())
         assertEquals(emptyList<String>(), parse.skipped)
         // Spec 17: schema 3.
-        assertEquals(3, parse.catalogue.schema)
-        assertEquals(4, parse.catalogue.catalogueVersion)
+        // Spec 11b: schema 4, catalogue version 5 (the rental inspection is a one-off).
+        assertEquals(4, parse.catalogue.schema)
+        assertEquals(5, parse.catalogue.catalogueVersion)
         val ids = parse.catalogue.items.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
         assertTrue("a v1 id went missing: ${v1Ids - ids.toSet()}", ids.containsAll(v1Ids))
@@ -86,9 +87,9 @@ class Spec15CatalogueTest {
         listOf("renter-report-problems", "health-dentist", "pets-vet-check").forEach {
             assertEquals(it, 2, catalogue.item(it)!!.version)
         }
-        // 3 Dec 2026: global phrasing pass bumped these again.
+        // 4 Dec 2026: the US/global wording pass bumped these again.
         listOf("home-leak-check", "home-water-meter-test").forEach {
-            assertEquals(it, 3, catalogue.item(it)!!.version)
+            assertEquals(it, 4, catalogue.item(it)!!.version)
         }
         // Unchanged jobs stay at version 1.
         listOf("digital-phone-backup", "digital-update-devices", "money-subscriptions-review").forEach {
@@ -120,7 +121,7 @@ class Spec15CatalogueTest {
         catalogue.items.forEach { item -> assertEquals(item.id, item.why, CatalogueFilter.localise(item).why) }
         // Neutral words in shared text.
         assertEquals("Renew the car registration", catalogue.item("car-rego-renewal")!!.title)
-        assertTrue(catalogue.item("home-safety-switch-test")!!.why.contains("electrical safety switch (RCD or GFCI)"))
+        assertTrue(catalogue.item("home-safety-switch-test")!!.why.contains("GFCI or safety switch"))
     }
 
     // ---- AT-3: localRules keys are valid -------------------------------------------------------
@@ -287,13 +288,13 @@ class Spec15CatalogueTest {
         assertEquals(RepeatFrom.COMPLETION, leak.repeatFrom)
         assertEquals(listOf("home"), leak.areas)
         assertEquals(listOf("*"), leak.regions)
-        listOf("sinks", "toilets", "faucets (taps)", "water heater", "damp", "stains", "musty").forEach { assertTrue(it, leak.why.contains(it)) }
+        listOf("sinks", "toilets", "faucets", "water heater", "moisture", "stains", "musty").forEach { assertTrue(it, leak.why.contains(it)) }
 
         val meter = catalogue.item("home-water-meter-test")!!
         assertEquals("Do a water meter leak test", meter.title)
         assertEquals("water-leaks", meter.topic.id)
         assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), meter.interval)
-        listOf("faucet (tap)", "meter", "an hour").forEach { assertTrue(it, meter.why.contains(it)) }
+        listOf("faucet", "meter", "an hour").forEach { assertTrue(it, meter.why.contains(it)) }
 
         val report = catalogue.item("renter-report-problems")!!
         assertEquals("Report leaks, roof or gutter problems to your landlord or property manager", report.title)
@@ -465,19 +466,19 @@ class Spec15CatalogueTest {
     companion object {
         /** Words that frame a job as Australian. Whole words; the short forms are case-sensitive. */
         val BANNED_WORDS = listOf(
-            // Spec 17: "super" is allowed in "(401(k), pension or super)", as in the converter.
             "rego", "medicare", "centrelink", "superannuation", "bushfire", "bond", "lodge",
             "council", "logbook", "australia", "australian", "your state", "state's",
             "new south wales", "victoria", "victorian", "queensland", "western australia", "south australia",
             "tasmania", "tasmanian", "northern territory", "australian capital territory",
-            // After QA: regional terms with a neutral word available.
-            // "tyre" is a spelling difference, like licence and storey, so it is allowed (Tim, 1 Dec 2026).
             "child health nurse", "trustee service",
             // Spec 17: customer-facing text is US English (Tim, 2 Dec 2026), so these are banned too.
             "tyre", "tyres", "colour", "colours", "licence", "licences", "storey", "storeys", "windscreen", "torch",
             "immunisation", "immunisations", "enrolment", "organise", "organised", "air-con", "aircon", "check-up", "check-ups",
+            // 4 Dec 2026: leftover Australian/British terms also stay out of customer-facing text.
+            "mould", "reticulation", "downpipe", "downpipes", "super", "sum insured", "sums insured",
+            "home loan", "sight test",
         )
-        val BANNED_EXACT = listOf("ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT")
+        val BANNED_EXACT = listOf("ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT", "RCD", "RCDs")
 
         fun banned(text: String): List<String> {
             val lower = text.lowercase()

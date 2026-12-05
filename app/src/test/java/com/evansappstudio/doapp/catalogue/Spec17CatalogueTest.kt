@@ -33,8 +33,8 @@ class Spec17CatalogueTest {
 
     @Test
     fun everyItemHasADefaultAndThreeToFiveChoicesMostOftenFirst() {
-        assertEquals(3, catalogue.schema)
-        catalogue.items.forEach { item ->
+        assertEquals(4, catalogue.schema) // Spec 11b: schema 4; one-offs have no frequency.
+        catalogue.items.filter { !it.oneOff }.forEach { item ->
             val every = item.every!!
             assertTrue(item.id, every in item.choices)
             assertTrue(item.id, item.choices.size in 3..5)
@@ -106,14 +106,22 @@ class Spec17CatalogueTest {
     @Test
     fun customerTextIsUsEnglish() {
         // Spec 17 AT-6: a check fails if "tyre", "colour" or "rego" appears in customer-facing text.
-        val words = listOf("tyre", "tyres", "colour", "colours", "rego", "licence", "storey", "check-up", "immunisation")
+        val words = listOf(
+            "tyre", "tyres", "colour", "colours", "rego", "licence", "storey", "check-up", "immunisation",
+            "mould", "reticulation", "downpipe", "downpipes", "super", "sum insured", "sums insured",
+            "home loan", "sight test",
+        )
         catalogue.items.forEach { item ->
             val text = (listOf(item.title, item.why, item.topic.name) + listOfNotNull(item.recommendNote)).joinToString(" ").lowercase()
             words.forEach { w -> assertFalse("${item.id}: $w", Regex("(?<![a-z])" + Regex.escape(w) + "(?![a-z])").containsMatchIn(text)) }
+            assertFalse("${item.id}: RCD", Regex("(?<![A-Za-z])RCD(?![A-Za-z])").containsMatchIn(item.title + " " + item.why + " " + item.topic.name))
         }
         assertEquals("Check the tire pressures", catalogue.item("car-tyre-pressure")!!.title)
         assertEquals("Check your driver's license expiration date", catalogue.item("money-drivers-licence")!!.title)
-        assertTrue(catalogue.item("money-super-check")!!.why.contains("(401(k), pension or super)"))
+        assertTrue(catalogue.item("money-super-check")!!.why.contains("(401(k) or pension)"))
+        assertEquals("Test GFCI and safety switches", catalogue.item("home-safety-switch-test")!!.title)
+        assertEquals("Check for mold and moisture", catalogue.item("home-mould-check")!!.title)
+        assertEquals("Clear storm drains and downspouts", catalogue.item("home-downpipes")!!.title)
         assertTrue(catalogue.item("home-termite-inspection")!!.why.contains("if termites are a risk where you live"))
     }
 

@@ -69,8 +69,8 @@ class Spec11QaTest {
     fun assetParsesCleanlyWithEveryStarterItem() {
         val parse = CatalogueParser.parse(bundledText())
         assertEquals(emptyList<String>(), parse.skipped)
-        assertEquals(3, parse.catalogue.schema)
-        assertEquals(4, parse.catalogue.catalogueVersion)
+        assertEquals(4, parse.catalogue.schema) // Spec 11b
+        assertEquals(5, parse.catalogue.catalogueVersion) // Spec 11b
         val ids = parse.catalogue.items.map { it.id }
         // Tim, 28 Nov 2026: renter-smoke-alarm-test merged into home-smoke-alarm-test (57 items). Spec 15: three new jobs (60). v3: 90 expansion items (150).
         assertEquals(150, ids.size)
@@ -131,10 +131,10 @@ class Spec11QaTest {
                 "pets-council-registration", "money-insurance-renewals", "money-health-insurance-review",
                 "pets-insurance", "digital-domain",
             ),
-            catalogue.items.filter { it.needsDate }.map { it.id }.toSet(),
+            catalogue.items.filter { it.needsDate && !it.oneOff }.map { it.id }.toSet(),
         )
-        // needsDate items are yearly fixed-date renewals with no national month.
-        catalogue.items.filter { it.needsDate }.forEach {
+        // needsDate items are yearly fixed-date renewals with no national month (Spec 11b: one-offs aside).
+        catalogue.items.filter { it.needsDate && !it.oneOff }.forEach {
             assertEquals(it.id, RepeatFrom.DUE_DATE, it.repeatFrom)
             assertNull(it.id, it.suggestedMonth)
         }

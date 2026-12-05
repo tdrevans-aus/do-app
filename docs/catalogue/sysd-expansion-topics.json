@@ -110,7 +110,7 @@
         "url": "https://www.energystar.gov/saveathome/heating-cooling/maintenance-checklist"
       }
     ],
-    "sourcesNote": "ENERGY STAR also recommends a cooling-system check in spring. Do already has Book an air conditioner service.",
+    "sourcesNote": "ENERGY STAR also recommends a cooling-system check in spring. For that, add \"Book an air conditioner service\" from the Air conditioning topic.",
     "sourcesChecked": "2026-12-03"
   },
   {
@@ -121,7 +121,7 @@
   },
   {
     "id": "mold-damp",
-    "name": "Mold and damp",
+    "name": "Mold and moisture",
     "sources": [],
     "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
   },
@@ -199,7 +199,7 @@
   },
   {
     "id": "renter-sums-insured",
-    "name": "Renters sums insured",
+    "name": "Renters coverage",
     "sources": [],
     "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
   },
@@ -383,7 +383,7 @@
   },
   {
     "id": "insurance-cover",
-    "name": "Sums insured",
+    "name": "Coverage amounts",
     "sources": [],
     "sourcesNote": "This interval is a common practice suggestion, not a cited standard."
   },

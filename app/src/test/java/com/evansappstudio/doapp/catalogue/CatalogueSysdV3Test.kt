@@ -14,8 +14,9 @@ class CatalogueSysdV3Test {
     fun bundledCatalogueHasTheV3CountsAndVersion() {
         val parse = CatalogueParser.parse(bundledText())
         assertEquals(emptyList<String>(), parse.skipped)
-        assertEquals(3, parse.catalogue.schema)
-        assertEquals(4, parse.catalogue.catalogueVersion)
+        // Spec 11b: schema 4, catalogue version 5 (the rental inspection is a one-off).
+        assertEquals(4, parse.catalogue.schema)
+        assertEquals(5, parse.catalogue.catalogueVersion)
         assertEquals(150, parse.catalogue.items.size)
         assertEquals(92, parse.catalogue.topicSources.size)
         assertEquals(setOf(60), parse.catalogue.retiredOrdinals)
@@ -79,7 +80,7 @@ class CatalogueSysdV3Test {
         assertEquals("adult-vaccines", flu.topic.id)
         assertNull(flu.suggestedMonth)
         assertFalse(flu.paidService)
-        assertEquals("Service the well or bore pump", catalogue.item("home-bore-pump")!!.title)
+        assertEquals("Service the well pump", catalogue.item("home-bore-pump")!!.title)
         assertNull(catalogue.item("money-offset"))
         assertNull(catalogue.item("home-appliance-service"))
         assertNull(catalogue.item("health-covid-vaccine"))

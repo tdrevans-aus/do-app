@@ -237,10 +237,13 @@ fun TopicSourcesLine(sources: TopicSources?, open: Boolean, onToggle: () -> Unit
     }
 }
 
-/** The date a `needsDate` item is due. [onPicked] gets null on cancel. */
+/**
+ * The date a `needsDate` item is due, or for a one-off (Spec 11b) the date of the event it
+ * reminds you about. [onPicked] gets null on cancel.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NeedsDateDialog(initial: LocalDate?, onPicked: (LocalDate?) -> Unit) {
+fun NeedsDateDialog(initial: LocalDate?, oneOff: Boolean = false, onPicked: (LocalDate?) -> Unit) {
     val today = LocalDate.now()
     val start = (initial?.takeIf { !it.isBefore(today) } ?: today.plusDays(1)).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     // A past date would start nagging at once, so the picker offers today onwards.
@@ -267,7 +270,7 @@ fun NeedsDateDialog(initial: LocalDate?, onPicked: (LocalDate?) -> Unit) {
     ) {
         DatePicker(
             state = state,
-            title = { Text(stringResource(R.string.sysd_pick_date_title), modifier = Modifier.padding(start = 24.dp, top = 16.dp)) },
+            title = { Text(stringResource(if (oneOff) R.string.sysd_pick_event_date_title else R.string.sysd_pick_date_title), modifier = Modifier.padding(start = 24.dp, top = 16.dp)) },
         )
     }
 }
@@ -393,7 +396,7 @@ fun DateQueueHost(queue: DateQueue, onPicked: (LocalItem, LocalDate, CardKind?) 
     if (queue.paused) return
     val ask = queue.pending.firstOrNull() ?: return
     androidx.compose.runtime.key(ask.item.id) {
-        NeedsDateDialog(null) { picked ->
+        NeedsDateDialog(null, oneOff = ask.item.item.oneOff) { picked ->
             queue.answered()
             if (picked != null) onPicked(ask.item, picked, ask.kind)
         }
@@ -593,7 +596,7 @@ private fun PicksContent(
     }
     askDateFor?.let { item ->
         androidx.compose.runtime.key(item.id) {
-            NeedsDateDialog(dates[item.id]) { picked ->
+            NeedsDateDialog(dates[item.id], oneOff = item.item.oneOff) { picked ->
                 askQueue = queueOf(askQueue).filter { it != item.id }.joinToString(",")
                 if (picked != null) {
                     dates[item.id] = picked
@@ -721,7 +724,16 @@ internal fun PickRow(
             Column(modifier = Modifier.padding(start = 56.dp, end = 16.dp)) {
                 if (item.item.needsDate && date != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.sysd_due_on, dateFormat.format(date)), style = MaterialTheme.typography.bodySmall)
+                        // Spec 11b: a one-off names the event's date and when the reminder comes.
+                        val dateText = if (item.item.oneOff) {
+                            pluralStringResource(
+                                R.plurals.sysd_one_off_on, item.item.remindDaysBefore,
+                                dateFormat.format(date), item.item.remindDaysBefore,
+                            )
+                        } else {
+                            stringResource(R.string.sysd_due_on, dateFormat.format(date))
+                        }
+                        Text(dateText, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f, fill = false))
                         TextButton(onClick = onChangeDate, modifier = Modifier.heightIn(min = DoLook.MinTouch)) {
                             Text(stringResource(R.string.sysd_change_date))
                         }
@@ -860,7 +872,7 @@ private fun PickerDateQuestions(queue: String, items: List<LocalItem>, picker: P
         return
     }
     androidx.compose.runtime.key(id) {
-        NeedsDateDialog(picker.dates[id]) { picked ->
+        NeedsDateDialog(picker.dates[id], oneOff = item.item.oneOff) { picked ->
             onQueue(queueOf(queue).filter { it != id }.joinToString(","))
             if (picked != null) {
                 picker.dates[id] = picked
@@ -1178,7 +1190,7 @@ fun RelatedLine(items: List<LocalItem>, onAdd: (LocalItem, LocalDate?) -> Unit) 
         }
     }
     askDateFor?.let { item ->
-        NeedsDateDialog(null) { picked ->
+        NeedsDateDialog(null, oneOff = item.item.oneOff) { picked ->
             askDateFor = null
             if (picked != null) onAdd(item, picked)
         }

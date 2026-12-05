@@ -163,6 +163,11 @@
     <string name="sysd_due_on">Due %1$s</string>
     <string name="sysd_change_date">Change date</string>
     <string name="sysd_pick_date_title">When is it due?</string>
+    <string name="sysd_pick_event_date_title">What is the date?</string>
+    <plurals name="sysd_one_off_on">
+        <item quantity="one">On %1$s. Reminder %2$d day before.</item>
+        <item quantity="other">On %1$s. Reminder %2$d days before.</item>
+    </plurals>
     <plurals name="sysd_every_day">
         <item quantity="one">Every day</item>
         <item quantity="other">Every %1$d days</item>

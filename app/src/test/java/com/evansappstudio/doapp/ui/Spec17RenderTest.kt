@@ -128,10 +128,10 @@ class Spec17RenderTest {
                 )
             }
         }
-        val chip = "How often for Test electrical safety switches (RCD/GFCI): Every 3 months"
+        val chip = "How often for Test GFCI and safety switches: Every 3 months"
         // Spec 11b: the slider appears once the row is ticked.
         compose.onNodeWithContentDescription(chip).assertDoesNotExist()
-        compose.onNodeWithText("Test electrical safety switches (RCD/GFCI)").performClick()
+        compose.onNodeWithText("Test GFCI and safety switches").performClick()
         compose.onNodeWithContentDescription(chip).assertHeightIsAtLeast(48.dp)
         slideTo(chip, "home-safety-switch-test", "month")
         assertEquals("month", frequencies["home-safety-switch-test"])
@@ -192,5 +192,17 @@ class Spec17RenderTest {
         }
         compose.onNodeWithText("You").assertDoesNotExist()
         compose.onAllNodesWithText("Catalog").assertCountEquals(1)
+    }
+
+    // Spec 11b AT-4: a ticked one-off shows its date and when the reminder comes, and no slider.
+    @Test
+    fun at4TheRentalInspectionOneOffShowsADateAndNoSlider() {
+        val rental = CatalogueFilter.localise(catalogue.item("renter-inspection-prep")!!)
+        compose.setContent {
+            PickRow(rental, ticked = true, date = LocalDate.of(2026, 12, 14), onToggle = {}, onChangeDate = {})
+        }
+        compose.onNodeWithText("On 14 Dec 2026. Reminder 2 days before.").assertExists()
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertDoesNotExist()
+        compose.onNodeWithText("Every", substring = true).assertDoesNotExist()
     }
 }

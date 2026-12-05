@@ -238,7 +238,7 @@ private fun ConfirmList(
     }
     askDateFor?.let { item ->
         androidx.compose.runtime.key(item.id) {
-            NeedsDateDialog(dates[item.id]) { picked ->
+            NeedsDateDialog(dates[item.id], oneOff = item.item.oneOff) { picked ->
                 askQueue = queueOf(askQueue).filter { it != item.id }.joinToString(",")
                 if (picked != null) {
                     dates[item.id] = picked
