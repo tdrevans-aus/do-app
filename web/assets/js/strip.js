@@ -1,6 +1,6 @@
 // The home page strip of every catalogue job (landing redesign). It drifts slowly sideways.
-// Visitors can pause it with the button, and it stops by itself while they point at it,
-// touch it, scroll it with a wheel or keys, or tab into it. With reduced motion it never moves; it is still a
+// It stops while visitors point at it, touch it, scroll it with a wheel or keys, or tab into
+// it (no pause button: Tim, 5 Dec 2026). With reduced motion it never moves; it is still a
 // plain list you can scroll. Without JavaScript it is the same scrollable list.
 
 const SPEED = 28; // pixels a second
@@ -10,8 +10,7 @@ export function initStrip(root = document) {
   const strip = root.querySelector('[data-strip]');
   const track = root.querySelector('[data-strip-track]');
   const list = root.querySelector('[data-strip-list]');
-  const toggle = root.querySelector('[data-strip-toggle]');
-  if (!strip || !track || !list || !toggle) return null;
+  if (!strip || !track || !list) return null;
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) return { moving: () => false };
 
@@ -23,19 +22,9 @@ export function initStrip(root = document) {
   track.appendChild(copy);
   strip.classList.add('strip-moving');
 
-  const state = { paused: false, hover: false, focus: false, offscreen: false, touchedAt: 0 };
+  const state = { hover: false, focus: false, offscreen: false, touchedAt: 0 };
   let pos = strip.scrollLeft;
   let last = 0;
-
-  toggle.hidden = false;
-  // A small round icon button (pause bars, or a play triangle once paused).
-  const label = () => {
-    toggle.classList.toggle('is-paused', state.paused);
-    toggle.setAttribute('aria-pressed', String(state.paused));
-    toggle.setAttribute('aria-label', state.paused ? 'Start the moving list' : 'Pause the moving list');
-  };
-  label();
-  toggle.addEventListener('click', () => { state.paused = !state.paused; label(); });
 
   strip.addEventListener('pointerenter', () => { state.hover = true; });
   strip.addEventListener('pointerleave', () => { state.hover = false; });
@@ -47,7 +36,7 @@ export function initStrip(root = document) {
     new IntersectionObserver((entries) => { state.offscreen = !entries[0].isIntersecting; }).observe(strip);
   }
 
-  const moving = () => !state.paused && !state.hover && !state.focus && !state.offscreen
+  const moving = () => !state.hover && !state.focus && !state.offscreen
     && !document.hidden && Date.now() - state.touchedAt > RESUME_AFTER;
 
   function frame(t) {

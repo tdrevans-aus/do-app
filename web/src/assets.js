@@ -6,6 +6,11 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+// The package exports only its main file (dist/qrcode.js), so find its folder from that.
+const QR_DIST = path.dirname(require.resolve('qrcode-generator'));
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -22,6 +27,8 @@ export function fingerprintedFiles() {
     ['site.css', path.join(WEB, 'assets/site.css')],
     ...files(path.join(WEB, 'assets/js')).map((f) => ['js/' + path.relative(path.join(WEB, 'assets/js'), f).split(path.sep).join('/'), f]),
     ...files(path.join(WEB, 'src/lib')).map((f) => ['js/lib/' + path.relative(path.join(WEB, 'src/lib'), f).split(path.sep).join('/'), f]),
+    // The QR code encoder (qrcode-generator, MIT), unmodified; its licence is in its header.
+    ['js/vendor/qrcode.js', path.join(QR_DIST, 'qrcode.mjs')],
     // The official store badges, unmodified (Google Play and Apple).
     ...files(path.join(WEB, 'assets/badges')).map((f) => ['badges/' + path.relative(path.join(WEB, 'assets/badges'), f).split(path.sep).join('/'), f]),
   ];

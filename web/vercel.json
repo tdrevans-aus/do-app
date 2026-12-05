@@ -6,6 +6,213 @@
   "outputDirectory": "dist",
   "ignoreCommand": "git diff HEAD^ HEAD --quiet -- .",
   "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/stuff-you-should-do/smoke-alarms/",
+      "destination": "/stuff-you-should-do/test-the-smoke-alarms/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/pool-safety/",
+      "destination": "/stuff-you-should-do/check-the-pool-safety-barrier/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/carbon-monoxide/",
+      "destination": "/stuff-you-should-do/test-the-carbon-monoxide-alarms/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/adult-vaccines/",
+      "destination": "/stuff-you-should-do/check-whether-you-are-due-for-any-vaccines/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/gas-appliances/",
+      "destination": "/stuff-you-should-do/book-a-furnace-or-heating-system-service/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/vet-visits/",
+      "destination": "/stuff-you-should-do/book-a-vet-checkup/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/tires/",
+      "destination": "/stuff-you-should-do/check-the-tire-pressures/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/fire-equipment/",
+      "destination": "/stuff-you-should-do/check-the-fire-extinguishers/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/backups/",
+      "destination": "/stuff-you-should-do/back-up-your-phone/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/kids-online/",
+      "destination": "/stuff-you-should-do/review-the-kids-online-accounts-and-settings/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/loans-savings/",
+      "destination": "/stuff-you-should-do/review-your-mortgage-and-interest-rate/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/pet-parasites/",
+      "destination": "/stuff-you-should-do/deworm-the-pets/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/general-pest/",
+      "destination": "/stuff-you-should-do/book-a-pest-control-treatment/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/kids-care-admin/",
+      "destination": "/stuff-you-should-do/check-childrens-passport-expiration-dates/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/updates/",
+      "destination": "/stuff-you-should-do/update-your-devices/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/heart-and-metabolic/",
+      "destination": "/stuff-you-should-do/check-your-blood-pressure/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/roof-gutters/",
+      "destination": "/stuff-you-should-do/get-the-gutters-cleaned/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/id-documents/",
+      "destination": "/stuff-you-should-do/check-your-passport-expiration-date/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/car-battery-brakes/",
+      "destination": "/stuff-you-should-do/change-the-brake-fluid/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/bills/",
+      "destination": "/stuff-you-should-do/review-your-subscriptions/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/solar/",
+      "destination": "/stuff-you-should-do/book-a-solar-system-service/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/household-appliances/",
+      "destination": "/stuff-you-should-do/deep-clean-the-dryer-lint-filter/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/air-conditioning/",
+      "destination": "/stuff-you-should-do/clean-or-replace-the-air-conditioner-filters/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/outdoor-and-structure/",
+      "destination": "/stuff-you-should-do/clear-storm-drains-and-downspouts/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/garden-irrigation/",
+      "destination": "/stuff-you-should-do/winterize-the-irrigation-system/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/car-other-service/",
+      "destination": "/stuff-you-should-do/check-for-vehicle-safety-recalls/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/water-leaks/",
+      "destination": "/stuff-you-should-do/check-for-leaks-around-the-house/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/car-checks/",
+      "destination": "/stuff-you-should-do/check-oil-coolant-and-washer-fluid/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/pet-care/",
+      "destination": "/stuff-you-should-do/check-id-tags-and-collar-details/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/pet-id/",
+      "destination": "/stuff-you-should-do/check-microchip-contact-details/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/medicines/",
+      "destination": "/stuff-you-should-do/check-the-first-aid-kit-and-medicines/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/rental-repairs/",
+      "destination": "/stuff-you-should-do/report-leaks-roof-or-gutter-problems-to-your-landlord-or-property-manager/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/school/",
+      "destination": "/stuff-you-should-do/sort-out-school-and-childcare-forms/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/rental-admin/",
+      "destination": "/stuff-you-should-do/check-rental-utilities-and-plans/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/privacy-settings/",
+      "destination": "/stuff-you-should-do/review-family-sharing-and-child-accounts/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/kids-check-ups/",
+      "destination": "/stuff-you-should-do/book-a-checkup-for-the-kids/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/accounts/",
+      "destination": "/stuff-you-should-do/check-your-passwords/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/carpet-and-windows/",
+      "destination": "/stuff-you-should-do/book-a-carpet-cleaning/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/lawn-care/",
+      "destination": "/stuff-you-should-do/book-a-lawn-care-service/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/rental-inspections/",
+      "destination": "/stuff-you-should-do/take-dated-photos-of-the-rental/",
+      "permanent": true
+    },
+    {
+      "source": "/stuff-you-should-do/insurance/",
+      "destination": "/stuff-you-should-do/review-your-health-insurance/",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/l/:code/",

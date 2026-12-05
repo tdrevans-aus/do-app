@@ -55,6 +55,16 @@ after(async () => {
 });
 
 /** A fresh context; collects page errors, CSP violations and every request URL. */
+/** Step 2 rolls areas and topics up: open the ones around a job before ticking it. */
+async function revealPick(page, id) {
+  await page.evaluate((id) => {
+    const box = document.getElementById('pick-' + id);
+    for (const b of [box.closest('.pick-group')?.querySelector('.pick-toggle'), box.closest('.pick-topic')?.querySelector('.pick-topic-toggle')]) {
+      if (b && b.getAttribute('aria-expanded') === 'false') b.click();
+    }
+  }, id);
+}
+
 async function open(opts = {}) {
   const context = await browser.newContext({ timezoneId: 'Australia/Perth', locale: 'en-AU', ...opts });
   const page = await context.newPage();
@@ -66,7 +76,8 @@ async function open(opts = {}) {
 }
 
 const AREAS = ['home', 'renting', 'car', 'kids', 'pets', 'health', 'money', 'digital'].map((a) => '/stuff-you-should-do/' + a + '/');
-const TOPICS = ['smoke-alarms', 'safety-switches', 'dentist', 'adult-vaccines', 'car-registration', 'medicines', 'bills', 'kids-check-ups', 'rental-repairs', 'tax']
+// One page per job (Tim, 5 Dec 2026): a sample of job pages, from one-job and bigger topics.
+const TOPICS = ['test-the-smoke-alarms', 'safety-switches', 'dentist', 'check-your-immunization-record', 'car-registration', 'check-your-prescription-refills', 'review-your-subscriptions', 'book-a-checkup-for-the-kids', 'send-your-repairs-list-to-your-landlord-or-property-manager', 'tax']
   .map((t) => '/stuff-you-should-do/' + t + '/');
 const OTHER = ['/', '/stuff-you-should-do/', '/stuff-you-should-do/?q=gutters', '/my-list/', '/l/082G21BD', '/l/', '/l/082G21BZ', '/suggest/', '/privacy/', '/terms/', '/no-such-page/'];
 
@@ -86,8 +97,9 @@ test('QA: no time zone brings back a region picker; every place gets the one def
 test('QA: no job is Australia-only or hidden by place (Spec 17)', async () => {
   // Was "an Australia-only job and a hidden job read correctly by region".
   const { context, page } = await open({ timezoneId: 'Europe/London', locale: 'en-GB' });
-  await page.goto(base + '/stuff-you-should-do/bills/');
+  await page.goto(base + '/stuff-you-should-do/compare-your-energy-plan/');
   assert.equal(await page.locator('[data-how="money-energy-plan-compare"]').textContent(), 'Every year');
+  await page.goto(base + '/stuff-you-should-do/review-your-subscriptions/');
   assert.equal(await page.locator('[data-how="money-subscriptions-review"]').textContent(), 'Every 3 months');
   await page.goto(base + '/stuff-you-should-do/tax/');
   assert.doesNotMatch(await page.locator('main').innerText(), /only for now|doesn't suggest/);
@@ -183,8 +195,8 @@ test('QA: axe (WCAG 2.1 A and AA) finds nothing at 375 and 1280 on every area pa
       await page.goto(base + p);
       await page.waitForLoadState('networkidle');
       if (p.startsWith('/stuff-you-should-do/') && AREAS.includes(p)) {
-        // Open every "+N more" so the hidden job lists are checked too.
-        for (const b of await page.locator('button[data-more]').all()) await b.click();
+        // Open every topic row so the hidden job lists are checked too.
+        for (const b of await page.locator('button[data-topic-toggle]').all()) await b.click();
       }
       await page.addScriptTag({ content: axeSource });
       const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })).violations.map((x) => x.id + ' x' + x.nodes.length));
@@ -197,7 +209,7 @@ test('QA: axe (WCAG 2.1 A and AA) finds nothing at 375 and 1280 on every area pa
 
 test('QA: dark colour scheme and forced reduced motion keep the light, contrast-checked page', async () => {
   const { context, page } = await open({ colorScheme: 'dark', reducedMotion: 'reduce', bypassCSP: true });
-  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
+  await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   assert.equal(bg, 'rgb(247, 248, 250)');
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto');
@@ -312,7 +324,8 @@ test('QA re-test: a job the visitor unticked is not ticked again when they add a
   await page.click('[data-go="picks"]');
   const first = await page.locator('[data-picks] input:checked').first();
   const id = (await first.getAttribute('id')).replace(/^pick-/, '');
-  await first.uncheck();
+  await revealPick(page, id);
+  await page.uncheck('#pick-' + id);
   await page.click('[data-step="picks"] [data-go="areas"]');
   await page.click('[data-area="car"]');
   await page.click('[data-go="picks"]');
@@ -333,7 +346,9 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
   const first = await ticked();
   assert.ok(first.length >= 2, first.join(','));
   const [x, y] = first;
+  await revealPick(page, x);
   await page.uncheck('#pick-' + x);
+  await revealPick(page, y);
   await page.uncheck('#pick-' + y);
   // Remove home, add car, then re-add home.
   await back();
@@ -345,8 +360,9 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
   await toPicks();
   let now = await ticked();
   assert.equal(now.includes(x) || now.includes(y), false, 'unticked job came back: ' + now.join(','));
-  // A manual re-tick sticks after another area is added. With two areas the groups start rolled up.
-  await page.click('.pick-group.area-home .pick-toggle');
+  // A manual re-tick sticks after another area is added. With two areas the groups start rolled
+  // up, and a job in a topic with more than one job is behind the topic's name.
+  await revealPick(page, x);
   await page.check('#pick-' + x);
   await back();
   await page.click('[data-area="pets"]');
@@ -367,10 +383,10 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
 
 test('QA re-test 2: removing a job on a topic page keeps it unticked later; adding it back clears that', async () => {
   const { context, page } = await open();
-  await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
-  const btn = page.locator('[data-add="home-smoke-alarm-test"]');
-  await btn.click();
-  await btn.click();
+  await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
+  const box = page.locator('#cb-aside-home-smoke-alarm-test');
+  await box.check();
+  await box.uncheck();
   await page.goto(base + '/my-list/');
   await page.click('[data-area="home"]');
   await page.click('[data-step="areas"] [data-go="picks"]');
@@ -406,6 +422,10 @@ test('QA re-test 2: codes the site makes for big lists stay within 154 character
 /* ---------- Spec 17 QA (2 Dec 2026, against 0b4658f): choices, Share, step pills ---------- */
 
 const SMOKE = 'home-smoke-alarm-test';
+// Spec 11b: the "how often" slider on My list. SMOKE's stops: month, 3months, 6months, year.
+const slider = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"] input[type="range"]`);
+const freqOf = (page, id) => slider(page, id).getAttribute('aria-valuetext');
+const noteOf = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"] .recommend`);
 const SWITCH = 'home-safety-switch-test';
 async function seedList(page, list) {
   await page.goto(base + '/my-list/?seed=' + Math.random());
@@ -417,16 +437,16 @@ test('QA Spec 17: a choice gives exactly section 7 (c); the default gives (b); i
   await seedList(page, { items: [SMOKE, SWITCH], areas: ['home', 'car'] });
   await page.goto(base + '/my-list/#send');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
-  await page.selectOption('select[data-choice="' + SMOKE + '"]', '3months');
+  await slider(page, SMOKE).fill('1');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-2180-0JWG');
-  assert.match(await page.locator('[data-recommend="' + SMOKE + '"]').textContent(), /monthly/);
+  assert.match(await noteOf(page, SMOKE).textContent(), /monthly/);
   await page.reload();
-  assert.equal(await page.locator('select[data-choice="' + SMOKE + '"]').inputValue(), '3months');
+  assert.equal(await freqOf(page, SMOKE), 'Every 3 months');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-2180-0JWG');
   // A more-often choice never shows the note; the default clears the choice from storage and the code.
-  await page.selectOption('select[data-choice="' + SMOKE + '"]', 'month');
+  await slider(page, SMOKE).fill('0');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
-  assert.equal(await page.locator('[data-recommend="' + SMOKE + '"]').isVisible(), false);
+  assert.equal(await noteOf(page, SMOKE).isVisible(), false);
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), {});
   await page.goto(base + '/l/082G21800JWG');
   assert.match(await page.locator('[data-landing-items]').innerText(), /Test the smoke alarms[\s\S]*every 3 months/i);
@@ -455,7 +475,7 @@ test('QA Spec 17: a stored choice that is not one of the job\'s choices is ignor
   await seedList(page, { items: [SMOKE, SWITCH], areas: ['home', 'car'], choices: { [SMOKE]: 'week', [SWITCH]: 'nonsense' } });
   await page.goto(base + '/my-list/#send');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
-  assert.equal(await page.locator('select[data-choice="' + SMOKE + '"]').inputValue(), 'month');
+  assert.equal(await freqOf(page, SMOKE), 'Every month');
   assert.deepEqual(log.errors, []);
   await context.close();
 });
@@ -464,12 +484,13 @@ test('QA Spec 17: a choice survives taking the job off and putting it back. QA: 
   const { context, page } = await open();
   await seedList(page, { items: [SMOKE, SWITCH], areas: ['home'] });
   await page.goto(base + '/my-list/#send');
-  await page.selectOption('select[data-choice="' + SMOKE + '"]', '6months');
+  await slider(page, SMOKE).fill('2');
   await page.click('[data-step="send"] [data-go="picks"]');
+  await revealPick(page, SMOKE);
   await page.uncheck('#pick-' + SMOKE);
   await page.check('#pick-' + SMOKE);
   await page.click('[data-step="picks"] [data-go="send"]');
-  assert.equal(await page.locator('select[data-choice="' + SMOKE + '"]').inputValue(), '6months');
+  assert.equal(await freqOf(page, SMOKE), 'Every 6 months');
   await context.close();
 });
 
@@ -668,26 +689,129 @@ test('my list step 2: one rolled-up group per area, in its colour, one line per 
   // Rolled up: the header says how many are ticked, the rows are hidden.
   const toggle = groups.first().locator('.pick-toggle');
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-  assert.match(await toggle.textContent(), /Home\d+ ticked of \d+/);
+  assert.match(await toggle.textContent(), /^Home\d+ of \d+ ticked$/);
   assert.equal(await groups.first().locator('.pick-lines').isVisible(), false);
   await toggle.click();
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-  // One smoke alarm line; the other smoke alarm jobs sit behind "+N more".
-  const smoke = page.locator('.pick-line', { has: page.locator('#pick-home-smoke-alarm-test') });
+  // Smoke alarms is one line: its topic name, rolled up, with how many of its jobs are ticked.
+  const smoke = page.locator('.pick-topic', { has: page.locator('#pick-home-smoke-alarm-test') });
   assert.equal(await smoke.count(), 1);
+  const topicToggle = smoke.locator('.pick-topic-toggle');
+  assert.match(await topicToggle.textContent(), /^Smoke alarms\d+ of 3 ticked$/);
+  assert.equal(await topicToggle.getAttribute('aria-expanded'), 'false');
   assert.equal(await page.locator('#pick-home-smoke-alarm-clean').isVisible(), false);
-  const more = smoke.locator('.pick-more-btn');
-  assert.match(await more.textContent(), /^\+\d+ more about smoke alarms$/);
-  await more.click();
+  await topicToggle.click();
+  assert.equal(await page.locator('#pick-home-smoke-alarm-test').isVisible(), true);
   assert.equal(await page.locator('#pick-home-smoke-alarm-clean').isVisible(), true);
+  const topicBefore = await topicToggle.textContent();
+  // Each job links to its guide page, in a new tab.
+  const why = page.locator('#pick-home-smoke-alarm-test').locator('xpath=ancestor::div[contains(@class,"pick")][1]').locator('a.pick-why');
+  assert.equal(await why.getAttribute('href'), '/stuff-you-should-do/test-the-smoke-alarms/');
+  assert.equal(await why.getAttribute('target'), '_blank');
+  assert.equal(await why.textContent(), 'About Test the smoke alarms (opens in a new tab)');
+  assert.equal(await why.locator('svg.info-icon').count(), 1, 'an i icon, not the word Why?');
   // Ticking updates the header count and the list.
   const before = await toggle.textContent();
   await page.check('#pick-home-smoke-alarm-clean');
   assert.notEqual(await toggle.textContent(), before);
+  assert.notEqual(await topicToggle.textContent(), topicBefore);
   assert.ok((await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1') || '{}').items || [])).includes('home-smoke-alarm-clean'));
   // The background colour comes from the area.
   const bg = await toggle.evaluate((el) => getComputedStyle(el).backgroundColor);
   assert.equal(bg, 'rgb(255, 243, 227)');
+  assert.deepEqual(log.errors, []);
+  await context.close();
+});
+
+
+test('Spec 11b: ticking a job on an area page shows a slider on its default; a choice is kept, shown on My list and in the code', async () => {
+  const { context, page, log } = await open();
+  await page.goto(base + '/stuff-you-should-do/home/');
+  const row = page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') });
+  const openTopic = () => page.click('button[data-topic-toggle][aria-controls="jobs-smoke-alarms"]');
+  await openTopic();
+  assert.equal(await row.locator('input[type="range"]').count(), 0, 'no slider before the tick');
+  await page.check('#cb-home-home-smoke-alarm-test');
+  const range = row.locator('input[type="range"]');
+  await range.waitFor();
+  assert.equal(await range.getAttribute('aria-valuetext'), 'Every month');
+  assert.equal(await row.locator('.freq-value').textContent(), 'Every month');
+  assert.equal(await row.locator('.freq-rec').textContent(), 'Recommended', 'the default is marked as recommended');
+  assert.equal(await row.locator('label.freq-label').textContent(), 'How often for Test the smoke alarms');
+  // The note shows on a less-often stop, and not on the default.
+  assert.equal(await row.locator('.recommend').isVisible(), false);
+  await range.focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await range.getAttribute('aria-valuetext'), 'Every 3 months');
+  assert.equal(await row.locator('.recommend').isVisible(), true);
+  assert.equal(await row.locator('.freq-rec').textContent(), 'Recommended: every month');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), { 'home-smoke-alarm-test': '3months' });
+  // A reload keeps it; My list shows the same choice as a slider.
+  await page.reload();
+  await openTopic();
+  const again = page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') }).locator('input[type="range"]');
+  await again.waitFor();
+  assert.equal(await again.getAttribute('aria-valuetext'), 'Every 3 months');
+  await page.goto(base + '/my-list/#send');
+  const chosen = page.locator('[data-chosen] [data-freq="home-smoke-alarm-test"] input[type="range"]');
+  await chosen.waitFor();
+  assert.equal(await chosen.getAttribute('aria-valuetext'), 'Every 3 months');
+  // Unticking removes the job and its slider.
+  await page.goto(base + '/stuff-you-should-do/home/');
+  await openTopic();
+  await page.uncheck('#cb-home-home-smoke-alarm-test');
+  assert.equal(await page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') }).locator('input[type="range"]').count(), 0);
+  assert.deepEqual(log.errors, []);
+  await context.close();
+});
+
+test('Spec 11b: a topic row opens to Select all, which ticks the whole topic; Clear takes them all off', async () => {
+  const { context, page, log } = await open();
+  await page.goto(base + '/stuff-you-should-do/home/');
+  const topic = page.locator('li.topic-row', { has: page.locator('#jobs-smoke-alarms') });
+  const toggle = topic.locator('button[data-topic-toggle]');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  await toggle.click();
+  assert.equal(await topic.locator('.topic-jobs').isVisible(), true, 'the topic opens');
+  const sel = topic.locator('[data-select-all]');
+  assert.equal(await sel.textContent(), 'Select all in Smoke alarms');
+  await sel.click();
+  assert.match(await toggle.textContent(), /3 of 3 ticked/);
+  assert.equal(await topic.locator('input[data-item]:checked').count(), 3);
+  assert.equal(await topic.locator('input[type="range"]').count(), 3);
+  assert.equal(await sel.textContent(), 'Clear selection in Smoke alarms');
+  await sel.click();
+  assert.equal(await topic.locator('input[data-item]:checked').count(), 0);
+  assert.equal(await page.locator('[data-list-phrase]').textContent(), '0 jobs on your list');
+  assert.deepEqual(log.errors, []);
+  await context.close();
+});
+
+test('Prototype: the dentist takes any interval; one the job offers goes in the code, any other stays out and says so', async () => {
+  const { context, page, log } = await open();
+  await page.goto(base + '/stuff-you-should-do/dentist/');
+  await page.check('#cb-aside-health-dentist');
+  const box = page.locator('[data-freq="health-dentist"]');
+  await box.locator('.freq-num').waitFor();
+  assert.equal(await box.locator('.freq-num').inputValue(), '6');
+  assert.equal(await box.locator('.freq-unit').inputValue(), 'MONTH');
+  assert.equal(await box.locator('.freq-rec').textContent(), 'Recommended');
+  await box.locator('.freq-num').fill('4');
+  await box.locator('.freq-num').press('Tab');
+  assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 4 months');
+  assert.equal(await box.locator('.freq-rec').textContent(), 'Recommended: every 6 months');
+  assert.equal(await box.locator('.freq-travel').isVisible(), true, 'says it cannot travel in the code yet');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), { 'health-dentist': 'custom:4:MONTH' });
+  await page.goto(base + '/my-list/#send');
+  const { decodeCode } = await import('../src/lib/listcode.js');
+  assert.deepEqual(decodeCode(await page.locator('[data-code]').textContent()).choices, {}, 'not in the code');
+  const mine = page.locator('[data-chosen] [data-freq="health-dentist"]');
+  await mine.locator('.freq-unit').selectOption('YEAR');
+  await mine.locator('.freq-num').fill('1');
+  await mine.locator('.freq-num').press('Tab');
+  assert.equal(Object.keys(decodeCode(await page.locator('[data-code]').textContent()).choices).length, 1, 'every year is one of its choices, so it travels');
+  await mine.locator('.freq-reset').click();
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), {});
   assert.deepEqual(log.errors, []);
   await context.close();
 });

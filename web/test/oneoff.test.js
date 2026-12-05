@@ -76,7 +76,7 @@ test('one-off: AT-7, no frequency in the picker, leads or data for the rental in
     if (lead) assert.equal(freq.test(lead[1]), false, p.path + ': ' + lead[1]);
   }
   const topic = model.topicMap.get(item.topic.id);
-  const page = unescape(pages.find((p) => p.path === topic.path).html);
+  const page = unescape(pages.find((p) => p.path === item.path).html);
   assert.equal(page.includes('data-choices="' + ID + '"'), false);
   assert.ok(page.includes(questionForItem(item)));
   if (topic.items.length === 1) assert.ok(page.includes('Do will remind you 2 days before the date you add.'));

@@ -153,15 +153,26 @@ function breadcrumbLd(trail) {
   };
 }
 
-/** A list toggle button; site.js keeps its state and words in step with the list. */
-function addButton({ ids, style, name, extraClass = '' }) {
-  const initial = {
-    single: 'Add to my list',
-    job: 'Add to my list',
-    topic: ids.length === 1 ? 'Add to my list' : 'Add all ' + ids.length,
-    all: addAllLabel(ids.length),
-  }[style];
-  return html`<button type="button" class="add ${extraClass}" data-add="${ids.join(' ')}" data-style="${style}" aria-pressed="false"><span data-text>${initial}</span><span class="sr-only">: ${name}</span></button>`;
+/**
+ * One job as a tickbox row (Spec 11b section A). Ticking puts it on the browser list at once;
+ * site.js then shows the "how often" slider in its slot.
+ */
+function tickRow(item, prefix, label = item.title, { slider = true, why = '' } = {}) {
+  const id = `cb-${prefix}-${item.id}`;
+  return html`<li class="job-row"${slider ? raw(' data-row') : ''}><div class="job"><input type="checkbox" id="${id}" data-item="${item.id}"><label for="${id}"><span class="job-title">${label}</span>${label === item.title ? '' : html`<span class="sr-only">: ${item.title}</span>`}</label>${why ? html`<a class="pick-why" href="${why}" title="About this job">${INFO}<span class="sr-only">About ${item.title}</span></a>` : ''}</div>${slider ? raw('<div class="freq-slot" data-freq-slot></div>') : ''}</li>`;
+}
+
+// The "About this job" link on a tickbox row: an i in a circle (Tim, 5 Dec 2026, was "Why?").
+const INFO = raw('<svg class="info-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="6.4" r="1.1" fill="currentColor"/><path d="M10 9.2v5.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>');
+
+// A topic (roll-up) header: two stacked cards, so it reads apart from a job's tickbox.
+const STACK = raw('<svg class="stack-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><rect x="2.75" y="7.75" width="12.5" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 5h9.75a2 2 0 0 1 2 2v7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>');
+
+const CHEVRON = raw('<svg class="chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+
+/** "Select all" / "Clear" for a topic's jobs; site.js keeps its words in step with the list. */
+function selectAll(items, name, controls = '') {
+  return html`<button type="button" class="more" data-select-all="${items.map((i) => i.id).join(' ')}" data-topic-name="${name}"${controls ? raw(` aria-controls="${controls}"`) : ''}><span data-text>Select all</span><span class="sr-only" data-sr> in ${name}</span></button>`;
 }
 
 const GUIDE_CRUMB = { name: 'Stuff You Should Do', path: GUIDE_PATH };
@@ -273,7 +284,6 @@ ${JOURNEY.map((j) => html`<li><a class="journey-step" href="${j.href}"><span cla
 <p class="eyebrow eyebrow-amber">${sysdName()}</p>
 <h2 id="stuff-h" class="display h-section maxw-760">The things most people mean to do, and usually keep in their head.</h2>
 <p class="body-copy">Pick the ones that apply to you.</p>
-<div class="strip-controls"><button type="button" class="strip-toggle" data-strip-toggle aria-label="Pause the moving list" aria-pressed="false" hidden><svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg><svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 2.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L5.7 2.1a.8.8 0 0 0-1.2.7z"/></svg></button></div>
 </div>
 <div class="strip" data-strip tabindex="0" role="region" aria-label="Things people forget. Scroll sideways to see them all.">
 <div class="strip-track" data-strip-track>
@@ -394,8 +404,9 @@ ${model.areas.map((a) => html`<a class="card" href="${a.path}"><span class="card
 /* ---------- Area page ---------- */
 
 /** "Test the smoke alarms every month. A working alarm gives you early warning of a fire." */
+/** The first sentence of the lead job's why: no frequency in picker chrome (Spec 11b section D). */
 function topicLead(item) {
-  return item.title + ' ' + lowerFirst(howText(item)) + '. ' + (sentences(item.why)[0] || '');
+  return sentences(item.why)[0] || '';
 }
 
 export function areaPage(model, area) {
@@ -404,31 +415,22 @@ export function areaPage(model, area) {
 ${crumbs(trail)}
 <div class="intro">
 <h1 class="display h-page">${area.h1}</h1>
-<p class="body-copy">${area.intro} Add a whole topic, or just the jobs you want.</p>
+<p class="body-copy">${area.intro} Tick the jobs you want on your list.</p>
 </div>
-<div class="list-bar"><span data-list-phrase>0 jobs on your list</span><a class="btn btn-dark" href="/my-list/">Review my list</a></div>
-<ul class="topics">
+<ul class="topic-rows area-${area.id}">
 ${area.topics.map(({ topic, items }) => {
-    const multi = items.length > 1;
-    const lead = items[0];
+    if (items.length === 1) return tickRow(items[0], area.id, items[0].title, { why: items[0].path });
     const listId = 'jobs-' + topic.id;
-    return html`<li class="topic">
-<div class="topic-head">
-<div class="topic-text">
-<h2><a href="${topic.path}">${topic.name}</a></h2>
-<p class="topic-lead">${topicLead(lead)}</p>
-${multi ? html`<div class="topic-tools">
-<button type="button" class="more" aria-expanded="false" aria-controls="${listId}" data-more="+${items.length - 1} more"><span data-text>+${items.length - 1} more</span><span class="sr-only"> in ${topic.name}</span></button>
-</div>` : ''}
-</div>
-${addButton({ ids: items.map((i) => i.id), style: 'topic', name: topic.name })}
-</div>
-${multi ? html`<ul class="jobs" id="${listId}" hidden>
-${items.map((i) => html`<li class="job"><input type="checkbox" id="cb-${area.id}-${i.id}" data-item="${i.id}"><label for="cb-${area.id}-${i.id}"><span class="job-title">${i.title}</span><span class="job-how">${howText(i)}</span></label></li>`)}
-</ul>` : ''}
+    return html`<li class="topic-row">
+<button type="button" class="pick-topic-toggle" aria-expanded="false" aria-controls="${listId}" data-topic-toggle>${STACK}<span class="pick-topic-name">${topic.name}</span><span class="pick-topic-count" data-topic-count="${items.map((i) => i.id).join(' ')}">0 of ${items.length}<span class="sr-only"> ticked</span></span>${CHEVRON}</button>
+<ul class="pick-more topic-jobs" id="${listId}" hidden>
+${items.map((i) => tickRow(i, area.id, i.title, { why: i.path }))}
+<li class="topic-tools">${selectAll(items, topic.name, listId)}</li>
+</ul>
 </li>`;
   })}
 </ul>
+<div class="list-bar list-bar-sticky"><span data-list-phrase>0 jobs on your list</span><a class="btn btn-dark" href="/my-list/">Review my list</a></div>
 </main>`;
   return layout({
     path: area.path,
@@ -440,12 +442,12 @@ ${items.map((i) => html`<li class="job"><input type="checkbox" id="cb-${area.id}
       '@context': 'https://schema.org',
       '@type': 'ItemList',
       name: area.h1,
-      itemListElement: area.topics.map(({ topic }, i) => ({ '@type': 'ListItem', position: i + 1, name: topic.name, url: url(topic.path) })),
+      itemListElement: area.topics.flatMap(({ items }) => items).map((job, i) => ({ '@type': 'ListItem', position: i + 1, name: job.title, url: url(job.path) })),
     }],
   });
 }
 
-/* ---------- Topic page ---------- */
+/* ---------- Job page ---------- */
 
 function answerNote(item) {
   const parts = [];
@@ -454,12 +456,6 @@ function answerNote(item) {
   else if (item.needsDate) parts.push('Go by your own due date, which is different for everyone.');
   else if (item.repeatFrom === 'COMPLETION') parts.push('Counted from the last time you did it.');
   return parts.join(' ');
-}
-
-/** "In Do you can choose every month, every 3 months or every year." */
-function choicesLine(item, model) {
-  if (!item.choices || item.choices.length < 2) return '';
-  return 'In Do you can choose ' + choicesPhrase(item, model.frequencies) + '.';
 }
 
 /**
@@ -477,12 +473,12 @@ ${topic.sourcesNote ? html`<p class="small" data-sources-note>${topic.sourcesNot
 </section>`;
 }
 
-function relatedSection(topic, heading) {
-  if (!topic.related.length) return '';
+function relatedSection(item, heading) {
+  if (!item.relatedJobs.length) return '';
   return html`<section class="prose gap-12" aria-labelledby="related-h">
 <h2 class="h2" id="related-h">${heading}</h2>
 <div class="cards cards-sm">
-${topic.related.map((t) => html`<a class="card card-sm" href="${t.path}"><span class="card-title">${t.items.length > 1 ? t.name : t.lead.title}</span><span class="card-meta">${howText(t.lead)}</span></a>`)}
+${item.relatedJobs.map((j) => html`<a class="card card-sm" href="${j.path}"><span class="card-title">${j.title}</span><span class="card-meta">${howText(j)}</span></a>`)}
 </div>
 </section>`;
 }
@@ -493,11 +489,11 @@ function safetyBlock(item, { heading = true } = {}) {
   return html`${heading ? html`<p class="safe-title">Doing it safely</p>` : ''}<ul class="safety">${safety.map((s) => html`<li>${s}</li>`)}</ul>`;
 }
 
-function faqLd(topic) {
+function faqLd(item) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: topic.items.map((i) => ({
+    mainEntity: [item].map((i) => ({
       '@type': 'Question',
       name: questionForItem(i),
       // The same words as the page: the default frequency, then the whole why.
@@ -506,26 +502,17 @@ function faqLd(topic) {
   };
 }
 
-export function topicPage(model, topic) {
-  const multi = topic.items.length > 1;
+export function jobPage(model, item) {
+  const topic = model.topicMap.get(item.topic.id);
   const area = topic.area;
-  const trail = [GUIDE_CRUMB, { name: area.name, path: area.path }, { name: topic.name, path: topic.path }];
-  const lead = topic.lead;
-  let main;
-  let title;
-  let description;
-  let aside;
-
-  if (!multi) {
-    const { reason, safety } = splitWhy(lead.why);
-    title = questionForItem(lead);
-    description = howText(lead) + '. ' + reason;
-    main = html`<h1 class="display h-page" id="${lead.id}">${title}</h1>
+  const trail = [GUIDE_CRUMB, { name: area.name, path: area.path }, { name: item.title, path: item.path }];
+  const { reason, safety } = splitWhy(item.why);
+  const title = questionForItem(item);
+  const main = html`<h1 class="display h-page" id="${item.id}">${title}</h1>
 <div class="answer">
 <p class="answer-label">SHORT ANSWER</p>
-<p class="answer-big" data-how="${lead.id}">${howText(lead)}</p>
-${choicesLine(lead, model) ? html`<p class="answer-note" data-choices="${lead.id}">${choicesLine(lead, model)}</p>` : ''}
-${answerNote(lead) ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
+<p class="answer-big" data-how="${item.id}">${howText(item)}</p>
+${answerNote(item) ? html`<p class="answer-note">${answerNote(item)}</p>` : ''}
 </div>
 <section class="prose" aria-labelledby="why-h">
 <h2 class="h2" id="why-h">Why it matters</h2>
@@ -533,48 +520,20 @@ ${answerNote(lead) ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
 </section>
 ${safety.length ? html`<section class="prose" aria-labelledby="safe-h">
 <h2 class="h2" id="safe-h">Doing it safely</h2>
-${safetyBlock(lead, { heading: false })}
+${safetyBlock(item, { heading: false })}
 <p class="small">General guidance only. Follow your local safety advice.</p>
 </section>` : ''}
 ${sourcesSection(topic)}
-${relatedSection(topic, 'People who do this also')}`;
-    aside = html`<aside class="aside dark" aria-label="Add to your reminders">
+${relatedSection(item, 'People who do this also')}`;
+  const aside = html`<aside class="aside dark" aria-label="Add to your reminders">
 <p class="kicker">NEVER FORGET IT</p>
-${lead.oneOff
-    ? html`<p class="pitch">Do will remind you ${oneOffPhrase(lead)}.</p>`
-    : html`<p class="pitch">Do will nag you <span data-nag-interval>${intervalPhrase(lead.interval)}</span> until it's done.</p>`}
-${addButton({ ids: [lead.id], style: 'single', name: lead.title, extraClass: 'add-big' })}
+${item.oneOff
+    ? html`<p class="pitch">Do will remind you ${oneOffPhrase(item)}.</p>`
+    : html`<p class="pitch">Do will nag you <span data-nag-interval="${item.id}">${intervalPhrase(item.interval)}</span> until it's done.</p>`}
+<ul class="jobs jobs-aside">${tickRow(item, 'aside', 'Add to my list')}</ul>
 <a class="btn btn-on-dark" href="/my-list/"><span>See my list (<span data-list-count>0</span>)</span></a>
 <p class="tiny">Your list stays in this browser until you send it to Do. No account needed.</p>
 </aside>`;
-  } else {
-    title = topic.name + ': what to do and how often';
-    description = topic.name + ': ' + joinAnd(topic.items.map((i) => lowerFirst(i.title) + ' ' + lowerFirst(howText(i)))) + '. ' + sentences(lead.why)[0];
-    main = html`<h1 class="display h-page">${topic.name}: what to do and how often</h1>
-<div class="answer">
-<p class="answer-label">SHORT ANSWER</p>
-<ul class="answer-list">${topic.items.map((i) => html`<li>${i.title} ${lowerFirst(howText(i))}</li>`)}</ul>
-${topic.health ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
-</div>
-${topic.items.map((i) => html`<section class="jobcard" id="${i.id}" aria-labelledby="h-${i.id}">
-<div class="jobcard-head">
-<div><p class="job-q">${questionForItem(i)}</p><h2 id="h-${i.id}">${i.title}</h2><span class="how" data-how="${i.id}">${howText(i)}</span></div>
-${addButton({ ids: [i.id], style: 'job', name: i.title })}
-</div>
-<p class="body-copy">${splitWhy(i.why).reason}</p>
-${choicesLine(i, model) ? html`<p class="small" data-choices="${i.id}">${choicesLine(i, model)}</p>` : ''}
-${safetyBlock(i)}
-</section>`)}
-${sourcesSection(topic)}
-${relatedSection(topic, 'People who look after ' + lowerFirst(topic.name) + ' also')}`;
-    aside = html`<aside class="aside dark" aria-label="Add to your reminders">
-<p class="kicker">NEVER FORGET THEM</p>
-<p class="pitch">Do nags you about each one until it's done.</p>
-${addButton({ ids: topic.items.map((i) => i.id), style: 'all', name: topic.name, extraClass: 'add-big' })}
-<a class="btn btn-on-dark" href="/my-list/"><span>See my list (<span data-list-count>0</span>)</span></a>
-<p class="tiny">Your list stays in this browser until you send it to Do. No account needed.</p>
-</aside>`;
-  }
 
   const body = html`<main id="main" class="wrap page page-tight">
 ${crumbs(trail)}
@@ -586,13 +545,13 @@ ${aside}
 </div>
 </main>`;
   return layout({
-    path: topic.path,
+    path: item.path,
     title,
-    description: clip(description),
+    description: clip(howText(item) + '. ' + reason),
     body,
     ogType: 'article',
     current: 'guide',
-    jsonLd: [breadcrumbLd(trail), faqLd(topic)],
+    jsonLd: [breadcrumbLd(trail), faqLd(item)],
   });
 }
 
@@ -621,7 +580,7 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 </section>
 <section class="stack gap-16" data-step="picks" aria-labelledby="picks-h" hidden>
 <h1 id="picks-h" class="display h-flow" tabindex="-1">Things that are easy to forget</h1>
-<p class="body-copy">Tick what you want on your list. You can choose how often for each one on the next step.</p>
+<p class="body-copy">Tick what you want on your list, then choose how often for each one.</p>
 <ul class="picks" data-picks></ul>
 <div class="row">
 <button type="button" class="btn btn-outline btn-lg" data-go="areas">Back</button>
@@ -641,15 +600,19 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 ${storeBadges({ attrs: ' data-play-link' })}
 <a class="btn btn-on-dark btn-lg" href="#" data-app-link>Already have Do? Open it</a>
 </div>
+<div class="qr-row">
+<div class="qr" data-qr></div>
+<p>On a computer? Point your phone's camera at this code to open the list on your phone.</p>
+</div>
 <div class="code-row">
-<span>On another device? Type this code in Do:</span>
+<span>Or type this code in Do:</span>
 <span class="code" data-code></span>
-<button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 </div>
 <div class="share-row">
+<button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 <button type="button" class="btn btn-on-dark" data-share>${SHARE_ICON}<span>Share</span></button>
-<p class="tiny">Or send this link: <a class="link-on-dark" href="#" data-web-link></a></p>
 </div>
+<p class="tiny">Or send this link: <a class="link-on-dark" href="#" data-web-link></a></p>
 <p class="tiny" data-copied role="status"></p>
 </div>
 <div class="row">
@@ -686,12 +649,16 @@ export function landingPage() {
 ${storeBadges({ attrs: ' data-play-link' })}
 <a class="btn btn-on-dark btn-lg" href="#" data-app-link>Already have Do? Open it</a>
 </div>
+<div class="qr-row">
+<div class="qr" data-qr></div>
+<p>On a computer? Point your phone's camera at this code to open the list on your phone.</p>
+</div>
 <div class="code-row">
-<span>On another device? Type this code in Do:</span>
+<span>Or type this code in Do:</span>
 <span class="code" data-code></span>
-<button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 </div>
 <div class="share-row">
+<button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 <button type="button" class="btn btn-on-dark" data-share>${SHARE_ICON}<span>Share</span></button>
 </div>
 <p class="tiny" data-copied role="status"></p>

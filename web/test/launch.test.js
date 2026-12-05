@@ -83,7 +83,7 @@ test('launch: "Last checked" shows only for topics with a sourcesChecked date, i
   for (const t of catalogue.topics) delete t.sourcesChecked;
   catalogue.topics.find((t) => t.id === 'smoke-alarms').sourcesChecked = '2026-12-03';
   const site = renderSite(buildModel(catalogue, ordinals, frequencies)).map((p) => ({ ...p, html: unbrandDo(p.html) }));
-  const page = (id) => site.find((p) => p.path === GUIDE_PATH + id + '/').html;
+  const page = (id) => site.find((p) => p.kind === 'job' && p.topic.id === id).html;
   assert.ok(page('smoke-alarms').includes('<span data-sources-checked>Last checked <time datetime="2026-12-03">December 3, 2026</time>.</span>'));
   assert.equal(/Last checked/.test(page('dentist')), false, 'hidden without a date');
   assert.match(page('dentist'), /Spot something wrong\? Tell us\./);
@@ -187,7 +187,7 @@ test('launch: pages load the stylesheet and scripts from the fingerprinted folde
     assert.ok(existsSync(path.join(dir, 'og.png')));
     // Sitemap and robots follow the renamed topics.
     const sitemap = readFileSync(path.join(dir, 'sitemap.xml'), 'utf8');
-    for (const id of ['tires', 'air-conditioning', 'water-heater', 'renters-insurance']) assert.ok(sitemap.includes(`<loc>${SITE.origin}${GUIDE_PATH}${id}/</loc>`), id);
+    for (const id of ['tires', 'air-conditioning', 'water-heater', 'renters-insurance']) assert.ok(sitemap.includes(`<loc>${SITE.origin}${model.topicMap.get(id).lead.path}</loc>`), id);
     for (const id of ['tyres', 'air-con', 'hot-water', 'contents-insurance']) assert.equal(sitemap.includes(`${GUIDE_PATH}${id}/<`), false, id);
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     assert.equal(new Set(locs).size, locs.length, 'no duplicates');

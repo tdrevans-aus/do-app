@@ -1,7 +1,9 @@
-// Runs on every page: the "My list" count, add buttons, area page expanders and ticks,
+// Runs on every page: the "My list" count, job tickboxes and their sliders, area page expanders,
 // guide search and the suggest form. The pages work as plain HTML without it; this adds the list.
+import { INFO_ICON } from './info.js';
 import { getList, addItems, removeItems, onListChange, loadCatalogue } from './store.js';
-import { howText, addAllLabel } from './lib/text.js';
+import { intervalPhrase } from './lib/text.js';
+import { chosenInterval, renderRowControls } from './freq.js';
 import { suggestionText, suggestionMailto, knownTopic, MAILTO_MAX } from './lib/suggest.js';
 import { copyText } from './share.js';
 
@@ -18,6 +20,14 @@ if (IOS) {
     img.classList.add('is-ios');
   }
 }
+/** The i link to a job's own page, on a search result row. */
+function infoLink(item) {
+  const a = el('a', { class: 'pick-why', href: item.url, title: 'About this job' });
+  a.innerHTML = INFO_ICON;
+  a.append(el('span', { class: 'sr-only', text: 'About ' + item.title }));
+  return a;
+}
+
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -36,57 +46,85 @@ function renderCounts() {
   $$('[data-list-phrase]').forEach((e) => { e.textContent = n + (n === 1 ? ' job' : ' jobs') + ' on your list'; });
 }
 
-/* ---------- Add buttons ---------- */
+/* ---------- Tickbox rows, Select all and the slider (Spec 11b) ---------- */
 
-function buttonText(style, n, on) {
-  const all = on === n;
-  const some = on > 0 && !all;
-  if (style === 'single') return all ? 'On my list. Tap to remove' : 'Add to my list';
-  if (style === 'job' || n === 1) {
-    if (style === 'all' && n === 1) return all ? 'On my list' : 'Add it to my list';
-    return all ? 'On my list' : 'Add to my list';
-  }
-  if (style === 'topic') return all ? 'On my list' : some ? 'Add the rest' : 'Add all ' + n;
-  // 'all'
-  if (all) return n === 2 ? 'Both on my list' : 'All on my list';
-  if (some) return n === 2 ? 'Add the other one' : 'Add the rest';
-  return addAllLabel(n);
-}
-
-function renderButtons() {
+// Every job is a tickbox row: ticking puts it on the browser list at once (section A). My list
+// builds its own rows and handles their ticks itself.
+function renderTicks() {
   const items = new Set(getList().items);
-  $$('[data-add]').forEach((b) => {
-    const ids = b.dataset.add.split(' ').filter(Boolean);
-    const on = ids.filter((id) => items.has(id)).length;
-    b.setAttribute('aria-pressed', on === ids.length ? 'true' : on > 0 ? 'mixed' : 'false');
-    const t = b.querySelector('[data-text]');
-    if (t) t.textContent = buttonText(b.dataset.style, ids.length, on);
-  });
   $$('input[data-item]').forEach((c) => { c.checked = items.has(c.dataset.item); });
+  $$('[data-topic-count]').forEach((e) => {
+    const ids = e.dataset.topicCount.split(' ').filter(Boolean);
+    e.innerHTML = ids.filter((id) => items.has(id)).length + ' of ' + ids.length + '<span class="sr-only"> ticked</span>';
+  });
+  $$('[data-select-all]').forEach((b) => {
+    const ids = b.dataset.selectAll.split(' ').filter(Boolean);
+    const all = ids.every((id) => items.has(id));
+    b.querySelector('[data-text]').textContent = all ? 'Clear' : 'Select all';
+    b.querySelector('[data-sr]').textContent = (all ? ' selection in ' : ' in ') + b.dataset.topicName;
+  });
 }
 
-export function bindAddButtons(root = document) {
-  $$('[data-add]', root).forEach((b) => {
-    if (b.dataset.bound) return;
-    b.dataset.bound = '1';
-    b.addEventListener('click', () => {
-      const ids = b.dataset.add.split(' ').filter(Boolean);
-      const items = getList().items;
-      if (ids.every((id) => items.includes(id))) removeItems(ids);
-      else addItems(ids);
-    });
+function bindTicks() {
+  document.addEventListener('change', (e) => {
+    const c = e.target;
+    if (!(c instanceof HTMLInputElement) || !c.dataset.item || c.closest('[data-mylist]')) return;
+    if (c.checked) addItems([c.dataset.item]);
+    else removeItems([c.dataset.item]);
   });
-  $$('input[data-item]', root).forEach((c) => {
-    if (c.dataset.bound) return;
-    c.dataset.bound = '1';
-    c.addEventListener('change', () => (c.checked ? addItems([c.dataset.item]) : removeItems([c.dataset.item])));
+  $$('[data-select-all]').forEach((b) => b.addEventListener('click', () => {
+    const ids = b.dataset.selectAll.split(' ').filter(Boolean);
+    const items = getList().items;
+    if (ids.every((id) => items.includes(id))) {
+      removeItems(ids);
+      return;
+    }
+    addItems(ids);
+    // Select all on a rolled-up topic opens it, so the sliders it shows are in sight.
+    const list = b.getAttribute('aria-controls') && document.getElementById(b.getAttribute('aria-controls'));
+    const more = list && document.querySelector(`button[data-more][aria-controls="${list.id}"], button[data-topic-toggle][aria-controls="${list.id}"]`);
+    if (more && more.getAttribute('aria-expanded') !== 'true') more.click();
+  }));
+  renderTicks();
+}
+
+// The slider under each ticked row, and "Do will nag you every month" following the choice.
+let sliderData = null;
+function renderSliders() {
+  if (!sliderData) return;
+  renderRowControls(document, sliderData.byId, sliderData.frequencies);
+  const list = getList();
+  $$('[data-nag-interval]').forEach((e) => {
+    const item = sliderData.byId.get(e.dataset.nagInterval);
+    const interval = item && chosenInterval(item, sliderData.frequencies, list);
+    if (interval) e.textContent = intervalPhrase(interval);
   });
-  renderButtons();
+}
+
+async function bindSliders() {
+  if (!document.querySelector('[data-freq-slot], [data-nag-interval]') || document.querySelector('[data-mylist]')) return;
+  try {
+    const catalogue = await loadCatalogue();
+    sliderData = { byId: new Map(catalogue.items.map((i) => [i.id, i])), frequencies: catalogue.frequencies || [] };
+  } catch {
+    return; // The tickboxes still work; the list keeps each job's suggested frequency.
+  }
+  renderSliders();
 }
 
 /* ---------- Area page: "+N more" ---------- */
 
 function bindExpanders() {
+  // Area pages: a topic row opens to its jobs.
+  $$('button[data-topic-toggle]').forEach((b) => {
+    const list = document.getElementById(b.getAttribute('aria-controls'));
+    if (!list) return;
+    b.addEventListener('click', () => {
+      const open = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', String(open));
+      list.hidden = !open;
+    });
+  });
   $$('button[data-more]').forEach((b) => {
     const list = document.getElementById(b.getAttribute('aria-controls'));
     if (!list) return;
@@ -142,8 +180,19 @@ async function bindGuide() {
     } else {
       line.replaceChildren('Nothing found. ', el('a', { href: '/suggest/?what=' + encodeURIComponent(q), text: 'Suggest it?' }));
     }
-    out.replaceChildren(...found.slice(0, 20).map((i) => el('li', {}, el('a', { class: 'result', href: i.url },
-      el('b', { text: i.title }), el('span', { text: howText(i) })))));
+    const on = new Set(getList().items);
+    out.replaceChildren(...found.slice(0, 20).map((i) => {
+      const id = 'cb-search-' + i.id;
+      const box = el('input', { type: 'checkbox', id, 'data-item': i.id });
+      box.checked = on.has(i.id);
+      return el('li', { class: 'job-row', 'data-row': '' },
+        el('div', { class: 'job' }, box,
+          el('label', { for: id }, el('span', { class: 'job-title', text: i.title })),
+          infoLink(i)),
+        el('div', { class: 'freq-slot', 'data-freq-slot': '' }));
+    }));
+    if (!sliderData) sliderData = { byId: new Map(catalogue.items.map((x) => [x.id, x])), frequencies: catalogue.frequencies || [] };
+    renderSliders();
   };
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -230,11 +279,13 @@ function bindSuggest() {
 /* ---------- Start ---------- */
 
 renderCounts();
-bindAddButtons();
+bindTicks();
 bindExpanders();
+bindSliders();
 bindGuide();
 bindSuggest();
 onListChange(() => {
   renderCounts();
-  renderButtons();
+  renderTicks();
+  renderSliders();
 });

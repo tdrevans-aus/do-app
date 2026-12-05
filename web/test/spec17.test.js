@@ -19,7 +19,8 @@ const model = loadModel();
 // Wording checks read "Do" as the plain word; test/brand.test.js checks the wordmark markup.
 const pages = [...renderSite(model), { path: '/404', html: notFoundPage(model) }].map((p) => ({ ...p, html: unbrandDo(p.html) }));
 const byPath = new Map(pages.map((p) => [p.path, p]));
-const topicPages = pages.filter((p) => p.kind && p.kind.startsWith('topic'));
+// One page per job (Tim, 5 Dec 2026); each carries its job (p.item) and topic (p.topic).
+const topicPages = pages.filter((p) => p.kind === 'job');
 const JS_DIR = new URL('../assets/js/', import.meta.url);
 const jsFiles = [
   ...readdirSync(JS_DIR).filter((f) => f.endsWith('.js')).map((f) => ['assets/js/' + f, readFileSync(new URL(f, JS_DIR), 'utf8')]),
@@ -152,9 +153,12 @@ test('Spec 17: My list has the "how often" pieces and handles a list too long fo
   assert.match(h, /data-chosen/);
   assert.match(h, /<p class="notice notice-error" data-too-long hidden role="alert"><\/p>/);
   const js = readFileSync(new URL('mylist.js', JS_DIR), 'utf8');
-  assert.match(js, /select\.dataset\.choice/);
-  assert.match(js, /item\.recommendNote/);
-  assert.match(js, /setChoice\(/);
+  // Spec 11b: the slider (assets/js/freq.js) replaces the select; it saves the choice and shows the note.
+  assert.match(js, /frequencyControl\(item, frequencies\)/);
+  const freq = readFileSync(new URL('freq.js', JS_DIR), 'utf8');
+  assert.match(freq, /item\.recommendNote/);
+  assert.match(freq, /setChoice\(/);
+  assert.match(freq, /type="range"/);
   assert.match(js, /too long to fit in one code/);
   const store = readFileSync(new URL('store.js', JS_DIR), 'utf8');
   assert.match(store, /choices/);
@@ -176,7 +180,7 @@ test('Spec 17: topic pages show each default frequency and the choices, matching
   for (const p of topicPages) {
     const main = mainOf(p.html);
     const faq = [...p.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((d) => d['@type'] === 'FAQPage');
-    for (const item of p.topic.items) {
+    for (const item of [p.item]) {
       if (item.oneOff) {
         const shown = unescape((main.match(new RegExp('data-how="' + item.id + '">([^<]+)<')) || [])[1] || '');
         assert.equal(shown, howText(item), item.id);
@@ -189,7 +193,8 @@ test('Spec 17: topic pages show each default frequency and the choices, matching
       assert.equal(want, howText(item), item.id + ' interval matches its default');
       const shown = unescape((main.match(new RegExp('data-how="' + item.id + '">([^<]+)<')) || [])[1] || '');
       assert.equal(shown, want, item.id);
-      assert.ok(unescape(main).includes('In Do you can choose ' + choicesPhrase(item, model.frequencies) + '.'), item.id + ' choices');
+      // The slider shows the choices; the page no longer lists them (Tim, 5 Dec 2026).
+      assert.equal(main.includes('data-choices="' + item.id + '"'), false, item.id + ' choices line');
       const q = faq.mainEntity.find((e) => e.acceptedAnswer.text.endsWith(item.why));
       assert.ok(q, item.id + ' in FAQ');
       assert.equal(q.acceptedAnswer.text, want + '. ' + item.why, item.id + ' FAQ answer matches the page');
@@ -200,7 +205,8 @@ test('Spec 17: topic pages show each default frequency and the choices, matching
 
 test('Spec 17: every topic page has a Sources section from catalogue.topics, with its "check your local" line', () => {
   for (const t of catalogue.topics) {
-    const p = byPath.get(GUIDE_PATH + t.id + '/');
+    const lead = model.topicMap.get(t.id).lead;
+    const p = byPath.get(lead.path);
     assert.ok(p, t.id);
     const section = p.html.match(/<section class="prose" aria-labelledby="sources-h" data-sources>[\s\S]*?<\/section>/)[0];
     const links = [...section.matchAll(/<a href="(https:[^"]+)" rel="noopener noreferrer">([^<]+)<\/a>/g)].map((m) => [unescape(m[1]), unescape(m[2])]);
@@ -219,11 +225,11 @@ test('Spec 17: renamed topics have pages under their new ids, the old ids are go
   const renamed = { tyres: 'tires', 'air-con': 'air-conditioning', 'hot-water': 'water-heater', 'contents-insurance': 'renters-insurance' };
   const hrefs = pages.flatMap((p) => [...p.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]));
   for (const [old, now] of Object.entries(renamed)) {
-    assert.ok(byPath.has(GUIDE_PATH + now + '/'), now);
+    assert.ok(byPath.has(model.topicMap.get(now).lead.path), now);
     assert.equal(byPath.has(GUIDE_PATH + old + '/'), false, old);
     assert.equal(hrefs.some((h) => h.includes(GUIDE_PATH + old + '/') || new RegExp('topic=' + old + '($|&)').test(h)), false, old + ' still linked');
   }
-  assert.ok(hrefs.includes(GUIDE_PATH + 'tires/'), 'the car page links to tires');
+  assert.ok(hrefs.includes(model.topicMap.get('tires').lead.path), 'the car page links to tires');
 });
 
 /* ---------- 5. US English and pricing (Spec 17 D.4, E, F.4; AT 6 and 8) ---------- */
