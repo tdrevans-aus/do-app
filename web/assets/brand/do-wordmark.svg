@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 100 670 560" width="670" height="560" role="img" aria-labelledby="t">
+  <title id="t">Do</title>
+  <!-- Hand-drawn "Do" (concept 2), marker strokes with round ends, ink with the orange-red underline. Not Space Grotesk. -->
+  <g fill="none" stroke="#111827" stroke-linecap="round" stroke-linejoin="round" stroke-width="64">
+    <path d="M140 152L138 498"/>
+    <path d="M82 156C150 140 228 133 288 146C366 166 394 254 391 322C387 420 330 494 252 503L100 505"/>
+    <ellipse cx="530" cy="395" rx="82" ry="104" stroke-width="60"/>
+  </g>
+  <path d="M106 622Q390 596 678 609" fill="none" stroke="#C2391B" stroke-width="42" stroke-linecap="round"/>
+</svg>

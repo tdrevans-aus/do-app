@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="80 80 352 352" width="352" height="352" role="img" aria-labelledby="t">
+  <title id="t">Do</title>
+  <!-- Single colour, no tile (bottom row of the sheet). Ink on light; set the colour to #FFFFFF for white on ink. -->
+  <g fill="none" stroke="#111827" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M309.9 129A138 138 0 1 0 379 193.3" stroke-width="34"/>
+    <path d="M182 256L242 319L406 134" stroke-width="38"/>
+  </g>
+</svg>

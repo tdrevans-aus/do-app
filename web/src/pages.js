@@ -1,6 +1,7 @@
 // Page templates. Every page is plain HTML; site.js adds the list and search.
 
 import { html, raw, jsonScript } from './html.js';
+import { inlineSvg } from './brand.js';
 import { SITE } from './config.js';
 import { ASSET_BASE } from './assets.js';
 import { GUIDE_PATH } from './catalogue.js';
@@ -39,7 +40,7 @@ function header(current) {
   return html`<a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
 <nav class="wrap nav" aria-label="Main">
-<a class="logo" href="/">Do<span class="sr-only">, home</span></a>
+<a class="logo" href="/">${inlineSvg('do-lockup.svg', 'logo-lockup')}<span class="sr-only">Do, home</span></a>
 <div class="nav-links">
 <a href="${GUIDE_PATH}"${guideCurrent}>Stuff You Should Do</a>
 <a href="/my-list/"${current === 'my-list' ? raw(' aria-current="page"') : ''}>My list <span class="count" data-list-count>0</span><span class="sr-only"> items</span></a>
@@ -240,7 +241,7 @@ export function homePage(model) {
   const body = html`<main id="main">
 <section class="wrap hero hero-text" aria-labelledby="hero-h">
 <div class="hero-copy">
-<p class="app-id"><span class="app-mark" aria-hidden="true">Do</span><span><span class="app-name">Do</span><span class="app-what">The reminder app that won't let you forget</span></span></p>
+<p class="app-id"><span class="app-mark">${inlineSvg('do-icon.svg', 'app-icon')}</span><span><span class="app-name">Do</span><span class="app-what">The reminder app that won't let you forget</span></span></p>
 <h1 id="hero-h" class="display h-hero">Your head is holding fifty things at once.</h1>
 <p class="lede">The permission slip, the pest treatment, the dryer vent. Put them in Do, the reminder app for your phone, and it keeps nagging until you mark each one done.</p>
 <div id="get" class="hero-actions">

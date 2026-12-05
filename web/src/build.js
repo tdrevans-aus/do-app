@@ -2,6 +2,7 @@
 // Usage: node src/build.js [outDir]
 
 import { mkdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
+import { faviconSvg } from './brand.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -66,8 +67,8 @@ function write(out, rel, content) {
 }
 
 
-const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#111827"/><text x="32" y="43" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF">Do</text><circle cx="51" cy="15" r="6" fill="#C2391B"/></svg>
-`;
+// The locked icon (concept 2), from assets/brand/do-icon.svg.
+const FAVICON = faviconSvg();
 
 export function build(out = path.join(WEB, 'dist')) {
   const model = loadModel();
