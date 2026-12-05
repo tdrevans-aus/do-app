@@ -607,7 +607,7 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 </div>
 </section>
 <section class="stack gap-16" data-step="picks" aria-labelledby="picks-h" hidden>
-<h1 id="picks-h" class="display h-flow" tabindex="-1">Here's what people like you forget</h1>
+<h1 id="picks-h" class="display h-flow" tabindex="-1">Things that are easy to forget</h1>
 <p class="body-copy">Tick what you want on your list. You can choose how often for each one on the next step.</p>
 <ul class="picks" data-picks></ul>
 <div class="row">
