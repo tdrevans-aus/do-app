@@ -6,6 +6,8 @@ Sources: the code on branch `web/launch-prep` (head `5fba282`, which includes th
 
 **Updated 5 Dec 2026 (AWST).** Tim confirmed the 4 Dec decision: no user accounts; labelled sponsored links on Stuff You Should Do only, never on nag, alert, notification or alarm screens. The listing copy and the planned Ads declaration below follow that. Details and policy URLs: `docs/decisions/2026-12-05-sponsored-links-app-and-play.md`. The 4 Dec decision itself is in PR #36. Nothing here is submitted, entered in Play Console or published.
 
+The same day, Tim decided the iPhone app is in v1 and that Google Play and the App Store launch together. **This file stays Play-specific.** The App Store listing plan is `docs/appstore/listing-plan.md`.
+
 ## 1. Basics
 | Field | Value |
 | --- | --- |
