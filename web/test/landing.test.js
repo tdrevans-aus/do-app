@@ -221,10 +221,12 @@ test('wording: on the home page no sentence starts with "Do" meaning the app (it
 
 test('strip: each card is shaded by its area', () => {
   const css = readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8');
+  // One tint, line and ink per area, shared by the strip and the list builder's groups.
   for (const a of model.areas) {
-    assert.match(css, new RegExp(`\\.strip-item\\.area-${a.id} \\{ background: #[0-9A-F]{6}; border-color: #[0-9A-F]{6}; \\}`), a.id);
-    assert.match(css, new RegExp(`\\.area-${a.id} \\.strip-tag \\{ color: #[0-9A-F]{6}; \\}`), a.id);
+    assert.match(css, new RegExp(`\\.area-${a.id} \\{ --area-bg: #[0-9A-F]{6}; --area-line: #[0-9A-F]{6}; --area-ink: #[0-9A-F]{6}; \\}`), a.id);
   }
+  assert.match(css, /\.strip-item\[class\*="area-"\] \{ background: var\(--area-bg\); border-color: var\(--area-line\); \}/);
+  assert.match(css, /\.pick-toggle \{[^}]*background: var\(--area-bg/);
   const cards = [...main.matchAll(/<li class="strip-item area-([a-z]+)"><span class="strip-tag">([^<]+)<\/span>/g)];
   assert.equal(cards.length, model.items.length);
   for (const [, id, tag] of cards) assert.equal(model.areas.find((a) => a.id === id).short, tag);

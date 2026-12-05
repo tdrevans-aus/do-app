@@ -119,25 +119,131 @@ async function start() {
   }
 
   /* Step 2 */
+  // As the app's step 4 (Spec 15): grouped by area, one line per topic. A topic line is its lead
+  // job; its other jobs sit behind "+N more", so someone who doesn't care about smoke alarms sees
+  // one smoke alarm line, not three. Each area is rolled up behind its coloured header, which
+  // says how many of its jobs are ticked (Tim, 5 Dec 2026).
+  const openAreas = new Set();
+  const openTopics = new Set();
+  let picksAreas = '';
+
+  /** The one area a job is listed under: the first chosen area it is in, as Picks.displayArea. */
+  function displayArea(item, areas) {
+    const a = catalogue.areas.find((x) => areas.includes(x.id) && item.areas.includes(x.id));
+    return a ? a.id : item.category;
+  }
+
+  /** [{ area, lines: [{ lead, others }] }] for step 2, in area order, as Picks.topicGroups. */
+  function topicGroups(areas) {
+    const byTopic = new Map();
+    for (const { item } of suggestions(areas)) byTopic.set(item.topic, [...(byTopic.get(item.topic) || []), item]);
+    const lines = [...byTopic.values()].map((jobs) => {
+      const [lead, ...others] = [...jobs].sort(byPicks);
+      return { lead, others };
+    });
+    return catalogue.areas
+      .map((a) => ({ area: a.id, lines: lines.filter((l) => displayArea(l.lead, areas) === a.id).sort((x, y) => byPicks(x.lead, y.lead)) }))
+      .filter((g) => g.lines.length);
+  }
+
+  function pickRow(item, list, items) {
+    const li = document.createElement('div');
+    li.className = 'pick';
+    const id = 'pick-' + item.id;
+    li.innerHTML = '<input type="checkbox"><label><span class="job-title"></span><span class="job-how"></span></label>';
+    const box = li.querySelector('input');
+    box.id = id;
+    box.checked = items.has(item.id);
+    box.addEventListener('change', () => {
+      if (box.checked) addItems([item.id]); else removeItems([item.id]);
+      countTicked(li.closest('.pick-group'));
+    });
+    li.querySelector('label').htmlFor = id;
+    li.querySelector('.job-title').textContent = item.title;
+    li.querySelector('.job-how').textContent = howTextFor(item, chosenKey(item, list), frequencies);
+    return li;
+  }
+
+  function countTicked(group) {
+    if (!group) return;
+    const n = group.querySelectorAll('input[type="checkbox"]:checked').length;
+    group.querySelector('[data-ticked]').textContent = n ? n + ' ticked' : 'None ticked';
+  }
+
   function renderPicks() {
     const list = getList();
     const items = new Set(list.items);
-    const ul = $('[data-picks]');
-    ul.replaceChildren(...suggestions(list.areas).map(({ item, area }) => {
-      const li = document.createElement('li');
-      li.className = 'pick';
-      const id = 'pick-' + item.id;
-      li.innerHTML = '<input type="checkbox"><label><span class="job-title"></span><span class="job-how"></span></label><span class="pick-area"></span>';
-      const box = li.querySelector('input');
-      box.id = id;
-      box.checked = items.has(item.id);
-      box.addEventListener('change', () => (box.checked ? addItems([item.id]) : removeItems([item.id])));
-      const label = li.querySelector('label');
-      label.htmlFor = id;
-      li.querySelector('.job-title').textContent = item.title;
-      li.querySelector('.job-how').textContent = howTextFor(item, chosenKey(item, list), frequencies);
-      li.querySelector('.pick-area').textContent = areaName[area] || '';
-      return li;
+    const groups = topicGroups(list.areas);
+    // A new set of areas starts rolled up again; one area on its own starts open.
+    const key = list.areas.join(',');
+    if (key !== picksAreas) {
+      picksAreas = key;
+      openAreas.clear();
+      openTopics.clear();
+      if (groups.length === 1) openAreas.add(groups[0].area);
+    }
+    $('[data-picks]').replaceChildren(...groups.map(({ area, lines }) => {
+      const group = document.createElement('li');
+      group.className = 'pick-group area-' + area;
+      const panelId = 'picks-' + area;
+      group.innerHTML = '<h2 class="pick-head"><button type="button" class="pick-toggle"><span class="pick-area-name"></span><span class="pick-count"><span data-ticked></span><span class="pick-total"></span></span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h2><ul class="pick-lines"></ul>';
+      const toggle = group.querySelector('.pick-toggle');
+      const panel = group.querySelector('.pick-lines');
+      panel.id = panelId;
+      toggle.setAttribute('aria-controls', panelId);
+      group.querySelector('.pick-area-name').textContent = areaName[area] || area;
+      const jobs = lines.reduce((n, l) => n + 1 + l.others.length, 0);
+      group.querySelector('.pick-total').textContent = ' of ' + jobs;
+      const setOpen = (open) => {
+        toggle.setAttribute('aria-expanded', String(open));
+        panel.hidden = !open;
+        if (open) openAreas.add(area); else openAreas.delete(area);
+      };
+      toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+      for (const { lead, others } of lines) {
+        const row = pickRow(lead, list, items);
+        if (others.length) {
+          const more = document.createElement('ul');
+          more.className = 'pick-more';
+          more.id = 'more-' + lead.id;
+          more.append(...others.map((o) => {
+            const li = document.createElement('li');
+            li.append(pickRow(o, list, items));
+            return li;
+          }));
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'more pick-more-btn';
+          btn.setAttribute('aria-controls', more.id);
+          const label = '+' + others.length + ' more';
+          const sr = ' about ' + (lead.topicName || lead.title).toLowerCase();
+          // Open when one of the others is already on the list, so a tick is never out of sight.
+          const open = openTopics.has(lead.topic) || others.some((o) => items.has(o.id));
+          const setMore = (o) => {
+            btn.setAttribute('aria-expanded', String(o));
+            btn.innerHTML = '<span></span><span class="sr-only"></span>';
+            btn.firstChild.textContent = o ? 'Hide' : label;
+            btn.lastChild.textContent = sr;
+            more.hidden = !o;
+            if (o) openTopics.add(lead.topic); else openTopics.delete(lead.topic);
+          };
+          setMore(open);
+          btn.addEventListener('click', () => setMore(btn.getAttribute('aria-expanded') !== 'true'));
+          row.append(btn);
+          const line = document.createElement('li');
+          line.className = 'pick-line';
+          line.append(row, more);
+          panel.append(line);
+        } else {
+          const line = document.createElement('li');
+          line.className = 'pick-line';
+          line.append(row);
+          panel.append(line);
+        }
+      }
+      setOpen(openAreas.has(area));
+      countTicked(group);
+      return group;
     }));
   }
 

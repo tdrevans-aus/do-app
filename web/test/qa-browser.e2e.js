@@ -345,7 +345,8 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
   await toPicks();
   let now = await ticked();
   assert.equal(now.includes(x) || now.includes(y), false, 'unticked job came back: ' + now.join(','));
-  // A manual re-tick sticks after another area is added.
+  // A manual re-tick sticks after another area is added. With two areas the groups start rolled up.
+  await page.click('.pick-group.area-home .pick-toggle');
   await page.check('#pick-' + x);
   await back();
   await page.click('[data-area="pets"]');
@@ -652,5 +653,41 @@ test('QA launch: a crafted link cannot put hidden text in the suggestion email. 
   // The visitor typed one line and left "Where I heard it" empty; the topic isn't shown on the page.
   assert.equal(body.includes('evil.example'), false, body.slice(0, 200));
   assert.ok(href.length < 2000, 'mailto length ' + href.length);
+  await context.close();
+});
+
+
+test('my list step 2: one rolled-up group per area, in its colour, one line per topic with "+N more"', async () => {
+  const { context, page, log } = await open();
+  await page.goto(base + '/my-list/');
+  for (const a of ['home', 'car']) await page.click(`[data-area="${a}"]`);
+  await page.click('[data-step="areas"] [data-go="picks"]');
+  const groups = page.locator('[data-picks] > .pick-group');
+  assert.equal(await groups.count(), 2);
+  assert.match(await groups.first().getAttribute('class'), /area-home/);
+  // Rolled up: the header says how many are ticked, the rows are hidden.
+  const toggle = groups.first().locator('.pick-toggle');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  assert.match(await toggle.textContent(), /Home\d+ ticked of \d+/);
+  assert.equal(await groups.first().locator('.pick-lines').isVisible(), false);
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  // One smoke alarm line; the other smoke alarm jobs sit behind "+N more".
+  const smoke = page.locator('.pick-line', { has: page.locator('#pick-home-smoke-alarm-test') });
+  assert.equal(await smoke.count(), 1);
+  assert.equal(await page.locator('#pick-home-smoke-alarm-clean').isVisible(), false);
+  const more = smoke.locator('.pick-more-btn');
+  assert.match(await more.textContent(), /^\+\d+ more about smoke alarms$/);
+  await more.click();
+  assert.equal(await page.locator('#pick-home-smoke-alarm-clean').isVisible(), true);
+  // Ticking updates the header count and the list.
+  const before = await toggle.textContent();
+  await page.check('#pick-home-smoke-alarm-clean');
+  assert.notEqual(await toggle.textContent(), before);
+  assert.ok((await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1') || '{}').items || [])).includes('home-smoke-alarm-clean'));
+  // The background colour comes from the area.
+  const bg = await toggle.evaluate((el) => getComputedStyle(el).backgroundColor);
+  assert.equal(bg, 'rgb(255, 243, 227)');
+  assert.deepEqual(log.errors, []);
   await context.close();
 });
