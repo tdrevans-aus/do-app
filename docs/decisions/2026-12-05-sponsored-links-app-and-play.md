@@ -6,7 +6,7 @@
 
 This is the app-side and Play-listing follow-up to Tim's 4 Dec 2026 decision, recorded by Claude in PR #36 as `docs/decisions/2026-12-04-no-accounts-sponsored-links.md`. It does not replace that note. Tim confirmed the 4 Dec decision again on 5 Dec 2026: Do has no user accounts, and shows labelled sponsored links on Stuff You Should Do only. The links must stay off nag, alert, notification and full-screen alarm screens, and must not appear inside reminders.
 
-Item 10 of the 27 Nov pricing decision still stands: the links are a later revenue line, not v1, until Tim changes that.
+Item 10 of the 27 Nov pricing decision was changed the same day: the links are in v1. The placement and safety rules in this note and in that decision still stand.
 
 ## Play Ads declaration
 
@@ -19,11 +19,11 @@ Checked against current Google Play policy on 5 Dec 2026 (AWST). The live form a
 - [Ads policy](https://support.google.com/googleplay/android-developer/answer/9857753). Ads are treated as part of the app. They must not simulate or impersonate the app's UI or system notifications, must be clearly from this app, and must not be disruptive. That is a further reason to keep sponsored links off nag, alert, notification and full-screen alarm screens.
 - [Families policies, Ads and Monetization](https://support.google.com/googleplay/android-developer/answer/9893335). These extra rules apply if the app targets children. The listing plan still drafts the audience as adults, not designed for children under 13. If that stays true, the Families ads-SDK and child-directed ad rules do not apply. If Tim later includes children in the target audience, ads must be clearly distinguishable from app content, must not use interest-based advertising or remarketing to children, and any ads SDK used to serve children must be Families self-certified. Keep the planned audience unless Tim decides otherwise.
 
-**Until sponsored links ship:** do not declare Yes (that would be false), and do not put "No ads, ever" or "ad-free" in the listing. Use the draft listing in `docs/play/listing-plan.md` minus the Sponsored-links bullet. The planned Yes answer and the Sponsored-links listing copy go in together with the first build that shows the links.
+**For the v1 store listing,** the planned answer is Yes, because the links are in v1. If an earlier test or internal build does not yet show the links, do not declare Yes for that build (that would be false), and do not put "No ads, ever" or "ad-free" in the listing. The planned Yes answer and the Sponsored-links listing copy go in together with the first build that shows the links.
 
 ## What the app must do
 
-These are build rules for when sponsored, affiliate or "Book it" links are implemented. They are not built yet.
+These are build rules for sponsored, affiliate or "Book it" links, which are in v1. They are not built yet.
 
 1. **Label.** Every such link is clearly labelled "Sponsored" (or wording just as clear) and is visually distinct from the job itself. Do not blend a partner link into the catalogue so it looks like ordinary advice or a source link.
 2. **Placement.** Links appear only in Stuff You Should Do (the catalogue, the picker and the job detail). They must never appear on nag, alert, notification or full-screen alarm screens, and never inside a reminder (title, notes, or the text of a notification or alarm).
@@ -65,7 +65,7 @@ Left to other owners, not edited here:
 
 ## Still open
 
-- When sponsored links ship. Still later, not v1, until Tim says otherwise.
+- When the links are built, in the v1 build order. They are in v1, not deferred out of scope.
 - Affiliate tracking and the Data safety form, as above.
 - What "hide sponsored links" looks like for Do Unlimited users, and whether the website shows the links too.
 - Local "Book it" links and location or ZIP, already listed in the 4 Dec note.
