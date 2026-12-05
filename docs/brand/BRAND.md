@@ -1,9 +1,9 @@
 # Do brand brief
 
 **Date:** 5 Dec 2026 (AWST)
-**Status:** Logo locked by Tim at 17:22 AWST, 5 Dec 2026 (concept 2 on the Gemini sheet). This PR does not change app or website code.
+**Status:** Logo locked by Tim at 17:22 AWST, 5 Dec 2026 (concept 2 on the Gemini sheet). Gemini produced the final asset pack later that day (credit below). The Android launcher now uses that pack. This document does not change the website; `web/` is Claude's.
 **Tokens:** [`tokens.json`](tokens.json)
-**Logo:** locked mark in [section 11](#11-logo-locked-5-dec-2026); sheet at [`concepts/gemini-sheet-2026-12-05.png`](concepts/gemini-sheet-2026-12-05.png). Earlier concept prompts and roughs are kept as history in [`logo-gemini-prompt.md`](logo-gemini-prompt.md) and [`concepts/`](concepts/).
+**Logo:** locked mark in [section 11](#11-logo-locked-5-dec-2026); sheet at [`concepts/gemini-sheet-2026-12-05.png`](concepts/gemini-sheet-2026-12-05.png); final pack in [`logo/`](logo/). Earlier concept prompts and roughs are kept as history in [`logo-gemini-prompt.md`](logo-gemini-prompt.md) and [`concepts/`](concepts/).
 
 ## 1. Purpose
 
@@ -141,7 +141,7 @@ There is no `ui/theme/Color.kt`. Colour and type live in `app/src/main/java/com/
 
 **Shape:** chips 6dp, photo thumbs 8dp, most cards and buttons 12dp, some catalogue cards 14dp, the Done button 24dp, one sheet 20dp. Minimum touch target is 48dp (Spec 14).
 
-**Launcher icon:** adaptive icon, foreground a white notification-bell vector on a 108dp canvas (`ic_launcher_foreground.xml`, fill `#FFFFFF`), background colour `#1B4D3E`. No monochrome or themed layer (Android 13+). No density-specific raster mipmaps, only the anydpi-v26 adaptive XML. Shortcuts use ink `#111827`. Notification action blue `#174EA6` on `#E8F0FE`. A critical label `#B00020` exists in `colors.xml` and is not part of `DoPalette`.
+**Launcher icon (updated later on 5 Dec 2026):** the locked concept-2 mark from the Gemini pack. Background is ink `#111827` (`ic_launcher_background`). Foreground and monochrome vectors use scale 0.327 (translate 14.76) so every stroke outer edge, including round caps, sits 31.50dp from the 108dp centre, inside the 33dp adaptive safe circle. Both `ic_launcher` and `ic_launcher_round` include a monochrome layer for Android 13 themed icons. minSdk is 26, so there are no legacy density mipmap PNGs. The old white bell on forest green `#1B4D3E` is gone. Shortcuts still use ink `#111827`. Notification action blue `#174EA6` on `#E8F0FE`. A critical label `#B00020` exists in `colors.xml` and is not part of `DoPalette`.
 
 **Widgets** (`DoWidgets.kt`) reuse the light ink, ground and alarm values, but dark mode is a parallel palette: background and surface `#111827`, variant `#1F2937`, secondary and on-variant `#C7CCD4`, error `#FF8A70`, on-error `#111827`. That is not `DoPalette.Dark`.
 
@@ -151,8 +151,8 @@ There is no `ui/theme/Color.kt`. Colour and type live in `app/src/main/java/com/
 
 ## 6. Mismatches between app and web
 
-1. **The icon is not the same brand.** The website's recognisable mark is a dark `#111827` tile with white "Do" (sometimes with a `#C2391B` dot). The installed app icon is a white bell on forest green `#1B4D3E`, a colour that appears nowhere else in the product. The favicon also draws "Do" in Arial or Helvetica, not Space Grotesk.
-2. **The website mark is inconsistent with itself.** Header is a word only; hero tile has no dot; favicon has a dot and a different font; the OG image inverts the tile and still says "Reminders for Android" even though iPhone is in v1.
+1. **The app icon now matches the locked mark.** As of later on 5 Dec 2026 the launcher is the concept-2 circle-tick on ink, not the old white bell on forest green `#1B4D3E`. The website already uses the #51 SVG redraw for the header, favicon and share image. A remaining split: the site uses Claude's geometric SVGs (`do-icon.svg` and friends); the Gemini final pack in [`logo/`](logo/) is the reviewed source for the store PNGs and the Android icon. Claude still to apply that pack to the favicon, apple-touch icon, OG image and header if those should replace the #51 versions.
+2. **The website mark used to be inconsistent with itself** (word-only header, Arial favicon, OG image saying "Reminders for Android"). #51 replaced those with the locked lockup and icon, and dropped the Android-only line. Treat that as done unless a later check finds drift.
 3. **Type is not shared.** The site ships Space Grotesk and Inter. The app uses the system sans.
 4. **Line colour drifts by two hex digits:** web `--line` is `#E3E6EB`, app and light widgets use `#E5E7EB`.
 5. **The site has no dark theme.** The app and the widgets do, and those two dark palettes do not match each other (see 5.2).
@@ -162,7 +162,7 @@ There is no `ui/theme/Color.kt`. Colour and type live in `app/src/main/java/com/
 
 ## 7. Proposed palette
 
-Keep what already works. Do not add a new brand colour. The forest green launcher background is not part of the brand and should be replaced when the icon is redrawn.
+Keep what already works. Do not add a new brand colour. The forest green launcher background `#1B4D3E` is retired; the app icon now uses ink `#111827`.
 
 Canonical light values follow the shared design-pass colours. The one unification is **line: `#E5E7EB`** (already in the app and the light widget). The website's `#E3E6EB` is visually the same role and should move to `#E5E7EB` when the site reads `tokens.json`. Canonical dark values are `DoPalette.Dark`, which is already contrast-tested in the app. Widgets should move onto that palette rather than keep a second dark scheme.
 
@@ -271,20 +271,27 @@ When the mark is redrawn as clean vectors, it must still match concept 2 and wor
 
 Avoid: any text other than the wordmark "Do", slogans in the icon, photographs, the forest green `#1B4D3E`, gradients, and any medical or therapy cross.
 
+### Gemini final pack (5 Dec 2026)
+
+Credit: the final concept-2 asset pack was produced by Gemini. Tim reviewed the 1024px App Store icon against concept 2; the colours are ink `#111827`, white `#FFFFFF` and accent `#C2391B`.
+
+The pack is in [`logo/`](logo/), with the original file names, except as noted. The zip was not added. Android XMLs (safe-zone fixed, see below) are in [`logo/android/`](logo/android/). Previews of the fixed adaptive icon are in [`logo/previews/`](logo/previews/).
+
+Files from the pack: `do-icon-monochrome.svg`, `do-wordmark-light.svg`, `do-wordmark-dark.svg`, `do-lockup-light.svg`, `do-lockup-dark.svg`, `app-store-icon-1024.png`, `play-store-icon-512.png`, `apple-touch-icon-180.png`, `favicon-16.png`, `favicon-32.png`, `favicon.ico`, and the three Android vectors.
+
+`do-icon.svg`, `do-icon-mono.svg`, `do-wordmark.svg` and `do-lockup.svg` stay the #51 site vectors. `web/test/brand.test.js` requires those four to match `web/assets/brand/`, and website work does not happen in app PRs. Gemini's colour icon from the pack is stored beside them as [`logo/do-icon-gemini.svg`](logo/do-icon-gemini.svg).
+
+### Android adaptive safe zone
+
+Gemini's first adaptive foreground used scale 0.42 (translate 3.6), centred on the 240-canvas. At that size the tick tip's outer edge, including the round cap, sat 40.46dp from (54, 54): outside both the 33dp safe circle and the 36dp visible circle, so a round mask would clip it.
+
+The shipped vectors use a uniform scale of **0.327** (translate **14.76**), still mapping (120, 120) to (54, 54) so the mark stays centred. Every stroke's outer edge, including round caps, is **31.50dp** from the centre (the tick tip; the ring is 25.07dp). That sits in the 31 to 32dp band, inside the 33dp safe circle. Measured with the same path data and stroke widths as the XML, counting cap semicircles. Circle-masked, squircle-masked and 48px previews are in [`logo/previews/`](logo/previews/).
+
 ## 12. Next steps
 
-This PR only updates the docs. Work is split as follows.
-
-1. **Claude (website and vectors): done 5 Dec 2026.** The clean SVGs are in [`logo/`](logo/):
-   - `do-icon.svg`: the 512 tile, square with no baked-in corners.
-   - `do-icon-mono.svg`: ring and tick in ink only, no tile. Recolour to white for reversed.
-   - `do-wordmark.svg`: the hand-drawn "Do" as round-capped strokes, with the accent underline.
-   - `do-lockup.svg`: the lockup, generated from the icon and wordmark by `make-lockup.py`. Its tile has rounded corners (radius 112 of 512, about 22%).
-
-   On the web the tile is always rounded with that same radius: the lockup, the favicon and the home page icon (Tim, 5 Dec 2026). Only `do-icon.svg` is square, because iOS applies its own mask.
-
-   The website keeps copies in `web/assets/brand/`, and `web/test/brand.test.js` fails if they drift from these files. The site header uses the lockup, the home hero and the favicon use the icon, and the share image (`web/assets/og.png`) uses the lockup on the light ground, with "Reminders for Android" gone.
-2. **Gareth (app):** once those SVGs are in the repo, build the Android adaptive icon and monochrome layer, the iOS 1024px icon, and move the app theme and fonts onto [`tokens.json`](tokens.json).
+1. **Claude (website and vectors).** The #51 clean SVGs are already on the site (header, favicon, share image; "Reminders for Android" is gone). The Gemini final pack now also sits in [`logo/`](logo/). Claude's remaining job is to apply that pack to the site where it should replace the #51 versions: favicon, apple-touch icon, OG image and header. Do not edit `web/` from the app side.
+   On the web the tile is rounded (radius 112 of 512, about 22%): the #51 lockup, favicon and home page icon (Tim, 5 Dec 2026). Only `do-icon.svg` is square, because iOS applies its own mask. The website keeps copies of the four #51 files in `web/assets/brand/`, and `web/test/brand.test.js` fails if they drift.
+2. **Gareth (app launcher): done 5 Dec 2026.** The Android adaptive icon, round icon and monochrome layer use the Gemini mark at scale 0.327. The 1024px App Store icon and 512px Play icon are in [`logo/`](logo/). Still to do: move the app theme and fonts onto [`tokens.json`](tokens.json).
 
 Nothing in this list is published, submitted to the stores, or deployed without Tim's go-ahead, as usual.
 
@@ -313,4 +320,4 @@ Nothing in this list is published, submitted to the stores, or deployed without 
 
 ## 14. How the tokens should be consumed
 
-See the `notes` field in [`tokens.json`](tokens.json). In short: the website maps the file to CSS custom properties on `:root` and a dark class or `prefers-color-scheme`; the app maps it into `DoPalette` and `DoLook.typography` (and the widget colour scheme). This PR only updates the docs. It does not edit `web/` or the app.
+See the `notes` field in [`tokens.json`](tokens.json). In short: the website maps the file to CSS custom properties on `:root` and a dark class or `prefers-color-scheme`; the app maps it into `DoPalette` and `DoLook.typography` (and the widget colour scheme). The launcher icon now follows the locked mark. Theme colours and fonts have not yet moved onto these tokens. Do not edit `web/` from the app side.
