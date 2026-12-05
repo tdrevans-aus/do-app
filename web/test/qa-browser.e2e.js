@@ -55,6 +55,16 @@ after(async () => {
 });
 
 /** A fresh context; collects page errors, CSP violations and every request URL. */
+/** Step 2 rolls areas and topics up: open the ones around a job before ticking it. */
+async function revealPick(page, id) {
+  await page.evaluate((id) => {
+    const box = document.getElementById('pick-' + id);
+    for (const b of [box.closest('.pick-group')?.querySelector('.pick-toggle'), box.closest('.pick-topic')?.querySelector('.pick-topic-toggle')]) {
+      if (b && b.getAttribute('aria-expanded') === 'false') b.click();
+    }
+  }, id);
+}
+
 async function open(opts = {}) {
   const context = await browser.newContext({ timezoneId: 'Australia/Perth', locale: 'en-AU', ...opts });
   const page = await context.newPage();
@@ -312,7 +322,8 @@ test('QA re-test: a job the visitor unticked is not ticked again when they add a
   await page.click('[data-go="picks"]');
   const first = await page.locator('[data-picks] input:checked').first();
   const id = (await first.getAttribute('id')).replace(/^pick-/, '');
-  await first.uncheck();
+  await revealPick(page, id);
+  await page.uncheck('#pick-' + id);
   await page.click('[data-step="picks"] [data-go="areas"]');
   await page.click('[data-area="car"]');
   await page.click('[data-go="picks"]');
@@ -333,7 +344,9 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
   const first = await ticked();
   assert.ok(first.length >= 2, first.join(','));
   const [x, y] = first;
+  await revealPick(page, x);
   await page.uncheck('#pick-' + x);
+  await revealPick(page, y);
   await page.uncheck('#pick-' + y);
   // Remove home, add car, then re-add home.
   await back();
@@ -345,8 +358,9 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
   await toPicks();
   let now = await ticked();
   assert.equal(now.includes(x) || now.includes(y), false, 'unticked job came back: ' + now.join(','));
-  // A manual re-tick sticks after another area is added. With two areas the groups start rolled up.
-  await page.click('.pick-group.area-home .pick-toggle');
+  // A manual re-tick sticks after another area is added. With two areas the groups start rolled
+  // up, and a job in a topic with more than one job is behind the topic's name.
+  await revealPick(page, x);
   await page.check('#pick-' + x);
   await back();
   await page.click('[data-area="pets"]');
@@ -466,6 +480,7 @@ test('QA Spec 17: a choice survives taking the job off and putting it back. QA: 
   await page.goto(base + '/my-list/#send');
   await page.selectOption('select[data-choice="' + SMOKE + '"]', '6months');
   await page.click('[data-step="send"] [data-go="picks"]');
+  await revealPick(page, SMOKE);
   await page.uncheck('#pick-' + SMOKE);
   await page.check('#pick-' + SMOKE);
   await page.click('[data-step="picks"] [data-go="send"]');
@@ -672,18 +687,22 @@ test('my list step 2: one rolled-up group per area, in its colour, one line per 
   assert.equal(await groups.first().locator('.pick-lines').isVisible(), false);
   await toggle.click();
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-  // One smoke alarm line; the other smoke alarm jobs sit behind "+N more".
-  const smoke = page.locator('.pick-line', { has: page.locator('#pick-home-smoke-alarm-test') });
+  // Smoke alarms is one line: its topic name, rolled up, with how many of its jobs are ticked.
+  const smoke = page.locator('.pick-topic', { has: page.locator('#pick-home-smoke-alarm-test') });
   assert.equal(await smoke.count(), 1);
+  const topicToggle = smoke.locator('.pick-topic-toggle');
+  assert.match(await topicToggle.textContent(), /^Smoke alarms\d+ of 3 ticked$/);
+  assert.equal(await topicToggle.getAttribute('aria-expanded'), 'false');
   assert.equal(await page.locator('#pick-home-smoke-alarm-clean').isVisible(), false);
-  const more = smoke.locator('.pick-more-btn');
-  assert.match(await more.textContent(), /^\+\d+ more about smoke alarms$/);
-  await more.click();
+  await topicToggle.click();
+  assert.equal(await page.locator('#pick-home-smoke-alarm-test').isVisible(), true);
   assert.equal(await page.locator('#pick-home-smoke-alarm-clean').isVisible(), true);
+  const topicBefore = await topicToggle.textContent();
   // Ticking updates the header count and the list.
   const before = await toggle.textContent();
   await page.check('#pick-home-smoke-alarm-clean');
   assert.notEqual(await toggle.textContent(), before);
+  assert.notEqual(await topicToggle.textContent(), topicBefore);
   assert.ok((await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1') || '{}').items || [])).includes('home-smoke-alarm-clean'));
   // The background colour comes from the area.
   const bg = await toggle.evaluate((el) => getComputedStyle(el).backgroundColor);

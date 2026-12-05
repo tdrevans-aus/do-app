@@ -641,8 +641,12 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 ${storeBadges({ attrs: ' data-play-link' })}
 <a class="btn btn-on-dark btn-lg" href="#" data-app-link>Already have Do? Open it</a>
 </div>
+<div class="qr-row">
+<div class="qr" data-qr></div>
+<p>On a computer? Point your phone's camera at this code to open the list on your phone.</p>
+</div>
 <div class="code-row">
-<span>On another device? Type this code in Do:</span>
+<span>Or type this code in Do:</span>
 <span class="code" data-code></span>
 <button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 </div>
@@ -686,8 +690,12 @@ export function landingPage() {
 ${storeBadges({ attrs: ' data-play-link' })}
 <a class="btn btn-on-dark btn-lg" href="#" data-app-link>Already have Do? Open it</a>
 </div>
+<div class="qr-row">
+<div class="qr" data-qr></div>
+<p>On a computer? Point your phone's camera at this code to open the list on your phone.</p>
+</div>
 <div class="code-row">
-<span>On another device? Type this code in Do:</span>
+<span>Or type this code in Do:</span>
 <span class="code" data-code></span>
 <button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 </div>

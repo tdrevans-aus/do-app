@@ -7,7 +7,7 @@
 // "Last checked" dates. Tests marked "QA: fails until ..." expose real bugs and fail on purpose.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, mkdtempSync, rmSync, readdirSync, statSync, cpSync, writeFileSync, appendFileSync } from 'node:fs';
+import { existsSync, readFileSync, mkdtempSync, rmSync, readdirSync, statSync, cpSync, writeFileSync, appendFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -82,6 +82,8 @@ test('QA launch: the asset folder name changes when any stylesheet or script byt
   try {
     const web = path.join(root, 'web');
     for (const d of ['src', 'assets']) cpSync(path.join(WEB, d), path.join(web, d), { recursive: true });
+    // The installed packages, as the real tree has them (the QR encoder is fingerprinted from there).
+    symlinkSync(path.join(WEB, 'node_modules'), path.join(web, 'node_modules'), 'dir');
     const version = () => {
       const r = spawnSync(process.execPath, ['--input-type=module', '-e', `import(${JSON.stringify(path.join(web, 'src/assets.js'))}).then((m) => console.log(m.assetVersion()))`], { encoding: 'utf8' });
       assert.equal(r.status, 0, r.stderr);

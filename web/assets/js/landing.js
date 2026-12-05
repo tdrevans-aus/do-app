@@ -4,6 +4,7 @@
 import { decodeCode, formatCode, listLinks, normaliseCode, choiceKey, BAD_CODE_MESSAGE } from './lib/listcode.js';
 import { getList, saveList, loadCatalogue } from './store.js';
 import { joinAnd, lowerFirst, howTextFor } from './lib/text.js';
+import { showQr } from './qr.js';
 import { copyText, shareOrCopy } from './share.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -88,6 +89,7 @@ async function start() {
   $('[data-play-link]').href = links.play;
   $('[data-app-link]').href = links.app;
   $('[data-code]').textContent = formatCode(r.raw);
+  showQr(links.web);
   document.title = 'A list for Do: ' + formatCode(r.raw);
   const status = $('[data-copied]');
   $('[data-copy="code"]').addEventListener('click', () => copyText(formatCode(r.raw), status, 'Code copied'));
@@ -124,6 +126,7 @@ function showNewer(raw) {
   $('[data-play-link]').href = links.play;
   $('[data-app-link]').href = links.app;
   $('[data-code]').textContent = formatCode(raw);
+  showQr(links.web);
   $('[data-edit-list]').hidden = true;
   const status = $('[data-copied]');
   $('[data-copy="code"]').addEventListener('click', () => copyText(formatCode(raw), status, 'Code copied'));
