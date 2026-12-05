@@ -17,9 +17,10 @@ class CatalogueParserTest {
     fun at1BundledFileParsesWithNothingSkipped() {
         val parse = CatalogueParser.parse(bundledText())
         assertEquals(emptyList<String>(), parse.skipped)
-        assertEquals(1, parse.catalogue.schema)
-        assertEquals(1, parse.catalogue.catalogueVersion)
-        assertEquals(57, parse.catalogue.items.size)
+        // Spec 17: schema 3, catalogue version 3.
+        assertEquals(3, parse.catalogue.schema)
+        assertEquals(4, parse.catalogue.catalogueVersion)
+        assertEquals(150, parse.catalogue.items.size)
         val raw = (parseJson(bundledText()) as JsonValue.Obj).fields["items"] as JsonValue.Arr
         assertEquals(raw.items.size, parse.catalogue.items.size)
     }
@@ -58,6 +59,8 @@ class CatalogueParserTest {
                 "pets-council-registration",
                 "money-insurance-renewals",
                 "money-health-insurance-review",
+                "pets-insurance",
+                "digital-domain",
             ),
             needsDate,
         )
@@ -69,8 +72,11 @@ class CatalogueParserTest {
         )
         val safety = catalogue.item("home-safety-switch-test")!!
         assertEquals(CatalogueInterval(3, RepeatUnit.MONTH), safety.interval)
-        assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), safety.stateRules["AU-NSW"]!!.interval)
-        assertEquals(listOf("AU-WA", "AU-TAS", "AU-NT"), catalogue.item("money-energy-plan-compare")!!.hiddenIn)
+        // Spec 17: no state rules or hidden states; a default frequency and its choices instead.
+        assertTrue(safety.localRules.isEmpty())
+        assertTrue(catalogue.items.all { it.hiddenIn.isEmpty() && it.localRules.isEmpty() && it.regions == listOf("*") })
+        assertEquals("3months", safety.every)
+        assertEquals(listOf("month", "3months", "6months", "year"), safety.choices)
         assertEquals(7, catalogue.item("money-tax-return")!!.suggestedMonth)
         assertEquals(9 * 60, catalogue.item("home-smoke-alarm-test")!!.suggestedMinute)
         catalogue.items.forEach { item ->
@@ -101,14 +107,14 @@ class CatalogueParserTest {
             "health-skin-check", "health-eye-test", "health-prescriptions-check", "money-will-review",
             "digital-password-check", "digital-app-permissions", "digital-account-recovery",
         )
-        assertEquals(low, catalogue.items.filter { !it.preTick }.map { it.id }.toSet())
-        // The two state-varying items now say to check the state's rules.
+        assertTrue(catalogue.items.filter { !it.preTick }.map { it.id }.containsAll(low))
+        low.forEach { id -> assertFalse(id, catalogue.item(id)!!.preTick) }
+        // Spec 17: no "check your state's rules" overlay; the shared words everywhere, and no
+        // item says rules vary by place (topic sources carry "check your local ..." instead).
         listOf("kids-school-forms", "pets-microchip-details").forEach { id ->
-            assertTrue(id, catalogue.item(id)!!.why.endsWith("Check your state's rules."))
+            assertEquals(id, catalogue.item(id)!!.why, CatalogueFilter.localise(catalogue.item(id)!!).why)
         }
-        catalogue.items.filter { it.stateVaries }.forEach { item ->
-            assertTrue(item.id, item.why.contains("state", ignoreCase = true))
-        }
+        assertTrue(catalogue.items.none { it.rulesVary })
     }
 
     // AT-1 (areas and preTick parse; an unknown area skips the item)

@@ -26,7 +26,7 @@ class CatalogueActionsTest {
 
     private fun nswItem(id: String): LocalItem {
         val item = bundled().item(id)!!
-        return CatalogueFilter.localise(item, Region("AU-NSW"))
+        return CatalogueFilter.localise(item)
     }
 
     // AT-6 (a reminder added from an item carries the template and the item's repeat)
@@ -49,12 +49,12 @@ class CatalogueActionsTest {
         assertEquals("home-safety-switch-test", row.sourceId)
         assertEquals("home", row.category)
         assertEquals("home-safety-switch-test", row.templateId)
-        assertEquals(1, row.templateVersion)
-        assertEquals("Test the safety switches", row.title)
+        assertEquals(4, row.templateVersion) // 3 Dec 2026: global RCD/GFCI phrasing
+        assertEquals("Test electrical safety switches (RCD/GFCI)", row.title)
         assertEquals(5, row.nagMinutes)
         assertEquals("STANDARD", row.alertLevel)
-        // NSW rule: every 6 months, from completion.
-        assertEquals(RepeatRule.of(6, RepeatUnit.MONTH, RepeatFrom.COMPLETION), row.repeatRule())
+        // Spec 17: no NSW rule any more; the one default, every 3 months, from completion.
+        assertEquals(RepeatRule.of(3, RepeatUnit.MONTH, RepeatFrom.COMPLETION), row.repeatRule())
         assertEquals(plans[0].dueAt, row.dueAt)
         val created = fx.events.forUuid(row.uuid).single()
         assertEquals(EventType.CREATED.name, created.type)
@@ -69,17 +69,20 @@ class CatalogueActionsTest {
         assertEquals(setOf("home-safety-switch-test", "car-rego-renewal"), actions.addedIds())
     }
 
-    // AT-6 (the free cap stops a batch part way; the paywall path then keeps what fits)
+    // AT-6, updated for Spec 17 E: catalogue jobs are always free, so the free 5 never stops a batch
+    // and catalogue rows never count towards it.
     @Test
-    fun at6FreeCapStopsTheBatchAtTheLimit() = runBlocking {
+    fun at6FreeCapNeverStopsACatalogueBatch() = runBlocking {
         val (fx, actions) = setup()
         fx.paid = false
         fx.commands.add(Origin(Actor.USER), "First reminder", fx.clockMillis + 60_000L, 5)
-        val items = Picks.ordered(CatalogueFilter.forRegion(bundled(), Region("AU-WA")).filter { !it.item.needsDate }).take(6)
+        val items = Picks.ordered(CatalogueFilter.all(bundled()).filter { !it.item.needsDate }).take(6)
         val result = actions.add(FirstDue.plan(items, fx.clockMillis, perth), nagMinutes = 5)
-        assertTrue(result.blocked)
-        assertEquals(4, result.ids.size)
-        assertEquals(5, fx.dao.activeCount())
+        assertFalse(result.blocked)
+        assertEquals(6, result.ids.size)
+        assertEquals(7, fx.dao.activeCount())
+        assertEquals(1, fx.dao.activeOwnCount())
+        assertTrue(result.ids.all { fx.dao.getById(it)!!.catalogueJob })
     }
 
     // AT-7 (remove soft-deletes the template's reminder; it no longer counts as added)

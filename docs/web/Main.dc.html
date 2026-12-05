@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Do: reminders that won't let you forget</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#F7F8FA}
+a{color:#111827}a:hover{color:#C2391B}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #111827; background: #F7F8FA; min-height: 100vh">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E6EB">
+<nav aria-label="Main" style="max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px">
+<a href="Main.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 700; text-decoration: none; color: #111827">Do</a>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; flex-grow: 1; font-size: 15px; font-weight: 500">
+<a href="Guide.dc.html" style="text-decoration: none; padding: 10px 0">Stuff You Should Do</a>
+<a href="#how" style="text-decoration: none; padding: 10px 0">How Do works</a>
+<a href="#price" style="text-decoration: none; padding: 10px 0">Price</a>
+</div>
+<a href="#get" style="display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 12px; background: #111827; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Get Do for Android</a>
+</nav>
+</header>
+<main>
+<section style="max-width: 1120px; margin: 0 auto; padding: 72px 24px 56px 24px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+<div style="flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<span style="font-size: 14px; font-weight: 600; letter-spacing: 0.06em; color: #C2391B">REMINDERS FOR ANDROID</span>
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: clamp(40px, 6vw, 64px); line-height: 1.02; font-weight: 700">Do. It won't let you forget.</h1>
+<p style="margin: 0; font-size: 19px; line-height: 1.5; color: #374151; max-width: 560px">Do rings on time and keeps nagging until you mark it done. Add things yourself, let your AI assistant add them, or start with the stuff most people forget.</p>
+<div id="get" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<a href="#get" aria-label="Get it on Google Play" style="display: inline-flex; flex-direction: column; justify-content: center; align-items: center; width: 180px; height: 54px; border-radius: 10px; background: #000000; color: #FFFFFF; text-decoration: none; border: 1px dashed #9CA3AF"><span style="font-size: 12px; font-weight: 600">Official Google Play badge</span><span style="font-size: 11px; color: #D1D5DB">(Google's artwork goes here)</span></a>
+<a href="Guide.dc.html" style="display: inline-flex; align-items: center; height: 52px; padding: 0 22px; border-radius: 14px; border: 1px solid #C9CED6; background: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Browse Stuff You Should Do</a>
+</div>
+<span style="font-size: 14px; color: #4B5563">Free for up to 5 active reminders at a time. iPhone coming later.</span>
+</div>
+<div style="flex: 1 1 320px; display: flex; justify-content: center">
+<div style="width: 300px; border-radius: 36px; background: #1F2430; padding: 14px" aria-label="A Do nag on a phone lock screen" role="img">
+<div style="border-radius: 26px; background: #2B3240; padding: 56px 12px 18px 12px; display: flex; flex-direction: column; gap: 12px">
+<span style="text-align: center; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 52px; color: #FFFFFF">2:35</span>
+<div style="background: #FFFFFF; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #4B5563"><span style="font-weight: 600; color: #111827">Do</span><span style="font-weight: 600; color: #C2391B">Nag 2</span></div>
+<span style="font-size: 15px; font-weight: 600">Pick up the prescription</span>
+<span style="font-size: 13px; color: #4B5563">Nagging every 5 min until you mark it done.</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<span style="text-align: center; padding: 9px 0; border-radius: 9px; background: #111827; color: #FFFFFF; font-size: 13px; font-weight: 600">Done</span>
+<span style="text-align: center; padding: 9px 0; border-radius: 9px; border: 1px solid #D5D8DE; font-size: 13px">+10 min</span>
+<span style="text-align: center; padding: 9px 0; border-radius: 9px; border: 1px solid #D5D8DE; font-size: 13px">Later...</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="how" style="background: #FFFFFF; border-top: 1px solid #E3E6EB; border-bottom: 1px solid #E3E6EB">
+<div style="max-width: 1120px; margin: 0 auto; padding: 56px 24px; display: flex; flex-direction: column; gap: 28px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 34px; font-weight: 700">Three ways things get into Do. One way they get done.</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px">
+<sc-for list="{{ pillars }}" as="p" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: 18px; background: #F7F8FA; border: 1px solid #E3E6EB">
+<span style="align-self: flex-start; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 3px 8px; color: {{ p.chipText }}; background: {{ p.chipBg }}">{{ p.chip }}</span>
+<h3 style="margin: 0; font-size: 20px; font-weight: 600">{{ p.title }}</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #374151">{{ p.body }}</p>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #374151; max-width: 760px">Then Do does the part a calendar or an assistant can't: it rings on time, gets through Do Not Disturb when you say it matters, respects your quiet hours, and nags until you mark it done. It works offline and needs no account.</p>
+</div>
+</section>
+<section style="max-width: 1120px; margin: 0 auto; padding: 56px 24px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 640px">
+<span style="font-size: 14px; font-weight: 600; letter-spacing: 0.06em; color: #7A3E0B">STUFF YOU SHOULD DO</span>
+<h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 34px; font-weight: 700">The things most people forget, and how often to do them</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #374151">A free guide to looking after your home, car, health, money and more, with local rules where we have them.</p>
+</div>
+<a href="Guide.dc.html" style="display: inline-flex; align-items: center; height: 48px; padding: 0 20px; border-radius: 12px; background: #111827; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">See the whole guide</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px">
+<sc-for list="{{ popular }}" as="it" hint-placeholder-count="6">
+<a href="Item.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E3E6EB; text-decoration: none; color: #111827">
+<span style="font-size: 13px; font-weight: 600; color: #4B5563">{{ it.area }}</span>
+<span style="font-size: 18px; font-weight: 600">{{ it.title }}</span>
+<span style="font-size: 15px; color: #374151">{{ it.how }}</span>
+</a>
+</sc-for>
+</div>
+</section>
+<section id="price" style="background: #111827; color: #FFFFFF">
+<div style="max-width: 1120px; margin: 0 auto; padding: 56px 24px; display: flex; flex-wrap: wrap; gap: 32px; align-items: center">
+<div style="flex: 999 1 420px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 34px; font-weight: 700">5 active reminders free. Unlimited for A$3.99 your first year.</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #D1D5DB">Free means up to 5 reminders on the go at once; finished ones don't count. Unlimited is A$3.99 for the first year, then A$9.99 a year. No ads, ever. AI assistants are free for everyone. If you stop paying, your reminders keep nagging.</p>
+</div>
+<a href="#get" aria-label="Get it on Google Play" style="display: inline-flex; flex-direction: column; justify-content: center; align-items: center; width: 180px; height: 54px; border-radius: 10px; background: #000000; color: #FFFFFF; text-decoration: none; border: 1px solid #4B5563"><span style="font-size: 12px; font-weight: 600">Official Google Play badge</span><span style="font-size: 11px; color: #D1D5DB">(Google's artwork goes here)</span></a>
+</div>
+</section>
+</main>
+<footer style="max-width: 1120px; margin: 0 auto; padding: 32px 24px 48px 24px; display: flex; flex-wrap: wrap; gap: 12px 28px; font-size: 14px; color: #4B5563">
+<span>Do is made by Evans App Studio, Perth, Western Australia.</span>
+<a href="#privacy">Privacy</a>
+<a href="#terms">Terms</a>
+<a href="Suggest.dc.html">Suggest something</a>
+<a href="#contact">Contact</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+pillars: [
+{ chip: 'You', chipText: '#374151', chipBg: '#EEF0F3', title: 'Type it the way you say it', body: '"Bins out every Thursday 7pm." Do works out the when, from the app, a widget, or anything you share to it.' },
+{ chip: 'Stuff You Should Do', chipText: '#7A3E0B', chipBg: '#FCEFD9', title: 'Start with what people forget', body: 'Pick what you look after and Do suggests the rest: smoke alarms, gutters, car registration, the dentist.' },
+{ chip: 'Your AI assistant', chipText: '#1E4FA0', chipBg: '#E8EFFB', title: 'Let your assistant set it', body: 'Connect ChatGPT, Claude or Gemini. They add reminders; Do makes sure you actually hear about them.' }
+],
+popular: [
+{ area: 'Home', title: 'Test the safety switches', how: 'Every 3 to 6 months' },
+{ area: 'Home', title: 'Test the smoke alarms', how: 'Every month' },
+{ area: 'Car', title: 'Check the tyre pressures', how: 'Every month' },
+{ area: 'Home', title: 'Check for water leaks', how: 'Every 6 months' },
+{ area: 'Health', title: 'Book a dental check-up', how: 'Ask your dentist how often' },
+{ area: 'Home', title: 'Clean out the gutters', how: 'Every 6 months' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

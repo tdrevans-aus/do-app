@@ -25,6 +25,10 @@ interface ReminderDao {
     @Query("SELECT COUNT(*) FROM reminder WHERE isDone = 0 AND deletedAt IS NULL")
     suspend fun activeCount(): Int
 
+    /** Spec 17 section E: active reminders that count towards the free limit (own Dos only). */
+    @Query("SELECT COUNT(*) FROM reminder WHERE isDone = 0 AND deletedAt IS NULL AND catalogueJob = 0")
+    suspend fun activeOwnCount(): Int
+
     @Query("SELECT * FROM reminder WHERE deletedAt IS NULL")
     suspend fun all(): List<Reminder>
 
@@ -84,7 +88,9 @@ interface ReminderDao {
         "UPDATE reminder SET title = :title, dueAt = :dueAt, nagMinutes = :nagMinutes, " +
             "repeatInterval = :repeatInterval, repeatUnit = :repeatUnit, repeatFrom = :repeatFrom, " +
             "repeatWeekDays = :repeatWeekDays, repeatMonthOn = :repeatMonthOn, " +
-            "patternDueAt = :patternDueAt, alertLevel = :alertLevel, updatedAt = :now, version = version + 1 " +
+            "patternDueAt = :patternDueAt, alertLevel = :alertLevel, catalogueJob = :catalogueJob, " +
+            "photoName = :photoName, " +
+            "updatedAt = :now, version = version + 1 " +
             "WHERE id = :id AND isDone = 0 AND deletedAt IS NULL",
     )
     suspend fun updateDetails(
@@ -99,6 +105,8 @@ interface ReminderDao {
         repeatMonthOn: String?,
         patternDueAt: Long?,
         alertLevel: String,
+        catalogueJob: Boolean,
+        photoName: String?,
         now: Long,
     ): Int
 
@@ -135,6 +143,8 @@ suspend fun ReminderDao.updateDetails(reminder: Reminder, now: Long): Int {
         repeatMonthOn = reminder.repeatMonthOn,
         patternDueAt = reminder.patternDueAt,
         alertLevel = reminder.alertLevel,
+        catalogueJob = reminder.catalogueJob,
+        photoName = reminder.photoName,
         now = now,
     )
 }

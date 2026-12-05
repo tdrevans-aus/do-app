@@ -12,6 +12,7 @@ import com.evansappstudio.doapp.alarm.Origin
 import com.evansappstudio.doapp.alarm.ReminderCommands
 import com.evansappstudio.doapp.alarm.SnoozeConfig
 import com.evansappstudio.doapp.data.ReminderDao
+import com.evansappstudio.doapp.photo.PhotoStore
 import com.evansappstudio.doapp.data.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,8 +37,13 @@ class BackupController(
     private val versionName: String,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
     private val clock: () -> Long = { System.currentTimeMillis() },
+    /** Spec 17 section E: true when an id is an item in the current catalogue (backup import check). */
+    private val catalogueItem: ((String) -> Boolean)? = null,
+    /** Spec 19: where photos are read from for export and stored on import. Null keeps backups photo-free. */
+    private val photos: PhotoStore? = null,
 ) {
     private val appContext = context.applicationContext
+    private val backupPhotos = BackupPhotos(photos)
     private val gate = Mutex()
     private val uiState = MutableStateFlow(snapshotUi())
     val ui: StateFlow<BackupUi> = uiState.asStateFlow()
@@ -185,8 +191,8 @@ class BackupController(
                 quiet.apply(document.settings.quietPatch())
             }
             val ids = when (mode) {
-                BackupMode.REPLACE -> commands().replaceAll(IMPORT, document.reminders.map { it.toReminder(0) })
-                BackupMode.MERGE -> commands().mergeAll(IMPORT, selected.map { it.toReminder(0) })
+                BackupMode.REPLACE -> commands().replaceAll(IMPORT, document.reminders.map { backupPhotos.restore(it, catalogueItem) })
+                BackupMode.MERGE -> commands().mergeAll(IMPORT, selected.map { backupPhotos.restore(it, catalogueItem) })
             }
             health().refresh()
             publish(preview = null, error = null)
@@ -295,7 +301,7 @@ class BackupController(
             appVersionName = versionName,
             exportedAt = clock(),
             settings = settings.portable().withQuiet(quiet.read()),
-            reminders = dao().all().exportable(),
+            reminders = backupPhotos.export(dao().all()),
         )
         return BackupCodec.encode(document).toByteArray(Charsets.UTF_8)
     }

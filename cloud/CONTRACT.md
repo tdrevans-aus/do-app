@@ -103,6 +103,8 @@ Error codes map one to one from Spec 12's `AgentError`:
 
 Never put a reminder title in `message` (Spec 12's messages don't). For `limit_reached`, the adapter's own message (which names the cap) is passed to the assistant as it is.
 
+The free limit (Spec 17 section E, 2 Dec 2026) counts the person's own active Dos only: the ones they type, share, say or get from an assistant. Stuff You Should Do (catalogue) jobs never count, and a catalogue job counts only once the person renames it. The phone is the only place the limit is counted. The server never counts reminders; it passes `limit_reached` through from the phone, and its fallback message says the same as the phone's.
+
 There is no "held" status from the phone: send `done` with the reminder, and the server answers `held_for_approval` when `reminder.approval` is `PENDING`.
 
 Returns `{ ok: true, duplicate }`. A second completion of the same request is ignored (`duplicate: true`), so retries are safe. A result for a request that already expired is still accepted and reported to the assistant through `get_events`.

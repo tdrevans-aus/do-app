@@ -188,7 +188,7 @@ class HealthEvaluatorTest {
         val row = optimised.item(HealthIds.BATTERY)
         assertEquals(HealthStatus.WARN, row.status)
         assertEquals(
-            "Battery optimisation is still on for Do. On some phones that can stop nags after a few hours.",
+            "Battery optimization is still on for Do. On some phones that can stop nags after a few hours.",
             row.explanation,
         )
         assertEquals(HealthActionKind.BATTERY_LIST, row.fixes.single().kind)
@@ -621,17 +621,43 @@ class HealthEvaluatorTest {
     }
 
     @Test
-    fun backupWarnsUntilAUserBackupSucceedsAndThenShowsTheTime() {
+    fun settingsDotStaysOffWhenEveryPermissionIsGrantedAndNoBackupIsSetUp() {
+        // Exact alarms, notifications, full-screen alarms, DND access and battery optimisation all
+        // fine, on a Samsung, with no backup folder chosen yet: no badge.
+        val report = evaluate(
+            healthy().copy(
+                samsung = true,
+                backupOk = false,
+                backupFailed = false,
+                backupSuccessText = "",
+                notificationsGranted = true,
+                canScheduleExact = true,
+                fullScreenGranted = true,
+                dndGranted = true,
+                ignoringBatteryOptimizations = true,
+            ),
+        )
+        assertFalse(report.badge)
+        // A real fault still lights it.
+        assertTrue(evaluate(healthy().copy(fullScreenGranted = false)).badge)
+        assertTrue(evaluate(healthy().copy(canScheduleExact = false)).badge)
+    }
+
+    @Test
+    fun backupOnlyWarnsWhenItFailedAndThenShowsTheTime() {
         val missing = evaluate(healthy().copy(backupOk = false, backupSuccessText = ""))
         val row = missing.item(HealthIds.BACKUP)
-        assertEquals(HealthStatus.WARN, row.status)
+        // Never set up is a suggestion: it must not light the Settings dot on its own.
+        assertEquals(HealthStatus.CHECK, row.status)
         assertEquals("Reminders Not Backed Up", row.title)
         assertEquals(HealthActionKind.BACKUP, row.fixes.single().kind)
-        assertTrue(missing.badge)
-        assertTrue(missing.dump.contains("backup=WARN"))
+        assertFalse(missing.badge)
+        assertTrue(missing.dump.contains("backup=CHECK"))
 
         val failed = evaluate(healthy().copy(backupOk = false, backupFailed = true, backupSuccessText = ""))
         assertEquals("The last backup did not succeed.", failed.item(HealthIds.BACKUP).explanation)
+        assertEquals(HealthStatus.WARN, failed.item(HealthIds.BACKUP).status)
+        assertTrue(failed.badge)
 
         val ok = evaluate(healthy().copy(backupOk = true, backupSuccessText = "25 Nov 2026, 3:45 pm"))
         val okRow = ok.item(HealthIds.BACKUP)

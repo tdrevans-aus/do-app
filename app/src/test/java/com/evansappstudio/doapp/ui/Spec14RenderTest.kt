@@ -74,7 +74,7 @@ class Spec14RenderTest {
     private val hour = 3_600_000L
 
     private fun reminder(id: Long, due: Long, source: ReminderSource = ReminderSource.USER, nag: Int? = 5, title: String = "R$id", done: Boolean = false) =
-        Reminder(id = id, uuid = "u$id", title = title, dueAt = due, nagMinutes = nag, createdAt = 0, source = source.name, isDone = done, doneAt = if (done) due else null)
+        Reminder(id = id, uuid = "u$id", title = title, dueAt = due, nagMinutes = nag, createdAt = 0, source = source.name, catalogueJob = source == ReminderSource.CATALOGUE, isDone = done, doneAt = if (done) due else null)
 
     private val list = listOf(
         reminder(1, now - hour, title = "Overdue bins"),
@@ -146,7 +146,7 @@ class Spec14RenderTest {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         assertEquals(DoTab.ALL, nav.tab)
 
-        compose.onNodeWithContentDescription("Catalogue").performClick()
+        compose.onNodeWithContentDescription("Catalog").performClick()
         compose.onNodeWithText("Catalogue content").assertExists()
         compose.onAllNodesWithText("Add").assertCountEquals(0)
 
@@ -203,8 +203,9 @@ class Spec14RenderTest {
             DoLookTheme(dark = false) { TodayScreen(list, now, perth, false, onOpen = {}, onDone = { done += it }) }
         }
         for (heading in listOf("Now", "Later today", "Coming up")) compose.onNodeWithText(heading).assertExists()
-        compose.onNodeWithText("You").assertExists()
-        compose.onNodeWithText("Catalogue").assertExists()
+        // Your own reminders carry no chip; Catalogue and Assistant ones keep theirs.
+        compose.onNodeWithText("You").assertDoesNotExist()
+        compose.onNodeWithText("Catalog").assertExists()
         compose.onNodeWithText("Assistant").assertExists()
         compose.onAllNodesWithText("Nagging every 5 min").assertCountEquals(1)
         compose.onAllNodesWithText("Old one").assertCountEquals(0)
@@ -214,6 +215,7 @@ class Spec14RenderTest {
         }
         assertEquals(top.sorted(), top)
         compose.onNodeWithContentDescription("Mark Overdue bins done").assertHeightIsAtLeast(48.dp).performClick()
+        compose.waitForIdle()
         assertEquals(listOf(1L), done)
     }
 
@@ -233,10 +235,12 @@ class Spec14RenderTest {
                 )
             }
         }
-        compose.onNodeWithText("3 of 5 free").performClick()
+        // Spec 17 section E: the catalogue job never counts, so 2 own Dos (bins, the bank).
+        compose.onNodeWithText("2 of 5 free").performClick()
         assertEquals(1, paywall)
         compose.onNodeWithText("Old one").assertDoesNotExist()
-        compose.onNodeWithText("Done").performClick()
+        // Open rows now have a "Done" button too; the filter chip is the one with no "Mark ... done" label.
+        compose.onNode(hasText("Done") and hasContentDescription("Mark", substring = true).not()).performClick()
         assertEquals(AllFilter.DONE, filter)
         compose.onNodeWithText("Old one").assertExists()
         compose.onNodeWithText("Overdue bins").assertDoesNotExist()
@@ -244,7 +248,7 @@ class Spec14RenderTest {
         compose.onNodeWithText("Call the bank").assertExists()
         compose.onNodeWithText("Smoke alarm test").assertDoesNotExist()
         subscribed = true
-        compose.onNodeWithText("3 of 5 free").assertDoesNotExist()
+        compose.onNodeWithText("2 of 5 free").assertDoesNotExist()
     }
 
     // --- AT-5 Edit history and Undo -------------------------------------------------
@@ -556,5 +560,40 @@ class Spec14RenderTest {
         compose.onNodeWithText("Nagging every 5 min until you mark it done").assertExists()
         assertEquals(Triple(0, 1, 1), Triple(done, snooze, stop))
         assertNotNull(compose.onNode(hasContentDescription("Take the bins out").not() and hasText("Take the bins out")).fetchSemanticsNode())
+    }
+
+    @Test
+    fun todayEmptyStateSaysNoRemindersDueToday() {
+        compose.setContent {
+            DoLookTheme(dark = true) { TodayScreen(emptyList(), now, perth, false, onOpen = {}, onDone = {}) }
+        }
+        compose.onNodeWithText("No reminders due today.").assertExists()
+        compose.onNodeWithText("Nothing to do", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("You're all clear", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun todayEmptyStateDoesNotRepeatTheComingUpItem() {
+        val coming = listOf(reminder(1, now + 19 * hour, title = "Call the bank"))
+        compose.setContent {
+            DoLookTheme(dark = true) { TodayScreen(coming, now, perth, false, onOpen = {}, onDone = {}) }
+        }
+        compose.onNodeWithText("No reminders due today.").assertExists()
+        // Coming up already names it, so there is no second "Next:" line.
+        compose.onNodeWithText("Next: Call the bank, Tomorrow").assertDoesNotExist()
+        compose.onNodeWithText("Coming up").assertExists()
+        compose.onNodeWithText("Call the bank").assertExists()
+    }
+
+    @Test
+    fun todayEmptyStateShowsEvenWhenASuggestionsCardIsPresent() {
+        compose.setContent {
+            DoLookTheme(dark = true) {
+                TodayScreen(emptyList(), now, perth, false, onOpen = {}, onDone = {}, card = { Text("Coming up this time of year") })
+            }
+        }
+        compose.onNodeWithText("Coming up this time of year").assertExists()
+        compose.onNodeWithText("No reminders due today.").assertExists()
+        compose.onNodeWithText("Nothing to do", substring = true).assertDoesNotExist()
     }
 }

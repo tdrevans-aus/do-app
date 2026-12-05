@@ -8,6 +8,14 @@
     <queries>
         <package android:name="com.samsung.android.lool" />
         <package android:name="com.samsung.android.sm" />
+        <!-- Spec 16: voice add checks that a speech recogniser activity exists (Android 11 package visibility). -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <!-- Spec 19: the Take photo button shows only when a camera app exists. Do never asks for the camera itself. -->
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
     </queries>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -64,6 +72,8 @@
                 <data android:scheme="do" />
                 <data android:host="add" />
                 <data android:host="today" />
+                <!-- Spec 16: do://import?list=<code>, a list from the website. -->
+                <data android:host="import" />
             </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
@@ -76,7 +86,10 @@
             android:exported="false"
             android:targetActivity=".MainActivity" />
 
-        <!-- Spec 12: Share to Do. Plain text only, so Do stays off image and contact shares. -->
+        <!--
+            Spec 12: Share to Do, plain text. Spec 19 adds one image (image/*, not several, not video,
+            not contacts), which opens a new reminder with the photo attached.
+        -->
         <activity
             android:name=".capture.ShareActivity"
             android:excludeFromRecents="true"
@@ -88,7 +101,26 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity>
+
+        <!--
+            Spec 19: lets the system camera app write one photo into Do's cache (cache/camera/
+            only, never the photos folder). Not exported. Replaces the CAMERA permission Do does not have.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/photo_paths" />
+        </provider>
 
         <service
             android:name=".capture.AddTileService"

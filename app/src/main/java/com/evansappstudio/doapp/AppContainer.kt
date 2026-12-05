@@ -47,9 +47,12 @@ import com.evansappstudio.doapp.cloud.WorkManagerCloudJobs
 import com.evansappstudio.doapp.widget.WidgetRefresher
 import com.evansappstudio.doapp.data.AppDatabase
 import com.evansappstudio.doapp.data.MIGRATION_1_2
+import com.evansappstudio.doapp.photo.PhotoStore
 import com.evansappstudio.doapp.data.MIGRATION_2_3
 import com.evansappstudio.doapp.data.MIGRATION_3_4
 import com.evansappstudio.doapp.data.MIGRATION_4_5
+import com.evansappstudio.doapp.data.MIGRATION_5_6
+import com.evansappstudio.doapp.data.MIGRATION_6_7
 import com.evansappstudio.doapp.data.ReminderDao
 import com.evansappstudio.doapp.data.ReminderEventDao
 import com.evansappstudio.doapp.data.SettingsStore
@@ -66,9 +69,11 @@ class AppContainer(context: Context) {
     /** Home-screen widgets, refreshed from the command layer, fires, boot and clock changes. */
     val widgets = WidgetRefresher(appContext, scope)
     val mirror = ReminderMirror(appContext)
+    /** Spec 19: reminder photos, in app-private storage. */
+    val photos = PhotoStore(appContext)
     val alarms = AlarmScheduler(appContext)
     val snoozeConfig = SnoozeConfig(appContext)
-    val notifications = ReminderNotifier(appContext, snoozeConfig::get)
+    val notifications = ReminderNotifier(appContext, photoOf = { id -> mirror.get(id)?.photo }, photos = photos, optionsProvider = snoozeConfig::get)
     val settings = SettingsStore(appContext)
     val quiet = QuietHoursStore(appContext)
     val zones = ZoneMemory(appContext)
@@ -93,7 +98,7 @@ class AppContainer(context: Context) {
     private val database: AppDatabase by lazy {
         check(UserUnlock.isUnlocked(appContext)) { "Room is unavailable before unlock" }
         Room.databaseBuilder(appContext, AppDatabase::class.java, "do.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .build()
     }
 
@@ -114,6 +119,7 @@ class AppContainer(context: Context) {
             quietConfig = { quiet.read() },
             dndActive = { DndState.isActive(appContext) },
             onFired = { cloudChanged() },
+            photos = photos,
         )
     }
 
@@ -272,6 +278,8 @@ class AppContainer(context: Context) {
             health = { health },
             scope = scope,
             versionName = BuildConfig.VERSION_NAME,
+            catalogueItem = { id -> catalogue.catalogue.item(id) != null },
+            photos = photos,
         )
     }
 
@@ -285,6 +293,20 @@ class AppContainer(context: Context) {
                 dao = { reminderDao() },
                 events = { reminderEventDao() },
             ),
+        )
+    }
+
+    /** Spec 16: the website list through the Play install referrer, once. Tests swap [referrerSource]. */
+    var referrerSource: com.evansappstudio.doapp.catalogue.ReferrerSource =
+        com.evansappstudio.doapp.catalogue.PlayReferrerSource(appContext)
+
+    val installReferrer: com.evansappstudio.doapp.catalogue.InstallReferrerImport by lazy {
+        com.evansappstudio.doapp.catalogue.InstallReferrerImport(
+            store = object : com.evansappstudio.doapp.catalogue.ReferrerStateStore {
+                override fun get(): String? = settings.installReferrerState()
+                override fun set(state: String) = settings.setInstallReferrerState(state)
+            },
+            source = { referrerSource.read() },
         )
     }
 

@@ -10,6 +10,7 @@ import com.evansappstudio.doapp.data.WeekStart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Spec 11 sections B and C: region and onboarding profile are optional backup settings keys. */
@@ -38,17 +39,16 @@ class SysdBackupKeysTest {
 
     @Test
     fun regionAndAreasRoundTrip() {
-        val full = base.copy(sysdRegion = "AU-WA", sysdRegionSource = "USER", sysdAreas = listOf("home", "car"))
+        // Spec 17: only the areas travel; there is no region.
+        val full = base.copy(sysdAreas = listOf("home", "car"))
         assertEquals(full, round(full))
-        val outside = base.copy(sysdRegion = "none", sysdRegionSource = "USER", sysdAreas = emptyList())
-        assertEquals(outside, round(outside))
+        val none = base.copy(sysdAreas = emptyList())
+        assertEquals(none, round(none))
     }
 
     @Test
     fun filesWithoutTheKeysStillImport() {
         val plain = round(base)
-        assertNull(plain.sysdRegion)
-        assertNull(plain.sysdRegionSource)
         assertNull(plain.sysdAreas)
         val document = BackupDocument(BackupNames.SCHEMA_VERSION, BackupNames.APP_ID, "1.0", 50L, base, emptyList())
         assertFalse(BackupCodec.encode(document).contains("sysd"))
@@ -56,10 +56,22 @@ class SysdBackupKeysTest {
 
     @Test
     fun badValuesAreIgnored() {
-        val bad = base.copy(sysdRegion = "AU-XX", sysdRegionSource = "SOMETIMES", sysdAreas = listOf("home", "spaceship", "home"))
+        val bad = base.copy(sysdAreas = listOf("home", "spaceship", "home"))
         val decoded = round(bad)
-        assertNull(decoded.sysdRegion)
-        assertNull(decoded.sysdRegionSource)
         assertEquals(listOf("home"), decoded.sysdAreas)
+    }
+
+    @Test
+    fun spec17OldRegionKeysAreReadSafelyAndNeverWritten() {
+        val document = BackupDocument(BackupNames.SCHEMA_VERSION, BackupNames.APP_ID, "1.0", 50L, base.copy(sysdAreas = listOf("home")), emptyList())
+        val text = BackupCodec.encode(document)
+        assertFalse(text.contains("sysdRegion"))
+        // An older file with region keys (good or wrongly typed) still imports; the keys are dropped.
+        for (keys in listOf("\"sysdRegion\": \"AU-WA\", \"sysdRegionSource\": \"USER\", ", "\"sysdRegion\": 7, \"sysdRegionSource\": [1], ")) {
+            val old = text.replace("\"sysdAreas\"", keys + "\"sysdAreas\"")
+            assertTrue(old.contains("sysdRegion"))
+            val decoded = (BackupCodec.decode(old) as BackupDecode.Ok).document.settings
+            assertEquals(listOf("home"), decoded.sysdAreas)
+        }
     }
 }

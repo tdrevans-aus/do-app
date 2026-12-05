@@ -124,7 +124,8 @@ class CaptureCommandsTest {
             fail("expected LimitReached")
         } catch (error: AgentError.LimitReached) {
             assertTrue(error.message!!.startsWith("Limit reached"))
-            assertTrue(error.message!!.contains("5 active reminders"))
+            assertTrue(error.message!!.contains("5 of the person's own active reminders"))
+            assertTrue(error.message!!.contains("Stuff You Should Do jobs never count"))
         }
         assertEquals(5, cx.fx.dao.activeCount())
     }

@@ -16,7 +16,7 @@ export type PhoneErrorCode = (typeof PHONE_ERROR_CODES)[number];
 
 export const DEFAULT_MESSAGES: Record<AgentErrorCode, string> = {
   limit_reached:
-    "Limit reached: the free version of Do keeps 5 active reminders. Ask the person to mark one done or get Do Unlimited, then try again.",
+    "Limit reached: the free version of Do keeps 5 of the person's own active reminders (Stuff You Should Do jobs never count). Ask the person to mark one done or get Do Unlimited, then try again.",
   not_found: "No reminder with that id was created by this assistant, or it is already done.",
   invalid_argument: "The request was not valid.",
   device_offline: "The phone did not pick up the request within 24 hours, so it was dropped.",

@@ -23,6 +23,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -43,7 +44,7 @@ class Spec14LogicTest {
         repeat: Boolean = false,
         title: String = "R$id",
     ): Reminder {
-        val base = Reminder(id = id, uuid = "u$id", title = title, dueAt = due, nagMinutes = nag, isDone = done, doneAt = if (done) due else null, createdAt = 0, source = source.name)
+        val base = Reminder(id = id, uuid = "u$id", title = title, dueAt = due, nagMinutes = nag, isDone = done, doneAt = if (done) due else null, createdAt = 0, source = source.name, catalogueJob = source == ReminderSource.CATALOGUE)
         return if (repeat) base.withRepeat(RepeatRule.of(1, RepeatUnit.DAY, RepeatFrom.DUE_DATE), due) else base
     }
 
@@ -92,6 +93,9 @@ class Spec14LogicTest {
         assertEquals(listOf(3L), AllList.filter(list, AllFilter.ASSISTANT, "").map { it.id })
         assertEquals(listOf(4L), AllList.filter(list, AllFilter.DONE, "").map { it.id })
         assertEquals(listOf(5L), AllList.filter(list, AllFilter.ACTIVE, "bins").map { it.id })
+        // Spec 17 section E: a renamed catalogue job is one of your own Dos, not in this filter.
+        val renamed = list[1].copy(id = 6, title = "Pay rent", catalogueJob = false)
+        assertEquals(listOf(2L), AllList.filter(list + renamed, AllFilter.CATALOGUE, "").map { it.id })
     }
 
     @Test
@@ -276,5 +280,37 @@ class Spec14LogicTest {
         // The checker itself: black on white is 21:1 and the design's secondary grey passes on ground.
         assertEquals(21.0, DoContrast.ratio(androidx.compose.ui.graphics.Color.Black, androidx.compose.ui.graphics.Color.White), 0.01)
         assertTrue(DoContrast.ratio(androidx.compose.ui.graphics.Color(0xFF9CA3AF), androidx.compose.ui.graphics.Color.White) < 4.5)
+    }
+
+    @Test
+    fun nextDueDayUsesTomorrowWeekdayOrDate() {
+        val now = at(2026, 11, 25, 14, 0)
+        val us = Locale.US
+        assertEquals("Tomorrow", nextDueDay(at(2026, 11, 26, 9, 0), now, perth, us))
+        assertEquals("Saturday", nextDueDay(at(2026, 11, 28, 9, 0), now, perth, us))
+        assertEquals("Wed 2 Dec", nextDueDay(at(2026, 12, 2, 9, 0), now, perth, us))
+        assertEquals("Mon 1 Feb 2027", nextDueDay(at(2027, 2, 1, 9, 0), now, perth, us))
+    }
+
+    @Test
+    fun noneDueTodayIgnoresComingUpItems() {
+        val now = at(2026, 11, 25, 14, 0)
+        val onlyComing = TodayGroups.of(listOf(reminder(1, at(2026, 11, 26, 9, 0))), now, perth)
+        assertTrue(onlyComing.noneDueToday)
+        assertFalse(onlyComing.isEmpty)
+        val laterToday = TodayGroups.of(listOf(reminder(1, at(2026, 11, 25, 18, 0))), now, perth)
+        assertFalse(laterToday.noneDueToday)
+        val empty = TodayGroups.of(emptyList(), now, perth)
+        assertTrue(empty.noneDueToday)
+        assertTrue(empty.isEmpty)
+    }
+
+    @Test
+    fun tabBarAndMainActivityHandleEdgeToEdgeInsets() {
+        fun read(vararg paths: String) = paths.map(::File).first { it.isFile }.readText()
+        val tabs = read("src/main/java/com/evansappstudio/doapp/ui/DoLook.kt", "app/src/main/java/com/evansappstudio/doapp/ui/DoLook.kt")
+        val activity = read("src/main/java/com/evansappstudio/doapp/MainActivity.kt", "app/src/main/java/com/evansappstudio/doapp/MainActivity.kt")
+        assertTrue(tabs.contains("navigationBarsPadding()"))
+        assertTrue(activity.contains("enableEdgeToEdge()"))
     }
 }

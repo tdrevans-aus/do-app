@@ -78,7 +78,7 @@ export class Phone {
       if (!this.unlocked && active >= 5) {
         return {
           status: "failed",
-          error: { code: "limit_reached", message: "Limit reached: the free version of Do keeps 5 active reminders." },
+          error: { code: "limit_reached", message: "Limit reached: the free version of Do keeps 5 of the person's own active reminders (Stuff You Should Do jobs never count)." },
         };
       }
       const args = request.args as { text: string; dueAt: number | null; repeat: string | null; alertLevel: string };

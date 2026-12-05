@@ -14,6 +14,9 @@ sealed interface DeepLink {
 
     /** Open the health check (the "allow on your phone" notification for assistant reminders). */
     data object Health : DeepLink
+
+    /** Spec 16: `do://import?list=<code>`, a list from the website. [code] is as given (null when missing). */
+    data class Import(val code: String?) : DeepLink
 }
 
 object DeepLinks {
@@ -21,7 +24,9 @@ object DeepLinks {
     const val HOST_ADD = "add"
     const val HOST_TODAY = "today"
     const val HOST_HEALTH = "health"
+    const val HOST_IMPORT = "import"
     const val PARAM_TEXT = "text"
+    const val PARAM_LIST = "list"
 
     const val ADD = "$SCHEME://$HOST_ADD"
     const val TODAY = "$SCHEME://$HOST_TODAY"
@@ -43,6 +48,7 @@ object DeepLinks {
             HOST_ADD -> DeepLink.Add(ShareText.clean(param(query, PARAM_TEXT)))
             HOST_TODAY -> DeepLink.Today
             HOST_HEALTH -> DeepLink.Health
+            HOST_IMPORT -> DeepLink.Import(param(query, PARAM_LIST)?.trim()?.takeIf { it.isNotEmpty() })
             else -> null
         }
     }

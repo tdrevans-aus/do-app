@@ -287,7 +287,8 @@ object DoAlarmLog {
                 "category=${row.category ?: "none"} templateId=${row.templateId ?: "none"} " +
                 "templateVersion=${row.templateVersion?.toString() ?: "none"} version=${row.version} " +
                 "updatedAt=${row.updatedAt} deletedAt=${row.deletedAt?.toString() ?: "none"} " +
-                "approval=${row.approval} requestedAlertLevel=${row.requestedAlertLevel ?: "none"}",
+                "approval=${row.approval} requestedAlertLevel=${row.requestedAlertLevel ?: "none"} " +
+                "catalogueJob=${row.catalogueJob}",
         )
     }
 

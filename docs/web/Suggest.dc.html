@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Suggest something for Stuff You Should Do</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#F7F8FA}
+a{color:#111827}a:hover{color:#C2391B}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #111827; background: #F7F8FA; min-height: 100vh">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E6EB">
+<nav aria-label="Main" style="max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px">
+<a href="Main.dc.html" style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 700; text-decoration: none">Do</a>
+<a href="Guide.dc.html" style="font-size: 15px; font-weight: 500; text-decoration: none; padding: 10px 0">Stuff You Should Do</a>
+</nav>
+</header>
+<main style="max-width: 720px; margin: 0 auto; padding: 48px 24px 64px 24px; display: flex; flex-direction: column; gap: 24px">
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 40px; line-height: 1.08; font-weight: 700">Suggest something</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #374151">Something people forget that isn't here, or something we've got wrong? Tell us. Every suggestion is checked against a reliable source before it's added, so it can take a little while.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 18px; padding: 24px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E3E6EB">
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+<legend style="font-size: 15px; font-weight: 600; padding: 0 0 10px 0">This is</legend>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ kinds }}" as="k" hint-placeholder-count="2">
+<button onClick="{{ k.pick }}" aria-pressed="{{ k.on }}" style="{{ k.style }}">{{ k.label }}</button>
+</sc-for>
+</div>
+</fieldset>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600">What should people remember to do?
+<input placeholder="For example: flush the hot water system" style="height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #C9CED6; font-family: inherit; font-size: 16px; font-weight: 400">
+</label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600">How often, if you know
+<input placeholder="For example: every 2 years" style="height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #C9CED6; font-family: inherit; font-size: 16px; font-weight: 400">
+</label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600">Where did you hear that? (a link helps)
+<input placeholder="https://" style="height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #C9CED6; font-family: inherit; font-size: 16px; font-weight: 400">
+</label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600">Your first name, if you'd like a thank-you on the page
+<input placeholder="Optional" style="height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #C9CED6; font-family: inherit; font-size: 16px; font-weight: 400">
+</label>
+<button onClick="{{ send }}" style="height: 52px; border-radius: 12px; border: 0; background: #111827; color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Send suggestion</button>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #4B5563">We don't ask for your email and we don't publish what you send. Only the job itself, if we add it, appears on the site.</p>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ sent }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 28px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E3E6EB">
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 32px; font-weight: 700">Thanks. We'll check it.</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #374151">If it checks out, it'll appear in the guide and in the Do app.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button onClick="{{ again }}" style="height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #C9CED6; background: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; color: #111827; cursor: pointer">Suggest another</button>
+<a href="Guide.dc.html" style="display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 12px; background: #111827; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Back to the guide</a>
+</div>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1300}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { kind: 'new', sent: false };
+}
+renderVals() {
+const cur = this.state.kind;
+const kinds = [['new', 'Something new'], ['fix', 'A correction']].map(([id, label]) => ({
+label, on: id === cur,
+pick: () => this.setState({ kind: id }),
+style: 'height: 44px; padding: 0 16px; border-radius: 22px; font-family: inherit; font-size: 15px; cursor: pointer; ' + (id === cur ? 'background: #111827; color: #FFFFFF; border: 1px solid #111827; font-weight: 600;' : 'background: #FFFFFF; color: #111827; border: 1px solid #C9CED6; font-weight: 500;')
+}));
+return {
+kinds,
+editing: !this.state.sent,
+sent: this.state.sent,
+send: () => this.setState({ sent: true }),
+again: () => this.setState({ sent: false })
+};
+}
+}
+</script>
+</body>
+</html>

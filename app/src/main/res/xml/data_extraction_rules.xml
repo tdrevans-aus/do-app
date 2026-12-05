@@ -6,6 +6,7 @@
         <include domain="database" path="do.db-shm" />
         <include domain="sharedpref" path="do_settings.xml" />
         <include domain="sharedpref" path="do_entitlement.xml" />
+        <!-- Spec 16: do_install.xml (install referrer state, a waiting website list) is left out on purpose. -->
         <!-- Device-protected prefs. sharedpref would miss this file. -->
         <include domain="device_sharedpref" path="do_quiet.xml" />
     </cloud-backup>
@@ -16,5 +17,11 @@
         <include domain="sharedpref" path="do_settings.xml" />
         <include domain="sharedpref" path="do_entitlement.xml" />
         <include domain="device_sharedpref" path="do_quiet.xml" />
+        <!--
+            Spec 19: photos move with a phone-to-phone transfer (no size limit there). They are left out of
+            cloud backup on purpose: Auto Backup stops at 25 MB and would take the database with it.
+            A restored reminder whose photo did not come shows "no longer on this phone" and works as before.
+        -->
+        <include domain="file" path="photos" />
     </device-transfer>
 </data-extraction-rules>

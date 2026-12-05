@@ -198,7 +198,8 @@ object SuggestionPolicy {
             notes += "head start from ${skipped.plusDays(1)}"
             return null
         }
-        val items = Picks.ordered(inAreas(input)).take(HEAD_START_ITEMS)
+        // Spec 15: one line per topic, so the card offers the top topics by their leads.
+        val items = Topics.lines(inAreas(input)).take(HEAD_START_ITEMS).map { it.lead }
         return if (items.isEmpty()) null else SuggestionCard(CardKind.HEAD_START, items)
     }
 
@@ -225,7 +226,9 @@ object SuggestionPolicy {
         }
         val month = input.today.monthValue
         val next = input.today.plusMonths(1).monthValue
+        // Spec 15: at most one job per topic.
         val items = Picks.ordered(inAreas(input).filter { it.item.suggestedMonth == month || it.item.suggestedMonth == next })
+            .distinctBy { it.topic.id }
             .take(SEASONAL_ITEMS)
         return if (items.isEmpty()) null else SuggestionCard(CardKind.SEASONAL, items)
     }

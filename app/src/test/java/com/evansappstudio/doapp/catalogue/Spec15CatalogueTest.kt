@@ -1,0 +1,517 @@
+package com.evansappstudio.doapp.catalogue
+
+import com.evansappstudio.doapp.alarm.Actor
+import com.evansappstudio.doapp.alarm.Origin
+import com.evansappstudio.doapp.alarm.ReminderCategory
+import com.evansappstudio.doapp.alarm.ReminderSource
+import com.evansappstudio.doapp.alarm.schedulerFixture
+import com.evansappstudio.doapp.backup.JsonValue
+import com.evansappstudio.doapp.backup.parseJson
+import com.evansappstudio.doapp.backup.toPortable
+import com.evansappstudio.doapp.data.RepeatFrom
+import com.evansappstudio.doapp.data.RepeatUnit
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Spec 15: catalogue v2 (global first, local overlays, topics, new content, safety pass).
+ * Spec 17: updated for catalogue schema 3. The overlay tests now pin that there are no local
+ * rules; the wording tests pin the US English text; the safety words are Spec 15's, in US English.
+ */
+class Spec15CatalogueTest {
+    private val catalogue: Catalogue by lazy { bundled() }
+    private val wa: List<LocalItem> by lazy { CatalogueFilter.all(catalogue) }
+    private val cap = 5
+
+    /** Every id in catalogue v1 (Spec 11 after Tim's merge). None may disappear. */
+    private val v1Ids = setOf(
+        "home-smoke-alarm-test", "home-smoke-alarm-expiry", "home-safety-switch-test", "home-gutters-clean",
+        "home-aircon-filter-clean", "home-aircon-service", "home-hot-water-check", "home-termite-inspection",
+        "home-dryer-vent-clean", "home-roof-check", "renter-inspection-prep", "renter-lease-end-check",
+        "renter-contents-insurance", "renter-repairs-list", "renter-condition-photos", "car-rego-renewal",
+        "car-service", "car-tyre-pressure", "car-tyre-rotation", "car-wiper-blades", "car-fluids-check",
+        "car-insurance-renewal", "kids-health-check", "kids-dentist", "kids-immunisation-check",
+        "kids-school-forms", "kids-emergency-contacts", "kids-car-seat-check", "kids-clothes-shoes-sizes",
+        "pets-worming", "pets-flea-tick", "pets-vaccinations", "pets-vet-check", "pets-microchip-details",
+        "pets-council-registration", "health-dentist", "health-skin-check", "health-eye-test",
+        "health-gp-checkup", "health-flu-vaccine", "health-prescriptions-check", "health-first-aid-kit",
+        "money-tax-return", "money-insurance-renewals", "money-health-insurance-review",
+        "money-drivers-licence", "money-passport-expiry", "money-subscriptions-review", "money-super-check",
+        "money-will-review", "money-energy-plan-compare", "digital-password-check", "digital-phone-backup",
+        "digital-computer-backup", "digital-update-devices", "digital-app-permissions",
+        "digital-account-recovery",
+    )
+    private val newIds = setOf("home-leak-check", "home-water-meter-test", "renter-report-problems")
+
+    // ---- AT-1: the asset ---------------------------------------------------------------
+
+    @Test
+    fun at1AssetIsSchema2WithStableIdsAndATopicOnEveryItem() {
+        val parse = CatalogueParser.parse(bundledText())
+        assertEquals(emptyList<String>(), parse.skipped)
+        // Spec 17: schema 3.
+        assertEquals(3, parse.catalogue.schema)
+        assertEquals(4, parse.catalogue.catalogueVersion)
+        val ids = parse.catalogue.items.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertTrue("a v1 id went missing: ${v1Ids - ids.toSet()}", ids.containsAll(v1Ids))
+        assertTrue("a spec 15 id went missing: ${newIds - ids.toSet()}", ids.containsAll(newIds))
+        parse.catalogue.items.forEach { item ->
+            item.related.forEach { assertTrue("${item.id} -> $it", parse.catalogue.item(it) != null) }
+        }
+        // Every item names its topic explicitly in the file (none falls back to its own id).
+        val raw = (parseJson(bundledText()) as JsonValue.Obj).fields["items"] as JsonValue.Arr
+        raw.items.forEach { value ->
+            val obj = value as JsonValue.Obj
+            val topic = obj.fields["topic"] as JsonValue.Obj
+            assertTrue(obj.fields["id"].toString(), (topic.fields["name"] as JsonValue.Str).value.isNotBlank())
+            assertNull("stateRules is now localRules", obj.fields["stateRules"])
+            assertNull("stateVaries is now rulesVary", obj.fields["stateVaries"])
+        }
+    }
+
+    @Test
+    fun at1ChangedItemsAreVersion2AndNewItemsVersion1() {
+        // Version 2 or later (Tim, 1 Dec 2026: three items changed again after the QA re-test, now version 3).
+        val v2 = catalogue.items.filter { it.version >= 2 }.map { it.id }.toSet()
+        listOf("home-roof-check", "home-gutters-clean", "home-safety-switch-test", "money-super-check").forEach {
+            assertTrue(it, it in v2)
+        }
+        // Spec 17: jobs whose words changed in the US English pass went up one version.
+        listOf("renter-report-problems", "health-dentist", "pets-vet-check").forEach {
+            assertEquals(it, 2, catalogue.item(it)!!.version)
+        }
+        // 3 Dec 2026: global phrasing pass bumped these again.
+        listOf("home-leak-check", "home-water-meter-test").forEach {
+            assertEquals(it, 3, catalogue.item(it)!!.version)
+        }
+        // Unchanged jobs stay at version 1.
+        listOf("digital-phone-backup", "digital-update-devices", "money-subscriptions-review").forEach {
+            assertEquals(it, 1, catalogue.item(it)!!.version)
+        }
+    }
+
+    // ---- AT-2: shared text is global ---------------------------------------------------------
+
+    @Test
+    fun at2NoSharedTitleOrWhyNamesAustralia() {
+        val hits = catalogue.items.flatMap { item ->
+            (banned(item.title) + banned(item.why)).map { "${item.id}: $it" }
+        }
+        assertEquals("shared text with Australian words: $hits", emptyList<String>(), hits)
+        // The list itself catches what it should.
+        assertEquals(listOf("rego"), banned("Renew the rego"))
+        assertEquals(listOf("your state"), banned("Check your state rules"))
+        assertEquals(listOf("WA"), banned("Using WA rules"))
+        assertEquals(listOf("GP"), banned("Book a GP checkup"))
+        assertTrue(banned("Was it a wasp? Actually no, a sage plant.").isEmpty())
+    }
+
+    @Test
+    fun at2AustralianWordsLiveOnlyInTheOverlay() {
+        // Spec 17: there is no Australian overlay any more; no item has local rules, and the
+        // words work anywhere ("check your local ..." lives in each topic's sources line).
+        assertTrue(catalogue.items.none { it.rulesVary || it.localRules.isNotEmpty() })
+        catalogue.items.forEach { item -> assertEquals(item.id, item.why, CatalogueFilter.localise(item).why) }
+        // Neutral words in shared text.
+        assertEquals("Renew the car registration", catalogue.item("car-rego-renewal")!!.title)
+        assertTrue(catalogue.item("home-safety-switch-test")!!.why.contains("electrical safety switch (RCD or GFCI)"))
+    }
+
+    // ---- AT-3: localRules keys are valid -------------------------------------------------------
+
+    @Test
+    fun at3EveryLocalRulesAndHiddenInKeyIsAKnownRegion() {
+        // Spec 17: no region codes at all in the bundled catalogue.
+        catalogue.items.forEach { item -> assertTrue(item.id, item.localRules.isEmpty() && item.hiddenIn.isEmpty()) }
+    }
+
+    @Test
+    fun at3AMalformedLocalRulesKeySkipsTheItem() {
+        val text = """{ "schema": 2, "catalogueVersion": 2, "items": [
+            ${item("home-a", extra = "\"localRules\": { \"australia\": { \"why\": \"x\" } }")},
+            ${item("home-b", extra = "\"localRules\": { \"AU-NSW\": { \"interval\": { \"every\": 0, \"unit\": \"MONTH\" } } }")},
+            ${item("home-c", extra = "\"hiddenIn\": [\"wa\"]")},
+            ${item("home-d", extra = "\"localRules\": { \"GB\": { \"why\": \"UK line.\", \"source\": \"s\" }, \"AU-WA\": { \"why\": \"WA line.\" } }")}
+        ] }"""
+        val parse = CatalogueParser.parse(text)
+        assertEquals(listOf("home-d"), parse.catalogue.items.map { it.id })
+        assertEquals(3, parse.skipped.size)
+        // A well-formed future country (GB) parses, so a later file can add one.
+        assertEquals("UK line.", parse.catalogue.item("home-d")!!.localRules["GB"]!!.why)
+    }
+
+    // ---- AT-4: the overlay -------------------------------------------------------------------
+
+    @Test
+    fun at4SafetySwitchOverlayByRegion() {
+        // Spec 17: no overlay; NSW, Sydney and WA get the shared default and words, like anywhere else.
+        val safety = catalogue.item("home-safety-switch-test")!!
+        val local = CatalogueFilter.localise(safety)
+        assertEquals(CatalogueInterval(3, RepeatUnit.MONTH), local.interval)
+        assertEquals(safety.why, local.why)
+        assertTrue(CatalogueFilter.all(catalogue).all { it.why == it.item.why && it.interval == it.item.interval })
+    }
+
+    @Test
+    fun at4StateBeatsCountryFieldByField() {
+        // Spec 17: an older file's local rules still parse but are never applied (no region):
+        // the shared why and interval stand.
+        val item = testItem("home-x", regions = listOf("*")).item.copy(
+            localRules = mapOf(
+                "AU" to LocalRule(CatalogueInterval(2, RepeatUnit.MONTH), "AU line.", "AU source"),
+                "AU-QLD" to LocalRule(why = "QLD line."),
+            ),
+            hiddenIn = listOf("AU"),
+        )
+        val local = CatalogueFilter.localise(item)
+        assertEquals("Why home-x", local.why)
+        assertEquals(item.interval, local.interval)
+        assertTrue(CatalogueFilter.all(Catalogue(2, 1, listOf(item))).any { it.id == "home-x" })
+    }
+
+    @Test
+    fun at4EverySpec11AustralianRuleIsStillThere() {
+        // Spec 17 (Tim, 2 Dec 2026) retired the Australian rules: none is left, nothing is hidden
+        // or limited by place, and the tax return shows everywhere with words that work anywhere.
+        assertTrue(catalogue.items.all { it.localRules.isEmpty() && it.hiddenIn.isEmpty() && it.regions == listOf("*") })
+        val tax = catalogue.item("money-tax-return")!!
+        assertEquals(7, tax.suggestedMonth)
+        assertFalse(CatalogueFilter.localise(tax).why.contains("31 October"))
+        val outside = CatalogueFilter.all(catalogue).map { it.id }.toSet()
+        assertEquals(catalogue.items.map { it.id }.toSet(), outside)
+    }
+
+    // ---- AT-5: topics --------------------------------------------------------------------------
+
+    @Test
+    fun at5TopicsGroupCorrectly() {
+        val byTopic = catalogue.items.groupBy { it.topic.id }
+        byTopic.forEach { (topic, items) ->
+            assertEquals(topic, 1, items.map { it.category }.distinct().size)
+            assertEquals(topic, 1, items.map { it.topic.name }.distinct().size)
+        }
+        assertEquals(setOf("home-smoke-alarm-test", "home-smoke-alarm-expiry", "home-smoke-alarm-clean"), byTopic.getValue("smoke-alarms").map { it.id }.toSet())
+        // Spec 17: topic ids and names in US English.
+        assertEquals(setOf("home-aircon-filter-clean", "home-aircon-service"), byTopic.getValue("air-conditioning").map { it.id }.toSet())
+        assertEquals(setOf("car-tyre-pressure", "car-tyre-rotation"), byTopic.getValue("tires").map { it.id }.toSet())
+        assertEquals(setOf("home-leak-check", "home-water-meter-test"), byTopic.getValue("water-leaks").map { it.id }.toSet())
+        assertEquals("Water leaks", byTopic.getValue("water-leaks").first().topic.name)
+        val lines = Topics.lines(wa)
+        assertEquals(lines.size, lines.map { it.topicId }.toSet().size)
+        assertEquals(wa.size, lines.sumOf { it.items.size })
+        val smoke = lines.first { it.topicId == "smoke-alarms" }
+        assertEquals("home-smoke-alarm-test", smoke.lead.id)
+        assertEquals(listOf("home-smoke-alarm-clean", "home-smoke-alarm-expiry"), smoke.others.map { it.id })
+        assertEquals("home-aircon-filter-clean", lines.first { it.topicId == "air-conditioning" }.lead.id)
+        assertEquals("car-tyre-pressure", lines.first { it.topicId == "tires" }.lead.id)
+        assertEquals("Tires", lines.first { it.topicId == "tires" }.name)
+        assertEquals("Check the tire pressures", catalogue.item("car-tyre-pressure")!!.title)
+        assertEquals("Check the tread and rotate the tires", catalogue.item("car-tyre-rotation")!!.title)
+        assertTrue(catalogue.item("car-tyre-pressure")!!.why.contains("spare included"))
+        // A single-job topic is one line with nothing to expand.
+        assertTrue(lines.first { it.topicId == "safety-switches" }.others.isEmpty())
+        // The lead is the first in the picks order: a job that can be pre-ticked before one that needs a date.
+        assertEquals("pets-microchip-details", lines.first { it.topicId == "pet-id" }.lead.id)
+        lines.forEach { line -> assertEquals(line.topicId, Picks.displayOrder(line.items), line.items) }
+        // Lines run highest-priority lead first.
+        assertEquals(lines.map { it.lead.item.priority }.sortedDescending(), lines.map { it.lead.item.priority })
+        assertEquals(listOf("home-smoke-alarm-clean", "home-smoke-alarm-expiry"), Topics.mates(smoke.lead, wa).map { it.id })
+    }
+
+    // ---- AT-6: picks never show two lines for one topic ----------------------------------------------
+
+    @Test
+    fun at6PicksNeverDuplicateATopic() {
+        val areaSets = ReminderCategory.ALL.map { setOf(it) } + listOf(emptySet(), setOf("home", "renter"), setOf("renter"))
+        for (areas in areaSets) {
+            val groups = Picks.topicGroups(wa, areas, emptySet(), ReminderCategory.ALL)
+            val topics = groups.flatMap { (_, lines) -> lines.map { it.topicId } }
+            assertEquals("$areas: $topics", topics.size, topics.toSet().size)
+            val jobs = groups.flatMap { (_, lines) -> lines.flatMap { line -> line.items.map { it.id } } }
+            assertEquals(areas.toString(), jobs.size, jobs.toSet().size)
+            // grouped() is the same jobs, leads first.
+            assertEquals(areas.toString(), jobs.toSet(), Picks.grouped(wa, areas, emptySet(), ReminderCategory.ALL).flatMap { it.second }.map { it.id }.toSet())
+        }
+        // Home and Renting: the smoke alarm topic is under Home once, with both jobs.
+        val both = Picks.topicGroups(wa, setOf("home", "renter"), emptySet(), ReminderCategory.ALL)
+        val smoke = both.flatMap { (area, lines) -> lines.filter { it.topicId == "smoke-alarms" }.map { area to it } }
+        assertEquals(1, smoke.size)
+        assertEquals("home", smoke.single().first)
+        assertEquals(3, smoke.single().second.items.size)
+        // Renting only: the test alone, under Renting (the expiry check is a Home job).
+        val renter = Picks.topicGroups(wa, setOf("renter"), emptySet(), ReminderCategory.ALL).single()
+        assertEquals("renter", renter.first)
+        assertEquals(listOf("home-smoke-alarm-test"), renter.second.first { it.topicId == "smoke-alarms" }.items.map { it.id })
+        // An added lead hands the line to the next job in its topic.
+        val added = Picks.topicGroups(wa, setOf("home"), setOf("home-smoke-alarm-test"), ReminderCategory.ALL).single().second
+        assertEquals("home-smoke-alarm-clean", added.first { it.topicId == "smoke-alarms" }.lead.id)
+    }
+
+    // ---- AT-7: pre-tick at most one job per topic --------------------------------------------------
+
+    @Test
+    fun at7PreTickPicksAtMostOneJobPerTopicWithinTheFreeSlots() {
+        val areaSets = ReminderCategory.ALL.map { setOf(it) } + listOf(emptySet(), setOf("home", "renter"), setOf("home"), setOf("car", "pets"))
+        for (areas in areaSets) {
+            val groups = Picks.topicGroups(wa, areas, emptySet(), ReminderCategory.ALL)
+            val items = groups.flatMap { (_, lines) -> lines.flatMap { it.items } }
+            val leads = groups.flatMap { (_, lines) -> lines.take(Picks.SHOWN_PER_AREA).map { it.lead.id } }.toSet()
+            // Spec 17 section E: no free-slot limit and no limit of 5.
+            val ticked = Picks.preTicked(items, areas)
+            val topics = ticked.map { id -> items.first { it.id == id }.topic.id }
+            assertEquals("$areas", topics.size, topics.toSet().size)
+            assertTrue("$areas $ticked", leads.containsAll(ticked))
+        }
+        // Home alone, nothing active: five home topics, never both smoke alarm jobs or both air-con jobs.
+        val home = Picks.topicGroups(wa, setOf("home"), emptySet(), ReminderCategory.ALL).flatMap { (_, l) -> l.flatMap { it.items } }
+        val ticked = Picks.preTicked(home, areas = setOf("home"))
+        assertTrue("home-smoke-alarm-test" in ticked)
+        assertFalse("home-smoke-alarm-expiry" in ticked)
+        assertFalse("home-aircon-filter-clean" in ticked && "home-aircon-service" in ticked)
+    }
+
+    // ---- AT-8: new items parse -------------------------------------------------------------------
+
+    @Test
+    fun at8NewItemsParse() {
+        val leak = catalogue.item("home-leak-check")!!
+        assertEquals("Check for leaks around the house", leak.title)
+        assertEquals("water-leaks", leak.topic.id)
+        assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), leak.interval)
+        assertEquals(RepeatFrom.COMPLETION, leak.repeatFrom)
+        assertEquals(listOf("home"), leak.areas)
+        assertEquals(listOf("*"), leak.regions)
+        listOf("sinks", "toilets", "faucets (taps)", "water heater", "damp", "stains", "musty").forEach { assertTrue(it, leak.why.contains(it)) }
+
+        val meter = catalogue.item("home-water-meter-test")!!
+        assertEquals("Do a water meter leak test", meter.title)
+        assertEquals("water-leaks", meter.topic.id)
+        assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), meter.interval)
+        listOf("faucet (tap)", "meter", "an hour").forEach { assertTrue(it, meter.why.contains(it)) }
+
+        val report = catalogue.item("renter-report-problems")!!
+        assertEquals("Report leaks, roof or gutter problems to your landlord or property manager", report.title)
+        assertEquals("renter", report.category)
+        assertEquals(CatalogueInterval(1, RepeatUnit.YEAR), report.interval)
+        assertEquals(RepeatFrom.COMPLETION, report.repeatFrom)
+        assertNull(report.suggestedMonth)
+        assertTrue(report.why.contains("landlord's job"))
+        assertEquals(setOf("renter-report-problems", "renter-repairs-list"), catalogue.items.filter { it.topic.id == report.topic.id }.map { it.id }.toSet())
+
+        val roof = catalogue.item("home-roof-check")!!
+        assertEquals("Check the roof from the ground", roof.title)
+        listOf("From the ground", "binoculars", "shingles", "attic", "hatch with a flashlight", "main breaker (fuse box)", "joists", "leave it to a professional").forEach { assertTrue(it, roof.why.contains(it)) }
+        assertTrue(roof.why.contains("don't climb onto the roof"))
+        // Spec 17: US English in the shared why, and no Australian overlay; still at most 270 characters.
+        assertFalse(roof.why.contains("torch") || roof.why.contains("switchboard") || roof.why.contains("roof space"))
+        assertEquals(roof.why, CatalogueFilter.localise(roof).why)
+        assertTrue("roof why is ${roof.why.length} characters", roof.why.length <= 270)
+        val gutters = catalogue.item("home-gutters-clean")!!
+        assertEquals("Get the gutters cleaned", gutters.title)
+        listOf("stable ladder", "don't go up alone", "hire a professional").forEach { assertTrue(it, gutters.why.contains(it)) }
+        assertEquals(gutters.topic, roof.topic)
+        // New jobs show everywhere, and in step 4 for Home and for Renting.
+        newIds.forEach { id -> assertTrue(id, CatalogueFilter.all(catalogue).any { it.id == id }) }
+    }
+
+    // ---- AT-9: safety wording --------------------------------------------------------------------
+
+    @Test
+    fun at9SafetyWordingIsOnTheListedItems() {
+        val missing = SAFETY.mapNotNull { (id, phrases) ->
+            val why = catalogue.item(id)!!.why
+            val absent = phrases.filter { !why.contains(it) }
+            if (absent.isEmpty()) null else "$id lacks $absent"
+        }
+        assertEquals(emptyList<String>(), missing)
+        // Nothing in the catalogue tells anyone to get on the roof.
+        catalogue.items.forEach { item ->
+            // Only the warning itself may mention climbing onto a roof.
+            val rest = item.why.replace("don't climb onto the roof", "", ignoreCase = true)
+            assertFalse(item.id, Regex("climb (up )?onto|get on the roof|go up on the roof|walk on the roof", RegexOption.IGNORE_CASE).containsMatchIn(rest))
+        }
+    }
+
+    // ---- AT-11: old reminders are left alone -------------------------------------------------------
+
+    @Test
+    fun at11ARemindersFromV1WordingKeepsItsTitleAndVersion() = runBlocking {
+        // Strengthened after QA: the reminder is made the real way, from a v1 (schema 1) item,
+        // then the v2 catalogue goes through every path that reads catalogue state.
+        val fx = schedulerFixture()
+        fx.paid = true
+        val actions = CatalogueActions(commands = { fx.commands }, dao = { fx.dao }, events = { fx.events })
+        val v1Roof = CatalogueParser.parse(
+            """{ "schema": 1, "catalogueVersion": 1, "items": [ { "id": "home-roof-check", "version": 1, "category": "home",
+              "title": "Check the roof for damage", "why": "Spotting a loose tile or rusted sheet early can prevent leaks and bigger repairs.",
+              "interval": { "every": 1, "unit": "YEAR" }, "repeatFrom": "COMPLETION", "suggestedMonth": null, "suggestedTime": "09:00",
+              "alertLevel": "NORMAL", "regions": ["*"], "stateVaries": false, "stateRules": {}, "hiddenIn": [], "needsDate": false,
+              "priority": 36, "related": [], "keywords": ["roof check"], "health": false, "link": null } ] }""",
+        ).catalogue.item("home-roof-check")!!
+        val zone = java.time.ZoneId.of("Australia/Perth")
+        val made = actions.add(FirstDue.plan(listOf(CatalogueFilter.localise(v1Roof)), fx.clockMillis, zone), nagMinutes = 5)
+        val id = made.ids.single()
+        val before = fx.dao.getById(id)!!
+        assertEquals("Check the roof for damage", before.title)
+        assertEquals(1, before.templateVersion)
+
+        // The v2 catalogue, used for everything the app does with it.
+        val v2 = bundled()
+        assertTrue(v2.item("home-roof-check")!!.version >= 2)
+        val items = CatalogueFilter.all(v2)
+        val added = actions.addedIds()
+        assertTrue("home-roof-check" in added)
+        actions.doneItemIds()
+        Picks.topicGroups(items, emptySet(), added, ReminderCategory.ALL)
+        SuggestionPolicy.decide(SuggestionInput(java.time.LocalDate.parse("2026-12-02"), emptySet(), added, emptyList(), items, SuggestionState.DEFAULT))
+        KeywordMatch.related("roof check", items, added)
+        // Adding and removing other v2 jobs leaves it alone too.
+        val gutters = items.first { it.id == "home-gutters-clean" }
+        actions.add(FirstDue.plan(listOf(gutters), fx.clockMillis, zone), nagMinutes = 5)
+        actions.remove("home-gutters-clean")
+        assertEquals(before, fx.dao.getById(id))
+        // A backup round trip keeps the v1 words and version.
+        val doc = com.evansappstudio.doapp.backup.BackupCodec.encode(
+            com.evansappstudio.doapp.backup.BackupDocument(
+                1, com.evansappstudio.doapp.backup.BackupNames.APP_ID, "0.9", 10L,
+                com.evansappstudio.doapp.backup.PortableSettings(
+                    defaultNagMinutes = 5,
+                    snooze = com.evansappstudio.doapp.alarm.SnoozeDue.DEFAULTS,
+                    quickTimes = com.evansappstudio.doapp.alarm.QuickTimesSettings(com.evansappstudio.doapp.alarm.QuickTimes.FACTORY, com.evansappstudio.doapp.alarm.PostponeMode.AUTO),
+                    weekStart = com.evansappstudio.doapp.data.WeekStart.MONDAY,
+                    parseDates = true,
+                    defaultAlertLevel = com.evansappstudio.doapp.alarm.AlertLevel.STANDARD,
+                    repeatPromptMode = com.evansappstudio.doapp.data.RepeatPromptMode.PROMPT,
+                ),
+                fx.dao.all().filter { it.id == id }.map { it.toPortable() },
+            ),
+        )
+        val back = (com.evansappstudio.doapp.backup.BackupCodec.decode(doc) as com.evansappstudio.doapp.backup.BackupDecode.Ok).document.reminders.single()
+        assertEquals("Check the roof for damage", back.title)
+        assertEquals(1, back.templateVersion)
+        // Edit's box shows the current why (the only place the new words reach it). Spec 17: US English.
+        val shown = items.firstOrNull { it.id == before.templateId }?.why
+        assertTrue(shown!!.contains("main breaker"))
+        // Nothing in the catalogue code edits a reminder: it only adds and deletes.
+        val source = sourceFile("catalogue/CatalogueActions.kt") + sourceFile("catalogue/CatalogueService.kt")
+        listOf(".edit(", ".update(", ".rename(", "setTitle").forEach { assertFalse(it, source.contains(it)) }
+    }
+
+    // ---- AT-12: no hard-coded counts ------------------------------------------------------------
+
+    @Test
+    fun at12NoHardCodedCountsInStuffYouShouldDoCopy() {
+        val strings = sourceFile("res/values/strings.xml")
+        val entries = Regex("""<(string|plurals) name="(sysd_[a-z_]+)"[^>]*>(.*?)</\1>""", RegexOption.DOT_MATCHES_ALL)
+            .findAll(strings).map { it.groupValues[2] to it.groupValues[3] }.toList()
+        assertTrue(entries.size > 20)
+        // "Step 3 of 4" counts first-run steps, not catalogue jobs.
+        val offenders = entries.filter { (name, text) ->
+            name != "sysd_step" && Regex("\\d").containsMatchIn(text.replace(Regex("%\\d\\$[ds]"), ""))
+        }
+        assertEquals(emptyList<Pair<String, String>>(), offenders)
+    }
+
+    // ---- AT-13: core purity ---------------------------------------------------------------------
+
+    @Test
+    fun at13CatalogueFilesStayPure() {
+        listOf("catalogue/Catalogue.kt", "catalogue/LocalItem.kt", "catalogue/Picks.kt", "catalogue/SuggestionPolicy.kt").forEach { path ->
+            assertTrue(path, path in com.evansappstudio.doapp.core.CorePurityTest.CORE_FILES)
+            assertFalse(path, sourceFile(path).contains("import android"))
+        }
+    }
+
+    // ---- SuggestionPolicy reads topics -------------------------------------------------------------
+
+    @Test
+    fun headStartOffersTopicsAndSeasonalOneJobPerTopic() {
+        val state = SuggestionPolicy.skipped(SuggestionState.DEFAULT, java.time.LocalDate.parse("2026-12-01"))
+        val card = SuggestionPolicy.decide(
+            SuggestionInput(java.time.LocalDate.parse("2026-12-02"), setOf("home"), emptySet(), emptyList(), wa, state),
+        ).card!!
+        assertEquals(CardKind.HEAD_START, card.kind)
+        assertEquals(card.items.size, card.items.map { it.topic.id }.toSet().size)
+        assertTrue(card.items.any { it.id == "home-smoke-alarm-test" })
+        assertFalse(card.items.any { it.id == "home-smoke-alarm-expiry" })
+        val seasonal = SuggestionPolicy.decide(
+            SuggestionInput(java.time.LocalDate.parse("2026-12-20"), setOf("kids"), emptySet(), emptyList(), wa, SuggestionState.DEFAULT),
+        ).card!!
+        assertEquals(seasonal.items.size, seasonal.items.map { it.topic.id }.toSet().size)
+    }
+
+    private fun item(id: String, extra: String) = """
+        { "id": "$id", "version": 1, "category": "home", "title": "Title", "why": "Why",
+          "topic": { "id": "t-$id", "name": "T" },
+          "interval": { "every": 1, "unit": "MONTH" }, "repeatFrom": "COMPLETION",
+          "suggestedMonth": null, "suggestedTime": "09:00", "alertLevel": "NORMAL",
+          "regions": ["*"], "needsDate": false, "priority": 50, "related": [], "keywords": ["x"],
+          "health": false, "link": null, $extra }
+    """.trimIndent()
+
+    /** A file under app/src/main: "java/..." paths are given from the app package, "res/..." as they are. */
+    private fun sourceFile(relative: String): String {
+        val path = if (relative.startsWith("res/")) relative else "java/com/evansappstudio/doapp/$relative"
+        val file = listOf(File("src/main/$path"), File("app/src/main/$path")).first { it.isFile }
+        return file.readText()
+    }
+
+    companion object {
+        /** Words that frame a job as Australian. Whole words; the short forms are case-sensitive. */
+        val BANNED_WORDS = listOf(
+            // Spec 17: "super" is allowed in "(401(k), pension or super)", as in the converter.
+            "rego", "medicare", "centrelink", "superannuation", "bushfire", "bond", "lodge",
+            "council", "logbook", "australia", "australian", "your state", "state's",
+            "new south wales", "victoria", "victorian", "queensland", "western australia", "south australia",
+            "tasmania", "tasmanian", "northern territory", "australian capital territory",
+            // After QA: regional terms with a neutral word available.
+            // "tyre" is a spelling difference, like licence and storey, so it is allowed (Tim, 1 Dec 2026).
+            "child health nurse", "trustee service",
+            // Spec 17: customer-facing text is US English (Tim, 2 Dec 2026), so these are banned too.
+            "tyre", "tyres", "colour", "colours", "licence", "licences", "storey", "storeys", "windscreen", "torch",
+            "immunisation", "immunisations", "enrolment", "organise", "organised", "air-con", "aircon", "check-up", "check-ups",
+        )
+        val BANNED_EXACT = listOf("ATO", "GP", "CTP", "NSW", "VIC", "Vic", "QLD", "Qld", "WA", "SA", "TAS", "Tas", "ACT", "NT")
+
+        fun banned(text: String): List<String> {
+            val lower = text.lowercase()
+            return BANNED_WORDS.filter { Regex("(?<![a-z])" + Regex.escape(it) + "(?![a-z])").containsMatchIn(lower) } +
+                BANNED_EXACT.filter { Regex("(?<![A-Za-z])" + Regex.escape(it) + "(?![A-Za-z])").containsMatchIn(text) }
+        }
+
+        /**
+         * The safety pass (Spec 15 section C.5): each item involving ladders, heights,
+         * electricity, gas or chemicals, and the words that must stay in its shared why.
+         */
+        val SAFETY: Map<String, List<String>> = mapOf(
+            "home-smoke-alarm-test" to listOf("broom handle", "licensed electrician"),
+            "home-smoke-alarm-expiry" to listOf("licensed electrician"),
+            "home-safety-switch-test" to listOf("licensed electrician"),
+            // Spec 17: the same safety points in US English.
+            "home-gutters-clean" to listOf("stable ladder", "don't go up alone", "power lines", "second story", "hire a professional"),
+            // Every roof safety point (Tim, 1 Dec 2026): look from the ground, don't climb onto the roof, the
+            // roof space from the hatch, power off at the main switch before going in, joists only, a professional if unsure.
+            "home-roof-check" to listOf(
+                "From the ground", "don't climb onto the roof", "attic from the hatch",
+                "Before going in, turn off the main breaker", "step only on joists", "If unsure, leave it to a professional",
+            ),
+            "home-aircon-filter-clean" to listOf("Switch it off first", "stable step ladder", "licensed technician"),
+            "home-aircon-service" to listOf("licensed technician", "Don't open up the unit"),
+            "home-hot-water-check" to listOf("keep clear of the hot water", "licensed plumber or electrician", "smell gas"),
+            "home-dryer-vent-clean" to listOf("Unplug it first", "book a professional"),
+            "home-termite-inspection" to listOf("licensed inspector"),
+            "home-leak-check" to listOf("licensed plumber"),
+            "home-water-meter-test" to listOf("licensed plumber", "sprinklers", "toilets finish filling", "leak indicator"),
+            "renter-report-problems" to listOf("usually your landlord's job", "don't climb up"),
+            "car-fluids-check" to listOf("engine cold", "never open a hot radiator cap"),
+            "car-tyre-rotation" to listOf("tire shop or mechanic do the rotation"),
+            "pets-flea-tick" to listOf("made for that animal", "poisonous to cats"),
+        )
+    }
+}

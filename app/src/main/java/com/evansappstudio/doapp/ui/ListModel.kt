@@ -22,6 +22,8 @@ data class TodayGroups(
     val comingUp: List<Reminder>,
 ) {
     val isEmpty: Boolean get() = now.isEmpty() && laterToday.isEmpty() && comingUp.isEmpty()
+    /** Nothing due now or later today. Coming-up items on later days do not change this. */
+    val noneDueToday: Boolean get() = now.isEmpty() && laterToday.isEmpty()
 
     companion object {
         fun of(reminders: List<Reminder>, now: Long, zone: ZoneId): TodayGroups {
@@ -67,7 +69,7 @@ object AllList {
         val picked = when (filter) {
             AllFilter.ACTIVE -> live.filter { !it.isDone }
             AllFilter.REPEATING -> live.filter { !it.isDone && it.repeatRule() != null }
-            AllFilter.CATALOGUE -> live.filter { !it.isDone && it.source == ReminderSource.CATALOGUE.name }
+            AllFilter.CATALOGUE -> live.filter { !it.isDone && it.catalogueJob } // Spec 17 E: renamed jobs are own Dos
             AllFilter.ASSISTANT -> live.filter { !it.isDone && it.source == ReminderSource.AGENT.name }
             AllFilter.DONE -> live.filter { it.isDone }
         }
@@ -79,10 +81,13 @@ object AllList {
         return if (needle.isEmpty()) sorted else sorted.filter { it.title.lowercase(Locale.ROOT).contains(needle) }
     }
 
-    /** "4 of 5 free": shown only to free users, and only while there is a cap. */
+    /**
+     * "4 of 5 free": shown only to free users, and only while there is a cap. Spec 17 section E:
+     * counts own Dos only; catalogue jobs never count.
+     */
     fun freeIndicator(reminders: List<Reminder>, subscribed: Boolean, cap: Int? = FreeTier.ACTIVE_REMINDER_CAP): Pair<Int, Int>? {
         if (subscribed || cap == null || cap <= 0) return null
-        return reminders.count { !it.isDone && it.deletedAt == null } to cap
+        return reminders.count { !it.isDone && it.deletedAt == null && !it.catalogueJob } to cap
     }
 }
 
@@ -124,7 +129,13 @@ object HistoryText {
                 reminder.source == ReminderSource.IMPORT.name -> "Added from a backup"
                 else -> "Added"
             }
-            EventType.EDITED -> if (detail["field"] == "title") "Renamed" else "Changed"
+            EventType.EDITED -> when {
+                // Spec 17 section E: a rename made a catalogue job one of your own Dos, or Undo put it back.
+                detail["catalogue"] == "own" -> "Renamed, now one of your own Dos"
+                detail["catalogue"] == "restored" -> "Back in Stuff You Should Do"
+                detail["field"] == "title" -> "Renamed"
+                else -> "Changed"
+            }
             EventType.FIRED -> "First reminder went off"
             EventType.NAGGED -> "Nagged once"
             EventType.HELD -> "Held while Do Not Disturb was on"

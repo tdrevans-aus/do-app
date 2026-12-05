@@ -34,12 +34,8 @@ class CatalogueService(
 
     val catalogue: Catalogue get() = parse.catalogue
 
-    fun region(): RegionSetting = settings.sysdRegion(zone().id)
-
-    fun setRegion(region: Region?) = settings.setSysdRegion(region)
-
-    /** Catalogue items for the region in force, localised. */
-    fun items(): List<LocalItem> = CatalogueFilter.forRegion(catalogue, region().region)
+    /** Every catalogue item, with its shared words. Spec 17: no region, nothing hidden by place. */
+    fun items(): List<LocalItem> = CatalogueFilter.all(catalogue)
 
     fun areas(): Set<String> = settings.sysdAreas()
 

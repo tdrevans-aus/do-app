@@ -36,9 +36,8 @@ data class PortableSettings(
     val quietEndMinute: Int? = null,
     val quietFollowDnd: Boolean? = null,
     val quietCriticalPauses: Boolean? = null,
-    /** Spec 11 optional keys: catalogue region token ("AU-WA", "AU", "none") and its source. */
-    val sysdRegion: String? = null,
-    val sysdRegionSource: String? = null,
+    // Spec 17: the Spec 11 region keys ("sysdRegion", "sysdRegionSource") are no longer written;
+    // an older file's are skipped on read.
     /** Spec 11 optional key: the onboarding profile (life areas). */
     val sysdAreas: List<String>? = null,
 )
@@ -84,7 +83,31 @@ data class PortableReminder(
     val version: Int = 1,
     val approval: String = Approval.DEFAULT.name,
     val requestedAlertLevel: String? = null,
+    /**
+     * Spec 17 section E: a Stuff You Should Do job (never counts towards the free limit). Null when
+     * the file has no such key (older files): import then uses the migration rule, [source] CATALOGUE.
+     */
+    val catalogueJob: Boolean? = null,
+    /**
+     * Spec 19 (backup schema 3): the reminder's photo, a JPEG as standard Base64, or null. Absent in
+     * older files and when the photo was missing or over the file's photo budget; import then keeps no photo.
+     */
+    val photoJpegBase64: String? = null,
 )
+
+/**
+ * Spec 17 section E: whether this row imports as a catalogue job. Only a row whose [source] is
+ * CATALOGUE can be one, so a hand-edited file cannot make own Dos free (Spec 17 QA finding 2);
+ * `catalogueJob: false` (a renamed job) keeps it own. With no key (older files) this is the
+ * migration 5 to 6 rule. When [isItem] is given (the app's import), the row's sourceId (or
+ * templateId) must also be an item in the current catalogue.
+ */
+fun PortableReminder.isCatalogueJob(isItem: ((String) -> Boolean)? = null): Boolean {
+    if (source != ReminderSource.CATALOGUE.name || catalogueJob == false) return false
+    if (isItem == null) return true
+    val itemId = sourceId ?: templateId ?: return false
+    return isItem(itemId)
+}
 
 data class BackupDocument(
     val schemaVersion: Int,
@@ -119,12 +142,14 @@ fun Reminder.toPortable(): PortableReminder = PortableReminder(
     version = version,
     approval = approval,
     requestedAlertLevel = requestedAlertLevel,
+    catalogueJob = catalogueJob,
 )
 
 /** Soft-deleted rows are never exported, and deletedAt is never written. */
 fun List<Reminder>.exportable(): List<PortableReminder> = filter { it.deletedAt == null }.map { it.toPortable() }
 
-fun PortableReminder.toReminder(id: Long): Reminder = Reminder(
+/** [isItem]: see [isCatalogueJob]. */
+fun PortableReminder.toReminder(id: Long, isItem: ((String) -> Boolean)? = null): Reminder = Reminder(
     id = id,
     uuid = uuid,
     title = title,
@@ -150,10 +175,21 @@ fun PortableReminder.toReminder(id: Long): Reminder = Reminder(
     deletedAt = null,
     approval = approval,
     requestedAlertLevel = requestedAlertLevel,
+    catalogueJob = isCatalogueJob(isItem),
 )
 
 object BackupNames {
-    const val SCHEMA_VERSION = 2
+    /**
+     * Schema 3 (Spec 19) adds the optional per-reminder `photoJpeg`. Files of schema 1 and 2 still import.
+     */
+    const val SCHEMA_VERSION = 3
+
+    /**
+     * The most photo data (Base64 characters) one backup file carries. The file limit on import is
+     * [BackupController.MAX_BYTES]; keeping photos under this leaves room for the reminders and keeps
+     * writing and reading inside the phone's memory. Photos past it are left out; the reminder is not.
+     */
+    const val PHOTO_BUDGET_CHARS = 24 * 1024 * 1024
     const val APP_ID = "com.evansappstudio.doapp"
     const val AUTO_GAP_MS = 24L * 60L * 60L * 1000L
     private val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm")

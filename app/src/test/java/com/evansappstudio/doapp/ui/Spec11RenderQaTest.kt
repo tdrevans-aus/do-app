@@ -5,14 +5,17 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.evansappstudio.doapp.catalogue.CardKind
 import com.evansappstudio.doapp.catalogue.CatalogueFilter
 import com.evansappstudio.doapp.catalogue.CatalogueParser
-import com.evansappstudio.doapp.catalogue.Region
 import com.evansappstudio.doapp.catalogue.SuggestionCard
+import com.evansappstudio.doapp.catalogue.Topics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -41,7 +44,7 @@ class Spec11RenderQaTest {
 
     private val items by lazy {
         val file = listOf(File("src/main/assets/catalogue/sysd.json"), File("app/src/main/assets/catalogue/sysd.json")).first { it.isFile }
-        CatalogueFilter.forRegion(CatalogueParser.parse(file.readText()).catalogue, Region("AU-WA"))
+        CatalogueFilter.all(CatalogueParser.parse(file.readText()).catalogue)
     }
 
     @Test
@@ -72,7 +75,9 @@ class Spec11RenderQaTest {
         compose.onNodeWithText("Coming up this time of year").assertExists()
         compose.onNodeWithText("Not now").assertHeightIsAtLeast(48.dp).performClick()
         compose.onNodeWithText("Stop suggesting").assertHeightIsAtLeast(48.dp).performClick()
-        compose.onNodeWithText("Add").performClick()
+        // Spec 11b: tick the job, then the one "Add 1 reminder".
+        compose.onNodeWithText("Sort out school and childcare forms").performClick()
+        compose.onNodeWithText("Add 1 reminder").performClick()
         assertEquals(1, notNow)
         assertEquals(1, stop)
         assertEquals(listOf("kids-school-forms"), added)
@@ -87,18 +92,63 @@ class Spec11RenderQaTest {
     }
 
     @Test
-    fun todayCardAddButtonsSayWhatTheyAdd() {
-        // QA: fails until each "Add" button on the card names its item for TalkBack (two items read as "Add", "Add").
+    fun todayCardRowsAreCheckboxesThatNameTheirJob() {
+        // Spec 11b: no per-row Add buttons; each job is a checkbox row read with its title.
         val card = SuggestionCard(CardKind.HEAD_START, items.filter { it.id in setOf("home-smoke-alarm-test", "car-tyre-pressure") })
         compose.setContent { TodayCard(card = card, doneTitle = null, onAdd = { _, _ -> }, onOpenCatalogue = {}, onNotNow = {}, onStop = {}) }
-        val nodes = compose.onAllNodes(
-            androidx.compose.ui.test.hasClickAction() and androidx.compose.ui.test.hasText("Add"),
-        ).fetchSemanticsNodes()
-        assertEquals(2, nodes.size)
-        nodes.forEach { node ->
-            val said = (node.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }.orEmpty() +
-                node.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }.orEmpty()).joinToString(" ")
-            assertTrue("button reads only \"$said\"", card.items.any { said.contains(it.title) })
+        assertEquals(0, compose.onAllNodes(androidx.compose.ui.test.hasClickAction() and androidx.compose.ui.test.hasText("Add")).fetchSemanticsNodes().size)
+        card.items.forEach { item ->
+            compose.onNode(androidx.compose.ui.test.hasText(item.title) and androidx.compose.ui.test.isToggleable(), useUnmergedTree = false).assertExists()
+        }
+        compose.onNodeWithText("Nothing checked").assertDoesNotExist()
+        compose.onNodeWithText("Add 1 reminder").assertDoesNotExist()
+        compose.onNodeWithText("Add 2 reminders").assertDoesNotExist()
+        compose.onNodeWithText(card.items.first().title).performClick()
+        compose.onNodeWithText("Add 1 reminder").assertExists()
+    }
+
+    @Test
+    fun todayCardHidesSelectAllUntilTwoJobsAreVisible() {
+        val lead = items.first { it.id == "kids-school-forms" }
+        val card = SuggestionCard(CardKind.SEASONAL, listOf(lead))
+        compose.setContent {
+            TodayCard(
+                card = card, doneTitle = null, onAdd = { _, _ -> }, onOpenCatalogue = {}, onNotNow = {}, onStop = {},
+                others = { item -> Topics.mates(item, items) },
+            )
+        }
+        compose.onNodeWithText("Sort out school and childcare forms").assertExists()
+        compose.onNodeWithText("Show 1 more").assertExists()
+        compose.onNodeWithText("Select all").assertDoesNotExist()
+        compose.onNodeWithText("Nothing checked").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Show 1 more job in School").performClick()
+        compose.onNodeWithText("Update emergency contacts at school").assertExists()
+        compose.onNodeWithContentDescription("Select all in School").assertExists()
+    }
+
+    @Test
+    fun todayCardWithOneJobHidesTheExpander() {
+        val card = SuggestionCard(CardKind.SEASONAL, items.filter { it.id == "kids-school-forms" })
+        compose.setContent { TodayCard(card = card, doneTitle = null, onAdd = { _, _ -> }, onOpenCatalogue = {}, onNotNow = {}, onStop = {}) }
+        compose.onNodeWithText("Show 1 more").assertDoesNotExist()
+        compose.onNodeWithText("Select all").assertDoesNotExist()
+        compose.onNodeWithText("Nothing checked").assertDoesNotExist()
+        compose.onNodeWithText("See the catalog").assertExists()
+        compose.onNodeWithText("Not now").assertExists()
+        compose.onNodeWithText("Stop suggesting").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h800dp")
+    fun todayCardActionsFitOnANarrowPhone() {
+        val card = SuggestionCard(CardKind.SEASONAL, items.filter { it.id == "kids-school-forms" })
+        compose.setContent { TodayCard(card = card, doneTitle = null, onAdd = { _, _ -> }, onOpenCatalogue = {}, onNotNow = {}, onStop = {}) }
+        for (label in listOf("See the catalog", "Not now", "Stop suggesting")) {
+            val node = compose.onNodeWithText(label)
+            node.assertHeightIsAtLeast(48.dp)
+            val unclipped = node.getUnclippedBoundsInRoot()
+            val clipped = node.getBoundsInRoot()
+            assertEquals("clipped $label: unclipped=$unclipped clipped=$clipped", unclipped, clipped)
         }
     }
 }

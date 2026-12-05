@@ -15,8 +15,6 @@ import com.evansappstudio.doapp.alarm.ShortcutAnchor
 import com.evansappstudio.doapp.alarm.SnoozeDue
 import com.evansappstudio.doapp.alarm.SnoozeKind
 import com.evansappstudio.doapp.alarm.SnoozeOption
-import com.evansappstudio.doapp.catalogue.RegionResolver
-import com.evansappstudio.doapp.catalogue.RegionSource
 import com.evansappstudio.doapp.data.RepeatPromptMode
 import com.evansappstudio.doapp.data.WeekStart
 
@@ -136,8 +134,6 @@ private fun settingsJson(settings: PortableSettings): JsonValue {
     settings.quietEndMinute?.let { fields["quietEndMinute"] = JsonValue.Num(it.toLong()) }
     settings.quietFollowDnd?.let { fields["quietFollowDnd"] = JsonValue.Bool(it) }
     settings.quietCriticalPauses?.let { fields["quietCriticalPauses"] = JsonValue.Bool(it) }
-    settings.sysdRegion?.let { fields["sysdRegion"] = JsonValue.Str(it) }
-    settings.sysdRegionSource?.let { fields["sysdRegionSource"] = JsonValue.Str(it) }
     settings.sysdAreas?.let { areas -> fields["sysdAreas"] = JsonValue.Arr(areas.map { JsonValue.Str(it) }) }
     return JsonValue.Obj(fields)
 }
@@ -181,7 +177,11 @@ private fun reminderFields(reminder: PortableReminder): LinkedHashMap<String, Js
     "approval" to JsonValue.Str(reminder.approval),
     "requestedAlertLevel" to (reminder.requestedAlertLevel?.let { JsonValue.Str(it) } ?: JsonValue.Null),
 ).also { fields ->
+    // Spec 17 section E, optional on read (older files use the source rule). Every export sets it.
+    reminder.catalogueJob?.let { fields["catalogueJob"] = JsonValue.Bool(it) }
     reminder.updatedAt?.let { fields["updatedAt"] = JsonValue.Num(it) }
+    // Spec 19 (schema 3), optional on read: older files and photo-less reminders have no key.
+    reminder.photoJpegBase64?.let { fields["photoJpeg"] = JsonValue.Str(it) }
 }
 
 private fun decodeSettings(value: JsonValue?): PortableSettings? {
@@ -219,8 +219,6 @@ private fun decodeSettings(value: JsonValue?): PortableSettings? {
         quietEndMinute = quietEnd,
         quietFollowDnd = optionalBool(obj.fields["quietFollowDnd"]),
         quietCriticalPauses = optionalBool(obj.fields["quietCriticalPauses"]),
-        sysdRegion = lenientString(obj.fields["sysdRegion"])?.takeIf { RegionResolver.parse(it) != null },
-        sysdRegionSource = lenientString(obj.fields["sysdRegionSource"])?.takeIf { RegionSource.fromName(it) != null },
         sysdAreas = sysdAreas(obj.fields["sysdAreas"]),
     )
 }
@@ -297,6 +295,9 @@ private fun decodeReminder(value: JsonValue): PortableReminder? {
         version = lenientLong(obj.fields["version"])?.toInt()?.takeIf { it >= 1 } ?: 1,
         approval = (Approval.fromName(lenientString(obj.fields["approval"])) ?: Approval.DEFAULT).name,
         requestedAlertLevel = AlertLevel.fromName(lenientString(obj.fields["requestedAlertLevel"]))?.name,
+        catalogueJob = optionalBool(obj.fields["catalogueJob"]),
+        // Lenient like the other schema 2 and 3 keys: a wrong type or an empty value means no photo, never a failure.
+        photoJpegBase64 = lenientString(obj.fields["photoJpeg"])?.takeIf { it.isNotBlank() },
     )
 }
 

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -229,16 +230,25 @@ fun CatalogueChip(modifier: Modifier = Modifier) {
     Tag(stringResource(R.string.sysd_chip), DoLook.CatalogueInk, DoLook.CatalogueGround, modifier)
 }
 
-/** Spec 14: every reminder row says where it came from (You, Catalogue, Assistant). */
+/**
+ * Spec 14: a reminder row says where it came from (Catalogue, Assistant); your own carry no chip. Spec 17
+ * section E: the Catalogue chip follows [catalogueJob], so a renamed job shows as You.
+ */
 @Composable
-fun SourceChip(source: String, modifier: Modifier = Modifier) {
+fun SourceChip(source: String, catalogueJob: Boolean, modifier: Modifier = Modifier) {
     val palette = LocalDoPalette.current
-    when (ReminderSource.fromName(source)) {
-        ReminderSource.CATALOGUE -> CatalogueChip(modifier)
-        ReminderSource.AGENT -> Tag(stringResource(R.string.chip_assistant), palette.assistantInk, palette.assistantGround, modifier)
-        else -> Tag(stringResource(R.string.chip_you), palette.youInk, palette.youGround, modifier)
+    when {
+        catalogueJob -> CatalogueChip(modifier)
+        ReminderSource.fromName(source) == ReminderSource.AGENT ->
+            Tag(stringResource(R.string.chip_assistant), palette.assistantInk, palette.assistantGround, modifier)
+        // A reminder you added yourself carries no chip: "You" was noise on every card.
+        else -> Unit
     }
 }
+
+/** True when [SourceChip] draws something: Catalogue and Assistant reminders, not your own. */
+fun hasSourceChip(source: String, catalogueJob: Boolean): Boolean =
+    catalogueJob || ReminderSource.fromName(source) == ReminderSource.AGENT
 
 @Composable
 fun Tag(text: String, ink: Color, ground: Color, modifier: Modifier = Modifier) {
@@ -269,7 +279,7 @@ fun tabLabel(tab: DoTab): String = stringResource(
 @Composable
 fun DoTabs(selected: DoTab, settingsBadge: Boolean = false, onSelect: (DoTab) -> Unit) {
     Surface(color = DoLook.Surface) {
-        Column {
+        Column(modifier = Modifier.navigationBarsPadding()) {
             HorizontalDivider(color = DoLook.Line)
             Row(modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 DoTab.entries.forEach { tab ->

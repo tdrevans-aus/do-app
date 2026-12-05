@@ -181,15 +181,15 @@ object HealthEvaluator {
             item(
                 HealthIds.BATTERY,
                 HealthStatus.OK,
-                "Battery optimisation",
-                "Battery optimisation is off for Do.",
+                "Battery optimization",
+                "Battery optimization is off for Do.",
             )
         } else {
             item(
                 HealthIds.BATTERY,
                 HealthStatus.WARN,
-                "Battery optimisation",
-                "Battery optimisation is still on for Do. On some phones that can stop nags after a few hours.",
+                "Battery optimization",
+                "Battery optimization is still on for Do. On some phones that can stop nags after a few hours.",
                 HealthFix("Fix", HealthActionKind.BATTERY_LIST),
             )
         }
@@ -331,9 +331,12 @@ object HealthEvaluator {
         } else {
             "Reminders have not been backed up to a folder you chose."
         }
+        // Never set up is a suggestion, not a fault: it must not leave the Settings dot orange for
+        // good on a phone where everything that delivers reminders is allowed. Only a backup that
+        // was tried and failed warns.
         return item(
             HealthIds.BACKUP,
-            HealthStatus.WARN,
+            if (facts.backupFailed) HealthStatus.WARN else HealthStatus.CHECK,
             "Reminders Not Backed Up",
             explanation,
             HealthFix("Fix", HealthActionKind.BACKUP),

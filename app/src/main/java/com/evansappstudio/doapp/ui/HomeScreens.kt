@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SwipeToDismissBox
@@ -191,13 +190,12 @@ fun TodayScreen(
             item(key = "h-coming") { SectionHeading(stringResource(R.string.today_coming_up)) }
             items(groups.comingUp, key = { it.id }) { ReminderRow(it, now, zone, is24Hour, onOpen, onDone, onDelete) }
         }
-        if (groups.isEmpty) {
+        if (groups.noneDueToday) {
             item {
-                Text(
-                    stringResource(R.string.today_empty),
-                    color = DoLook.Secondary,
-                    modifier = Modifier.padding(16.dp),
-                )
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.today_empty), color = DoLook.Secondary)
+                    // Coming up (above) already names the next reminder, so no "Next:" line repeats it.
+                }
             }
         }
         item { Spacer(Modifier.padding(40.dp)) }
@@ -287,7 +285,7 @@ fun filterLabel(filter: AllFilter): String = stringResource(
 /**
  * One reminder row. With [onDelete], swiping the row left deletes it (the caller shows
  * the Undo snackbar) and swiping an open reminder right marks it done. TalkBack users get
- * "Delete" as an action instead of the swipe; Done is already the row's checkbox.
+ * "Delete" as an action instead of the swipe; Done is already the row's Done button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -401,18 +399,20 @@ private fun ReminderRowCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = DoLook.Secondary,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SourceChip(reminder.source)
-                    val rule = reminder.repeatRule()
-                    if (rule != null) {
-                        val repeats = RepeatText.describe(rule, reminder.dueAt, zone, is24Hour, locale)
-                        val said = stringResource(R.string.row_repeats, repeats)
-                        Text(
-                            "↻",
-                            color = DoLook.Secondary,
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.semantics { contentDescription = said },
-                        )
+                val rule = reminder.repeatRule()
+                if (hasSourceChip(reminder.source, reminder.catalogueJob) || rule != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SourceChip(reminder.source, reminder.catalogueJob)
+                        if (rule != null) {
+                            val repeats = RepeatText.describe(rule, reminder.dueAt, zone, is24Hour, locale)
+                            val said = stringResource(R.string.row_repeats, repeats)
+                            Text(
+                                "↻",
+                                color = DoLook.Secondary,
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.semantics { contentDescription = said },
+                            )
+                        }
                     }
                 }
                 if (nagging) {
@@ -423,14 +423,16 @@ private fun ReminderRowCard(
                     )
                 }
             }
+            // Spec 19: the photo, small. Tap for full size. Nothing is drawn when the file is gone.
+            PhotoThumb(reminder.photoName, reminder.title, modifier = Modifier.padding(end = 8.dp))
             if (!reminder.isDone) {
-                val doneSaid = stringResource(R.string.row_done_named, reminder.title)
-                Box(
-                    modifier = Modifier.padding(end = 4.dp).semantics {
-                        contentDescription = doneSaid
-                    },
-                ) {
-                    Checkbox(checked = false, onCheckedChange = { if (it) onDone(reminder.id) })
+                // Reset if this row comes back open after Done (Undo), so the button is fresh.
+                androidx.compose.runtime.key(reminder.id, reminder.isDone) {
+                    DoneButton(
+                        title = reminder.title,
+                        onDone = { onDone(reminder.id) },
+                        modifier = Modifier.padding(end = 12.dp),
+                    )
                 }
             } else {
                 Spacer(Modifier.width(12.dp))
@@ -458,4 +460,15 @@ fun whenLine(at: Long, now: Long, zone: ZoneId, is24Hour: Boolean, locale: Local
         else -> DateTimeFormatter.ofPattern(if (date.year == today.year) "EEE d MMM" else "EEE d MMM yyyy", locale).format(zoned) + ","
     }
     return "$day $time"
+}
+
+/** Day label for "Next: <title>, <day>" on the Today empty state. */
+fun nextDueDay(at: Long, now: Long, zone: ZoneId, locale: Locale): String {
+    val date = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
+    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    return when {
+        date == today.plusDays(1) -> "Tomorrow"
+        date.isAfter(today) && !date.isAfter(today.plusDays(6)) -> DateTimeFormatter.ofPattern("EEEE", locale).format(date)
+        else -> DateTimeFormatter.ofPattern(if (date.year == today.year) "EEE d MMM" else "EEE d MMM yyyy", locale).format(date)
+    }
 }

@@ -10,6 +10,9 @@ import com.evansappstudio.doapp.data.RepeatFrom
 import com.evansappstudio.doapp.data.RepeatRule
 import com.evansappstudio.doapp.data.WeekStart
 import com.evansappstudio.doapp.data.updateDetails
+import com.evansappstudio.doapp.photo.PhotoEdit
+import com.evansappstudio.doapp.photo.PhotoFiles
+import com.evansappstudio.doapp.photo.PhotoNames
 import kotlinx.coroutines.sync.Mutex
 import java.time.ZoneId
 import java.util.UUID
@@ -18,6 +21,9 @@ import java.util.UUID
 enum class EditResult {
     SAVED,
     UNCHANGED,
+
+    /** Spec 17 section E: renaming a catalogue job would pass the free limit; nothing was saved. */
+    BLOCKED_BY_CAP,
 }
 
 /**
@@ -54,6 +60,8 @@ class Scheduler(
     private val clock: () -> Long = { System.currentTimeMillis() },
     /** Spec 13: told after a fire is logged (the cloud mirror sync). Must return at once. */
     private val onFired: (Long) -> Unit = {},
+    /** Spec 19: deletes a photo file once no reminder uses it (purge, replace, a changed or removed photo). */
+    private val photos: PhotoFiles = PhotoFiles.None,
 ) {
     private val gate = Mutex()
 
@@ -80,15 +88,20 @@ class Scheduler(
         templateVersion: Int? = null,
         approval: Approval = Approval.DEFAULT,
         requestedAlertLevel: AlertLevel? = null,
+        photoName: String? = null,
     ): Long? = guarded {
         check(unlocked()) { "Cannot save a reminder before unlock" }
         alignRoomLocked(zone())
         val cleanTitle = title.trim()
         require(cleanTitle.isNotEmpty()) { "title is required" }
-        val active = dao().activeCount()
-        if (FreeTier.blocksAdd(active, paidUnlocked())) {
-            DoAlarmLog.unlockBlocked(active, FreeTier.capLabel())
-            return@guarded null
+        // Spec 17 section E: a Stuff You Should Do job never counts and is never blocked.
+        val catalogueJob = FreeTier.isCatalogueJob(origin.source)
+        if (!catalogueJob) {
+            val own = dao().activeOwnCount()
+            if (FreeTier.blocksAdd(own, paidUnlocked())) {
+                DoAlarmLog.unlockBlocked(own, FreeTier.capLabel())
+                return@guarded null
+            }
         }
         val nag = NagSchedule.normalize(nagMinutes)
         val now = clock()
@@ -111,6 +124,8 @@ class Scheduler(
             version = 1,
             approval = approval.name,
             requestedAlertLevel = requestedAlertLevel?.name,
+            catalogueJob = catalogueJob,
+            photoName = photoName?.takeIf { PhotoNames.isValid(it) },
         ).withRepeat(rule, pattern)
         val id = tx {
             val inserted = dao().insert(row)
@@ -317,6 +332,7 @@ class Scheduler(
         dueShift: DueShiftMode? = null,
         alertLevel: AlertLevel = AlertLevel.STANDARD,
         origin: Origin = Origin(Actor.USER),
+        photo: PhotoEdit = PhotoEdit.Keep,
     ): EditResult = guarded {
         check(unlocked()) { "Cannot save a reminder before unlock" }
         alignRoomLocked(zone())
@@ -354,23 +370,50 @@ class Scheduler(
                 else -> existing.patternDueAt
             }
         }
+        val titleChanged = cleanTitle != existing.title
+        // Spec 17 section E: renaming a catalogue job makes it one of your own Dos, so it counts.
+        // Over the free limit nothing is saved (the screen opens the paywall). Changing how often,
+        // the date, the nag or the level never changes it.
+        val becomesOwn = titleChanged && existing.catalogueJob
+        if (becomesOwn) {
+            val own = dao().activeOwnCount()
+            if (FreeTier.blocksAdd(own, paidUnlocked())) {
+                DoAlarmLog.unlockBlocked(own, FreeTier.capLabel())
+                return@guarded EditResult.BLOCKED_BY_CAP
+            }
+        }
         val stored = existing.copy(
             title = cleanTitle,
             dueAt = finalDue,
             nagMinutes = nag,
             alertLevel = alertLevel.name,
+            catalogueJob = existing.catalogueJob && !becomesOwn,
+            photoName = when (photo) {
+                PhotoEdit.Keep -> existing.photoName
+                is PhotoEdit.Set -> photo.name?.takeIf { PhotoNames.isValid(it) }
+            },
         ).withRepeat(finalRule, finalPattern)
+        val photoChanged = stored.photoName != existing.photoName
         val nagChanged = nag != existing.nagMinutes
-        val titleChanged = cleanTitle != existing.title
         val scheduleChanged = finalDue != existing.dueAt
         val levelChanged = stored.alertLevel != existing.alertLevel
-        if (!scheduleChanged && !nagChanged && !titleChanged && !levelChanged && sameSeries(existing, stored)) {
+        if (!scheduleChanged && !nagChanged && !titleChanged && !levelChanged && !photoChanged && sameSeries(existing, stored)) {
             return@guarded EditResult.UNCHANGED
         }
         tx {
             if (dao().updateDetails(stored, clock()) > 0) {
-                record(existing.uuid, EventType.EDITED, origin, describe(stored))
+                val detail = if (becomesOwn) {
+                    EventLog.clipDetail(listOfNotNull(describe(stored), "catalogue=own").joinToString(" "))
+                } else {
+                    describe(stored)
+                }
+                record(existing.uuid, EventType.EDITED, origin, detail)
             }
+        }
+        if (photoChanged) {
+            // The notification and the alarm screen read the photo from the mirror.
+            mirror.get(id)?.let { mirror.upsert(it.copy(photo = stored.photoName)) }
+            existing.photoName?.let(photos::delete)
         }
         if (scheduleChanged) {
             armDue(stored, clock(), dismiss = true)
@@ -402,7 +445,7 @@ class Scheduler(
                 )
             }
         }
-        if (titleChanged && !levelChanged) {
+        if ((titleChanged || photoChanged) && !levelChanged) {
             notifications.refreshIfShowing(id, cleanTitle, stored.dueAt, stored.alert())
         }
         changed()
@@ -528,10 +571,11 @@ class Scheduler(
         val deletedAt = existing.deletedAt ?: return@guarded RestoreResult.REFUSED
         val now = clock()
         if (!SoftDelete.canRestore(deletedAt, now)) return@guarded RestoreResult.REFUSED
-        if (!existing.isDone && !SoftDelete.isUndo(deletedAt, now)) {
-            val active = dao().activeCount()
-            if (FreeTier.blocksAdd(active, paidUnlocked())) {
-                DoAlarmLog.unlockBlocked(active, FreeTier.capLabel())
+        // Spec 17 section E: a catalogue job never counts, so its restore is never blocked.
+        if (!existing.isDone && !existing.catalogueJob && !SoftDelete.isUndo(deletedAt, now)) {
+            val own = dao().activeOwnCount()
+            if (FreeTier.blocksAdd(own, paidUnlocked())) {
+                DoAlarmLog.unlockBlocked(own, FreeTier.capLabel())
                 return@guarded RestoreResult.BLOCKED_BY_CAP
             }
         }
@@ -582,6 +626,34 @@ class Scheduler(
     }
 
     /**
+     * Spec 17 section E: Undo after a rename made a catalogue job one of your own Dos. Puts
+     * [title] back and makes it a catalogue job again, logged as an edit (catalogue=restored).
+     * Never blocked: a catalogue job does not count. Returns false when the row is gone, done,
+     * or already a catalogue job.
+     */
+    internal suspend fun restoreCatalogueJob(id: Long, title: String, origin: Origin = Origin(Actor.USER)): Boolean = guarded {
+        check(unlocked()) { "Cannot save a reminder before unlock" }
+        val clean = title.trim()
+        if (clean.isEmpty()) return@guarded false
+        val existing = liveById(id) ?: return@guarded false
+        if (existing.isDone || existing.catalogueJob || existing.source != ReminderSource.CATALOGUE.name) return@guarded false
+        val stored = existing.copy(title = clean, catalogueJob = true)
+        var saved = false
+        tx {
+            if (dao().updateDetails(stored, clock()) > 0) {
+                record(existing.uuid, EventType.EDITED, origin, EventLog.detail("field" to "title", "catalogue" to "restored"))
+                saved = true
+            }
+        }
+        if (!saved) return@guarded false
+        val entry = mirror.get(id)
+        if (entry != null) mirror.upsert(entry.copy(title = clean))
+        notifications.refreshIfShowing(id, clean, stored.dueAt, stored.alert())
+        changed()
+        true
+    }
+
+    /**
      * Replace every reminder. Clears every row, soft-deleted ones included, and
      * every event, then writes one IMPORTED event per row. Imported rows keep
      * their exported version and updatedAt. Reschedules afterwards.
@@ -592,7 +664,8 @@ class Scheduler(
     ): List<Long> = guarded {
         check(unlocked()) { "Cannot save a reminder before unlock" }
         alignRoomLocked(zone())
-        for (row in dao().allIncludingDeleted()) {
+        val replaced = dao().allIncludingDeleted()
+        for (row in replaced) {
             alarms.cancel(row.id)
             notifications.dismiss(row.id)
             mirror.remove(row.id)
@@ -606,6 +679,9 @@ class Scheduler(
                 record(incoming.uuid, EventType.IMPORTED, origin, EventLog.detail("mode" to "replace"))
             }
         }
+        // Spec 19: the old rows are gone, so their photos go (a photo the import brought back has a new name).
+        val kept = reminders.mapNotNull { it.photoName }.toSet()
+        replaced.mapNotNull { it.photoName }.filter { it !in kept }.forEach(photos::delete)
         rescheduleAllLocked()
         reconcileQuietLocked()
         changed()
@@ -632,9 +708,13 @@ class Scheduler(
                     record(incoming.uuid, EventType.IMPORTED, origin, EventLog.detail("mode" to "merge"))
                 } else {
                     // Merge onto a local row is a change to it: version never goes down.
+                    // Spec 19: a file with no photo (an older backup) never takes a local photo away.
+                    val photoName = incoming.photoName ?: local.photoName
+                    if (local.photoName != null && photoName != local.photoName) photos.delete(local.photoName)
                     dao().update(
                         incoming.copy(
                             id = local.id,
+                            photoName = photoName,
                             version = maxOf(local.version, incoming.version) + 1,
                             updatedAt = clock(),
                         ),
@@ -789,6 +869,12 @@ class Scheduler(
             purgeLocked(SoftDelete.PURGE_AFTER_DAYS)
         } catch (error: Throwable) {
             // A purge failure must never stop alarms being re-armed. The rows stay for the next run.
+            DoAlarmLog.handlingFailed(id = -1, error)
+        }
+        try {
+            // Spec 19: photos from a cancelled form or a failed save that no reminder uses.
+            photos.sweepUnused(dao().allIncludingDeleted().mapNotNull { it.photoName }.toSet(), now)
+        } catch (error: Throwable) {
             DoAlarmLog.handlingFailed(id = -1, error)
         }
         val pending = mirror.all().filter { it.pendingDone }
@@ -1273,6 +1359,8 @@ class Scheduler(
         for (row in doomed) {
             alarms.cancel(row.id)
             mirror.remove(row.id)
+            // Spec 19: a purged reminder takes its photo with it. (A soft delete keeps the file for Undo.)
+            row.photoName?.let(photos::delete)
         }
         return removed
     }

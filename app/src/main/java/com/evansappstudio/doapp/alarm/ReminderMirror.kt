@@ -30,6 +30,8 @@ data class MirrorEntry(
     val alertLevel: String = "STANDARD",
     val awaitingAttend: Boolean = false,
     val dndHeld: Boolean = false,
+    /** Spec 19: the reminder's photo file name, for the notification and the alarm screen. Null when none. */
+    val photo: String? = null,
 ) {
     /** A pending nag is a later fire for this due. nextFireAt == dueAt is a first fire. */
     fun pendingNag(): Boolean {
@@ -104,6 +106,7 @@ class ReminderMirror internal constructor(
                             alertLevel = item.optString("alertLevel", "STANDARD").ifBlank { "STANDARD" },
                             awaitingAttend = item.optBoolean("awaitingAttend", false),
                             dndHeld = item.optBoolean("dndHeld", false),
+                            photo = if (item.isNull("photo")) null else item.optString("photo").takeIf { it.isNotBlank() },
                         ),
                     )
                 }
@@ -130,7 +133,8 @@ class ReminderMirror internal constructor(
                     .put("wallClock", entry.wallClock)
                     .put("alertLevel", entry.alertLevel)
                     .put("awaitingAttend", entry.awaitingAttend)
-                    .put("dndHeld", entry.dndHeld),
+                    .put("dndHeld", entry.dndHeld)
+                    .put("photo", entry.photo ?: JSONObject.NULL),
             )
         }
         val temp = File(file.parentFile, "$FILE_NAME.tmp")
@@ -166,4 +170,5 @@ fun Reminder.toMirror(
     alertLevel = alertLevel.ifBlank { "STANDARD" },
     awaitingAttend = awaitingAttend,
     dndHeld = dndHeld,
+    photo = photoName,
 )
