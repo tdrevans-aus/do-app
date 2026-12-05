@@ -8,7 +8,7 @@ This replaces the earlier plan of an A$12.99 one-time unlock with a free tier of
 
 ## Context
 
-Do has grown from "copy Due" into a bigger idea: the Due-style nag engine, the last mile for an AI assistant, and Stuff You Should Do (a catalogue of periodic life-maintenance tasks), with sponsors and links as a possible later revenue line. The revenue model had to be settled first, because it decides the free tier, onboarding, network use and the UI.
+Do has grown from "copy Due" into a bigger idea: the Due-style nag engine, the last mile for an AI assistant, and Stuff You Should Do (a catalogue of periodic life-maintenance tasks), with sponsors and links as a second revenue line (in v1 as of 5 Dec 2026). The revenue model had to be settled first, because it decides the free tier, onboarding, network use and the UI.
 
 ## Decisions
 
@@ -21,7 +21,7 @@ Do has grown from "copy Due" into a bigger idea: the Due-style nag engine, the l
 7. **Price: annual subscription only, auto-renewing. A$3.99 for the first year, then A$9.99 a year.** The first year uses Play's introductory pricing (once per user), and the same first-year price uses an [App Store Connect introductory offer](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-introductory-offers-for-auto-renewable-subscriptions/) (for a 1-year standard duration, a 1-year pay-up-front offer is the documented fit). Apple's help says each person may redeem only one introductory offer per subscription group. Over 3 years that is A$23.97, against about A$27 to A$34 for Due (A$12.99 up front plus its A$6.99 a year pass), and Do has a free tier. The ongoing A$9.99 is above Due's A$6.99 pass. The paywall, Play's renewal notice and the App Store subscription disclosure must state the A$9.99 renewal price clearly, so the jump at year 2 is not a surprise. Watch renewal churn at year 2.
 8. **No lifetime option at launch.** A lifetime option can be considered in build order after launch; removing one after launch would upset people. A 3-year prepaid pass was considered and rejected, because Google Play subscriptions only go up to 1 year, so it could not auto-renew. Whether App Store Connect could offer a longer prepaid term has not been checked here and is not needed, because the lifetime and 3-year options were rejected for product reasons.
 9. **A lapsed subscription never stops reminders.** Every existing reminder keeps nagging. The user cannot add more beyond 5 active until they renew. Backup and export always work.
-10. **Sponsors, affiliate and "Book it" links are a later, second revenue line**, not v1. They come after there is an audience in one region. Paid users can hide them. Health items are never sponsored. A sponsor never changes when or how a reminder fires.
+10. **Sponsors, affiliate and "Book it" links are in v1** (changed 5 Dec 2026; they were previously a later revenue line). They sit on Stuff You Should Do only, are clearly labelled, and are plain links (a partner URL opened in the system browser, no ad SDK). They must never appear on nag, alert, notification or alarm screens, and never inside a reminder. Paid users can hide them. Health items are never sponsored. A sponsor never changes when or how a reminder fires.
 
 ## Decided 28 Nov 2026 (Tim)
 
@@ -69,6 +69,8 @@ Knock-on effects of decision 1 (details in `docs/roadmap/v1.md` and `docs/play/l
 ## Decided 5 Dec 2026 (Tim)
 
 The iPhone app is in v1. Google Play and the App Store launch together. The paid product, prices and intro-offer shape above apply on both stores. App Store Connect subscription setup (subscription group, 1-year auto-renewable subscription, introductory offer, server verification) is in `docs/roadmap/v1.md` section 5 and `docs/appstore/listing-plan.md`. An Apple Developer Program membership needs Tim's go-ahead and has not been created.
+
+The same day, decision 10 was changed: sponsors, affiliate and "Book it" links on Stuff You Should Do are in v1. The placement and safety rules in that decision still stand. Play's Ads declaration for the v1 listing is "Yes, the app contains ads." Details: `docs/decisions/2026-12-05-sponsored-links-app-and-play.md`.
 
 ## Still open
 

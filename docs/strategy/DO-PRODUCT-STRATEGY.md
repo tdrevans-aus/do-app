@@ -47,7 +47,7 @@ Market: Australia first (English, AWST-tested, AUD pricing), then other English-
 | Google Tasks, Todoist, TickTick | Capture, lists, AI agents can already write to them | They notify once. Do enforces. |
 | ChatGPT Tasks, Gemini Scheduled Actions | The assistant sets the reminder itself | About 10 active tasks, paid tiers, no nag, no ring-through. Do is their last mile. |
 | Home maintenance apps (HomeZada, BrightNest, Centriq, many 2026 iOS apps, Mantle and Kepthouse on Android) | Home-specific task libraries, inventory | Mostly iOS, mostly US, mostly a due-day ping plus weekly digest, mostly US$59 to US$199 a year. None nag. |
-| Thumbtack (US) | Free maintenance plan with built-in booking (pay-per-lead) | Not in Australia. Do is a reminder first; "Book it" comes later. |
+| Thumbtack (US) | Free maintenance plan with built-in booking (pay-per-lead) | Not in Australia. Do is a reminder first; labelled "Book it" links sit on Stuff You Should Do only (in v1 as of 5 Dec 2026). |
 | Tody, Sweepy (chores) | Indoor cleaning cadence | Do covers the whole of life admin, not only cleaning, and enforces. |
 
 **The gap Do fills:** nobody combines (1) an Android nag engine you can trust, (2) open capture from any AI, and (3) a ready-made list of life maintenance. Each exists alone.
@@ -100,17 +100,17 @@ All of it is free (decided). Agent-created reminders count towards the 5 active 
 
 **Built already:** repeats "from completion" (Spec 4) are exactly the completion-anchored behaviour Tim's notes asked for. Only the catalogue data, the template link and the picker UI are new.
 
-**Later (post-launch):** remote catalogue updates, the link field ("Get it" for consumables, "Book it" for services), then sponsors. Rules: paid users can hide links, health items are never sponsored, and a sponsor never changes when or how a reminder fires (decided).
+**The link field and sponsors are in v1** (5 Dec 2026): "Get it" for consumables, "Book it" for services, and labelled sponsored links on Stuff You Should Do. Rules: clearly labelled plain links, never on nag screens, paid users can hide links, health items are never sponsored, and a sponsor never changes when or how a reminder fires (decided). Remote catalogue updates are a separate build-order item; v1 ships catalogue content in the APK.
 
 **Name:** "Stuff You Should Do" (roadmap) or "Stuff You Can Do" (Tim, 27 Nov). Open. A trademark check is needed, since "Stuff You Should Know" is a well-known podcast.
 
-### Pillar 4: Commerce (the second revenue line). Later, not v1.
+### Pillar 4: Commerce (the second revenue line). In v1 (changed 5 Dec 2026).
 
-The competitor scan found that affiliate links on cheap consumables earn little (Amazon AU is about 1 to 12% by category, mostly low), and the real money in home maintenance is service leads (Thumbtack's pay-per-lead; hipages' tradie subscriptions, about A$2,300 a year per tradie). Both need an audience in one region first. So: launch without it, measure which catalogue items people add, then approach partners for the categories with buying intent (gutters, HVAC service, car service, pest control).
+The competitor scan found that affiliate links on cheap consumables earn little (Amazon AU is about 1 to 12% by category, mostly low), and the real money in home maintenance is service leads (Thumbtack's pay-per-lead; hipages' tradie subscriptions, about A$2,300 a year per tradie). The links themselves are in v1: clearly labelled, plain links on Stuff You Should Do only, never on nag screens, never on health items, and hideable by paid users. Approaching partners, and which categories to start with, follows in the build order after the catalogue is in use (gutters, HVAC service, car service, pest control are the scan's suggested starting points).
 
 ## 5. Business model (decided 27 Nov 2026)
 
-- No display ads, ever (no banner or pop-up ads, no ad SDK). Labelled sponsored links on Stuff You Should Do jobs are a later revenue line, not a "no ads" promise. See PR #36 and `docs/decisions/2026-12-05-sponsored-links-app-and-play.md`. Freemium.
+- No display ads, ever (no banner or pop-up ads, no ad SDK). Labelled sponsored links on Stuff You Should Do jobs are in v1 (5 Dec 2026) and are not a "no ads" promise; the Play listing declares that the app contains ads. See PR #36 and `docs/decisions/2026-12-05-sponsored-links-app-and-play.md`. Freemium.
 - Free: the whole app, all AI features, the catalogue, up to **5 active reminders** (the only limit; the repeating cap of 2 is dropped).
 - Paid: unlimited. Annual subscription only, **A$3.99 the first year, then A$9.99 a year**, auto-renewing. No lifetime option at launch.
 - A lapsed subscription never stops existing reminders; it only blocks adding beyond 5 active.
@@ -152,7 +152,7 @@ How each item in the handoff's roadmap (section 5), and in Tim's 27 Nov notes, f
 | Monetisation re-decision (handoff) | Before release | **Done 27 Nov** | Decision note |
 | Spec 9 groundwork: command layer, event log, source and sync fields (26 Nov paper) | Recommended, not approved | **v1, the next build after PR #8**, widened with category and template fields | Everything new (catalogue, agents, share sheet, widget) writes reminders through it. No network, no hosting needed |
 | Billing: one-time `do_unlock` | Built (Spec 7) | **Change in v1** to an annual subscription with an introductory first year, and an "expired" entitlement state | Decided 27 Nov |
-| Stuff You Should Do (27 Nov) | v1.1, after a competitor scan and spec | **Thin slice in v1** (bundled catalogue and picker, no links); links and sponsors post-launch | It solves the empty-app problem and drives upgrades through the 5 limit. The competitor scan is done (this document); Nico's scan can deepen it |
+| Stuff You Should Do (27 Nov) | v1.1, after a competitor scan and spec | **Thin slice in v1** (bundled catalogue and picker), with labelled sponsored, affiliate and "Book it" links also in v1 (5 Dec 2026) | It solves the empty-app problem and drives upgrades through the 5 limit. The competitor scan is done (this document); Nico's scan can deepen it |
 | Capture surfaces: share sheet, widget, Quick Settings tile, shortcuts (research Shoulds) | After v1 | **v1** | They are the free, on-device half of the AI last mile |
 | On-device AppFunctions (26 Nov paper: v2) | v2 | **v1 if the API is ready; confirm** | No server; cheapest proof of the AI story |
 | Cloud agent API, MCP and REST (26 Nov paper: v2; proposed light Spec 10 "Do Connect") | v2, or v1 if re-scoped, as a paid add-on | **At launch (decided 27 Nov 2026), free, as Spec 13** | Decided: AI is free and the cloud API ships with the Android launch. Needs a hosting account |
@@ -195,7 +195,7 @@ How each item in the handoff's roadmap (section 5), and in Tim's 27 Nov notes, f
 **Then, before a joint launch:**
 
 - **iPhone app** using the shared core and the engine test's findings, built after the Android app (nearly done, Tim can test it). Google Play and the App Store launch together, only once the iPhone app passes the same reliability bar as Android.
-- Catalogue links, sponsors and "Book it"; timers; the other Shoulds. Build order only; whether any of these must ship on day one is not decided in this update.
+- Catalogue links, sponsors and "Book it" are in v1 (5 Dec 2026). Timers and the other Shoulds remain a build-order question, not decided in this update.
 
 ## 9A. Launch plan: Google Play and the App Store launch together (decided by Tim, 5 Dec 2026)
 
