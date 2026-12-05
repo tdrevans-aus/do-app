@@ -72,11 +72,10 @@ test('landing: stripItems mixes areas and has no repeats', () => {
   assert.equal(new Set(firstRound).size, firstRound.length);
 });
 
-test('landing: the strip is a keyboard-reachable region with a pause button, and works without JavaScript', () => {
+test('landing: the strip is a keyboard-reachable region with no pause button, and works without JavaScript', () => {
   assert.match(main, /<div class="strip" data-strip tabindex="0" role="region" aria-label="Things people forget\. Scroll sideways to see them all\.">/);
-  // The button is hidden until strip.js starts the movement, so no-JS and reduced motion get a still list.
-  // A small round icon button (Tim, 5 Dec 2026), named for screen readers.
-  assert.match(main, /<button type="button" class="strip-toggle" data-strip-toggle aria-label="Pause the moving list" aria-pressed="false" hidden><svg class="icon-pause"[\s\S]*?<svg class="icon-play"[\s\S]*?<\/svg><\/button>/);
+  // No pause button (Tim, 5 Dec 2026): it stops on hover, focus and touch instead.
+  assert.equal(/strip-toggle|Pause the moving list/.test(home), false);
   assert.match(home, /<script type="module" src="\/assets\/v\/[0-9a-f]+\/js\/strip\.js"><\/script>/);
   const css = readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8');
   assert.match(css, /\.strip \{[^}]*overflow-x: auto/);

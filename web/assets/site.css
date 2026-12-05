@@ -405,15 +405,6 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .gasp { padding-top: 56px; padding-bottom: 56px; background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .gasp .wrap > * + * { margin-top: 12px; }
 .gasp .h-section { margin-top: 8px; }
-/* The pause control is a small round icon button at the strip's top right (WCAG 2.2.2 needs one). */
-.strip-controls { display: flex; justify-content: flex-end; }
-.gasp .wrap > .strip-controls { margin-top: -28px; }
-.strip-toggle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 18px; border: 1px solid var(--line-2); background: var(--card); color: var(--muted); cursor: pointer; }
-.strip-toggle[hidden] { display: none; }
-.strip-toggle:hover { color: var(--ink); border-color: var(--ink); }
-.strip-toggle svg { width: 14px; height: 14px; fill: currentColor; }
-.strip-toggle .icon-play, .strip-toggle.is-paused .icon-pause { display: none; }
-.strip-toggle.is-paused .icon-play { display: block; }
 .strip { margin-top: 20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 4px 0 16px; }
 .strip:focus-visible { outline-offset: -3px; }
 .strip-track { display: flex; width: max-content; padding-left: max(24px, calc((100vw - 1120px) / 2 + 24px)); }
@@ -468,3 +459,27 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .topic-jobs .job { padding: 6px 16px 6px 0; }
 .topic-jobs .freq-slot { padding: 0 16px 12px 34px; }
 .topic-jobs .topic-tools { margin: 0; padding: 10px 16px 12px 0; }
+
+/* Area pages keep the area's colour (Tim, 5 Dec 2026): the card's edge, and a tint on each topic
+   row so a roll-up reads apart from a single job. */
+.topic-rows[class*="area-"] { border-color: var(--area-line); }
+.topic-rows[class*="area-"] > li + li { border-top-color: var(--area-line); }
+.topic-rows .pick-topic-toggle { background: var(--area-bg, var(--soft)); }
+.topic-rows .pick-topic-count { color: var(--area-ink, var(--muted)); }
+.topic-jobs { border-top: 1px solid var(--area-line, var(--line)); padding-left: 16px; }
+/* The recommended interval, under the chosen one. */
+.freq-read { flex: 0 0 9.5em; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.freq-read .freq-value { flex: none; }
+.freq-rec { font-size: 12px; color: var(--muted); text-align: right; }
+.freq-rec.is-rec { color: #1B7A3A; font-weight: 600; }
+.dark .freq-rec { color: var(--on-dark); }
+.dark .freq-rec.is-rec { color: #8FE0A8; }
+
+/* Topic (roll-up) headers read apart from jobs (Tim, 5 Dec 2026): a stack icon where a job has its
+   tickbox, the area's tint and ink, and the count in a pill. */
+.pick-topic-toggle { background: color-mix(in srgb, var(--area-bg, var(--soft)) 55%, #FFFFFF); }
+.topic-rows .pick-topic-toggle { background: color-mix(in srgb, var(--area-bg, var(--soft)) 55%, #FFFFFF); }
+.pick-topic-toggle .stack-icon { flex-shrink: 0; color: var(--area-ink, var(--ink-2)); }
+.pick-topic-name { font-weight: 700; color: var(--area-ink, var(--ink)); }
+.pick-topic-count, .topic-rows .pick-topic-count { padding: 2px 10px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--area-line, var(--line)); font-size: 13px; font-weight: 600; color: var(--area-ink, var(--ink-2)); }
+.pick-topic-toggle .chev { color: var(--area-ink, var(--ink)); }

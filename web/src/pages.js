@@ -165,6 +165,9 @@ function tickRow(item, prefix, label = item.title, { slider = true, why = '' } =
 // The "About this job" link on a tickbox row: an i in a circle (Tim, 5 Dec 2026, was "Why?").
 const INFO = raw('<svg class="info-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="6.4" r="1.1" fill="currentColor"/><path d="M10 9.2v5.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>');
 
+// A topic (roll-up) header: two stacked cards, so it reads apart from a job's tickbox.
+const STACK = raw('<svg class="stack-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><rect x="2.75" y="7.75" width="12.5" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 5h9.75a2 2 0 0 1 2 2v7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>');
+
 const CHEVRON = raw('<svg class="chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
 
 /** "Select all" / "Clear" for a topic's jobs; site.js keeps its words in step with the list. */
@@ -281,7 +284,6 @@ ${JOURNEY.map((j) => html`<li><a class="journey-step" href="${j.href}"><span cla
 <p class="eyebrow eyebrow-amber">${sysdName()}</p>
 <h2 id="stuff-h" class="display h-section maxw-760">The things most people mean to do, and usually keep in their head.</h2>
 <p class="body-copy">Pick the ones that apply to you.</p>
-<div class="strip-controls"><button type="button" class="strip-toggle" data-strip-toggle aria-label="Pause the moving list" aria-pressed="false" hidden><svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg><svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 2.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L5.7 2.1a.8.8 0 0 0-1.2.7z"/></svg></button></div>
 </div>
 <div class="strip" data-strip tabindex="0" role="region" aria-label="Things people forget. Scroll sideways to see them all.">
 <div class="strip-track" data-strip-track>
@@ -415,12 +417,12 @@ ${crumbs(trail)}
 <h1 class="display h-page">${area.h1}</h1>
 <p class="body-copy">${area.intro} Tick the jobs you want on your list.</p>
 </div>
-<ul class="topic-rows">
+<ul class="topic-rows area-${area.id}">
 ${area.topics.map(({ topic, items }) => {
     if (items.length === 1) return tickRow(items[0], area.id, items[0].title, { why: items[0].path });
     const listId = 'jobs-' + topic.id;
     return html`<li class="topic-row">
-<button type="button" class="pick-topic-toggle" aria-expanded="false" aria-controls="${listId}" data-topic-toggle><span class="pick-topic-name">${topic.name}</span><span class="pick-topic-count" data-topic-count="${items.map((i) => i.id).join(' ')}">0 of ${items.length} ticked</span>${CHEVRON}</button>
+<button type="button" class="pick-topic-toggle" aria-expanded="false" aria-controls="${listId}" data-topic-toggle>${STACK}<span class="pick-topic-name">${topic.name}</span><span class="pick-topic-count" data-topic-count="${items.map((i) => i.id).join(' ')}">0 of ${items.length}<span class="sr-only"> ticked</span></span>${CHEVRON}</button>
 <ul class="pick-more topic-jobs" id="${listId}" hidden>
 ${items.map((i) => tickRow(i, area.id, i.title, { why: i.path }))}
 <li class="topic-tools">${selectAll(items, topic.name, listId)}</li>
@@ -605,12 +607,12 @@ ${storeBadges({ attrs: ' data-play-link' })}
 <div class="code-row">
 <span>Or type this code in Do:</span>
 <span class="code" data-code></span>
-<button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 </div>
 <div class="share-row">
+<button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 <button type="button" class="btn btn-on-dark" data-share>${SHARE_ICON}<span>Share</span></button>
-<p class="tiny">Or send this link: <a class="link-on-dark" href="#" data-web-link></a></p>
 </div>
+<p class="tiny">Or send this link: <a class="link-on-dark" href="#" data-web-link></a></p>
 <p class="tiny" data-copied role="status"></p>
 </div>
 <div class="row">
@@ -654,9 +656,9 @@ ${storeBadges({ attrs: ' data-play-link' })}
 <div class="code-row">
 <span>Or type this code in Do:</span>
 <span class="code" data-code></span>
-<button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 </div>
 <div class="share-row">
+<button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 <button type="button" class="btn btn-on-dark" data-share>${SHARE_ICON}<span>Share</span></button>
 </div>
 <p class="tiny" data-copied role="status"></p>

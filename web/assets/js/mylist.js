@@ -195,13 +195,14 @@ async function start() {
     if (!line) return;
     const boxes = line.querySelectorAll('input[type="checkbox"]');
     const n = [...boxes].filter((b) => b.checked).length;
-    line.querySelector('[data-topic-ticked]').textContent = n + ' of ' + boxes.length + ' ticked';
+    // "1 of 4" (Tim, 5 Dec 2026: no "ticked" on every line; screen readers still hear it).
+    line.querySelector('[data-topic-ticked]').innerHTML = n + ' of ' + boxes.length + '<span class="sr-only"> ticked</span>';
   }
 
   function countTicked(group) {
     if (!group) return;
     const n = group.querySelectorAll('input[type="checkbox"]:checked').length;
-    group.querySelector('[data-ticked]').textContent = n ? n + ' ticked' : 'None ticked';
+    group.querySelector('[data-ticked]').textContent = String(n);
   }
 
   function renderPicks() {
@@ -227,7 +228,7 @@ async function start() {
       toggle.setAttribute('aria-controls', panelId);
       group.querySelector('.pick-area-name').textContent = areaName[area] || area;
       const jobs = lines.reduce((n, l) => n + 1 + l.others.length, 0);
-      group.querySelector('.pick-total').textContent = ' of ' + jobs;
+      group.querySelector('.pick-total').innerHTML = ' of ' + jobs + '<span class="sr-only"> ticked</span>';
       const setOpen = (open) => {
         toggle.setAttribute('aria-expanded', String(open));
         panel.hidden = !open;
@@ -250,7 +251,7 @@ async function start() {
         const head = document.createElement('button');
         head.type = 'button';
         head.className = 'pick-topic-toggle';
-        head.innerHTML = '<span class="pick-topic-name"></span><span class="pick-topic-count" data-topic-ticked></span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        head.innerHTML = '<svg class="stack-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><rect x="2.75" y="7.75" width="12.5" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 5h9.75a2 2 0 0 1 2 2v7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="pick-topic-name"></span><span class="pick-topic-count" data-topic-ticked></span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         head.querySelector('.pick-topic-name').textContent = topicName;
         const sub = document.createElement('ul');
         sub.className = 'pick-more';

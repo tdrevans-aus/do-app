@@ -689,7 +689,7 @@ test('my list step 2: one rolled-up group per area, in its colour, one line per 
   // Rolled up: the header says how many are ticked, the rows are hidden.
   const toggle = groups.first().locator('.pick-toggle');
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-  assert.match(await toggle.textContent(), /Home\d+ ticked of \d+/);
+  assert.match(await toggle.textContent(), /^Home\d+ of \d+ ticked$/);
   assert.equal(await groups.first().locator('.pick-lines').isVisible(), false);
   await toggle.click();
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
@@ -736,6 +736,7 @@ test('Spec 11b: ticking a job on an area page shows a slider on its default; a c
   await range.waitFor();
   assert.equal(await range.getAttribute('aria-valuetext'), 'Every month');
   assert.equal(await row.locator('.freq-value').textContent(), 'Every month');
+  assert.equal(await row.locator('.freq-rec').textContent(), 'Recommended', 'the default is marked as recommended');
   assert.equal(await row.locator('label.freq-label').textContent(), 'How often for Test the smoke alarms');
   // The note shows on a less-often stop, and not on the default.
   assert.equal(await row.locator('.recommend').isVisible(), false);
@@ -743,6 +744,7 @@ test('Spec 11b: ticking a job on an area page shows a slider on its default; a c
   await page.keyboard.press('ArrowRight');
   assert.equal(await range.getAttribute('aria-valuetext'), 'Every 3 months');
   assert.equal(await row.locator('.recommend').isVisible(), true);
+  assert.equal(await row.locator('.freq-rec').textContent(), 'Recommended: every month');
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), { 'home-smoke-alarm-test': '3months' });
   // A reload keeps it; My list shows the same choice as a slider.
   await page.reload();

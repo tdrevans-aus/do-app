@@ -41,12 +41,13 @@ export function frequencyControl(item, frequencies) {
   const id = 'freq-' + item.id + '-' + ++uid;
   // One line: "How often", the slider, then the current label (Tim, 5 Dec 2026: keep it compact).
   box.innerHTML = '<div class="freq-line"><label class="freq-label">How often<span class="sr-only"></span></label>'
-    + '<input type="range" class="freq-range" min="0" step="1"><output class="freq-value"></output></div>'
+    + '<input type="range" class="freq-range" min="0" step="1"><span class="freq-read"><output class="freq-value"></output><span class="freq-rec"></span></span></div>'
     + '<p class="recommend" hidden></p>';
   const label = box.querySelector('label');
   const input = box.querySelector('input');
   const output = box.querySelector('output');
   const note = box.querySelector('.recommend');
+  const rec = box.querySelector('.freq-rec');
   label.htmlFor = id;
   label.querySelector('.sr-only').textContent = ' for ' + item.title;
   input.id = id;
@@ -70,6 +71,11 @@ export function frequencyControl(item, frequencies) {
     input.value = String(choices.indexOf(key));
     input.setAttribute('aria-valuetext', text);
     output.textContent = text;
+    // The catalogue default is the recommended interval (Tim, 5 Dec 2026): say so on it, and
+    // name it when another stop is chosen.
+    const isRec = key === item.every;
+    rec.textContent = isRec ? 'Recommended' : 'Recommended: ' + labelFor(item.every, frequencies).toLowerCase();
+    rec.classList.toggle('is-rec', isRec);
     const noteText = lessOften(item, key) && item.recommendNote ? item.recommendNote : '';
     note.textContent = noteText;
     note.hidden = !noteText;

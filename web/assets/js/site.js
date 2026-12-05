@@ -55,7 +55,7 @@ function renderTicks() {
   $$('input[data-item]').forEach((c) => { c.checked = items.has(c.dataset.item); });
   $$('[data-topic-count]').forEach((e) => {
     const ids = e.dataset.topicCount.split(' ').filter(Boolean);
-    e.textContent = ids.filter((id) => items.has(id)).length + ' of ' + ids.length + ' ticked';
+    e.innerHTML = ids.filter((id) => items.has(id)).length + ' of ' + ids.length + '<span class="sr-only"> ticked</span>';
   });
   $$('[data-select-all]').forEach((b) => {
     const ids = b.dataset.selectAll.split(' ').filter(Boolean);
