@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Locked concept 2, from the Gemini pack. Scale 0.327 (translate 14.76) around the 240-canvas centre, so (120,120) maps to (54,54). At Gemini's original 0.42 the tick tip's outer edge sat at 40.46dp, outside the 33dp safe circle. At 0.327 every stroke outer edge, including round caps, is 31.50dp from centre. -->
+    <group
+        android:translateX="14.76"
+        android:translateY="14.76"
+        android:scaleX="0.327"
+        android:scaleY="0.327">
+        <path
+            android:pathData="M178,90 C194,128 174,176 126,184 C80,190 48,156 54,112 C60,68 102,48 146,58"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="17"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M88,122 C98,134 108,144 114,148 C132,124 158,94 188,66"
+            android:strokeColor="#C2391B"
+            android:strokeWidth="19"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
