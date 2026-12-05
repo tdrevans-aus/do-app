@@ -60,7 +60,7 @@ Fixed in this follow-up:
 
 Left to other owners, not edited here:
 
-- `docs/decisions/2026-11-27-pricing-and-tiers.md` and `docs/decisions/2026-12-04-no-accounts-sponsored-links.md` are updated in PR #36. That PR is still open and is left to Claude and Tim.
+- `docs/decisions/2026-11-27-pricing-and-tiers.md` and `docs/decisions/2026-12-04-no-accounts-sponsored-links.md` were completed in PR #36, keeping the 5 Dec changes (sponsored links in v1, iPhone in v1).
 - `docs/web/Main.dc.html` still says "No ads, ever." It is website mock copy. Claude owns the website.
 
 ## Still open
