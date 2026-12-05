@@ -39,8 +39,8 @@ export function clip(text, max = 160) {
 
 /**
  * The header is the same on every page: the logo, the two places a visitor goes (the guide
- * and their list), and one button to get the app. Three choices, no section anchors, so it
- * reads the same on a phone. "Get Do" goes to the store badges on the home page.
+ * and their list), and one badge to get the app. Three choices, no section anchors, so it
+ * reads the same on a phone. The button is the Google Play badge (the App Store badge on iOS).
  */
 function header(current) {
   const isHome = current === 'home';
@@ -53,7 +53,7 @@ function header(current) {
 <a href="${GUIDE_PATH}"${guideCurrent}>Stuff You Should Do</a>
 <a href="/my-list/"${current === 'my-list' ? raw(' aria-current="page"') : ''}>My list <span class="count" data-list-count>0</span><span class="sr-only"> items</span></a>
 </div>
-<a class="btn btn-dark nav-get" href="${SITE.playUrl}" data-ios-href="${SITE.iphoneLive ? SITE.appStoreUrl : IPHONE_PATH}">Get Do</a>
+<a class="nav-get" href="${SITE.playUrl}" data-ios-href="${SITE.iphoneLive ? SITE.appStoreUrl : IPHONE_PATH}"><img class="nav-badge" src="${ASSET_BASE}/badges/google-play-badge.png" alt="Get it on Google Play" width="155" height="60" data-ios-src="${ASSET_BASE}/badges/app-store-badge.svg" data-ios-alt="${SITE.iphoneLive ? 'Download on the App Store' : 'App Store: coming soon'}"></a>
 </nav>
 </header>`;
 }
@@ -259,7 +259,7 @@ export function homePage(model) {
 <div id="get" class="hero-actions">
 ${storeBadges()}
 </div>
-<p class="small">Free to download. <a href="#stuff">See the stuff people forget</a></p>
+<p class="small">Free to download.</p>
 </div>
 ${heroMedia()}
 </section>
@@ -273,7 +273,7 @@ ${JOURNEY.map((j) => html`<li><a class="journey-step" href="${j.href}"><span cla
 <p class="eyebrow eyebrow-amber">${sysdName()}</p>
 <h2 id="stuff-h" class="display h-section maxw-760">The things most people mean to do, and usually keep in their head.</h2>
 <p class="body-copy">Pick the ones that apply to you.</p>
-<div class="strip-controls"><button type="button" class="btn btn-outline strip-toggle" data-strip-toggle hidden>Pause</button></div>
+<div class="strip-controls"><button type="button" class="strip-toggle" data-strip-toggle aria-label="Pause the moving list" aria-pressed="false" hidden><svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg><svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 2.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L5.7 2.1a.8.8 0 0 0-1.2.7z"/></svg></button></div>
 </div>
 <div class="strip" data-strip tabindex="0" role="region" aria-label="Things people forget. Scroll sideways to see them all.">
 <div class="strip-track" data-strip-track>

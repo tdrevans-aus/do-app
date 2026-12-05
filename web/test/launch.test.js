@@ -130,8 +130,9 @@ test('launch: the home page has no search box, so no button can look attached to
   const h = mainOf(byPath.get('/').html);
   assert.equal(/<form|<input|role="search"/.test(h), false);
   // Its buttons sit in their own row under the intro, not beside a field.
-  // Landing redesign: the hero's buttons are the store badges and a jump to the strip.
-  assert.match(h, /<div id="get" class="hero-actions">\s*<div class="store-badges">[\s\S]*?<\/div>\s*<\/div>\s*<p class="small">Free to download\. <a href="#stuff">See the stuff people forget<\/a><\/p>/);
+  // The hero's buttons are the store badges. No jump link under them: the journey's first step is
+  // right below (Tim, 5 Dec 2026).
+  assert.match(h, /<div id="get" class="hero-actions">\s*<div class="store-badges">[\s\S]*?<\/div>\s*<\/div>\s*<p class="small">Free to download\.<\/p>/);
 });
 
 /* ---------- Share image and tags ---------- */

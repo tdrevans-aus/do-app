@@ -64,7 +64,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 .nav-links a[aria-current] { border-bottom: 2px solid var(--ink); }
 .nav-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .nav-links a .count { margin-left: 4px; }
-.nav-get { flex-shrink: 0; gap: 0; }
+.nav-get { flex-shrink: 0; display: inline-flex; align-items: center; border-radius: 8px; }
+/* The Google Play PNG has its own clear space; the App Store SVG has none, so it's drawn smaller to match. */
+.nav-badge { display: block; height: 52px; width: auto; }
+.nav-badge.is-ios { height: 36px; margin: 8px 0; }
 
 /* Buttons and button-like links */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; border: 1px solid transparent; text-align: center; }
@@ -345,8 +348,15 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .gasp { padding-top: 56px; padding-bottom: 56px; background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .gasp .wrap > * + * { margin-top: 12px; }
 .gasp .h-section { margin-top: 8px; }
+/* The pause control is a small round icon button at the strip's top right (WCAG 2.2.2 needs one). */
 .strip-controls { display: flex; justify-content: flex-end; }
-.strip-toggle { min-width: 96px; }
+.gasp .wrap > .strip-controls { margin-top: -28px; }
+.strip-toggle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 18px; border: 1px solid var(--line-2); background: var(--card); color: var(--muted); cursor: pointer; }
+.strip-toggle[hidden] { display: none; }
+.strip-toggle:hover { color: var(--ink); border-color: var(--ink); }
+.strip-toggle svg { width: 14px; height: 14px; fill: currentColor; }
+.strip-toggle .icon-play, .strip-toggle.is-paused .icon-pause { display: none; }
+.strip-toggle.is-paused .icon-play { display: block; }
 .strip { margin-top: 20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 4px 0 16px; }
 .strip:focus-visible { outline-offset: -3px; }
 .strip-track { display: flex; width: max-content; padding-left: max(24px, calc((100vw - 1120px) / 2 + 24px)); }
@@ -373,7 +383,7 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 @media (max-width: 640px) {
   .nav { gap: 4px 16px; }
   .nav-links { order: 3; flex-basis: 100%; gap: 4px 20px; }
-  .nav-get { margin-left: auto; min-height: 40px; }
+  .nav-get { margin-left: auto; }
   .hero-text { padding-top: 36px; }
   .hero-text .lede { font-size: 18px; }
   .price .h-section { font-size: 24px; }

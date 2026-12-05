@@ -75,7 +75,8 @@ test('landing: stripItems mixes areas and has no repeats', () => {
 test('landing: the strip is a keyboard-reachable region with a pause button, and works without JavaScript', () => {
   assert.match(main, /<div class="strip" data-strip tabindex="0" role="region" aria-label="Things people forget\. Scroll sideways to see them all\.">/);
   // The button is hidden until strip.js starts the movement, so no-JS and reduced motion get a still list.
-  assert.match(main, /<button type="button" class="btn btn-outline strip-toggle" data-strip-toggle hidden>Pause<\/button>/);
+  // A small round icon button (Tim, 5 Dec 2026), named for screen readers.
+  assert.match(main, /<button type="button" class="strip-toggle" data-strip-toggle aria-label="Pause the moving list" aria-pressed="false" hidden><svg class="icon-pause"[\s\S]*?<svg class="icon-play"[\s\S]*?<\/svg><\/button>/);
   assert.match(home, /<script type="module" src="\/assets\/v\/[0-9a-f]+\/js\/strip\.js"><\/script>/);
   const css = readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8');
   assert.match(css, /\.strip \{[^}]*overflow-x: auto/);
@@ -97,13 +98,14 @@ test('navigation: three numbered steps take you from the landing page to your li
   assert.ok((main.match(/class="play-badge"/g) || []).length >= 2);
 });
 
-test('navigation: every page has the same short header: the guide, My list, and Get Do', () => {
+test('navigation: every page has the same short header: the guide, My list, and the Google Play badge', () => {
   for (const p of pages) {
     const h = p.html.slice(p.html.indexOf('<header'), p.html.indexOf('</header>'));
     const hrefs = [...h.matchAll(/\shref="([^"]+)"/g)].map((m) => m[1]);
-    // Get Do goes straight to Google Play (site.js sends iPhones to the iPhone page).
+    // The header button is the Google Play badge and goes straight to Google Play, the same as the
+    // badge on the page (Tim, 5 Dec 2026); site.js swaps in the App Store badge and the iPhone page on iOS.
     assert.deepEqual(hrefs, ['/', '/stuff-you-should-do/', '/my-list/', SITE.playUrl], p.path);
-    assert.match(h, /<a class="btn btn-dark nav-get" href="[^"]+" data-ios-href="\/iphone\/">Get Do<\/a>/, p.path);
+    assert.match(h, /<a class="nav-get" href="[^"]+" data-ios-href="\/iphone\/"><img class="nav-badge" src="[^"]*\/badges\/google-play-badge\.png" alt="Get it on Google Play"[^>]* data-ios-src="[^"]*\/badges\/app-store-badge\.svg" data-ios-alt="App Store: coming soon"><\/a>/, p.path);
     // Menu links stay plain text so they read as links (Tim, 5 Dec 2026); the logo carries the wordmark.
     assert.match(h, /<a href="\/stuff-you-should-do\/"[^>]*>Stuff You Should Do<\/a>/, p.path);
     assert.equal(/wordmark-inline|brand-do/.test(h), false, p.path);

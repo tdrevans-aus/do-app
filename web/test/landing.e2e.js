@@ -41,18 +41,20 @@ async function open(opts = {}) {
 const scrollX = (page) => page.$eval('[data-strip]', (s) => s.scrollLeft);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('landing e2e: the strip drifts, and the Pause button stops and restarts it', async () => {
+test('landing e2e: the strip drifts, and the pause icon button stops and restarts it', async () => {
   const { context, page, errors } = await open({ viewport: { width: 1280, height: 900 } });
   await page.locator('#stuff').scrollIntoViewIfNeeded();
   await page.mouse.move(5, 5); // not over the strip
   const toggle = page.locator('[data-strip-toggle]');
   assert.equal(await toggle.isVisible(), true);
-  assert.equal((await toggle.textContent()).trim(), 'Pause');
+  assert.equal(await toggle.getAttribute('aria-label'), 'Pause the moving list');
+  assert.equal(await toggle.locator('.icon-pause').isVisible(), true);
   const a = await scrollX(page); await wait(900); const b = await scrollX(page);
   assert.ok(b > a + 5, `moved ${a} -> ${b}`);
   await toggle.click();
   await page.mouse.move(5, 5);
-  assert.equal((await toggle.textContent()).trim(), 'Play');
+  assert.equal(await toggle.locator('.icon-play').isVisible(), true);
+  assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
   assert.equal(await toggle.getAttribute('aria-label'), 'Start the moving list');
   const c = await scrollX(page); await wait(800); const d = await scrollX(page);
   assert.ok(Math.abs(d - c) <= 1, `paused but moved ${c} -> ${d}`);
@@ -97,7 +99,7 @@ test('landing e2e: with reduced motion the strip never moves and shows no Pause 
   await context.close();
 });
 
-test('landing e2e: at phone width the page does not scroll sideways, the Get Do button and Play badge show above the fold', async () => {
+test('landing e2e: at phone width the page does not scroll sideways, the header badge and Play badge show above the fold', async () => {
   const { context, page, errors } = await open({ viewport: { width: 375, height: 740 } });
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(wide <= 375, 'page is ' + wide + ' px wide');
@@ -121,7 +123,7 @@ test('landing e2e: the journey links go to the strip, the list builder and the s
   await page.click('.journey a[href="/my-list/"]');
   await page.waitForURL(/\/my-list\/$/);
   assert.equal(await page.locator('h1:visible').first().textContent(), 'What do you look after?');
-  // Get Do goes straight to Google Play (not a jump down the page).
+  // The header badge goes straight to Google Play (not a jump down the page).
   assert.equal(await page.locator('.nav-get').getAttribute('href'), 'https://play.google.com/store/apps/details?id=com.evansappstudio.doapp');
   await context.close();
 });
@@ -134,4 +136,16 @@ test('landing e2e: axe finds no violations on the home page at 375 and 1280 px',
     assert.deepEqual(r, [], 'width ' + width);
     await context.close();
   }
+});
+
+test('landing e2e: on an iPhone the header badge is the App Store badge and goes to the iPhone page', async () => {
+  const { context, page, errors } = await open({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  const img = page.locator('.nav-get img');
+  await page.waitForFunction(() => document.querySelector('.nav-get img').classList.contains('is-ios'));
+  assert.match(await img.getAttribute('src'), /app-store-badge\.svg$/);
+  assert.equal(await img.getAttribute('alt'), 'App Store: coming soon');
+  assert.equal(await page.locator('.nav-get').getAttribute('href'), '/iphone/');
+  assert.ok(await img.evaluate((i) => i.complete && i.naturalWidth > 0), 'badge loaded');
+  assert.deepEqual(errors, []);
+  await context.close();
 });
