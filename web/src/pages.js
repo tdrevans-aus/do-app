@@ -305,8 +305,8 @@ ${pillars.map((p) => html`<div class="pillar"><span class="chip ${p.cls}">${p.ch
 <section id="price" class="price dark" aria-labelledby="price-h">
 <div class="wrap section">
 <div class="price-copy">
-<h2 id="price-h" class="display h-section" data-pricing-line>Free to download. Stuff You Should Do is always free. Do Unlimited is an optional yearly subscription.</h2>
-<p>See ${SITE.iphoneLive ? 'Google Play or the App Store' : 'Google Play'} for the Unlimited price where you are. If you stop paying, your reminders keep nagging.</p>
+<h2 id="price-h" class="display h-section" data-pricing-line>Free to download. Stuff You Should Do is always free.</h2>
+<p data-pricing-note>Do Unlimited is an optional subscription.</p>
 </div>
 ${storeBadges()}
 </div>

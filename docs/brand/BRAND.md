@@ -279,7 +279,9 @@ This PR only updates the docs. Work is split as follows.
    - `do-icon.svg`: the 512 tile, square with no baked-in corners.
    - `do-icon-mono.svg`: ring and tick in ink only, no tile. Recolour to white for reversed.
    - `do-wordmark.svg`: the hand-drawn "Do" as round-capped strokes, with the accent underline.
-   - `do-lockup.svg`: the lockup, generated from the icon and wordmark by `make-lockup.py`.
+   - `do-lockup.svg`: the lockup, generated from the icon and wordmark by `make-lockup.py`. Its tile has rounded corners (radius 112 of 512, about 22%).
+
+   On the web the tile is always rounded with that same radius: the lockup, the favicon and the home page icon (Tim, 5 Dec 2026). Only `do-icon.svg` is square, because iOS applies its own mask.
 
    The website keeps copies in `web/assets/brand/`, and `web/test/brand.test.js` fails if they drift from these files. The site header uses the lockup, the home hero and the favicon use the icon, and the share image (`web/assets/og.png`) uses the lockup on the light ground, with "Reminders for Android" gone.
 2. **Gareth (app):** once those SVGs are in the repo, build the Android adaptive icon and monochrome layer, the iOS 1024px icon, and move the app theme and fonts onto [`tokens.json`](tokens.json).

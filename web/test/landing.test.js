@@ -127,7 +127,7 @@ test('rules: the home page has no prices, promises nothing about ads, and market
   // Sponsored links are a planned revenue line (pricing decision, item 10), so no ad promise.
   assert.equal(/no ads|ad-free|ads, ever/i.test(text(main)), false);
   assert.ok(text(main).includes('Free to download.'));
-  assert.ok(text(main).includes('Do Unlimited is an optional yearly subscription.'));
+  assert.ok(text(main).includes('Do Unlimited is an optional subscription.'));
   assert.equal(/widget|Gemini|share (it )?to Do|anything you share|share your list/i.test(t), false);
 });
 

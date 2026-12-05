@@ -46,6 +46,8 @@ test('brand: the favicon is the icon tile, rounded for the tab', () => {
 test('brand: inline logos keep every shape whole (the tile keeps its size)', async () => {
   const { inlineSvg } = await import('../src/brand.js');
   const lockup = String(inlineSvg('do-lockup.svg', 'x'));
-  assert.match(lockup, /<rect width="512" height="512" fill="#111827"\/>/);
+  // Rounded everywhere on the web, with one radius (Tim, 5 Dec 2026): lockup, favicon and hero icon.
+  assert.match(lockup, /<rect width="512" height="512" rx="112" fill="#111827"\/>/);
+  assert.match(readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8'), /\.app-mark \{[^}]*border-radius: 22%/);
   assert.match(lockup, /^<svg class="x" aria-hidden="true" focusable="false" xmlns="http:\/\/www.w3.org\/2000\/svg" viewBox="0 0 \d+ 512">/);
 });

@@ -301,7 +301,7 @@ test('launch: no built page (text, meta, share tags) or visitor-facing script me
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\. Do Unlimited is an optional yearly subscription\.</);
+  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\.</);
   assert.match(SITE.ogImageAlt + ' ' + readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8'), /always free/);
   assert.equal(LIMIT.test(readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8')), false, 'share image text');
   assert.match('Your own reminders: 5 free, or go Unlimited.', LIMIT);

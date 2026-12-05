@@ -255,12 +255,13 @@ test('Spec 17: every page is US English: lang="en-US" and og:locale en_US', () =
 });
 
 // Tim, 3 Dec 2026: the website never mentions the free limit, the pricing line included.
-const PRICING_LINE = 'Free to download. Stuff You Should Do is always free. Do Unlimited is an optional yearly subscription.';
+// Tim, 5 Dec 2026: the subscription is small print under the line, and the store shows the price.
+const PRICING_LINE = 'Free to download. Stuff You Should Do is always free.';
 
 test('Spec 17: the home page pricing line, no A$, and Google Play for the price', () => {
   const home = byPath.get('/').html;
   assert.ok(home.includes(`<h2 id="price-h" class="display h-section" data-pricing-line>${PRICING_LINE}</h2>`));
-  assert.match(readerText(home), /See Google Play for the Unlimited price/);
+  assert.match(home, /<p data-pricing-note>Do Unlimited is an optional subscription\.<\/p>/);
   for (const p of pages) assert.equal(/A\$|AUD|\$\s?\d/.test(readerText(p.html)), false, p.path + ' shows a price');
   for (const [f, src] of jsFiles) assert.equal(/A\$|\$\d/.test(jsStrings(src)), false, f);
 });
