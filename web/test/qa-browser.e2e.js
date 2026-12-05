@@ -382,9 +382,9 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
 test('QA re-test 2: removing a job on a topic page keeps it unticked later; adding it back clears that', async () => {
   const { context, page } = await open();
   await page.goto(base + '/stuff-you-should-do/smoke-alarms/');
-  const btn = page.locator('[data-add="home-smoke-alarm-test"]');
-  await btn.click();
-  await btn.click();
+  const box = page.locator('#cb-card-home-smoke-alarm-test');
+  await box.check();
+  await box.uncheck();
   await page.goto(base + '/my-list/');
   await page.click('[data-area="home"]');
   await page.click('[data-step="areas"] [data-go="picks"]');
@@ -420,6 +420,10 @@ test('QA re-test 2: codes the site makes for big lists stay within 154 character
 /* ---------- Spec 17 QA (2 Dec 2026, against 0b4658f): choices, Share, step pills ---------- */
 
 const SMOKE = 'home-smoke-alarm-test';
+// Spec 11b: the "how often" slider on My list. SMOKE's stops: month, 3months, 6months, year.
+const slider = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"] input[type="range"]`);
+const freqOf = (page, id) => slider(page, id).getAttribute('aria-valuetext');
+const noteOf = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"] .recommend`);
 const SWITCH = 'home-safety-switch-test';
 async function seedList(page, list) {
   await page.goto(base + '/my-list/?seed=' + Math.random());
@@ -431,16 +435,16 @@ test('QA Spec 17: a choice gives exactly section 7 (c); the default gives (b); i
   await seedList(page, { items: [SMOKE, SWITCH], areas: ['home', 'car'] });
   await page.goto(base + '/my-list/#send');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
-  await page.selectOption('select[data-choice="' + SMOKE + '"]', '3months');
+  await slider(page, SMOKE).fill('1');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-2180-0JWG');
-  assert.match(await page.locator('[data-recommend="' + SMOKE + '"]').textContent(), /monthly/);
+  assert.match(await noteOf(page, SMOKE).textContent(), /monthly/);
   await page.reload();
-  assert.equal(await page.locator('select[data-choice="' + SMOKE + '"]').inputValue(), '3months');
+  assert.equal(await freqOf(page, SMOKE), 'Every 3 months');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-2180-0JWG');
   // A more-often choice never shows the note; the default clears the choice from storage and the code.
-  await page.selectOption('select[data-choice="' + SMOKE + '"]', 'month');
+  await slider(page, SMOKE).fill('0');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
-  assert.equal(await page.locator('[data-recommend="' + SMOKE + '"]').isVisible(), false);
+  assert.equal(await noteOf(page, SMOKE).isVisible(), false);
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), {});
   await page.goto(base + '/l/082G21800JWG');
   assert.match(await page.locator('[data-landing-items]').innerText(), /Test the smoke alarms[\s\S]*every 3 months/i);
@@ -469,7 +473,7 @@ test('QA Spec 17: a stored choice that is not one of the job\'s choices is ignor
   await seedList(page, { items: [SMOKE, SWITCH], areas: ['home', 'car'], choices: { [SMOKE]: 'week', [SWITCH]: 'nonsense' } });
   await page.goto(base + '/my-list/#send');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
-  assert.equal(await page.locator('select[data-choice="' + SMOKE + '"]').inputValue(), 'month');
+  assert.equal(await freqOf(page, SMOKE), 'Every month');
   assert.deepEqual(log.errors, []);
   await context.close();
 });
@@ -478,13 +482,13 @@ test('QA Spec 17: a choice survives taking the job off and putting it back. QA: 
   const { context, page } = await open();
   await seedList(page, { items: [SMOKE, SWITCH], areas: ['home'] });
   await page.goto(base + '/my-list/#send');
-  await page.selectOption('select[data-choice="' + SMOKE + '"]', '6months');
+  await slider(page, SMOKE).fill('2');
   await page.click('[data-step="send"] [data-go="picks"]');
   await revealPick(page, SMOKE);
   await page.uncheck('#pick-' + SMOKE);
   await page.check('#pick-' + SMOKE);
   await page.click('[data-step="picks"] [data-go="send"]');
-  assert.equal(await page.locator('select[data-choice="' + SMOKE + '"]').inputValue(), '6months');
+  assert.equal(await freqOf(page, SMOKE), 'Every 6 months');
   await context.close();
 });
 
