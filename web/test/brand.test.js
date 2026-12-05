@@ -56,5 +56,12 @@ test('brand: the header menu and breadcrumbs keep "Do" as plain text, so links r
   const { brandDoInPage } = await import('../src/brand.js');
   const out = brandDoInPage('<nav data-plain-do><a href="/x/">Stuff You Should Do</a></nav><p>Do nags you.</p>');
   assert.match(out, /<a href="\/x\/">Stuff You Should Do<\/a><\/nav>/);
-  assert.match(out, /<p><span class="brand-do">/);
+  assert.match(out, /<p><span class="brand-run"><span class="brand-do">/);
+});
+
+test('brand: a branded run of text is one span, so a button lays it out as one piece', async () => {
+  const { brandDoInPage, unbrandDo } = await import('../src/brand.js');
+  const out = brandDoInPage('<a class="btn">Already have Do? Open it</a>');
+  assert.match(out, /^<a class="btn"><span class="brand-run">Already have <span class="brand-do"><svg[\s\S]*?<\/svg><span class="sr-only">Do<\/span><\/span>\? Open it<\/span><\/a>$/);
+  assert.equal(unbrandDo(out), '<a class="btn">Already have Do? Open it</a>');
 });

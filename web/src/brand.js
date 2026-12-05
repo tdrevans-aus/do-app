@@ -81,12 +81,18 @@ export function brandDoInPage(page) {
       out.push(part);
       continue;
     }
-    out.push(skip > 0 || !part.includes('Do') ? part : part.replace(APP_DO, brandDoHtml));
+    if (skip > 0 || !part.includes('Do')) { out.push(part); continue; }
+    const branded = part.replace(APP_DO, brandDoHtml);
+    // One span around the whole run of text, so a flex parent (a .btn has a gap) lays it out as
+    // one piece: "Already have Do? Open it" keeps the "?" against the wordmark.
+    out.push(branded === part ? part : '<span class="brand-run">' + branded + '</span>');
   }
   return out.join('');
 }
 
 /** The reverse of brandDoInPage, for checks on page wording: each wordmark "Do" back to the word. */
 export function unbrandDo(page) {
-  return String(page).replace(/<span class="brand-do"><svg[\s\S]*?<\/svg><span class="sr-only">Do<\/span><\/span>/g, 'Do');
+  return String(page)
+    .replace(/<span class="brand-do"><svg[\s\S]*?<\/svg><span class="sr-only">Do<\/span><\/span>/g, 'Do')
+    .replace(/<span class="brand-run">([^<]*)<\/span>/g, '$1');
 }
