@@ -5,7 +5,7 @@
   "description": "The Do website: Stuff You Should Do guide, built from the app's catalogue.",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "scripts": {
     "build": "node src/build.js",
