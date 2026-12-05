@@ -49,9 +49,10 @@ const withoutSources = (h) => {
   if (m) assert.equal(/\ssrc="/.test(m[0]), false, 'sources load nothing');
   return h.replace(SOURCES, ' ');
 };
-const addIds = (h) => [...mainOf(h).matchAll(/data-add="([^"]+)" data-style="(job|single)"/g)].map((m) => m[1]);
+// Spec 11b: each job's own tickbox with a slider slot is on its topic page (in the aside or on its job card).
+const addIds = (h) => [...mainOf(h).matchAll(/<li class="job-row" data-row><div class="job"><input type="checkbox" id="cb-(?:aside|card)-[^"]+" data-item="([^"]+)"/g)].map((m) => m[1]);
 
-test('QA: every catalogue item has exactly one add button, on its own topic page, and nowhere else', () => {
+test('QA: every catalogue item has exactly one tickbox with a slider on its own topic page, and none on other topic pages', () => {
   const seen = new Map();
   for (const p of pages) for (const id of addIds(p.html)) seen.set(id, [...(seen.get(id) || []), p.path]);
   for (const item of catalogue.items) {
@@ -63,7 +64,7 @@ test('QA: every catalogue item has exactly one add button, on its own topic page
 test('QA: each area page lists exactly the items whose areas include it, each once', () => {
   for (const area of model.areas) {
     const h = byPath.get(area.path).html;
-    const ids = [...h.matchAll(/<button type="button" class="add [^"]*" data-add="([^"]+)" data-style="topic"/g)].flatMap((m) => m[1].split(' '));
+    const ids = [...h.matchAll(new RegExp(`id="cb-${area.id}-[^"]+" data-item="([^"]+)"`, 'g'))].map((m) => m[1]);
     const want = catalogue.items.filter((i) => i.areas.includes(area.id)).map((i) => i.id).sort();
     assert.deepEqual([...ids].sort(), want, area.id);
     const topics = [...mainOf(h).matchAll(/<h2><a href="\/stuff-you-should-do\/([^/]+)\/">/g)].map((m) => m[1]);

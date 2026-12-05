@@ -1,10 +1,11 @@
 // Build my list: 1. what you look after, 2. suggestions, 3. send to Do.
 // Spec 17: nothing about where people live; each job on the list has a "how often" choice from its choices.
-import { getList, saveList, addItems, removeItems, clearList, onListChange, setChoice, loadCatalogue } from './store.js';
+import { getList, saveList, addItems, removeItems, clearList, onListChange, loadCatalogue } from './store.js';
 import { encodeList, formatCode, listLinks } from './lib/listcode.js';
-import { howText, howTextFor, intervalFor, intervalPhrase, capitalise, frequencyIndex, lessOften } from './lib/text.js';
+import { intervalFor, frequencyIndex } from './lib/text.js';
 import { copyText, shareOrCopy } from './share.js';
 import { showQr } from './qr.js';
+import { frequencyControl, renderRowControls } from './freq.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -148,21 +149,28 @@ async function start() {
   }
 
   function pickRow(item, list, items) {
+    const row = document.createElement('div');
+    row.className = 'pick-row';
+    row.dataset.row = item.id;
     const li = document.createElement('div');
     li.className = 'pick';
+    const slot = document.createElement('div');
+    slot.className = 'freq-slot';
+    slot.dataset.freqSlot = '';
+    row.append(li, slot);
     const id = 'pick-' + item.id;
-    li.innerHTML = '<input type="checkbox"><label><span class="job-title"></span><span class="job-how"></span></label>';
+    li.innerHTML = '<input type="checkbox"><label><span class="job-title"></span></label>';
     const box = li.querySelector('input');
     box.id = id;
+    box.dataset.item = item.id;
     box.checked = items.has(item.id);
     box.addEventListener('change', () => {
       if (box.checked) addItems([item.id]); else removeItems([item.id]);
-      countTicked(li.closest('.pick-group'));
-      countTopic(li.closest('.pick-topic'));
+      countTicked(row.closest('.pick-group'));
+      countTopic(row.closest('.pick-topic'));
     });
     li.querySelector('label').htmlFor = id;
     li.querySelector('.job-title').textContent = item.title;
-    li.querySelector('.job-how').textContent = howTextFor(item, chosenKey(item, list), frequencies);
     // The job's guide page (why it matters, how often, sources), in a new tab so the list stays put.
     if (item.url) {
       const why = document.createElement('a');
@@ -177,7 +185,7 @@ async function start() {
       why.append(sr);
       li.append(why);
     }
-    return li;
+    return row;
   }
 
   /** "1 of 4 ticked" on a topic header. */
@@ -266,63 +274,26 @@ async function start() {
       countTicked(group);
       return group;
     }));
+    renderRowControls($('[data-picks]'), byId, frequencies);
   }
 
   /* Step 3 */
   let shownIds = '';
 
-  /** One job on the list, with its "how often" choice and the gentle note (Spec 17 D.3). */
+  /** One job on the list, with its "how often" slider and the gentle note (Spec 11b section B). */
   function chosenItem(item) {
     const li = document.createElement('li');
     li.className = 'chosen-item';
     li.dataset.item = item.id;
     const b = document.createElement('b');
     b.textContent = item.title;
-    if (item.oneOff) {
-      // A one-off has nothing to choose here: Do asks for the date (Spec 11b; a list code can't carry it).
-      const when = document.createElement('p');
-      when.className = 'how-field';
-      when.dataset.oneOff = item.id;
-      when.textContent = howText(item) + '. Do asks for the date when you add it.';
-      li.append(b, when);
-      return li;
-    }
-    const label = document.createElement('label');
-    label.className = 'how-field';
-    const select = document.createElement('select');
-    select.dataset.choice = item.id;
-    for (const key of item.choices || [item.every]) {
-      const option = document.createElement('option');
-      option.value = key;
-      option.textContent = capitalise(intervalPhrase(intervalFor(key, frequencies))) + (key === item.every ? ' (suggested)' : '');
-      select.append(option);
-    }
-    const sr = document.createElement('span');
-    sr.className = 'sr-only';
-    sr.textContent = ' for ' + item.title;
-    label.append('How often', sr, select);
-    select.addEventListener('change', () => setChoice(item.id, select.value, item.every));
-    const note = document.createElement('p');
-    note.className = 'recommend';
-    note.dataset.recommend = item.id;
-    note.setAttribute('aria-live', 'polite');
-    li.append(b, label, note);
+    li.append(b, frequencyControl(item, frequencies));
     return li;
   }
 
-  /** Keeps each select and note in step with the stored choices, without rebuilding the list. */
+  /** Keeps each slider in step with the stored choices, without rebuilding the list. */
   function syncChoices(list) {
-    for (const li of $$('[data-chosen] li')) {
-      const item = byId.get(li.dataset.item);
-      if (!item || item.oneOff) continue;
-      const key = chosenKey(item, list);
-      const select = li.querySelector('select');
-      if (select.value !== key) select.value = key;
-      const note = li.querySelector('[data-recommend]');
-      const text = lessOften(item, key) && item.recommendNote ? item.recommendNote : '';
-      if (note.textContent !== text) note.textContent = text;
-      note.hidden = !text;
-    }
+    for (const box of $$('[data-chosen] [data-freq]')) if (box.sync) box.sync(list);
   }
 
   /** { ordinal: frequency index } for jobs whose choice is not their default (LIST-FORMAT section 2). */
@@ -450,6 +421,7 @@ async function start() {
   });
 
   onListChange(() => {
+    if (step === 'picks') renderRowControls($('[data-picks]'), byId, frequencies);
     if (step === 'send') renderSend();
     if (step === 'areas') renderAreas();
   });

@@ -715,3 +715,57 @@ test('my list step 2: one rolled-up group per area, in its colour, one line per 
   assert.deepEqual(log.errors, []);
   await context.close();
 });
+
+
+test('Spec 11b: ticking a job on an area page shows a slider on its default; a choice is kept, shown on My list and in the code', async () => {
+  const { context, page, log } = await open();
+  await page.goto(base + '/stuff-you-should-do/home/');
+  const row = page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') });
+  assert.equal(await row.locator('input[type="range"]').count(), 0, 'no slider before the tick');
+  await page.check('#cb-home-home-smoke-alarm-test');
+  const range = row.locator('input[type="range"]');
+  await range.waitFor();
+  assert.equal(await range.getAttribute('aria-valuetext'), 'Every month');
+  assert.equal(await row.locator('.freq-value').textContent(), 'Every month');
+  assert.equal(await row.locator('label.freq-label').textContent(), 'How often for Test the smoke alarms');
+  // The note shows on a less-often stop, and not on the default.
+  assert.equal(await row.locator('.recommend').isVisible(), false);
+  await range.focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await range.getAttribute('aria-valuetext'), 'Every 3 months');
+  assert.equal(await row.locator('.recommend').isVisible(), true);
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), { 'home-smoke-alarm-test': '3months' });
+  // A reload keeps it; My list shows the same choice as a slider.
+  await page.reload();
+  const again = page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') }).locator('input[type="range"]');
+  await again.waitFor();
+  assert.equal(await again.getAttribute('aria-valuetext'), 'Every 3 months');
+  await page.goto(base + '/my-list/#send');
+  const chosen = page.locator('[data-chosen] [data-freq="home-smoke-alarm-test"] input[type="range"]');
+  await chosen.waitFor();
+  assert.equal(await chosen.getAttribute('aria-valuetext'), 'Every 3 months');
+  // Unticking removes the job and its slider.
+  await page.goto(base + '/stuff-you-should-do/home/');
+  await page.uncheck('#cb-home-home-smoke-alarm-test');
+  assert.equal(await page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') }).locator('input[type="range"]').count(), 0);
+  assert.deepEqual(log.errors, []);
+  await context.close();
+});
+
+test('Spec 11b: Select all ticks a whole topic and opens it; Clear takes them all off', async () => {
+  const { context, page, log } = await open();
+  await page.goto(base + '/stuff-you-should-do/home/');
+  const topic = page.locator('li.topic', { has: page.locator('h2 a[href="/stuff-you-should-do/smoke-alarms/"]') });
+  const sel = topic.locator('[data-select-all]');
+  assert.equal(await sel.textContent(), 'Select all in Smoke alarms');
+  await sel.click();
+  assert.equal(await topic.locator('.jobs-more').isVisible(), true, 'the topic opens');
+  assert.equal(await topic.locator('input[data-item]:checked').count(), 3);
+  assert.equal(await topic.locator('input[type="range"]').count(), 3);
+  assert.equal(await sel.textContent(), 'Clear selection in Smoke alarms');
+  await sel.click();
+  assert.equal(await topic.locator('input[data-item]:checked').count(), 0);
+  assert.equal(await page.locator('[data-list-phrase]').textContent(), '0 jobs on your list');
+  assert.deepEqual(log.errors, []);
+  await context.close();
+});

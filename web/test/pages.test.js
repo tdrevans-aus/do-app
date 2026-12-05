@@ -48,7 +48,8 @@ function sharedText(html) {
 
 const mainOf = (html) => html.slice(html.indexOf('<main'), html.indexOf('</main>'));
 /** The topic page whose own add buttons include the item. */
-const pageOf = (id) => topicPages.filter((p) => new RegExp('data-add="' + id + '" data-style="(job|single)"').test(p.html));
+// The topic page with the job's own tickbox and slider (Spec 11b), in its aside or on its job card.
+const pageOf = (id) => topicPages.filter((p) => new RegExp('<li class="job-row" data-row><div class="job"><input type="checkbox" id="cb-(aside|card)-' + id + '" data-item="' + id + '"').test(p.html));
 
 test('the catalogue builds into the expected page set', () => {
   assert.equal(byPath.size, pages.length);
@@ -62,7 +63,8 @@ test('every catalogue item appears on exactly one topic page', () => {
     const on = pageOf(item.id);
     assert.equal(on.length, 1, item.id);
     const html = on[0].html;
-    assert.ok(html.includes(`data-add="${item.id}"`), item.id + ' has its own add button');
+    // Spec 11b: a tickbox (no Add button) with a slot for its slider.
+    assert.ok(html.includes(`data-item="${item.id}"`), item.id + ' has its own tickbox');
     assert.ok(decode(html).includes(item.title), item.id + ' title shown');
     assert.ok(html.includes(`id="${item.id}"`), item.id + ' has an anchor');
   }
@@ -77,9 +79,10 @@ test('every topic is on its area page, and every area page lists only real topic
   for (const area of model.areas) {
     const html = byPath.get(area.path).html;
     for (const m of html.matchAll(/<h2><a href="([^"]+)">/g)) assert.ok(byPath.has(m[1]), m[1]);
-    // Each line's add button covers exactly the jobs it lists for this area.
+    // Each topic has a tickbox for every job it lists for this area, and Select all covers them.
     for (const { topic, items } of area.topics) {
-      assert.ok(html.includes(`data-add="${items.map((i) => i.id).join(' ')}"`), topic.id);
+      for (const i of items) assert.ok(html.includes(`id="cb-${area.id}-${i.id}" data-item="${i.id}"`), topic.id + ' ' + i.id);
+      if (items.length > 1) assert.ok(html.includes(`data-select-all="${items.map((i) => i.id).join(' ')}"`), topic.id);
     }
   }
 });
@@ -159,12 +162,16 @@ test('single-job and multi-job layouts', () => {
   assert.ok(single.includes('Why it matters'));
   assert.ok(single.includes('Doing it safely'));
   assert.ok(single.includes('call a licensed electrician'));
-  assert.ok(single.includes('data-style="single"'));
+  assert.ok(single.includes('<ul class="jobs jobs-aside"><li class="job-row" data-row><div class="job"><input type="checkbox" id="cb-aside-home-safety-switch-test" data-item="home-safety-switch-test"><label for="cb-aside-home-safety-switch-test"><span class="job-title">Add to my list</span><span class="sr-only">: Test GFCI and safety switches</span></label></div><div class="freq-slot" data-freq-slot></div></li></ul>'));
   const multi = byPath.get(GUIDE_PATH + 'smoke-alarms/').html;
   assert.ok(multi.includes('Smoke alarms: what to do and how often</h1>'));
   assert.ok(multi.includes('<li>Test the smoke alarms every month</li>'));
-  assert.ok(multi.includes('data-add="home-smoke-alarm-test home-smoke-alarm-clean home-smoke-alarm-expiry" data-style="all"'));
-  assert.ok(multi.includes('Add all 3 to my list'));
+  assert.ok(multi.includes('data-select-all="home-smoke-alarm-test home-smoke-alarm-clean home-smoke-alarm-expiry"'));
+  for (const id of ['home-smoke-alarm-test', 'home-smoke-alarm-clean', 'home-smoke-alarm-expiry']) {
+    assert.ok(multi.includes(`id="cb-card-${id}" data-item="${id}"`), id + ' card tickbox');
+    assert.ok(multi.includes(`id="cb-aside-${id}" data-item="${id}"`), id + ' aside tickbox');
+  }
+  assert.equal(/Add all \d|Add the rest/.test(multi), false);
 });
 
 test('sitemap and robots', () => {
@@ -257,4 +264,31 @@ test('no trackers, ads or third-party requests in the built pages', () => {
     assert.equal(/googletagmanager|google-analytics|gtag\(|fbq\(|plausible|doubleclick|adsbygoogle/.test(p.html), false, p.path);
     for (const m of p.html.matchAll(/<(?:script|link)[^>]+(?:src|href)="(https?:[^"]+)"/g)) if (!m[1].startsWith('https://do.evansappstudio.co.uk/')) assert.fail(p.path + ' loads ' + m[1]);
   }
+});
+
+
+test('Spec 11b AT-6: area and topic pages pick with tickboxes; no Add all, Add the rest or Add to my list buttons', () => {
+  for (const p of pages.filter((x) => x.path.startsWith(GUIDE_PATH) && x.path !== GUIDE_PATH)) {
+    const main = mainOf(p.html);
+    assert.equal(/data-add=|class="add[ "]/.test(main), false, p.path + ' still has an add button');
+    assert.equal(/<button[^>]*>(?:<[^>]+>)*(?:Add all|Add the rest|Add to my list)/.test(main), false, p.path);
+  }
+  // Select all / Clear and "+N more" only on topics with more than one job.
+  for (const area of model.areas) {
+    const main = mainOf(byPath.get(area.path).html);
+    const multi = area.topics.filter(({ items }) => items.length > 1).length;
+    assert.equal((main.match(/data-select-all=/g) || []).length, multi, area.id);
+    assert.equal((main.match(/data-more=/g) || []).length, multi, area.id);
+  }
+});
+
+test('Spec 11b AT-7: no frequency in area page leads or picker row titles', () => {
+  const freq = /\bevery (\d+ )?(day|week|month|year)s?\b/i;
+  for (const area of model.areas) {
+    const main = mainOf(byPath.get(area.path).html);
+    for (const m of main.matchAll(/<p class="topic-lead">([^<]*)<\/p>/g)) assert.equal(freq.test(m[1]), false, area.id + ': ' + m[1]);
+    for (const m of main.matchAll(/<span class="job-title">([^<]*)<\/span>/g)) assert.equal(freq.test(m[1]), false, area.id + ': ' + m[1]);
+    assert.equal(/class="job-how"/.test(main), false, area.id);
+  }
+  for (const item of model.items) assert.equal(freq.test(item.title), false, item.id);
 });

@@ -153,15 +153,18 @@ function breadcrumbLd(trail) {
   };
 }
 
-/** A list toggle button; site.js keeps its state and words in step with the list. */
-function addButton({ ids, style, name, extraClass = '' }) {
-  const initial = {
-    single: 'Add to my list',
-    job: 'Add to my list',
-    topic: ids.length === 1 ? 'Add to my list' : 'Add all ' + ids.length,
-    all: addAllLabel(ids.length),
-  }[style];
-  return html`<button type="button" class="add ${extraClass}" data-add="${ids.join(' ')}" data-style="${style}" aria-pressed="false"><span data-text>${initial}</span><span class="sr-only">: ${name}</span></button>`;
+/**
+ * One job as a tickbox row (Spec 11b section A). Ticking puts it on the browser list at once;
+ * site.js then shows the "how often" slider in its slot.
+ */
+function tickRow(item, prefix, label = item.title, { slider = true } = {}) {
+  const id = `cb-${prefix}-${item.id}`;
+  return html`<li class="job-row"${slider ? raw(' data-row') : ''}><div class="job"><input type="checkbox" id="${id}" data-item="${item.id}"><label for="${id}"><span class="job-title">${label}</span>${label === item.title ? '' : html`<span class="sr-only">: ${item.title}</span>`}</label></div>${slider ? raw('<div class="freq-slot" data-freq-slot></div>') : ''}</li>`;
+}
+
+/** "Select all" / "Clear" for a topic's jobs; site.js keeps its words in step with the list. */
+function selectAll(items, name, controls = '') {
+  return html`<button type="button" class="more" data-select-all="${items.map((i) => i.id).join(' ')}" data-topic-name="${name}"${controls ? raw(` aria-controls="${controls}"`) : ''}><span data-text>Select all</span><span class="sr-only" data-sr> in ${name}</span></button>`;
 }
 
 const GUIDE_CRUMB = { name: 'Stuff You Should Do', path: GUIDE_PATH };
@@ -394,8 +397,9 @@ ${model.areas.map((a) => html`<a class="card" href="${a.path}"><span class="card
 /* ---------- Area page ---------- */
 
 /** "Test the smoke alarms every month. A working alarm gives you early warning of a fire." */
+/** The first sentence of the lead job's why: no frequency in picker chrome (Spec 11b section D). */
 function topicLead(item) {
-  return item.title + ' ' + lowerFirst(howText(item)) + '. ' + (sentences(item.why)[0] || '');
+  return sentences(item.why)[0] || '';
 }
 
 export function areaPage(model, area) {
@@ -404,9 +408,8 @@ export function areaPage(model, area) {
 ${crumbs(trail)}
 <div class="intro">
 <h1 class="display h-page">${area.h1}</h1>
-<p class="body-copy">${area.intro} Add a whole topic, or just the jobs you want.</p>
+<p class="body-copy">${area.intro} Tick the jobs you want on your list.</p>
 </div>
-<div class="list-bar"><span data-list-phrase>0 jobs on your list</span><a class="btn btn-dark" href="/my-list/">Review my list</a></div>
 <ul class="topics">
 ${area.topics.map(({ topic, items }) => {
     const multi = items.length > 1;
@@ -417,18 +420,20 @@ ${area.topics.map(({ topic, items }) => {
 <div class="topic-text">
 <h2><a href="${topic.path}">${topic.name}</a></h2>
 <p class="topic-lead">${topicLead(lead)}</p>
-${multi ? html`<div class="topic-tools">
+</div>
+</div>
+<ul class="jobs">${tickRow(lead, area.id)}</ul>
+${multi ? html`<ul class="jobs jobs-more" id="${listId}" hidden>
+${items.slice(1).map((i) => tickRow(i, area.id))}
+</ul>
+<div class="topic-tools">
 <button type="button" class="more" aria-expanded="false" aria-controls="${listId}" data-more="+${items.length - 1} more"><span data-text>+${items.length - 1} more</span><span class="sr-only"> in ${topic.name}</span></button>
+${selectAll(items, topic.name, listId)}
 </div>` : ''}
-</div>
-${addButton({ ids: items.map((i) => i.id), style: 'topic', name: topic.name })}
-</div>
-${multi ? html`<ul class="jobs" id="${listId}" hidden>
-${items.map((i) => html`<li class="job"><input type="checkbox" id="cb-${area.id}-${i.id}" data-item="${i.id}"><label for="cb-${area.id}-${i.id}"><span class="job-title">${i.title}</span><span class="job-how">${howText(i)}</span></label></li>`)}
-</ul>` : ''}
 </li>`;
   })}
 </ul>
+<div class="list-bar list-bar-sticky"><span data-list-phrase>0 jobs on your list</span><a class="btn btn-dark" href="/my-list/">Review my list</a></div>
 </main>`;
   return layout({
     path: area.path,
@@ -542,8 +547,8 @@ ${relatedSection(topic, 'People who do this also')}`;
 <p class="kicker">NEVER FORGET IT</p>
 ${lead.oneOff
     ? html`<p class="pitch">Do will remind you ${oneOffPhrase(lead)}.</p>`
-    : html`<p class="pitch">Do will nag you <span data-nag-interval>${intervalPhrase(lead.interval)}</span> until it's done.</p>`}
-${addButton({ ids: [lead.id], style: 'single', name: lead.title, extraClass: 'add-big' })}
+    : html`<p class="pitch">Do will nag you <span data-nag-interval="${lead.id}">${intervalPhrase(lead.interval)}</span> until it's done.</p>`}
+<ul class="jobs jobs-aside">${tickRow(lead, 'aside', 'Add to my list')}</ul>
 <a class="btn btn-on-dark" href="/my-list/"><span>See my list (<span data-list-count>0</span>)</span></a>
 <p class="tiny">Your list stays in this browser until you send it to Do. No account needed.</p>
 </aside>`;
@@ -559,8 +564,8 @@ ${topic.health ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
 ${topic.items.map((i) => html`<section class="jobcard" id="${i.id}" aria-labelledby="h-${i.id}">
 <div class="jobcard-head">
 <div><p class="job-q">${questionForItem(i)}</p><h2 id="h-${i.id}">${i.title}</h2><span class="how" data-how="${i.id}">${howText(i)}</span></div>
-${addButton({ ids: [i.id], style: 'job', name: i.title })}
 </div>
+<ul class="jobs jobs-card">${tickRow(i, 'card', 'Add to my list')}</ul>
 <p class="body-copy">${splitWhy(i.why).reason}</p>
 ${choicesLine(i, model) ? html`<p class="small" data-choices="${i.id}">${choicesLine(i, model)}</p>` : ''}
 ${safetyBlock(i)}
@@ -570,7 +575,8 @@ ${relatedSection(topic, 'People who look after ' + lowerFirst(topic.name) + ' al
     aside = html`<aside class="aside dark" aria-label="Add to your reminders">
 <p class="kicker">NEVER FORGET THEM</p>
 <p class="pitch">Do nags you about each one until it's done.</p>
-${addButton({ ids: topic.items.map((i) => i.id), style: 'all', name: topic.name, extraClass: 'add-big' })}
+<ul class="jobs jobs-aside">${topic.items.map((i) => tickRow(i, 'aside', i.title, { slider: false }))}</ul>
+<div class="topic-tools">${selectAll(topic.items, topic.name)}</div>
 <a class="btn btn-on-dark" href="/my-list/"><span>See my list (<span data-list-count>0</span>)</span></a>
 <p class="tiny">Your list stays in this browser until you send it to Do. No account needed.</p>
 </aside>`;
@@ -621,7 +627,7 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 </section>
 <section class="stack gap-16" data-step="picks" aria-labelledby="picks-h" hidden>
 <h1 id="picks-h" class="display h-flow" tabindex="-1">Things that are easy to forget</h1>
-<p class="body-copy">Tick what you want on your list. You can choose how often for each one on the next step.</p>
+<p class="body-copy">Tick what you want on your list, then choose how often for each one.</p>
 <ul class="picks" data-picks></ul>
 <div class="row">
 <button type="button" class="btn btn-outline btn-lg" data-go="areas">Back</button>
