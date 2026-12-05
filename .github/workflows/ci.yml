@@ -2,6 +2,11 @@ name: CI
 
 on:
   pull_request:
+    # The website has its own checks (web.yml). A PR that only touches the website doesn't
+    # need the Android build, so a temporary app build problem can't fail a website PR.
+    paths-ignore:
+      - "web/**"
+      - ".github/workflows/web.yml"
 
 jobs:
   build:
