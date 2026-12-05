@@ -53,7 +53,7 @@ export function clientCatalogue(model) {
       id: i.id, ordinal: i.ordinal, title: i.title, category: i.category, areas: i.areas,
       topic: i.topic.id, topicName: i.topic.name, interval: i.interval, repeatFrom: i.repeatFrom,
       needsDate: i.needsDate, health: i.health, priority: i.priority, preTick: i.preTick, fileIndex: i.fileIndex,
-      every: i.every, choices: i.choices, recommendNote: i.recommendNote || null, keywords: i.keywords,
+      every: i.every, choices: i.choices, oneOff: !!i.oneOff, remindDaysBefore: i.oneOff ? i.remindDaysBefore : null, recommendNote: i.recommendNote || null, keywords: i.keywords,
       url: model.topicMap.get(i.topic.id).items.length > 1 ? model.topicMap.get(i.topic.id).path + '#' + i.id : model.topicMap.get(i.topic.id).path,
     })),
   };

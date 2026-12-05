@@ -80,7 +80,8 @@ export function isIsoDate(s) {
 /** Throws with every problem found, so a bad catalogue never builds. */
 export function checkCatalogue(catalogue, ordinalsFile, frequencies = []) {
   const problems = [];
-  if (catalogue.schema !== 3) problems.push('Catalogue schema is ' + catalogue.schema + ', expected 3');
+  // Schema 4 (Spec 11b) adds one-off items; a schema 3 file still loads.
+  if (catalogue.schema !== 3 && catalogue.schema !== 4) problems.push('Catalogue schema is ' + catalogue.schema + ', expected 3 or 4');
   const byKey = new Map(frequencies.filter(Boolean).map((f) => [f.key, f]));
   const ordinals = ordinalsFile.ordinals || {};
   const seenIds = new Set();
@@ -109,6 +110,16 @@ export function checkCatalogue(catalogue, ordinalsFile, frequencies = []) {
     }
     if (!AREA_BITS.includes(item.category)) problems.push('Item ' + item.id + ' has unknown category ' + item.category);
     for (const a of item.areas) if (!AREA_BITS.includes(a)) problems.push('Item ' + item.id + ' has unknown area ' + a);
+    if (item.oneOff != null && typeof item.oneOff !== 'boolean') problems.push('Item ' + item.id + ' has oneOff that is not true or false');
+    if (item.oneOff === true) {
+      // Spec 11b section E: a date job with no repeat, reminding remindDaysBefore days ahead.
+      if (catalogue.schema !== 4) problems.push('Item ' + item.id + ' is a one-off in a schema ' + catalogue.schema + ' catalogue');
+      if (item.needsDate !== true) problems.push('Item ' + item.id + ' is a one-off without needsDate');
+      for (const k of ['every', 'choices', 'interval']) if (item[k] != null) problems.push('Item ' + item.id + ' is a one-off with ' + k);
+      if (item.remindDaysBefore != null && !(Number.isInteger(item.remindDaysBefore) && item.remindDaysBefore >= 0)) problems.push('Item ' + item.id + ' has remindDaysBefore that is not a whole number of days');
+      continue;
+    }
+    if (item.remindDaysBefore != null) problems.push('Item ' + item.id + ' has remindDaysBefore but is not a one-off');
     // Spec 17: a default frequency and its choices, all from the shared table.
     const choices = Array.isArray(item.choices) ? item.choices : [];
     if (!byKey.has(item.every)) problems.push('Item ' + item.id + ' has an unknown default frequency ' + item.every);
@@ -150,7 +161,10 @@ export function buildModel(catalogue, ordinalsFile, frequencyFile = loadJson(FRE
   const frequencies = frequencyTable(frequencyFile);
   checkCatalogue(catalogue, ordinalsFile, frequencies);
   const topicInfo = new Map((catalogue.topics || []).map((t) => [t.id, t]));
-  const items = catalogue.items.map((it, fileIndex) => ({ ...it, fileIndex, ordinal: ordinalsFile.ordinals[it.id] }));
+  const items = catalogue.items.map((it, fileIndex) => ({
+    ...it, fileIndex, ordinal: ordinalsFile.ordinals[it.id],
+    ...(it.oneOff ? { oneOff: true, remindDaysBefore: Number.isInteger(it.remindDaysBefore) ? it.remindDaysBefore : 0 } : {}),
+  }));
   const byId = new Map(items.map((i) => [i.id, i]));
 
   const topicMap = new Map();

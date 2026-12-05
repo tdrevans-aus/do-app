@@ -54,8 +54,9 @@ test('launch: the privacy page is a real draft covering the website, the app, Do
   assert.equal(/email us|sooner if|on request/i.test(text.split('Contact')[0]), false, 'no deletion by email promise (QA P1)');
   assert.match(h, /<!-- TIM: this line must match the target audience set in the Play Console/);
   assert.ok(mainOf(h).includes(`<a href="mailto:${SITE.contactEmail}">${SITE.contactEmail}</a>`));
-  // Marked as a draft for Tim in a comment, not on the page.
-  assert.match(h, /<!-- DRAFT for Tim to review before launch/);
+  // Approved by Tim on 5 Dec 2026: no draft marker, and a real date.
+  assert.equal(/<!--\s*DRAFT/.test(h), false);
+  assert.match(text, /Last updated: December 5, 2026/);
   assert.equal(/placeholder|draft|\[Tim/i.test(text), false, 'no visible draft or placeholder note');
 });
 
@@ -64,8 +65,10 @@ test('launch: the terms page covers general information, local rules, no warrant
   const text = visible(mainOf(h));
   for (const re of [/general information/, /not professional, legal, financial, medical or safety advice/, /check your local rules/,
     /without warranties of any kind/, /subscription billed by Google Play/, /Cancel any time in Google Play/]) assert.match(text, re);
-  assert.match(h, /<!-- DRAFT for Tim to review before launch[^>]*\[Governing law: to be decided by Tim\] -->/);
-  assert.equal(/placeholder|draft|\[Tim|Governing law/i.test(text), false);
+  assert.equal(/<!--\s*DRAFT/.test(h), false, 'terms approved 5 Dec 2026');
+  assert.match(text, /governed by the law of Western Australia, Australia/);
+  assert.match(text, /Last updated: December 5, 2026/);
+  assert.equal(/placeholder|draft|\[Tim|\[DATE\]/i.test(text) || h.includes('[Governing law'), false);
   assert.ok(mainOf(h).includes(`href="mailto:${SITE.contactEmail}"`));
 });
 
@@ -210,11 +213,14 @@ test('launch (QA L1): only a known topic id goes into the suggestion; the fields
 });
 
 test('launch: the go-live guard lists what is left, and passes once it is all done', () => {
-  // Tim confirmed the contact mailbox on 3 Dec 2026, so the real config leaves three things.
+  // Tim confirmed the contact mailbox on 3 Dec 2026, and privacy, terms, the date and governing
+  // law on 5 Dec 2026, so the real config leaves nothing.
   assert.equal(SITE.contactEmail, 'evansappstudio@gmail.com');
   const same = [{ name: 'sysd.json', ok: true, why: 'matches' }];
-  assert.equal(goLiveProblems(pages, SITE, same).length, 3);
-  const left = goLiveProblems(pages, { ...SITE, contactEmailConfirmed: false }, same).map((l) => l.what);
+  assert.deepEqual(goLiveProblems(pages, SITE, same), []);
+  // Each check still catches its placeholder.
+  const marked = [{ path: '/x/', html: '<!-- DRAFT x --><p>Last updated: [DATE]</p><!-- [Governing law: x] -->' }];
+  const left = goLiveProblems(marked, { ...SITE, contactEmailConfirmed: false }, same).map((l) => l.what);
   assert.equal(left.length, 4, left.join('; '));
   for (const re of [/DRAFT/, /\[DATE\]/, /Governing law/, /contact mailbox/]) assert.ok(left.some((w) => re.test(w)), String(re));
   assert.equal(left.some((w) => /badge/i.test(w)), false, 'the real store badges are in');

@@ -26,6 +26,8 @@ import { encodeList, listCrc, base32Encode } from '../src/lib/listcode.js';
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const catalogue = JSON.parse(readFileSync(new URL('../catalogue/sysd.json', import.meta.url), 'utf8'));
+// Read from the snapshot, so a catalogue rename (PR #34) doesn't break the check.
+const GFCI_TITLE = catalogue.items.find((i) => i.id === 'home-safety-switch-test').title;
 const byId = new Map(catalogue.items.map((i) => [i.id, i]));
 
 async function loadPlaywright() {
@@ -123,7 +125,7 @@ test('QA: /l/<code> handles good, trailing slash, typed, bad, retired and unknow
   const items = () => page.locator('[data-landing-items] b').allTextContents();
   for (const p of ['/l/082G21BD', '/l/082G21BD/', '/l/DO-082G-21BD', '/l/do-o82g-2lbd', '/l/?c=082G21BD']) {
     await page.goto(base + p);
-    assert.deepEqual(await items(), ['Test the smoke alarms', 'Test electrical safety switches (RCD/GFCI)'], p);
+    assert.deepEqual(await items(), ['Test the smoke alarms', GFCI_TITLE], p);
     assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD', p);
     assert.equal(await page.locator('[data-play-link]').getAttribute('href'), 'https://play.google.com/store/apps/details?id=com.evansappstudio.doapp&referrer=sysd%3D082G21BD');
     assert.equal(await page.locator('[data-app-link]').getAttribute('href'), 'do://import?list=082G21BD');
@@ -141,7 +143,7 @@ test('QA: /l/<code> handles good, trailing slash, typed, bad, retired and unknow
   // An unknown ordinal from a newer site.
   await page.goto(base + '/l/' + encodeList({ ordinals: [2, 300] }));
   assert.equal(await page.locator('[data-newer]').isVisible(), true);
-  assert.deepEqual(await items(), ['Test electrical safety switches (RCD/GFCI)']);
+  assert.deepEqual(await items(), [GFCI_TITLE]);
   // Spec 17 (was: an unknown region index reads as none): an unknown frequency index still reads.
   await page.goto(base + '/l/' + encodeList({ ordinals: [0], choices: { 0: 127 } }));
   assert.deepEqual(await items(), ['Test the smoke alarms']);
@@ -473,7 +475,7 @@ test('QA Spec 17: a choice survives taking the job off and putting it back. QA: 
 test('QA Spec 17: a list too long for one code says so and offers no code, Share or links', async () => {
   const { context, page } = await open();
   const items = catalogue.items.map((i) => i.id);
-  const choices = Object.fromEntries(catalogue.items.map((i) => [i.id, i.choices.find((k) => k !== i.every)]).filter(([, k]) => k));
+  const choices = Object.fromEntries(catalogue.items.map((i) => [i.id, (i.choices || []).find((k) => k !== i.every)]).filter(([, k]) => k));
   await seedList(page, { items, areas: ['home'], choices });
   await page.goto(base + '/my-list/#send');
   assert.equal(await page.locator('[data-too-long]').isVisible(), true);

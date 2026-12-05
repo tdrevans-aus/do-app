@@ -5,7 +5,7 @@ import { SITE } from './config.js';
 import { ASSET_BASE } from './assets.js';
 import { GUIDE_PATH } from './catalogue.js';
 import {
-  howText, questionFor, joinAnd, splitWhy, lowerFirst, intervalPhrase, sentences, addAllLabel, choicesPhrase, usDate,
+  howText, questionFor, questionForItem, oneOffPhrase, joinAnd, splitWhy, lowerFirst, intervalPhrase, sentences, addAllLabel, choicesPhrase, usDate,
 } from './lib/text.js';
 import { SUGGEST_LIMITS } from './lib/suggest.js';
 
@@ -437,6 +437,7 @@ ${items.map((i) => html`<li class="job"><input type="checkbox" id="cb-${area.id}
 function answerNote(item) {
   const parts = [];
   if (item.health) parts.push("This is a reminder, not medical advice: ask your doctor or health professional what's right for you.");
+  else if (item.oneOff) parts.push("It doesn't repeat. Do asks for the date when you add it, then reminds you " + oneOffPhrase(item) + '.');
   else if (item.needsDate) parts.push('Go by your own due date, which is different for everyone.');
   else if (item.repeatFrom === 'COMPLETION') parts.push('Counted from the last time you did it.');
   return parts.join(' ');
@@ -485,7 +486,7 @@ function faqLd(topic) {
     '@type': 'FAQPage',
     mainEntity: topic.items.map((i) => ({
       '@type': 'Question',
-      name: questionFor(i.title),
+      name: questionForItem(i),
       // The same words as the page: the default frequency, then the whole why.
       acceptedAnswer: { '@type': 'Answer', text: howText(i) + '. ' + i.why },
     })),
@@ -504,7 +505,7 @@ export function topicPage(model, topic) {
 
   if (!multi) {
     const { reason, safety } = splitWhy(lead.why);
-    title = questionFor(lead.title);
+    title = questionForItem(lead);
     description = howText(lead) + '. ' + reason;
     main = html`<h1 class="display h-page" id="${lead.id}">${title}</h1>
 <div class="answer">
@@ -526,7 +527,9 @@ ${sourcesSection(topic)}
 ${relatedSection(topic, 'People who do this also')}`;
     aside = html`<aside class="aside dark" aria-label="Add to your reminders">
 <p class="kicker">NEVER FORGET IT</p>
-<p class="pitch">Do will nag you <span data-nag-interval>${intervalPhrase(lead.interval)}</span> until it's done.</p>
+${lead.oneOff
+    ? html`<p class="pitch">Do will remind you ${oneOffPhrase(lead)}.</p>`
+    : html`<p class="pitch">Do will nag you <span data-nag-interval>${intervalPhrase(lead.interval)}</span> until it's done.</p>`}
 ${addButton({ ids: [lead.id], style: 'single', name: lead.title, extraClass: 'add-big' })}
 <a class="btn btn-on-dark" href="/my-list/"><span>See my list (<span data-list-count>0</span>)</span></a>
 <p class="tiny">Your list stays in this browser until you send it to Do. No account needed.</p>
@@ -542,7 +545,7 @@ ${topic.health ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
 </div>
 ${topic.items.map((i) => html`<section class="jobcard" id="${i.id}" aria-labelledby="h-${i.id}">
 <div class="jobcard-head">
-<div><p class="job-q">${questionFor(i.title)}</p><h2 id="h-${i.id}">${i.title}</h2><span class="how" data-how="${i.id}">${howText(i)}</span></div>
+<div><p class="job-q">${questionForItem(i)}</p><h2 id="h-${i.id}">${i.title}</h2><span class="how" data-how="${i.id}">${howText(i)}</span></div>
 ${addButton({ ids: [i.id], style: 'job', name: i.title })}
 </div>
 <p class="body-copy">${splitWhy(i.why).reason}</p>
@@ -604,7 +607,7 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 </div>
 </section>
 <section class="stack gap-16" data-step="picks" aria-labelledby="picks-h" hidden>
-<h1 id="picks-h" class="display h-flow" tabindex="-1">Here's what people like you forget</h1>
+<h1 id="picks-h" class="display h-flow" tabindex="-1">Things that are easy to forget</h1>
 <p class="body-copy">Tick what you want on your list. You can choose how often for each one on the next step.</p>
 <ul class="picks" data-picks></ul>
 <div class="row">
@@ -771,13 +774,13 @@ export function suggestPage(model) {
 
 /* ---------- Privacy and terms (drafts for Tim's review) ---------- */
 
-// The draft marker is a comment and a README note, not visible text (launch prep, 3 Dec 2026).
-const DRAFT = raw('<!-- DRAFT for Tim to review before launch (launch prep, 3 Dec 2026). Check every point against the live app, Do Cloud and Vercel, and set the date. -->');
+// Privacy and terms were approved by Tim on 5 Dec 2026. Change LEGAL_UPDATED whenever privacy or terms change.
+const LEGAL_UPDATED = '2026-12-05';
+const lastUpdated = () => html`<p class="small">Last updated: <time datetime="${LEGAL_UPDATED}">${usDate(LEGAL_UPDATED)}</time></p>`;
 
 export function privacyPage() {
   const email = SITE.contactEmail;
   const body = html`<main id="main" class="wrap wrap-form page legal">
-${DRAFT}
 <h1 class="display h-flow">Privacy</h1>
 <p>Do is a reminder app for Android, made by ${SITE.publisher}. This page explains what this website and the Do app do with your information. In short: no sign-up or login, no ads, no analytics, and your reminders stay on your phone unless you connect an AI assistant through Do Cloud.</p>
 
@@ -829,18 +832,16 @@ ${SITE.countIphoneVisits ? html`<li><strong>Counting iPhone interest.</strong> W
 
 <h2 id="contact">Contact</h2>
 <p>Questions or requests about privacy: email <a href="mailto:${email}">${email}</a>.</p>
-<p class="small">Last updated: [DATE]</p>
+${lastUpdated()}
 </main>`;
   return layout({ path: '/privacy/', title: 'Privacy: Do', description: 'How the Do website and app handle your information: no sign-up, no ads, no analytics, and your reminders stay on your phone unless you connect an AI assistant.', body });
 }
 
-// Terms only: a governing law clause is still to be decided. It stays in the comment, not on the page.
-const TERMS_DRAFT = raw('<!-- DRAFT for Tim to review before launch (launch prep, 3 Dec 2026). Check every point against the live app, Do Cloud and Vercel, and set the date. [Governing law: to be decided by Tim] -->');
+// Terms approved by Tim on 5 Dec 2026; governing law Australia (Western Australia).
 
 export function termsPage() {
   const email = SITE.contactEmail;
   const body = html`<main id="main" class="wrap wrap-form page legal">
-${TERMS_DRAFT}
 <h1 class="display h-flow">Terms</h1>
 <p>These terms cover this website and the Do app, made by ${SITE.publisher}. By using them you agree to these terms.</p>
 
@@ -856,12 +857,15 @@ ${TERMS_DRAFT}
 <h2 id="use">Using the site and the app</h2>
 <p>Please don't misuse them, for example by trying to break, overload or get around their security. Outside links go to sites we don't control.</p>
 
+<h2 id="law">Governing law</h2>
+<p>These terms are governed by the law of Western Australia, Australia, and the courts of Western Australia can hear any dispute about them. This doesn't take away consumer rights you have under the law where you live.</p>
+
 <h2 id="changes">Changes</h2>
 <p>We may update these terms. If we do, we'll change this page and the date below.</p>
 
 <h2 id="contact">Contact</h2>
 <p>Email <a href="mailto:${email}">${email}</a>.</p>
-<p class="small">Last updated: [DATE]</p>
+${lastUpdated()}
 </main>`;
   return layout({ path: '/terms/', title: 'Terms: Do', description: 'Terms for the Do website and app: general information, not professional advice; subscriptions are billed and cancelled in Google Play.', body });
 }

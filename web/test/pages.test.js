@@ -99,7 +99,9 @@ test('no Australian-only words in the shared text of guide, list and suggest pag
   const checked = pages.filter((p) => p.path.startsWith(GUIDE_PATH) || ['/my-list/', '/l/', '/suggest/', '/terms/'].includes(p.path));
   assert.ok(checked.length > 40);
   for (const p of checked) {
-    const hits = bannedIn(sharedText(p.html));
+    // The terms' governing law has to name Western Australia (Tim, 5 Dec 2026); only that section is exempt.
+    const html = p.path === '/terms/' ? p.html.replace(/<h2 id="law">[\s\S]*?<\/p>/, '') : p.html;
+    const hits = bannedIn(sharedText(html));
     assert.deepEqual(hits, [], p.path + ': ' + hits.join(', '));
   }
 });
@@ -152,7 +154,7 @@ test('SEO: one h1, question titles, descriptions, canonical URLs, Open Graph, JS
 test('single-job and multi-job layouts', () => {
   const single = byPath.get(GUIDE_PATH + 'safety-switches/').html;
   // Spec 17: US English title, and one default (no local range).
-  assert.ok(single.includes('How often should you test electrical safety switches (RCD/GFCI)?</h1>'));
+  assert.ok(single.includes(questionFor(model.byId.get('home-safety-switch-test').title) + '</h1>'));
   assert.ok(single.includes('<p class="answer-big" data-how="home-safety-switch-test">Every 3 months</p>'));
   assert.ok(single.includes('Why it matters'));
   assert.ok(single.includes('Doing it safely'));

@@ -103,6 +103,7 @@ async function start() {
     list.areas = [...list.areas, ...r.areas];
     list.unticked = list.unticked.filter((id) => !known.some((i) => i.id === id));
     for (const item of known) {
+      if (item.oneOff) continue;
       const key = keyFor(item);
       if (key === item.every) delete list.choices[item.id];
       else list.choices[item.id] = key;

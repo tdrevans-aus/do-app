@@ -19,10 +19,23 @@ export function lowerFirst(s) {
 }
 
 /**
+ * When a one-off (Spec 11b) reminds you, as a phrase: "2 days before the date you add",
+ * "the day before the date you add", "on the date you add".
+ */
+export function oneOffPhrase(item) {
+  const n = Number.isInteger(item.remindDaysBefore) && item.remindDaysBefore > 0 ? item.remindDaysBefore : 0;
+  if (n === 0) return 'on the date you add';
+  if (n === 1) return 'the day before the date you add';
+  return n + ' days before the date you add';
+}
+
+/**
  * How often, as a short line: "Every month", "Every year, on your due date",
- * "Every 6 months, or as advised" (health).
+ * "Every 6 months, or as advised" (health). A one-off has no frequency:
+ * "Once, 2 days before the date you add".
  */
 export function howText(item, interval = item.interval) {
+  if (item.oneOff) return 'Once, ' + oneOffPhrase(item);
   let s = capitalise(intervalPhrase(interval));
   if (item.needsDate) s += ', on your due date';
   if (item.health) s += ', or as advised';
@@ -42,6 +55,7 @@ export function intervalFor(key, frequencies) {
 
 /** "Every 3 months" for a frequency key, or the item's default when the key is unknown. */
 export function howTextFor(item, key, frequencies) {
+  if (item.oneOff) return howText(item);
   return howText(item, intervalFor(key, frequencies) || item.interval);
 }
 
@@ -75,6 +89,15 @@ export function questionFor(title) {
   const words = lowerFirst(title).split(' ');
   if (words[1] === 'the' && words.length <= 5) words[1] = 'your';
   return 'How often should you ' + words.join(' ') + '?';
+}
+
+/**
+ * The question for one job: "How often should you test your smoke alarms?", or for a one-off
+ * (which has no "how often") "When should you get ready for the rental inspection?".
+ */
+export function questionForItem(item) {
+  const q = questionFor(item.title);
+  return item.oneOff ? q.replace(/^How often should you /, 'When should you ') : q;
 }
 
 /** The verb phrase from a title, as used inside a sentence ("test your smoke alarms"). */

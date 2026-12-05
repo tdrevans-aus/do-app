@@ -370,6 +370,12 @@ test('QA Spec 17: frequencies.json is the section 1 table, and every item\'s eve
   const cat = JSON.parse(readFileSync(new URL('../catalogue/sysd.json', import.meta.url), 'utf8'));
   const idx = Object.fromEntries(freq.map((f) => [f.key, f.index]));
   for (const item of cat.items) {
+    if (item.oneOff) {
+      // Spec 11b: a one-off has a date and no frequency at all.
+      assert.equal(item.needsDate, true, item.id);
+      for (const k of ['every', 'choices', 'interval']) assert.equal(item[k], undefined, item.id + ' ' + k);
+      continue;
+    }
     assert.ok(item.choices.length >= 3 && item.choices.length <= 5, item.id);
     assert.ok(item.choices.includes(item.every), item.id);
     for (const k of item.choices) assert.ok(k in idx, item.id + ' ' + k);
