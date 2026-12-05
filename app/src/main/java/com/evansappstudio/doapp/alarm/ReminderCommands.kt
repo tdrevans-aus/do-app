@@ -4,6 +4,7 @@ import com.evansappstudio.doapp.capture.AgentHold
 import com.evansappstudio.doapp.data.DueShiftMode
 import com.evansappstudio.doapp.data.Reminder
 import com.evansappstudio.doapp.data.RepeatRule
+import com.evansappstudio.doapp.photo.PhotoEdit
 
 /**
  * The one public way to change reminders. Every entry point (screens, notification
@@ -55,6 +56,7 @@ class ReminderCommands(private val scheduler: Scheduler) {
         category: String? = null,
         templateId: String? = null,
         templateVersion: Int? = null,
+        photoName: String? = null,
     ): Long? {
         val held = AgentHold.apply(origin.actor == Actor.AGENT, alertLevel)
         return scheduler.add(
@@ -69,6 +71,7 @@ class ReminderCommands(private val scheduler: Scheduler) {
             templateVersion = templateVersion,
             approval = held.approval,
             requestedAlertLevel = held.requested,
+            photoName = photoName,
         ).committed()
     }
 
@@ -81,12 +84,13 @@ class ReminderCommands(private val scheduler: Scheduler) {
         rule: RepeatRule?,
         dueShift: DueShiftMode? = null,
         alertLevel: AlertLevel = AlertLevel.STANDARD,
+        photo: PhotoEdit = PhotoEdit.Keep,
     ): EditResult {
         if (!heldForAgent(origin, alertLevel)) {
-            return scheduler.update(id, title, dueAt, nagMinutes, rule, dueShift, alertLevel, origin).committed()
+            return scheduler.update(id, title, dueAt, nagMinutes, rule, dueShift, alertLevel, origin, photo).committed()
         }
         val inForce = scheduler.alertLevelOf(id) ?: AlertLevel.STANDARD
-        val result = scheduler.update(id, title, dueAt, nagMinutes, rule, dueShift, inForce, origin)
+        val result = scheduler.update(id, title, dueAt, nagMinutes, rule, dueShift, inForce, origin, photo)
         scheduler.holdAlertLevel(id, alertLevel, origin)
         return result.committed()
     }

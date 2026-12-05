@@ -157,6 +157,8 @@ fun ReminderForm(
     onDeleteFromBar: (() -> Unit)? = null,
     /** Spec 16: the "Say it" microphone on Add and the first reminder (not Edit). */
     voice: Boolean = mode != FormMode.EDIT,
+    /** Spec 19: the photo block. Null hides it (the first-run reminder, and screens that have no photo). */
+    photo: PhotoFormState? = null,
 ) {
     val initialDraft = remember(formKey) { startingDraft(initialDueAt, clock(), zone) }
     var title by rememberSaveable(formKey) { mutableStateOf(initialTitle) }
@@ -442,6 +444,7 @@ fun ReminderForm(
                 )
             }
             if (related != null) RelatedLine(items = related(title), onAdd = onAddRelated)
+            if (photo != null) PhotoSection(photo, title)
 
             FormSection(stringResource(R.string.form_next))
             Surface(

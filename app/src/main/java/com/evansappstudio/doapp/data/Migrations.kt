@@ -114,3 +114,19 @@ val MIGRATION_5_6: Migration = object : Migration(5, 6) {
         CatalogueJobSchema.V5_TO_V6.forEach { statement -> db.execSQL(statement) }
     }
 }
+
+/**
+ * Spec 19: one optional photo per reminder. [Reminder.photoName] is the stored file name, null for
+ * every existing row, so nothing needs a backfill.
+ */
+object PhotoSchema {
+    const val ADD_COLUMN = "ALTER TABLE reminder ADD COLUMN photoName TEXT"
+
+    val V6_TO_V7: List<String> = listOf(ADD_COLUMN)
+}
+
+val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        PhotoSchema.V6_TO_V7.forEach { statement -> db.execSQL(statement) }
+    }
+}

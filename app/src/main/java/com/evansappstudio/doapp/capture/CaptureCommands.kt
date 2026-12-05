@@ -26,8 +26,9 @@ class CaptureCommands(private val commands: ReminderCommands) {
         rule: RepeatRule? = null,
         alertLevel: AlertLevel = AlertLevel.STANDARD,
         sourceId: String? = null,
+        photoName: String? = null,
     ): CaptureResult {
-        val id = commands.add(entry.origin(sourceId), title, dueAt, nagMinutes, rule, alertLevel)
+        val id = commands.add(entry.origin(sourceId), title, dueAt, nagMinutes, rule, alertLevel, photoName = photoName)
         return if (id == null) CaptureResult.NeedsUnlock else CaptureResult.Saved(id)
     }
 
@@ -43,10 +44,11 @@ class CaptureCommands(private val commands: ReminderCommands) {
         nagMinutes: Int?,
         alertLevel: AlertLevel,
         callerPackage: String?,
+        photoName: String? = null,
     ): CaptureResult {
         val rule = if (dueAt == null) draft.rule else null
         val clean = title.trim().ifEmpty { draft.title }
-        return add(CaptureEntry.SHARE, clean, dueAt ?: draft.dueAt, nagMinutes, rule, alertLevel, callerPackage)
+        return add(CaptureEntry.SHARE, clean, dueAt ?: draft.dueAt, nagMinutes, rule, alertLevel, callerPackage, photoName)
     }
 
     /** The large widget's tick. */

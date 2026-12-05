@@ -79,6 +79,7 @@ import com.evansappstudio.doapp.catalogue.KeywordMatch
 import com.evansappstudio.doapp.catalogue.LocalItem
 import com.evansappstudio.doapp.catalogue.PlannedAdd
 import com.evansappstudio.doapp.data.Reminder
+import com.evansappstudio.doapp.photo.PhotoEdit
 import com.evansappstudio.doapp.data.RepeatPromptMode
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -386,6 +387,8 @@ fun ReminderApp(
     var addEntry by rememberSaveable { mutableStateOf(CaptureEntry.APP.name) }
     var addText by rememberSaveable { mutableStateOf("") }
     var addNonce by rememberSaveable { mutableIntStateOf(0) }
+    // Spec 19: the photo chosen on the Add form. A new Add (new nonce) starts with none.
+    var addPhoto by rememberSaveable(addNonce) { mutableStateOf<String?>(null) }
 
     fun openAdd(entry: CaptureEntry, text: String?) {
         viewModel.reloadQuickTimes()
@@ -553,7 +556,7 @@ fun ReminderApp(
                 onSave = { title, dueAt, nagMinutes, rule, _, alert ->
                     val entry = if (first) CaptureEntry.APP else CaptureEntry.fromName(addEntry) ?: CaptureEntry.APP
                     if (first) container.settings.setFirstRunIntroDone()
-                    viewModel.add(entry, title, dueAt, nagMinutes, rule, alert) { created ->
+                    viewModel.add(entry, title, dueAt, nagMinutes, rule, alert, photoName = addPhoto) { created ->
                         if (created) nav.selectTab(if (first) DoTab.TODAY else nav.tab) else openUnlock()
                     }
                 },
@@ -568,6 +571,7 @@ fun ReminderApp(
                 chooseAlert = chooseAlert,
                 related = if (first) null else { typed -> KeywordMatch.related(typed, sysdItems, sysdAdded) },
                 onAddRelated = { item, date -> catalogueAdd(item, date) },
+                photo = if (first) null else PhotoFormState(container.photos, addPhoto, initial = null) { addPhoto = it },
             )
         }
         Screens.EDIT -> EditReminderScreen(
@@ -1008,6 +1012,9 @@ private fun EditReminderScreen(
         }
         else -> {
             val current = reminder!!
+            val store = rememberPhotoStore()
+            // Spec 19: what the form shows now; Keep until the person changes it.
+            var photoName by rememberSaveable(current.id) { mutableStateOf(current.photoName) }
             ReminderForm(
                 mode = FormMode.EDIT,
                 formKey = current.id,
@@ -1021,11 +1028,12 @@ private fun EditReminderScreen(
                 saveEnabled = !current.isDone,
                 onBack = onBack,
                 onSave = { title, dueAt, nagMinutes, rule, shift, alert ->
+                    val photoEdit = if (photoName == current.photoName) PhotoEdit.Keep else PhotoEdit.Set(photoName)
                     if (renamesCatalogueJob(current, title)) {
                         // Spec 17 section E: say so first; the save waits on the confirm.
-                        viewModel.pendingRename = PendingRename(current.id, current.title, title.trim(), dueAt, nagMinutes, rule, shift, alert)
+                        viewModel.pendingRename = PendingRename(current.id, current.title, title.trim(), dueAt, nagMinutes, rule, shift, alert, photo = photoEdit)
                     } else {
-                        viewModel.update(current.id, title, dueAt, nagMinutes, rule, shift, alert)
+                        viewModel.update(current.id, title, dueAt, nagMinutes, rule, shift, alert, photoEdit)
                         onSaved()
                     }
                 },
@@ -1036,6 +1044,7 @@ private fun EditReminderScreen(
                 weekStart = viewModel.weekStart(),
                 chooseAlert = chooseAlert,
                 onDeleteFromBar = { onDelete(current) },
+                photo = store?.let { PhotoFormState(it, photoName, initial = current.photoName) { photoName = it } },
                 extras = {
                     EditExtras(
                         reminder = current,

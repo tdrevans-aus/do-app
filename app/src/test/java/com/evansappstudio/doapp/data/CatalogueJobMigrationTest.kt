@@ -57,9 +57,9 @@ class CatalogueJobMigrationTest {
     }
 
     @Test
-    fun theDatabaseIsVersion6AndTheContainerRegistersTheMigration() {
+    fun theVersion6MigrationIsStillRegisteredAndTheDatabaseHasMoved() {
         val database = projectFile("src/main/java/com/evansappstudio/doapp/data/AppDatabase.kt").readText()
-        assertTrue(database.contains("version = 6"))
+        assertTrue(database.contains("version = 7"))
         val container = projectFile("src/main/java/com/evansappstudio/doapp/AppContainer.kt").readText()
         assertTrue(container.contains("MIGRATION_5_6"))
         assertEquals(5, MIGRATION_5_6.startVersion)
