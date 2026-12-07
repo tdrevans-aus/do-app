@@ -587,14 +587,14 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 <p class="notice notice-error" data-too-long hidden role="alert"></p>
 <div class="send dark" data-send-box>
 <h2>Send it to Do</h2>
-<p>Install Do, then open your list in it. On Android, installing from this button brings the list with it. You confirm each item before anything is added.</p>
+<p>Install Do, then open your list in it...</p>
 <div class="row gap-10">
 ${storeBadges({ attrs: ' data-play-link' })}
 <a class="btn btn-on-dark btn-lg" href="#" data-app-link>Already have Do? Open it</a>
 </div>
 <div class="qr-row">
 <div class="qr" data-qr></div>
-<p>On a computer? Point your phone's camera at this code to open the list on your phone.</p>
+<p>Scan to open the list on your phone.</p>
 </div>
 <div class="code-row">
 <span>Or type this code in Do:</span>
@@ -636,14 +636,14 @@ export function landingPage() {
 <ul class="chosen" data-landing-items></ul>
 <div class="send dark">
 <h2>Send it to Do</h2>
-<p>Install Do, then open your list in it. On Android, installing from this button brings the list with it. You confirm each item before anything is added.</p>
+<p>Install Do, then open your list in it...</p>
 <div class="row gap-10">
 ${storeBadges({ attrs: ' data-play-link' })}
 <a class="btn btn-on-dark btn-lg" href="#" data-app-link>Already have Do? Open it</a>
 </div>
 <div class="qr-row">
 <div class="qr" data-qr></div>
-<p>On a computer? Point your phone's camera at this code to open the list on your phone.</p>
+<p>Scan to open the list on your phone.</p>
 </div>
 <div class="code-row">
 <span>Or type this code in Do:</span>
@@ -776,7 +776,7 @@ ${SITE.countIphoneVisits ? html`<li><strong>Counting iPhone interest.</strong> W
 <li><strong>Backups.</strong> Android's own backup can include Do's data in your Google account backup, if you have backup turned on in your phone's settings; Google handles that backup. You can also export or back up your reminders to a file or folder you choose. Those copies are yours, and we can't see them.</li>
 <li><strong>Payments.</strong> Do Unlimited is a subscription sold through Google Play. Google Play handles the payment, and we never see your card or payment details. The app checks with Google Play whether your subscription is active. So that a purchase belongs to this installation of Do, Google Play receives a one-way hash of Do's anonymous device ID (see Do Cloud below), which can't be turned back into the ID.</li>
 <li><strong>Saying a reminder.</strong> The microphone button uses your phone's own speech recognition app, which may be provided by Google or your phone maker under their terms. The Do app only receives the text it hears.</li>
-<li><strong>Opening a list from this site.</strong> If you install Do from a list link, Google Play passes the list code to Do so your list is waiting when you open it. You confirm each item before anything is added.</li>
+<li><strong>Opening a list from this site.</strong> If you install Do from a list link, Google Play passes the list code to Do so your list is waiting when you open it..</li>
 <li><strong>No ads or analytics</strong> in the app either.</li>
 </ul>
 
