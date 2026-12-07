@@ -15,11 +15,11 @@ A person chooses how often for each job: "Every [1 to 99] [days / weeks / months
 
 Today the code carries an index into `frequencies.json`, and the app accepts it only when it is one of that job's 3 to 5 `choices`. Any other interval cannot travel.
 
-## 2. The website (Claude, being built now)
+## 2. The website (Claude, built 7 December 2026)
 
-- Every repeating job gets the new control in place of the slider: a number box, a unit menu, "Recommended" under the default, and "Recommended: every 6 months" plus **Use recommended** when the person picks something else.
-- Until the app reads version 3, the website keeps writing version 2 codes. An interval that is one of the job's `choices` goes in the code as now. Any other interval stays on the website, and the control says so: "Do can't take this interval from a list yet, so it starts at every 6 months and you can change it in the app."
-- Once the app ships the version 3 reader, the website switches its encoder (section 5) and that note goes away.
+- Every repeating job has the new control in place of the slider: a number box, a unit menu, "Recommended" under the default, and "Recommended: every 6 months" plus **Use recommended** when the person picks something else.
+- Until the app reads version 3, the website keeps writing version 2 codes. An interval that is one of the job's `choices` goes in the code as now. Any other interval stays on the website and arrives in Do as the job's default. Tim chose not to show a note about this (7 December 2026), so it matters that the app update follows soon.
+- Once the app ships the version 3 reader, the website switches its encoder (section 5).
 
 ## 3. List code version 3
 

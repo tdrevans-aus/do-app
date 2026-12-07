@@ -5,8 +5,8 @@
 //
 // Storage (store.js choices): an interval that is one of the job's `choices` is kept as its
 // frequency key ("3months"), as before; any other is "custom:<every>:<UNIT>". The list code is
-// still version 2 (Spec 21 section 5), so only the first kind travels to Do; the control says
-// when a choice does not.
+// still version 2 (Spec 21 section 5), so only the first kind travels to Do; any other arrives
+// in Do as the default. The control does not say so (Tim, 7 Dec 2026: no note).
 import { getList, setChoice } from './store.js';
 import { howText, intervalFor, intervalPhrase, capitalise } from './lib/text.js';
 
@@ -67,13 +67,12 @@ export function frequencyControl(item, frequencies) {
     + '<span class="freq-pick"><span class="freq-every">Every</span><input type="number" class="freq-num" inputmode="numeric" min="1" max="' + MAX_EVERY + '" step="1">'
     + '<select class="freq-unit"></select></span></div>'
     + '<p class="freq-recline"><span class="freq-rec"></span><button type="button" class="freq-reset" hidden>Use recommended</button></p>'
-    + '<p class="recommend" hidden></p><p class="freq-hint freq-travel" hidden></p>';
+    + '<p class="recommend" hidden></p>';
   const num = box.querySelector('.freq-num');
   const unit = box.querySelector('.freq-unit');
   const recEl = box.querySelector('.freq-rec');
   const reset = box.querySelector('.freq-reset');
   const note = box.querySelector('.recommend');
-  const travel = box.querySelector('.freq-travel');
   num.id = id;
   num.setAttribute('aria-label', 'How often for ' + item.title + ': every how many');
   unit.setAttribute('aria-label', 'How often for ' + item.title + ': days, weeks, months or years');
@@ -106,9 +105,6 @@ export function frequencyControl(item, frequencies) {
     const noteText = less && item.recommendNote ? item.recommendNote : '';
     note.textContent = noteText;
     note.hidden = !noteText;
-    const travels = isRec || !!keyFor(item, interval, frequencies);
-    travel.textContent = travels ? '' : "Do can't take this interval from a list yet, so it starts at " + intervalPhrase(rec) + ' and you can change it in the app.';
-    travel.hidden = travels;
   };
   const save = () => {
     const n = Math.max(1, Math.min(MAX_EVERY, Math.round(Number(num.value)) || 1));

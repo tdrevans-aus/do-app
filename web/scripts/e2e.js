@@ -220,7 +220,7 @@ await check('Spec 21: any interval is kept and shown; only one of the job\'s cho
   await setTo(page, 'home-smoke-alarm-test', 10, 'DAY');
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 10 days');
   assert.deepEqual((await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')))).choices, { 'home-smoke-alarm-test': 'custom:10:DAY' });
-  assert.equal(await control(page, 'home-smoke-alarm-test').locator('.freq-travel').isVisible(), true);
+  assert.equal(await control(page, 'home-smoke-alarm-test').locator('.freq-travel').count(), 0, 'no note about the code (Tim, 7 Dec 2026)');
   assert.equal(await page.locator('[data-code]').textContent(), plain, 'not in the code yet');
   // The unit menu follows the number: "1 day" but "10 days".
   assert.equal(await control(page, 'home-smoke-alarm-test').locator('.freq-unit option:checked').textContent(), 'days');

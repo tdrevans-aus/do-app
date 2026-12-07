@@ -809,7 +809,7 @@ test('Spec 21: the dentist takes any interval; one the job offers goes in the co
   await box.locator('.freq-num').press('Tab');
   assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 4 months');
   assert.equal(await box.locator('.freq-rec').textContent(), 'Recommended: every 6 months');
-  assert.equal(await box.locator('.freq-travel').isVisible(), true, 'says it cannot travel in the code yet');
+  assert.equal(await box.locator('.freq-travel').count(), 0, 'no note about the code (Tim, 7 Dec 2026)');
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), { 'health-dentist': 'custom:4:MONTH' });
   await page.goto(base + '/my-list/#send');
   const { decodeCode } = await import('../src/lib/listcode.js');

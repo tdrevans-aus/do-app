@@ -454,7 +454,6 @@ function answerNote(item) {
   if (item.health) parts.push("This is a reminder, not medical advice: ask your doctor or health professional what's right for you.");
   else if (item.oneOff) parts.push("It doesn't repeat. Do asks for the date when you add it, then reminds you " + oneOffPhrase(item) + '.');
   else if (item.needsDate) parts.push('Go by your own due date, which is different for everyone.');
-  else if (item.repeatFrom === 'COMPLETION') parts.push('Counted from the last time you did it.');
   return parts.join(' ');
 }
 
@@ -532,7 +531,6 @@ ${item.oneOff
     : html`<p class="pitch">Do will nag you <span data-nag-interval="${item.id}">${intervalPhrase(item.interval)}</span> until it's done.</p>`}
 <ul class="jobs jobs-aside">${tickRow(item, 'aside', 'Add to my list')}</ul>
 <a class="btn btn-on-dark" href="/my-list/"><span>See my list (<span data-list-count>0</span>)</span></a>
-<p class="tiny">Your list stays in this browser until you send it to Do. No account needed.</p>
 </aside>`;
 
   const body = html`<main id="main" class="wrap page page-tight">
