@@ -301,13 +301,9 @@ a.card:hover .card-title { color: var(--accent); }
 .freq-slot { padding: 0 16px 8px 52px; }
 .freq-line { display: flex; align-items: center; gap: 12px; }
 .freq-label { flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
-.freq-range { flex: 1 1 120px; min-width: 0; height: 40px; margin: 0; accent-color: var(--ink); cursor: pointer; background: transparent; }
-.freq-value { flex: 0 0 7.5em; font-size: 14px; font-weight: 700; color: var(--ink); text-align: right; }
 .freq-note, .freq-hint { margin: 0; font-size: 14px; color: var(--muted); }
 .freq .recommend { margin-top: 2px; }
 .dark .freq-label, .dark .freq-note, .dark .freq-hint { color: var(--on-dark); }
-.dark .freq-value { color: #FFFFFF; }
-.dark .freq-range { accent-color: #FFFFFF; }
 .dark .freq .recommend { color: #BFD3F2; }
 .chosen-item .freq { flex: 1 1 260px; }
 .share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
@@ -468,9 +464,7 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .topic-rows .pick-topic-count { color: var(--area-ink, var(--muted)); }
 .topic-jobs { border-top: 1px solid var(--area-line, var(--line)); padding-left: 16px; }
 /* The recommended interval, under the chosen one. */
-.freq-read { flex: 0 0 9.5em; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
-.freq-read .freq-value { flex: none; }
-.freq-rec { font-size: 12px; color: var(--muted); text-align: right; }
+.freq-rec { font-size: 12px; color: var(--muted); }
 .freq-rec.is-rec { color: #1B7A3A; font-weight: 600; }
 .dark .freq-rec { color: var(--on-dark); }
 .dark .freq-rec.is-rec { color: #8FE0A8; }
@@ -484,14 +478,14 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .pick-topic-count, .topic-rows .pick-topic-count { padding: 2px 10px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--area-line, var(--line)); font-size: 13px; font-weight: 600; color: var(--area-ink, var(--ink-2)); }
 .pick-topic-toggle .chev { color: var(--area-ink, var(--ink)); }
 
-/* Prototype: pick any interval (dentist and eye test). */
-.freq-any .freq-line { flex-wrap: wrap; gap: 8px 10px; }
+/* How often: every [n] [unit] (Spec 21). */
+.freq .freq-line { flex-wrap: wrap; gap: 8px 10px; }
 .freq-every { font-size: 14px; font-weight: 600; }
 .freq-num { width: 4.2em; min-height: 40px; padding: 6px 8px; border: 1px solid var(--line-2, #C9CDD4); border-radius: 10px; font: inherit; font-weight: 700; text-align: center; background: #FFFFFF; color: var(--ink); }
 .freq-unit { min-height: 40px; padding: 6px 10px; border: 1px solid var(--line-2, #C9CDD4); border-radius: 10px; font: inherit; font-weight: 600; background: #FFFFFF; color: var(--ink); }
 .freq-pick { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .freq-recline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 2px 0 0; }
-.freq-any .freq-rec { text-align: left; }
+.freq .freq-rec { text-align: left; }
 .freq-reset { padding: 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-2); text-decoration: underline; cursor: pointer; }
 .dark .freq-every { color: #FFFFFF; }
 .dark .freq-reset { color: var(--on-dark); }

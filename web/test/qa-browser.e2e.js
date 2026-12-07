@@ -422,9 +422,15 @@ test('QA re-test 2: codes the site makes for big lists stay within 154 character
 /* ---------- Spec 17 QA (2 Dec 2026, against 0b4658f): choices, Share, step pills ---------- */
 
 const SMOKE = 'home-smoke-alarm-test';
-// Spec 11b: the "how often" slider on My list. SMOKE's stops: month, 3months, 6months, year.
-const slider = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"] input[type="range"]`);
-const freqOf = (page, id) => slider(page, id).getAttribute('aria-valuetext');
+// Spec 21: "how often" on My list is every [n] [unit]. SMOKE's choices: month, 3months, 6months, year.
+const control = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"]`);
+const freqOf = (page, id) => control(page, id).getAttribute('data-label');
+async function setTo(page, id, every, unit) {
+  const c = control(page, id);
+  await c.locator('.freq-unit').selectOption(unit);
+  await c.locator('.freq-num').fill(String(every));
+  await c.locator('.freq-num').press('Tab');
+}
 const noteOf = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"] .recommend`);
 const SWITCH = 'home-safety-switch-test';
 async function seedList(page, list) {
@@ -437,14 +443,14 @@ test('QA Spec 17: a choice gives exactly section 7 (c); the default gives (b); i
   await seedList(page, { items: [SMOKE, SWITCH], areas: ['home', 'car'] });
   await page.goto(base + '/my-list/#send');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
-  await slider(page, SMOKE).fill('1');
+  await setTo(page, SMOKE, 3, 'MONTH');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-2180-0JWG');
   assert.match(await noteOf(page, SMOKE).textContent(), /monthly/);
   await page.reload();
   assert.equal(await freqOf(page, SMOKE), 'Every 3 months');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-2180-0JWG');
   // A more-often choice never shows the note; the default clears the choice from storage and the code.
-  await slider(page, SMOKE).fill('0');
+  await setTo(page, SMOKE, 1, 'MONTH');
   assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
   assert.equal(await noteOf(page, SMOKE).isVisible(), false);
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), {});
@@ -484,7 +490,7 @@ test('QA Spec 17: a choice survives taking the job off and putting it back. QA: 
   const { context, page } = await open();
   await seedList(page, { items: [SMOKE, SWITCH], areas: ['home'] });
   await page.goto(base + '/my-list/#send');
-  await slider(page, SMOKE).fill('2');
+  await setTo(page, SMOKE, 6, 'MONTH');
   await page.click('[data-step="send"] [data-go="picks"]');
   await revealPick(page, SMOKE);
   await page.uncheck('#pick-' + SMOKE);
@@ -724,43 +730,46 @@ test('my list step 2: one rolled-up group per area, in its colour, one line per 
 });
 
 
-test('Spec 11b: ticking a job on an area page shows a slider on its default; a choice is kept, shown on My list and in the code', async () => {
+test('Spec 21: ticking a job on an area page shows how often on its default; a choice is kept, shown on My list and in the code', async () => {
   const { context, page, log } = await open();
   await page.goto(base + '/stuff-you-should-do/home/');
   const row = page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') });
   const openTopic = () => page.click('button[data-topic-toggle][aria-controls="jobs-smoke-alarms"]');
   await openTopic();
-  assert.equal(await row.locator('input[type="range"]').count(), 0, 'no slider before the tick');
+  assert.equal(await row.locator('.freq-num').count(), 0, 'nothing before the tick');
   await page.check('#cb-home-home-smoke-alarm-test');
-  const range = row.locator('input[type="range"]');
-  await range.waitFor();
-  assert.equal(await range.getAttribute('aria-valuetext'), 'Every month');
-  assert.equal(await row.locator('.freq-value').textContent(), 'Every month');
-  assert.equal(await row.locator('.freq-rec').textContent(), 'Recommended', 'the default is marked as recommended');
-  assert.equal(await row.locator('label.freq-label').textContent(), 'How often for Test the smoke alarms');
-  // The note shows on a less-often stop, and not on the default.
-  assert.equal(await row.locator('.recommend').isVisible(), false);
-  await range.focus();
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await range.getAttribute('aria-valuetext'), 'Every 3 months');
-  assert.equal(await row.locator('.recommend').isVisible(), true);
-  assert.equal(await row.locator('.freq-rec').textContent(), 'Recommended: every month');
-  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), { 'home-smoke-alarm-test': '3months' });
-  // A reload keeps it; My list shows the same choice as a slider.
+  const how = row.locator('[data-freq]');
+  await how.locator('.freq-num').waitFor();
+  assert.equal(await how.getAttribute('data-label'), 'Every month');
+  assert.equal(await how.locator('.freq-num').inputValue(), '1');
+  assert.equal(await how.locator('.freq-unit').inputValue(), 'MONTH');
+  assert.equal(await how.locator('.freq-unit option:checked').textContent(), 'month', 'singular for 1');
+  assert.equal(await how.locator('.freq-rec').textContent(), 'Recommended', 'the default is marked as recommended');
+  assert.equal(await how.locator('.freq-num').getAttribute('aria-label'), 'How often for Test the smoke alarms: every how many');
+  // The note shows on a less-often choice, and not on the default.
+  assert.equal(await how.locator('.recommend').isVisible(), false);
+  await how.locator('.freq-num').fill('3');
+  await how.locator('.freq-num').press('Tab');
+  assert.equal(await how.getAttribute('data-label'), 'Every 3 months');
+  assert.equal(await how.locator('.freq-unit option:checked').textContent(), 'months', 'plural for 3');
+  assert.equal(await how.locator('.recommend').isVisible(), true);
+  assert.equal(await how.locator('.freq-rec').textContent(), 'Recommended: every month');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), { 'home-smoke-alarm-test': '3months' }, 'a choice the job offers is kept as its key');
+  // A reload keeps it; My list shows the same choice.
   await page.reload();
   await openTopic();
-  const again = page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') }).locator('input[type="range"]');
-  await again.waitFor();
-  assert.equal(await again.getAttribute('aria-valuetext'), 'Every 3 months');
+  const again = page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') }).locator('[data-freq]');
+  await again.locator('.freq-num').waitFor();
+  assert.equal(await again.getAttribute('data-label'), 'Every 3 months');
   await page.goto(base + '/my-list/#send');
-  const chosen = page.locator('[data-chosen] [data-freq="home-smoke-alarm-test"] input[type="range"]');
-  await chosen.waitFor();
-  assert.equal(await chosen.getAttribute('aria-valuetext'), 'Every 3 months');
-  // Unticking removes the job and its slider.
+  const chosen = page.locator('[data-chosen] [data-freq="home-smoke-alarm-test"]');
+  await chosen.locator('.freq-num').waitFor();
+  assert.equal(await chosen.getAttribute('data-label'), 'Every 3 months');
+  // Unticking removes the job and its control.
   await page.goto(base + '/stuff-you-should-do/home/');
   await openTopic();
   await page.uncheck('#cb-home-home-smoke-alarm-test');
-  assert.equal(await page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') }).locator('input[type="range"]').count(), 0);
+  assert.equal(await page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') }).locator('.freq-num').count(), 0);
   assert.deepEqual(log.errors, []);
   await context.close();
 });
@@ -778,7 +787,7 @@ test('Spec 11b: a topic row opens to Select all, which ticks the whole topic; Cl
   await sel.click();
   assert.match(await toggle.textContent(), /3 of 3 ticked/);
   assert.equal(await topic.locator('input[data-item]:checked').count(), 3);
-  assert.equal(await topic.locator('input[type="range"]').count(), 3);
+  assert.equal(await topic.locator('.freq-num').count(), 3);
   assert.equal(await sel.textContent(), 'Clear selection in Smoke alarms');
   await sel.click();
   assert.equal(await topic.locator('input[data-item]:checked').count(), 0);
@@ -787,7 +796,7 @@ test('Spec 11b: a topic row opens to Select all, which ticks the whole topic; Cl
   await context.close();
 });
 
-test('Prototype: the dentist takes any interval; one the job offers goes in the code, any other stays out and says so', async () => {
+test('Spec 21: the dentist takes any interval; one the job offers goes in the code, any other stays out and says so', async () => {
   const { context, page, log } = await open();
   await page.goto(base + '/stuff-you-should-do/dentist/');
   await page.check('#cb-aside-health-dentist');

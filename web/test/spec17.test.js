@@ -153,12 +153,13 @@ test('Spec 17: My list has the "how often" pieces and handles a list too long fo
   assert.match(h, /data-chosen/);
   assert.match(h, /<p class="notice notice-error" data-too-long hidden role="alert"><\/p>/);
   const js = readFileSync(new URL('mylist.js', JS_DIR), 'utf8');
-  // Spec 11b: the slider (assets/js/freq.js) replaces the select; it saves the choice and shows the note.
+  // Spec 21: every [n] [unit] (assets/js/freq.js) replaced Spec 11b's slider; it saves the choice and shows the note.
   assert.match(js, /frequencyControl\(item, frequencies\)/);
   const freq = readFileSync(new URL('freq.js', JS_DIR), 'utf8');
   assert.match(freq, /item\.recommendNote/);
   assert.match(freq, /setChoice\(/);
-  assert.match(freq, /type="range"/);
+  assert.match(freq, /type="number" class="freq-num"/);
+  assert.equal(/type="range"/.test(freq), false, 'no slider');
   assert.match(js, /too long to fit in one code/);
   const store = readFileSync(new URL('store.js', JS_DIR), 'utf8');
   assert.match(store, /choices/);

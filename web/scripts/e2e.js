@@ -43,21 +43,28 @@ async function check(name, fn, opts = {}) {
 const count = (page) => page.locator('.site-header [data-list-count]').textContent();
 // Spec 11b: a job's own tickbox on its topic page (in the aside, or on its job card).
 const tick = (page, id) => page.locator(`#cb-aside-${id}[data-item], #cb-card-${id}[data-item]`).first().click();
-// The "how often" slider for a job on My list, and its label.
-const slider = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"] input[type="range"]`);
-const freq = (page, id) => slider(page, id).getAttribute('aria-valuetext');
+// The "how often" control for a job on My list (Spec 21: every [n] [unit]), and what it says.
+const control = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"]`);
+const freq = (page, id) => control(page, id).getAttribute('data-label');
 const note = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"] .recommend`);
-// Move a slider to a stop (its index in the job's choices), as dragging would.
-const setStop = (page, id, index) => slider(page, id).fill(String(index));
+// Type an interval, as a person would: the unit, then the number, then move on.
+async function setTo(page, id, every, unit) {
+  const c = control(page, id);
+  await c.locator('.freq-unit').selectOption(unit);
+  await c.locator('.freq-num').fill(String(every));
+  await c.locator('.freq-num').press('Tab');
+}
 
-await check('topic page: the tickbox updates the header count, shows the slider and survives a reload', async (page) => {
+await check('topic page: the tickbox updates the header count, shows how often and survives a reload', async (page) => {
   await page.goto(base + '/stuff-you-should-do/safety-switches/');
   assert.equal(await count(page), '0');
   const box = page.locator('#cb-aside-home-safety-switch-test');
   await box.check();
   assert.equal(await count(page), '1');
-  const range = page.locator('aside [data-freq="home-safety-switch-test"] input[type="range"]');
-  assert.equal(await range.getAttribute('aria-valuetext'), 'Every 3 months');
+  const how = page.locator('aside [data-freq="home-safety-switch-test"]');
+  await how.locator('.freq-num').waitFor();
+  assert.equal(await how.getAttribute('data-label'), 'Every 3 months');
+  assert.equal(await how.locator('.freq-rec').textContent(), 'Recommended');
   await page.reload();
   assert.equal(await count(page), '1');
   assert.equal(await page.locator('#cb-aside-home-safety-switch-test').isChecked(), true);
@@ -164,14 +171,13 @@ await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows t
   await tick(page, 'home-smoke-alarm-expiry');
   await page.goto(base + '/my-list/#send');
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every month', 'defaults to every');
-  assert.equal(await slider(page, 'home-smoke-alarm-test').getAttribute('max'), '3', 'four stops');
+  assert.equal(await control(page, 'home-smoke-alarm-test').locator('.freq-unit option').count(), 4, 'days, weeks, months, years');
   assert.equal(await note(page, 'home-smoke-alarm-test').isVisible(), false);
   const before = await page.locator('[data-code]').textContent();
-  await slider(page, 'home-smoke-alarm-test').focus();
-  await page.keyboard.press('ArrowRight');
+  await setTo(page, 'home-smoke-alarm-test', 3, 'MONTH');
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 3 months');
   assert.equal(await note(page, 'home-smoke-alarm-test').textContent(), 'Most fire services say test smoke alarms monthly.');
-  assert.equal(await page.evaluate(() => document.activeElement.type), 'range', 'focus stays on the slider');
+  assert.equal(await control(page, 'home-smoke-alarm-test').locator('.freq-rec').textContent(), 'Recommended: every month');
   const code = await page.locator('[data-code]').textContent();
   assert.notEqual(code, before);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')));
@@ -188,7 +194,7 @@ await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows t
   assert.equal(await page.locator('[data-landing-items] [data-how="home-smoke-alarm-expiry"]').textContent(), 'every year');
   // Back to the default: the note goes and the code is the plain one again.
   await page.goto(base + '/my-list/#send');
-  await setStop(page, 'home-smoke-alarm-test', 0);
+  await control(page, 'home-smoke-alarm-test').locator('.freq-reset').click();
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every month');
   assert.equal(await note(page, 'home-smoke-alarm-test').isVisible(), false);
   assert.equal(await page.locator('[data-code]').textContent(), before);
@@ -196,19 +202,42 @@ await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows t
   await page.goto(base + '/stuff-you-should-do/check-the-tire-pressures/');
   await tick(page, 'car-tyre-pressure');
   await page.goto(base + '/my-list/#send');
-  await setStop(page, 'car-tyre-pressure', 0);
+  await setTo(page, 'car-tyre-pressure', 2, 'WEEK');
   assert.equal(await freq(page, 'car-tyre-pressure'), 'Every 2 weeks');
   assert.equal(await note(page, 'car-tyre-pressure').isVisible(), false);
-  await setStop(page, 'car-tyre-pressure', 3);
+  await setTo(page, 'car-tyre-pressure', 3, 'MONTH');
   assert.equal(await freq(page, 'car-tyre-pressure'), 'Every 3 months');
   assert.match(await note(page, 'car-tyre-pressure').textContent(), /monthly/);
+});
+
+// Spec 21: any interval. One the job offers goes in the (version 2) code; any other stays on
+// this device until the app reads version 3, and the control says so.
+await check('Spec 21: any interval is kept and shown; only one of the job\'s choices goes in the code', async (page) => {
+  await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
+  await tick(page, 'home-smoke-alarm-test');
+  await page.goto(base + '/my-list/#send');
+  const plain = await page.locator('[data-code]').textContent();
+  await setTo(page, 'home-smoke-alarm-test', 10, 'DAY');
+  assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 10 days');
+  assert.deepEqual((await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')))).choices, { 'home-smoke-alarm-test': 'custom:10:DAY' });
+  assert.equal(await control(page, 'home-smoke-alarm-test').locator('.freq-travel').isVisible(), true);
+  assert.equal(await page.locator('[data-code]').textContent(), plain, 'not in the code yet');
+  // The unit menu follows the number: "1 day" but "10 days".
+  assert.equal(await control(page, 'home-smoke-alarm-test').locator('.freq-unit option:checked').textContent(), 'days');
+  await page.reload();
+  assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 10 days');
+  // Out-of-range numbers are brought back into 1 to 99.
+  await setTo(page, 'home-smoke-alarm-test', 0, 'WEEK');
+  assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every week');
+  await setTo(page, 'home-smoke-alarm-test', 250, 'WEEK');
+  assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 99 weeks');
 });
 
 await check('Spec 17 (QA S17-1): a choice survives taking the job off and back on, stays out of the code meanwhile, and Clear removes it', async (page) => {
   await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
   await tick(page, 'home-smoke-alarm-test');
   await page.goto(base + '/my-list/#send');
-  await setStop(page, 'home-smoke-alarm-test', 2);
+  await setTo(page, 'home-smoke-alarm-test', 6, 'MONTH');
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 6 months');
   await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
   await tick(page, 'home-smoke-alarm-test');
@@ -405,8 +434,7 @@ await check('suggest: an unknown ?topic= is dropped; a suggestion too long for a
   assert.equal(requests.some((u) => u.startsWith('mailto:')), false, 'no email app opened');
 });
 
-await check('keyboard: skip link, tickbox and slider work from the keyboard', async (page) => {
-  // The dentist tries the any-interval control (prototype), so this uses the safety switches slider.
+await check('keyboard: skip link, tickbox and how often work from the keyboard', async (page) => {
   await page.goto(base + '/stuff-you-should-do/safety-switches/');
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Skip to content');
@@ -414,10 +442,11 @@ await check('keyboard: skip link, tickbox and slider work from the keyboard', as
   await page.keyboard.press('Space');
   assert.equal(await count(page), '1');
   await page.keyboard.press('Tab');
-  assert.equal(await page.evaluate(() => document.activeElement.type), 'range', 'the slider is next');
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-valuetext')), 'Every 6 months');
-  assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 6 months');
+  assert.equal(await page.evaluate(() => document.activeElement.className), 'freq-num', 'the number is next');
+  await page.keyboard.press('ArrowUp'); // 3 to 4 months
+  await page.keyboard.press('Tab'); // to the unit menu; the change is saved
+  assert.equal(await page.evaluate(() => document.activeElement.className), 'freq-unit');
+  assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 4 months');
 });
 
 await browser.close();
