@@ -1,0 +1,569 @@
+{
+  "format": 1,
+  "status": "draft for Gareth, 7 December 2026",
+  "note": "Sources for the 41 topics that had none. URLs come from web search results and have not been fetched from this machine; run npm run check-sources (GitHub Actions) on them before they go in the catalogue. sourcesNote replaces 'This interval is a common practice suggestion, not a cited standard.' flags are intervals the sources disagree with: Gareth's and Tim's call.",
+  "topics": [
+    {
+      "id": "garden-irrigation",
+      "sources": [
+        {
+          "label": "EPA WaterSense: Sprinkler spruce-up",
+          "url": "https://www.epa.gov/watersense/sprinkler-spruce"
+        },
+        {
+          "label": "EPA WaterSense: Home maintenance checklist",
+          "url": "https://epa.gov/system/files/documents/2024-03/watersense_homemaintenancechecklist_508.pdf"
+        },
+        {
+          "label": "National Ground Water Association: Preparing water wells",
+          "url": "https://www.ngwa.org/publications-and-news/Newsroom/press-releases-2023/national-ground-water-association-offers-advice-on-preparing-water-wells-for-spring-and-summer"
+        },
+        {
+          "label": "Colorado State University Extension: Preparing your sprinkler system for winter",
+          "url": "https://extension.colostate.edu/topic-areas/yard-garden/home-sprinkler-systems-preparing-your-sprinkler-system-for-winter-4-719"
+        }
+      ],
+      "sourcesNote": "EPA suggests checking the irrigation system once a year; the 6-month default is more often. NGWA recommends a yearly well inspection. The controller battery interval is common practice.",
+      "flags": [
+        "home-retic-service: EPA's checklist says once a year; consider a yearly default with 6 months as a choice."
+      ]
+    },
+    {
+      "id": "outdoor-and-structure",
+      "sources": [
+        {
+          "label": "NADRA: Deck safety",
+          "url": "https://www.nadra.org/deck-safety"
+        }
+      ],
+      "sourcesNote": "NADRA recommends a yearly deck check. The downspout and pressure-wash intervals are common practice.",
+      "flags": []
+    },
+    {
+      "id": "garage-and-access",
+      "sources": [
+        {
+          "label": "CPSC: Garage door operators safety alert",
+          "url": "https://www.cpsc.gov/s3fs-public/garage.pdf"
+        }
+      ],
+      "sourcesNote": "CPSC says to test the auto-reverse every month. A yearly professional service is common practice.",
+      "flags": [
+        "home-garage-door: the job joins a yearly service with the auto-reverse test, which CPSC says to do monthly. Consider a separate monthly 'Test the garage door auto-reverse' job."
+      ]
+    },
+    {
+      "id": "home-inventory",
+      "sources": [
+        {
+          "label": "NAIC: Home inventory app",
+          "url": "https://content.naic.org/article/naic-home-inventory-app-downloads-ticking"
+        },
+        {
+          "label": "California Department of Insurance: Home inventory guide",
+          "url": "https://www.insurance.ca.gov/01-consumers/105-type/95-guides/03-res/upload/Home-Inventory-Guide-Updated-062223.pdf"
+        }
+      ],
+      "sourcesNote": "State insurance regulators suggest updating your inventory each year and after big purchases.",
+      "flags": []
+    },
+    {
+      "id": "mold-damp",
+      "sources": [
+        {
+          "label": "EPA: A brief guide to mold, moisture and your home",
+          "url": "https://www.epa.gov/mold/brief-guide-mold-moisture-and-your-home"
+        }
+      ],
+      "sourcesNote": "EPA explains why moisture control matters but sets no check interval, so the 6-month check is common practice.",
+      "flags": []
+    },
+    {
+      "id": "general-pest",
+      "sources": [
+        {
+          "label": "NC State Extension: Termites, preventing problems in existing homes",
+          "url": "https://content.ces.ncsu.edu/termites-preventing-problems-in-existing-homes"
+        },
+        {
+          "label": "UF/IFAS Extension: Termite prevention (IN1277)",
+          "url": "https://edis.ifas.ufl.edu/publication/IN1277"
+        }
+      ],
+      "sourcesNote": "Extension services describe a yearly termite inspection as common, depending on risk. The 3-month treatment is common practice for pest control contracts.",
+      "flags": [
+        "home-pest-treatment: no source sets a 3-month treatment; extension advice favors treating when there's a problem. Consider wording it as 'if you have a pest control plan'."
+      ]
+    },
+    {
+      "id": "pool-safety",
+      "sources": [
+        {
+          "label": "CPSC: Safety barrier guidelines for residential pools",
+          "url": "https://cpsc.gov/s3fs-public/SafetyBarrierGuidelinesPub362_0423.pdf"
+        }
+      ],
+      "sourcesNote": "CPSC says pool gates must self-close and latch every time, but sets no check interval. The filter, opening and closing intervals are common practice.",
+      "flags": []
+    },
+    {
+      "id": "security",
+      "sources": [
+        {
+          "label": "Calgary Police Service: Your alarm system, battery backup and false alarm prevention",
+          "url": "https://www.calgary.ca/content/dam/www/cps/documents/alarm-bylaw/your-alarm-system--battery-backup-and-false-alarm-prevention.pdf"
+        }
+      ],
+      "sourcesNote": "A police alarm guide suggests testing the system monthly and replacing the backup battery every 3 to 5 years. Check your system's manual.",
+      "flags": [
+        "home-security-system: the guide says monthly; the 6-month default is less often. Consider a monthly or 3-month default. No US government source found; this is a Canadian police guide."
+      ]
+    },
+    {
+      "id": "solar",
+      "sources": [
+        {
+          "label": "U.S. Department of Energy: Operate and maintain an existing PV system",
+          "url": "https://www.energy.gov/femp/life-cycle-photovoltaic-systems-operate-and-maintain-existing-photovoltaic-system"
+        },
+        {
+          "label": "U.S. Department of Energy: Solar PV inspection checklist",
+          "url": "https://www1.eere.energy.gov/wip/pdfs/solarpv_checklist.pdf"
+        }
+      ],
+      "sourcesNote": "The DOE checklist has owners check output monthly. Service intervals vary by installer and warranty.",
+      "flags": [
+        "home-solar-output: DOE checklist says monthly; default is 3 months.",
+        "home-solar-service: no source for 2 years; commercial guides say yearly. Check the installer's warranty terms."
+      ]
+    },
+    {
+      "id": "evaporative-cooling",
+      "sources": [
+        {
+          "label": "U.S. Department of Energy: Evaporative coolers",
+          "url": "https://www.energy.gov/energysaver/evaporative-coolers"
+        }
+      ],
+      "sourcesNote": "DOE says to check the cooler monthly in hot weather, replace the pads at least twice a season, and do a major clean each season.",
+      "flags": []
+    },
+    {
+      "id": "carpet-and-windows",
+      "sources": [
+        {
+          "label": "Carpet and Rug Institute: Cleaning and maintenance",
+          "url": "https://carpet-rug.org/cleaning/"
+        }
+      ],
+      "sourcesNote": "The Carpet and Rug Institute recommends a professional clean every 12 to 18 months. The window cleaning interval is common practice.",
+      "flags": []
+    },
+    {
+      "id": "house-cleaning",
+      "sources": [
+        {
+          "label": "HUD: Keep your home healthy and safe",
+          "url": "https://www.hud.gov/sites/dfiles/HH/documents/KeepYourHomeHealthyandSafe.pdf"
+        }
+      ],
+      "sourcesNote": "HUD lists cleaning tasks by day, week and month. How often to book a cleaner is up to you.",
+      "flags": []
+    },
+    {
+      "id": "lawn-care",
+      "sources": [
+        {
+          "label": "Iowa State University Extension: How often should I aerate a lawn?",
+          "url": "https://yardandgarden.extension.iastate.edu/faq/how-often-should-i-aerate-lawn"
+        },
+        {
+          "label": "University of Maryland Extension: Lawn aeration",
+          "url": "https://extension.umd.edu/resource/lawn-aeration"
+        }
+      ],
+      "sourcesNote": "Extension services say once a year suits most lawns, twice for clay or heavy use. The lawn service interval is common practice.",
+      "flags": []
+    },
+    {
+      "id": "renter-sums-insured",
+      "sources": [
+        {
+          "label": "NAIC: Your annual insurance check",
+          "url": "https://content.naic.org/article/consumer-insight-your-annual-insurance-check"
+        },
+        {
+          "label": "NAIC: Renters insurance",
+          "url": "https://content.naic.org/article/consumer-insight-renters-insurance-purchase-or-not-purchase"
+        }
+      ],
+      "sourcesNote": "NAIC suggests reviewing every insurance policy once a year and after big changes.",
+      "flags": []
+    },
+    {
+      "id": "rental-admin",
+      "sources": [
+        {
+          "label": "HUD: Top ten tips for renters",
+          "url": "https://www.hud.gov/sites/documents/21379_topten.pdf"
+        }
+      ],
+      "sourcesNote": "HUD advises a move-in checklist. The yearly key and utility checks are common practice.",
+      "flags": []
+    },
+    {
+      "id": "car-filters",
+      "sources": [
+        {
+          "label": "AAA: Changing your car's engine air filter",
+          "url": "https://www.aaa.com/autorepair/articles/changing-your-cars-engine-air-filter"
+        }
+      ],
+      "sourcesNote": "AAA puts typical intervals at 15,000 to 30,000 miles. Your owner's manual has the right one for your car.",
+      "flags": []
+    },
+    {
+      "id": "car-other-service",
+      "sources": [
+        {
+          "label": "NHTSA: Check for recalls",
+          "url": "https://www.nhtsa.gov/recalls"
+        },
+        {
+          "label": "New Jersey Division of Consumer Affairs: Keep your wheels aligned",
+          "url": "https://www.njconsumeraffairs.gov/News/Consumer%20Briefs/keep-your-wheels-aligned.pdf"
+        },
+        {
+          "label": "Kelley Blue Book: Do I need a coolant system flush?",
+          "url": "https://www.kbb.com/car-advice/do-i-need-a-coolant-system-flush/"
+        }
+      ],
+      "sourcesNote": "NHTSA says to check for recalls at least twice a year. Alignment is usually checked yearly. Coolant intervals depend on the coolant; check your owner's manual. The detailing interval is common practice.",
+      "flags": [
+        "car-coolant-flush: sources say 2 years for conventional coolant and 5 or more for long-life coolant; 3 years matches neither. Keep it, but point to the owner's manual."
+      ]
+    },
+    {
+      "id": "car-battery-brakes",
+      "sources": [
+        {
+          "label": "AAA: When to replace your car's battery",
+          "url": "https://www.aaa.com/autorepair/articles/when-to-replace-your-cars-battery"
+        },
+        {
+          "label": "AAA: Understanding vehicle maintenance needs",
+          "url": "https://newsroom.aaa.com/2014/10/understanding-vehicle-maintenance-needs-challenging-motorists/"
+        }
+      ],
+      "sourcesNote": "AAA says to test the battery every year once it's 3 years old, and to replace brake fluid every 2 years if the manual gives no interval.",
+      "flags": []
+    },
+    {
+      "id": "kids-online",
+      "sources": [
+        {
+          "label": "AAP HealthyChildren: How to make a family media use plan",
+          "url": "https://www.healthychildren.org/English/family-life/media/Pages/how-to-make-a-family-media-use-plan.aspx"
+        },
+        {
+          "label": "AAP HealthyChildren: Parental controls for kids",
+          "url": "https://www.healthychildren.org/English/family-life/Media/Pages/parental-controls-for-kids-setting-safe-and-healthy-media-limits.aspx"
+        }
+      ],
+      "sourcesNote": "The AAP suggests reviewing your family's plan at the start of each school year and during breaks.",
+      "flags": []
+    },
+    {
+      "id": "kids-health-checks",
+      "sources": [
+        {
+          "label": "AAP: Periodicity schedule",
+          "url": "https://www.aap.org/periodicityschedule"
+        },
+        {
+          "label": "AAO and AAPOS: Vision screening for infants and children",
+          "url": "https://www.aao.org/clinical-statement/vision-screening-infants-children-2022"
+        }
+      ],
+      "sourcesNote": "Children's hearing and vision are usually checked at well-child visits, every year or two depending on age.",
+      "flags": []
+    },
+    {
+      "id": "kids-safety-gear",
+      "sources": [
+        {
+          "label": "NHTSA: Fitting your bike helmet",
+          "url": "https://www.nhtsa.gov/document/fitting-your-bike-helmet"
+        },
+        {
+          "label": "CDC HEADS UP: Bike helmet fact sheet",
+          "url": "https://www.cdc.gov/headsup/pdfs/helmets/HeadsUp_HelmetFactSheet_Bike_508.pdf"
+        }
+      ],
+      "sourcesNote": "NHTSA explains how to check the fit. Kids grow, so checking every 6 months is common practice.",
+      "flags": []
+    },
+    {
+      "id": "kids-care-admin",
+      "sources": [
+        {
+          "label": "U.S. Department of State: Child passports under 16",
+          "url": "https://travel.state.gov/en/passports/apply/child/under-16.html"
+        }
+      ],
+      "sourcesNote": "A passport for a child under 16 lasts 5 years and can't be renewed by mail. The vacation care interval is common practice.",
+      "flags": []
+    },
+    {
+      "id": "kids-activities",
+      "sources": [
+        {
+          "label": "AAP HealthyChildren: Swim lessons",
+          "url": "https://www.healthychildren.org/English/safety-prevention/at-play/Pages/Swim-Lessons.aspx"
+        },
+        {
+          "label": "American Red Cross: Water safety",
+          "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/water-safety.html"
+        }
+      ],
+      "sourcesNote": "The AAP recommends swim lessons from age 1. Renewing them each year is common practice.",
+      "flags": []
+    },
+    {
+      "id": "child-restraints-expiry",
+      "sources": [
+        {
+          "label": "Safe Kids Worldwide: Ultimate car seat guide FAQs",
+          "url": "https://www.safekids.org/ultimate-car-seat-guide/faqs/"
+        },
+        {
+          "label": "NHTSA: Car seats and booster seats",
+          "url": "https://www.nhtsa.gov/vehicle-safety/car-seats-and-booster-seats"
+        }
+      ],
+      "sourcesNote": "Car seats expire, usually 6 to 10 years after they're made; the date is on the label.",
+      "flags": []
+    },
+    {
+      "id": "kids-allergy-asthma",
+      "sources": [
+        {
+          "label": "AAP HealthyChildren: What is an asthma action plan?",
+          "url": "https://healthychildren.org/English/health-issues/conditions/allergies-asthma/Pages/What-is-an-Asthma-Action-Plan.aspx"
+        },
+        {
+          "label": "Nationwide Children's Hospital: About your child's asthma action plan",
+          "url": "https://www.nationwidechildrens.org/family-resources-education/family-resources-library/about-your-childs-asthma-action-plan"
+        }
+      ],
+      "sourcesNote": "Children's hospitals recommend updating an asthma action plan at least once a year.",
+      "flags": []
+    },
+    {
+      "id": "pet-dental",
+      "sources": [
+        {
+          "label": "AVMA: Pet dental care",
+          "url": "https://www.avma.org/petdental"
+        },
+        {
+          "label": "Colorado State University: Schedule an oral exam every year",
+          "url": "https://vetmedbiosci.colostate.edu/vth/animal-health/schedule-an-oral-exam-every-year-to-help-your-dog-prevent-dental-disease/"
+        }
+      ],
+      "sourcesNote": "Vets recommend a dental exam every year.",
+      "flags": []
+    },
+    {
+      "id": "pet-heartworm",
+      "sources": [
+        {
+          "label": "American Heartworm Society: Heartworm prevention for dogs",
+          "url": "https://www.heartwormsociety.org/pet-owner-resources/heartworm-prevention-for-dogs"
+        }
+      ],
+      "sourcesNote": "The American Heartworm Society recommends prevention year-round and a test every 12 months.",
+      "flags": []
+    },
+    {
+      "id": "pet-care",
+      "sources": [
+        {
+          "label": "AVMA: Check the Chip Day",
+          "url": "https://www.avma.org/check-chip-day"
+        }
+      ],
+      "sourcesNote": "The AVMA suggests checking microchip details once a year and keeping a collar with current tags. The grooming interval is common practice.",
+      "flags": []
+    },
+    {
+      "id": "pet-insurance",
+      "sources": [
+        {
+          "label": "NAIC: Pet insurance",
+          "url": "https://content.naic.org/insurance-topics/pet-insurance"
+        },
+        {
+          "label": "NAIC: Your annual insurance check",
+          "url": "https://content.naic.org/article/consumer-insight-your-annual-insurance-check"
+        }
+      ],
+      "sourcesNote": "NAIC suggests reviewing your insurance once a year.",
+      "flags": []
+    },
+    {
+      "id": "hearing",
+      "sources": [
+        {
+          "label": "ASHA: Adult hearing screening",
+          "url": "https://www.asha.org/practice-portal/professional-issues/adult-hearing-screening/"
+        }
+      ],
+      "sourcesNote": "ASHA says there's no single schedule for adults; it depends on age and risk. Older ASHA advice was every 10 years to age 50, then every 3 years.",
+      "flags": [
+        "health-hearing-test: 2 years is more often than ASHA's older advice. Keep it with the note, or consider 3 years."
+      ]
+    },
+    {
+      "id": "heart-health",
+      "sources": [
+        {
+          "label": "American Heart Association: Heart-health screenings",
+          "url": "https://www.heart.org/en/health-topics/consumer-healthcare/what-is-cardiovascular-disease/heart-health-screenings"
+        }
+      ],
+      "sourcesNote": "The AHA suggests a blood pressure check every year and a cholesterol test every 4 to 6 years for adults at normal risk.",
+      "flags": [
+        "health-heart-check: 2 years sits between the AHA's yearly blood pressure check and 4-to-6-year cholesterol test. Consider a yearly default, or split blood pressure into its own job."
+      ]
+    },
+    {
+      "id": "loans-savings",
+      "sources": [
+        {
+          "label": "CFPB: Keep a lid on checking account fees",
+          "url": "https://files.consumerfinance.gov/f/documents/cfpb_adult-fin-ed_keep-a-lid-on-checking-account-fees.pdf"
+        },
+        {
+          "label": "FDIC: Money Smart for adults",
+          "url": "https://www.fdic.gov/consumer-resource-center/money-smart-adults"
+        }
+      ],
+      "sourcesNote": "The CFPB suggests comparing account fees. Review intervals for loans, savings and budgets are common practice.",
+      "flags": []
+    },
+    {
+      "id": "insurance-beneficiaries",
+      "sources": [
+        {
+          "label": "NAIC: Your annual insurance check",
+          "url": "https://content.naic.org/article/consumer-insight-your-annual-insurance-check"
+        }
+      ],
+      "sourcesNote": "NAIC suggests reviewing your policies once a year and after changes like marriage, divorce or a new child.",
+      "flags": []
+    },
+    {
+      "id": "insurance-cover",
+      "sources": [
+        {
+          "label": "NAIC: Your annual insurance check",
+          "url": "https://content.naic.org/article/consumer-insight-your-annual-insurance-check"
+        }
+      ],
+      "sourcesNote": "NAIC suggests reviewing your coverage once a year.",
+      "flags": []
+    },
+    {
+      "id": "legal-documents",
+      "sources": [
+        {
+          "label": "Ready.gov: Financial preparedness",
+          "url": "https://www.ready.gov/financial-preparedness"
+        }
+      ],
+      "sourcesNote": "FEMA's Emergency Financial First Aid Kit helps you gather important documents. Checking them each year is common practice.",
+      "flags": []
+    },
+    {
+      "id": "retirement-contributions",
+      "sources": [
+        {
+          "label": "IRS: 401(k) limit increases to $24,500 for 2026",
+          "url": "https://www.irs.gov/newsroom/401k-limit-increases-to-24500-for-2026-ira-limit-increases-to-7500"
+        }
+      ],
+      "sourcesNote": "The IRS changes the contribution limits most years, so a yearly review catches the new limit.",
+      "flags": []
+    },
+    {
+      "id": "retirement-beneficiaries",
+      "sources": [
+        {
+          "label": "MetLife: Beneficiaries",
+          "url": "https://www.metlife.com/retireready/learning-resources/beneficiaries/"
+        }
+      ],
+      "sourcesNote": "Financial firms suggest checking beneficiaries once a year and after big life changes. No regulator sets an interval.",
+      "flags": [
+        "Only a commercial source found (MetLife). Gareth may prefer to keep 'common practice' here."
+      ]
+    },
+    {
+      "id": "data-breaches",
+      "sources": [
+        {
+          "label": "FTC: Data breaches, what to know and what to do",
+          "url": "https://www.bulkorder.ftc.gov/system/files/publications/pdf-0217-idt_data-breaches-what_to_know_what_to_do.pdf"
+        },
+        {
+          "label": "IdentityTheft.gov: Data breach",
+          "url": "https://www.identitytheft.gov/databreach"
+        }
+      ],
+      "sourcesNote": "The FTC explains what to do after a breach. Checking every 3 months is common practice.",
+      "flags": []
+    },
+    {
+      "id": "privacy-settings",
+      "sources": [
+        {
+          "label": "CISA: Manage your online presence",
+          "url": "https://www.cisa.gov/resources-tools/training/manage-your-online-presence"
+        },
+        {
+          "label": "NCSC: Social media, how to use it safely",
+          "url": "https://www.ncsc.gov.uk/guidance/social-media-how-to-use-it-safely"
+        }
+      ],
+      "sourcesNote": "Cyber security agencies advise reviewing privacy settings regularly, as apps change them. The 6-month interval is common practice.",
+      "flags": []
+    },
+    {
+      "id": "account-renewals",
+      "sources": [
+        {
+          "label": "ICANN: Renewing your domain name",
+          "url": "https://www.icann.org/en/blogs/details/do-you-have-a-domain-name-heres-what-you-need-to-know-7-12-2018-en"
+        }
+      ],
+      "sourcesNote": "ICANN says a lapsed domain can be registered by someone else, and suggests auto-renew and current contact details.",
+      "flags": []
+    },
+    {
+      "id": "device-lifecycle",
+      "sources": [
+        {
+          "label": "CISA: Back up business data",
+          "url": "https://www.cisa.gov/back-business-data"
+        },
+        {
+          "label": "NCSC: Offline backups in an online world",
+          "url": "https://www.ncsc.gov.uk/blog-post/offline-backups-in-an-online-world"
+        }
+      ],
+      "sourcesNote": "CISA recommends 3 copies of important files, with one kept offsite. The 3-month check is common practice.",
+      "flags": []
+    }
+  ]
+}
