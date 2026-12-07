@@ -151,7 +151,7 @@ async function start() {
     const slot = document.createElement('div');
     slot.className = 'freq-slot';
     slot.dataset.freqSlot = '';
-    row.append(li, slot);
+    row.append(li);
     const id = 'pick-' + item.id;
     li.innerHTML = '<input type="checkbox"><label><span class="job-title"></span></label>';
     const box = li.querySelector('input');
@@ -178,7 +178,9 @@ async function start() {
       sr.className = 'sr-only';
       sr.textContent = 'About ' + item.title + ' (opens in a new tab)';
       why.append(sr);
-      li.append(why);
+      li.append(slot, why);
+    } else {
+      li.append(slot);
     }
     return row;
   }

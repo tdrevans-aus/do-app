@@ -753,7 +753,7 @@ test('Spec 21: ticking a job on an area page shows how often on its default; a c
   assert.equal(await how.getAttribute('data-label'), 'Every 3 months');
   assert.equal(await how.locator('.freq-unit option:checked').textContent(), 'months', 'plural for 3');
   assert.equal(await how.locator('.recommend').isVisible(), true);
-  assert.equal(await how.locator('.freq-rec').textContent(), 'Recommended: every month');
+  assert.equal(await how.locator('.freq-reset').textContent(), 'Recommended: every month');
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), { 'home-smoke-alarm-test': '3months' }, 'a choice the job offers is kept as its key');
   // A reload keeps it; My list shows the same choice.
   await page.reload();
@@ -774,7 +774,7 @@ test('Spec 21: ticking a job on an area page shows how often on its default; a c
   await context.close();
 });
 
-test('Spec 11b: a topic row opens to Select all, which ticks the whole topic; Clear takes them all off', async () => {
+test('Spec 11b: a topic row opens to its jobs; ticking them counts up, with no Select all (Tim, 7 Dec 2026)', async () => {
   const { context, page, log } = await open();
   await page.goto(base + '/stuff-you-should-do/home/');
   const topic = page.locator('li.topic-row', { has: page.locator('#jobs-smoke-alarms') });
@@ -782,15 +782,17 @@ test('Spec 11b: a topic row opens to Select all, which ticks the whole topic; Cl
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   await toggle.click();
   assert.equal(await topic.locator('.topic-jobs').isVisible(), true, 'the topic opens');
-  const sel = topic.locator('[data-select-all]');
-  assert.equal(await sel.textContent(), 'Select all in Smoke alarms');
-  await sel.click();
+  assert.equal(await page.locator('[data-select-all]').count(), 0);
+  for (const c of await topic.locator('input[data-item]').all()) await c.check();
   assert.match(await toggle.textContent(), /3 of 3 ticked/);
-  assert.equal(await topic.locator('input[data-item]:checked').count(), 3);
   assert.equal(await topic.locator('.freq-num').count(), 3);
-  assert.equal(await sel.textContent(), 'Clear selection in Smoke alarms');
-  await sel.click();
-  assert.equal(await topic.locator('input[data-item]:checked').count(), 0);
+  // The control sits on the row, to the right of the job's name: ticking doesn't make the row taller.
+  const row = topic.locator('.job').first();
+  const label = await row.locator('label').boundingBox();
+  const num = await row.locator('.freq-num').boundingBox();
+  assert.ok(num.x > label.x + 100, 'the control is to the right of the name');
+  assert.ok(num.y < label.y + label.height, 'and on the same line');
+  for (const c of await topic.locator('input[data-item]').all()) await c.uncheck();
   assert.equal(await page.locator('[data-list-phrase]').textContent(), '0 jobs on your list');
   assert.deepEqual(log.errors, []);
   await context.close();
@@ -808,7 +810,7 @@ test('Spec 21: the dentist takes any interval; one the job offers goes in the co
   await box.locator('.freq-num').fill('4');
   await box.locator('.freq-num').press('Tab');
   assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 4 months');
-  assert.equal(await box.locator('.freq-rec').textContent(), 'Recommended: every 6 months');
+  assert.equal(await box.locator('.freq-reset').textContent(), 'Recommended: every 6 months');
   assert.equal(await box.locator('.freq-travel').count(), 0, 'no note about the code (Tim, 7 Dec 2026)');
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), { 'health-dentist': 'custom:4:MONTH' });
   await page.goto(base + '/my-list/#send');

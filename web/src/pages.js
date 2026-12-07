@@ -159,7 +159,7 @@ function breadcrumbLd(trail) {
  */
 function tickRow(item, prefix, label = item.title, { slider = true, why = '' } = {}) {
   const id = `cb-${prefix}-${item.id}`;
-  return html`<li class="job-row"${slider ? raw(' data-row') : ''}><div class="job"><input type="checkbox" id="${id}" data-item="${item.id}"><label for="${id}"><span class="job-title">${label}</span>${label === item.title ? '' : html`<span class="sr-only">: ${item.title}</span>`}</label>${why ? html`<a class="pick-why" href="${why}" title="About this job">${INFO}<span class="sr-only">About ${item.title}</span></a>` : ''}</div>${slider ? raw('<div class="freq-slot" data-freq-slot></div>') : ''}</li>`;
+  return html`<li class="job-row"${slider ? raw(' data-row') : ''}><div class="job"><input type="checkbox" id="${id}" data-item="${item.id}"><label for="${id}"><span class="job-title">${label}</span>${label === item.title ? '' : html`<span class="sr-only">: ${item.title}</span>`}</label>${slider ? raw('<div class="freq-slot" data-freq-slot></div>') : ''}${why ? html`<a class="pick-why" href="${why}" title="About this job">${INFO}<span class="sr-only">About ${item.title}</span></a>` : ''}</div></li>`;
 }
 
 // The "About this job" link on a tickbox row: an i in a circle (Tim, 5 Dec 2026, was "Why?").
@@ -169,11 +169,6 @@ const INFO = raw('<svg class="info-icon" viewBox="0 0 20 20" width="20" height="
 const STACK = raw('<svg class="stack-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><rect x="2.75" y="7.75" width="12.5" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 5h9.75a2 2 0 0 1 2 2v7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>');
 
 const CHEVRON = raw('<svg class="chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
-
-/** "Select all" / "Clear" for a topic's jobs; site.js keeps its words in step with the list. */
-function selectAll(items, name, controls = '') {
-  return html`<button type="button" class="more" data-select-all="${items.map((i) => i.id).join(' ')}" data-topic-name="${name}"${controls ? raw(` aria-controls="${controls}"`) : ''}><span data-text>Select all</span><span class="sr-only" data-sr> in ${name}</span></button>`;
-}
 
 const GUIDE_CRUMB = { name: 'Stuff You Should Do', path: GUIDE_PATH };
 
@@ -425,7 +420,6 @@ ${area.topics.map(({ topic, items }) => {
 <button type="button" class="pick-topic-toggle" aria-expanded="false" aria-controls="${listId}" data-topic-toggle>${STACK}<span class="pick-topic-name">${topic.name}</span><span class="pick-topic-count" data-topic-count="${items.map((i) => i.id).join(' ')}">0 of ${items.length}<span class="sr-only"> ticked</span></span>${CHEVRON}</button>
 <ul class="pick-more topic-jobs" id="${listId}" hidden>
 ${items.map((i) => tickRow(i, area.id, i.title, { why: i.path }))}
-<li class="topic-tools">${selectAll(items, topic.name, listId)}</li>
 </ul>
 </li>`;
   })}

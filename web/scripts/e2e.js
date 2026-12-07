@@ -85,7 +85,7 @@ await check('Spec 17: topic page shows the default, the choices and the sources;
   assert.equal(await page.locator('[data-nag-interval]').textContent(), 'every 3 months');
 }, { tz: 'Australia/Perth' });
 // Area pages are one row per topic (Tim, 5 Dec 2026): the Smoke alarms row opens to its three jobs.
-await check('area page: a topic row opens, ticks and Select all share the list, and its count follows', async (page) => {
+await check('area page: a topic row opens, ticks share the list, and its count follows', async (page) => {
   await page.goto(base + '/stuff-you-should-do/home/');
   const more = page.locator('button[data-topic-toggle][aria-controls="jobs-smoke-alarms"]');
   assert.equal(await page.locator('#jobs-smoke-alarms').isVisible(), false);
@@ -95,14 +95,13 @@ await check('area page: a topic row opens, ticks and Select all share the list, 
   assert.equal(await page.locator('#jobs-smoke-alarms').isVisible(), true);
   await page.check('#cb-home-home-smoke-alarm-test');
   assert.match(await more.textContent(), /1 of 3 ticked/);
-  const all = page.locator('[data-select-all="home-smoke-alarm-test home-smoke-alarm-clean home-smoke-alarm-expiry"]');
-  assert.match(await all.textContent(), /^Select all/);
-  await all.click();
+  await page.check('#cb-home-home-smoke-alarm-clean');
+  await page.check('#cb-home-home-smoke-alarm-expiry');
   assert.equal(await count(page), '3');
   assert.match(await page.locator('[data-list-phrase]').textContent(), /3 jobs on your list/);
-  assert.match(await all.textContent(), /^Clear/);
-  await all.click();
-  assert.equal(await count(page), '0');
+  assert.equal(await page.locator('[data-select-all]').count(), 0);
+  await page.uncheck('#cb-home-home-smoke-alarm-test');
+  assert.equal(await count(page), '2');
 });
 
 await check('guide search: keywords match ("dmv"), nothing found offers a suggestion', async (page) => {
@@ -177,7 +176,7 @@ await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows t
   await setTo(page, 'home-smoke-alarm-test', 3, 'MONTH');
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 3 months');
   assert.equal(await note(page, 'home-smoke-alarm-test').textContent(), 'Most fire services say test smoke alarms monthly.');
-  assert.equal(await control(page, 'home-smoke-alarm-test').locator('.freq-rec').textContent(), 'Recommended: every month');
+  assert.equal(await control(page, 'home-smoke-alarm-test').locator('.freq-reset').textContent(), 'Recommended: every month');
   const code = await page.locator('[data-code]').textContent();
   assert.notEqual(code, before);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')));

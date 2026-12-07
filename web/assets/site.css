@@ -489,3 +489,24 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .freq-reset { padding: 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-2); text-decoration: underline; cursor: pointer; }
 .dark .freq-every { color: #FFFFFF; }
 .dark .freq-reset { color: var(--on-dark); }
+
+/* How often sits on the job's own line, between its name and the i (Tim, 7 Dec 2026: ticking
+   must not make the row taller). On a narrow screen it wraps under the name. */
+.job, .pick { flex-wrap: wrap; row-gap: 4px; }
+.job label, .pick label { flex: 1 1 13em; }
+.job .freq-slot, .pick .freq-slot { flex: 0 1 auto; padding: 0; }
+.job .freq, .pick .freq { width: auto; max-width: none; }
+.freq .freq-line { flex-wrap: wrap; gap: 6px 10px; }
+.freq-num, .freq-unit { min-height: 36px; }
+.freq-rec, .freq-reset { font-size: 12px; white-space: nowrap; }
+/* Too narrow for one line: the i stays beside the name and the control takes one line under it. */
+@media (max-width: 700px) {
+  .job .pick-why, .pick .pick-why { order: 1; }
+  .job .freq-slot, .pick .freq-slot { order: 2; flex-basis: 100%; }
+  .job .freq-slot:not(:empty) { padding: 0 0 8px 34px; }
+  .pick .freq-slot:not(:empty) { padding: 0 0 4px 36px; }
+  .job label, .pick label { flex-basis: 0; }
+  .job .freq .freq-line, .pick .freq .freq-line { gap: 6px 8px; }
+  .job .freq-num, .pick .freq-num { width: 48px; }
+  .job .freq-pick, .pick .freq-pick { gap: 6px; }
+}

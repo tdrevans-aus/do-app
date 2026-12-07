@@ -63,10 +63,12 @@ export function frequencyControl(item, frequencies) {
   }
   const id = 'freq-' + item.id + '-' + ++uid;
   const rec = item.interval;
-  box.innerHTML = '<div class="freq-line"><span class="freq-label" aria-hidden="true">How often</span>'
-    + '<span class="freq-pick"><span class="freq-every">Every</span><input type="number" class="freq-num" inputmode="numeric" min="1" max="' + MAX_EVERY + '" step="1">'
-    + '<select class="freq-unit"></select></span></div>'
-    + '<p class="freq-recline"><span class="freq-rec"></span><button type="button" class="freq-reset" hidden>Use recommended</button></p>'
+  // One line beside the job's name (Tim, 7 Dec 2026: a tick must not make the row taller):
+  // Every [n] [unit], then "Recommended", or a "Recommended: every year" button that goes back to it.
+  box.innerHTML = '<div class="freq-line"><span class="freq-pick"><span class="freq-every">Every</span>'
+    + '<input type="number" class="freq-num" inputmode="numeric" min="1" max="' + MAX_EVERY + '" step="1">'
+    + '<select class="freq-unit"></select></span>'
+    + '<span class="freq-rec is-rec">Recommended</span><button type="button" class="freq-reset" hidden></button></div>'
     + '<p class="recommend" hidden></p>';
   const num = box.querySelector('.freq-num');
   const unit = box.querySelector('.freq-unit');
@@ -76,14 +78,9 @@ export function frequencyControl(item, frequencies) {
   num.id = id;
   num.setAttribute('aria-label', 'How often for ' + item.title + ': every how many');
   unit.setAttribute('aria-label', 'How often for ' + item.title + ': days, weeks, months or years');
+  reset.textContent = 'Recommended: ' + intervalPhrase(rec);
   // The name starts with the visible words (WCAG 2.5.3).
-  reset.setAttribute('aria-label', 'Use recommended, ' + intervalPhrase(rec) + ', for ' + item.title);
-  if (item.needsDate) {
-    const date = document.createElement('p');
-    date.className = 'freq-hint';
-    date.textContent = 'Do asks for the next due date when you add it.';
-    box.append(date);
-  }
+  reset.setAttribute('aria-label', reset.textContent + '. Use it for ' + item.title);
   // "day" or "days", to match the number.
   const fillUnits = (n) => {
     const keep = unit.value;
@@ -98,8 +95,7 @@ export function frequencyControl(item, frequencies) {
     unit.value = interval.unit;
     box.dataset.label = capitalise(intervalPhrase(interval)); // "Every 3 months", for tests and tools
     const isRec = sameInterval(interval, rec);
-    recEl.textContent = isRec ? 'Recommended' : 'Recommended: ' + intervalPhrase(rec);
-    recEl.classList.toggle('is-rec', isRec);
+    recEl.hidden = !isRec;
     reset.hidden = isRec;
     const less = DAYS[interval.unit] * interval.every > DAYS[rec.unit] * rec.every;
     const noteText = less && item.recommendNote ? item.recommendNote : '';

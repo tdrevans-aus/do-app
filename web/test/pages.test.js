@@ -83,10 +83,9 @@ test('every topic is on its area page, and every area page lists only real topic
   for (const area of model.areas) {
     const html = byPath.get(area.path).html;
     for (const m of html.matchAll(/<a class="pick-why" href="([^"#]+)/g)) assert.ok(byPath.has(m[1]), m[1]);
-    // Each topic has a tickbox for every job it lists for this area, and Select all covers them.
+    // Each topic has a tickbox for every job it lists for this area.
     for (const { topic, items } of area.topics) {
       for (const i of items) assert.ok(html.includes(`id="cb-${area.id}-${i.id}" data-item="${i.id}"`), topic.id + ' ' + i.id);
-      if (items.length > 1) assert.ok(html.includes(`data-select-all="${items.map((i) => i.id).join(' ')}"`), topic.id);
     }
   }
 });
@@ -166,7 +165,7 @@ test('single-job and multi-job layouts', () => {
   assert.ok(single.includes('Why it matters'));
   assert.ok(single.includes('Doing it safely'));
   assert.ok(single.includes('call a licensed electrician'));
-  assert.ok(single.includes('<ul class="jobs jobs-aside"><li class="job-row" data-row><div class="job"><input type="checkbox" id="cb-aside-home-safety-switch-test" data-item="home-safety-switch-test"><label for="cb-aside-home-safety-switch-test"><span class="job-title">Add to my list</span><span class="sr-only">: Test GFCI and safety switches</span></label></div><div class="freq-slot" data-freq-slot></div></li></ul>'));
+  assert.ok(single.includes('<ul class="jobs jobs-aside"><li class="job-row" data-row><div class="job"><input type="checkbox" id="cb-aside-home-safety-switch-test" data-item="home-safety-switch-test"><label for="cb-aside-home-safety-switch-test"><span class="job-title">Add to my list</span><span class="sr-only">: Test GFCI and safety switches</span></label><div class="freq-slot" data-freq-slot></div></div></li></ul>'));
   // A job in a bigger topic has its own page too, with the same layout (Tim, 5 Dec 2026).
   assert.equal(byPath.has(GUIDE_PATH + 'smoke-alarms/'), false, 'no roll-up page');
   const job = byPath.get(GUIDE_PATH + 'test-the-smoke-alarms/').html;
@@ -277,11 +276,11 @@ test('Spec 11b AT-6: area and topic pages pick with tickboxes; no Add all, Add t
     assert.equal(/data-add=|class="add[ "]/.test(main), false, p.path + ' still has an add button');
     assert.equal(/<button[^>]*>(?:<[^>]+>)*(?:Add all|Add the rest|Add to my list)/.test(main), false, p.path);
   }
-  // Select all / Clear and a one-row topic header only on topics with more than one job (one row per topic).
+  // No Select all (Tim, 7 Dec 2026); a one-row topic header only on topics with more than one job.
   for (const area of model.areas) {
     const main = mainOf(byPath.get(area.path).html);
     const multi = area.topics.filter(({ items }) => items.length > 1).length;
-    assert.equal((main.match(/data-select-all=/g) || []).length, multi, area.id);
+    assert.equal((main.match(/data-select-all/g) || []).length, 0, area.id);
     assert.equal((main.match(/data-topic-toggle/g) || []).length, multi, area.id);
     assert.equal((main.match(/data-topic-count=/g) || []).length, multi, area.id);
   }

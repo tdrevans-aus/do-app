@@ -46,7 +46,7 @@ function renderCounts() {
   $$('[data-list-phrase]').forEach((e) => { e.textContent = n + (n === 1 ? ' job' : ' jobs') + ' on your list'; });
 }
 
-/* ---------- Tickbox rows, Select all and the slider (Spec 11b) ---------- */
+/* ---------- Tickbox rows and the how-often control (Spec 11b) ---------- */
 
 // Every job is a tickbox row: ticking puts it on the browser list at once (section A). My list
 // builds its own rows and handles their ticks itself.
@@ -57,12 +57,6 @@ function renderTicks() {
     const ids = e.dataset.topicCount.split(' ').filter(Boolean);
     e.innerHTML = ids.filter((id) => items.has(id)).length + ' of ' + ids.length + '<span class="sr-only"> ticked</span>';
   });
-  $$('[data-select-all]').forEach((b) => {
-    const ids = b.dataset.selectAll.split(' ').filter(Boolean);
-    const all = ids.every((id) => items.has(id));
-    b.querySelector('[data-text]').textContent = all ? 'Clear' : 'Select all';
-    b.querySelector('[data-sr]').textContent = (all ? ' selection in ' : ' in ') + b.dataset.topicName;
-  });
 }
 
 function bindTicks() {
@@ -72,19 +66,6 @@ function bindTicks() {
     if (c.checked) addItems([c.dataset.item]);
     else removeItems([c.dataset.item]);
   });
-  $$('[data-select-all]').forEach((b) => b.addEventListener('click', () => {
-    const ids = b.dataset.selectAll.split(' ').filter(Boolean);
-    const items = getList().items;
-    if (ids.every((id) => items.includes(id))) {
-      removeItems(ids);
-      return;
-    }
-    addItems(ids);
-    // Select all on a rolled-up topic opens it, so the sliders it shows are in sight.
-    const list = b.getAttribute('aria-controls') && document.getElementById(b.getAttribute('aria-controls'));
-    const more = list && document.querySelector(`button[data-more][aria-controls="${list.id}"], button[data-topic-toggle][aria-controls="${list.id}"]`);
-    if (more && more.getAttribute('aria-expanded') !== 'true') more.click();
-  }));
   renderTicks();
 }
 
@@ -188,8 +169,8 @@ async function bindGuide() {
       return el('li', { class: 'job-row', 'data-row': '' },
         el('div', { class: 'job' }, box,
           el('label', { for: id }, el('span', { class: 'job-title', text: i.title })),
-          infoLink(i)),
-        el('div', { class: 'freq-slot', 'data-freq-slot': '' }));
+          el('div', { class: 'freq-slot', 'data-freq-slot': '' }),
+          infoLink(i)));
     }));
     if (!sliderData) sliderData = { byId: new Map(catalogue.items.map((x) => [x.id, x])), frequencies: catalogue.frequencies || [] };
     renderSliders();
