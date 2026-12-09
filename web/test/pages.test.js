@@ -308,3 +308,11 @@ test('one page per job: each bigger topic\'s old address redirects (vercel.json)
   const paths = model.items.map((i) => i.path);
   assert.equal(new Set(paths).size, paths.length, 'one address per job');
 });
+
+// Tim, 9 Dec 2026: the guide page says in plain words what Stuff You Should Do is.
+test('guide page: says it is a list of jobs to add to Do, the reminder app', () => {
+  const html = unbrandDo(pages.find((p) => p.path === GUIDE_PATH).html);
+  assert.ok(html.includes('<h1 class="display h-guide">Jobs worth a reminder, ready to add to Do</h1>'));
+  assert.ok(html.includes('Stuff You Should Do is a list of jobs people tend to forget'));
+  assert.ok(html.includes('send them to Do, the reminder app, in one go'));
+});

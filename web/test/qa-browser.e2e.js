@@ -245,7 +245,7 @@ test('QA: the list flow works from the keyboard alone, with a visible focus ring
   const focused = () => page.evaluate(() => {
     const e = document.activeElement;
     const s = getComputedStyle(e);
-    return { tag: e.tagName, text: (e.textContent || '').trim(), area: e.dataset.area || '', id: e.id, outline: s.outlineStyle + ' ' + s.outlineWidth };
+    return { tag: e.tagName, text: (e.textContent || '').trim(), area: e.dataset.area || '', go: e.dataset.go || '', id: e.id, outline: s.outlineStyle + ' ' + s.outlineWidth };
   });
   const tabTo = async (pred, max = 40) => {
     for (let i = 0; i < max; i++) {
@@ -259,7 +259,7 @@ test('QA: the list flow works from the keyboard alone, with a visible focus ring
   assert.notEqual(f.outline.split(' ')[0], 'none', 'focus ring on area button');
   await page.keyboard.press('Space');
   assert.equal(await page.locator('[data-area="home"]').getAttribute('aria-pressed'), 'true');
-  await tabTo((x) => x.text === 'Show my suggestions');
+  await tabTo((x) => x.text === 'Next');
   await page.keyboard.press('Enter');
   f = await focused();
   assert.equal(f.id, 'picks-h', 'focus moves to the step heading');
@@ -269,7 +269,7 @@ test('QA: the list flow works from the keyboard alone, with a visible focus ring
   await page.keyboard.press('Space');
   assert.equal(await page.locator('#' + f.id).isChecked(), !before);
   // Catalogue v3 (150 items) lists about 53 Home picks, so the button is more than 40 Tabs away.
-  await tabTo((x) => /^See my list/.test(x.text), 200);
+  await tabTo((x) => x.text === 'Next' && x.go === 'send', 200);
   await page.keyboard.press('Enter');
   assert.equal((await focused()).id, 'send-h');
   assert.match(await page.locator('[data-code]').textContent(), /^DO-/);

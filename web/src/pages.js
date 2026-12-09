@@ -69,7 +69,6 @@ function footer(kind) {
 </footer>`;
   }
   return html`<footer class="wrap site-footer ruled">
-<span>General guidance only. Advice varies by place, so check your local advice and ask a professional where it matters.</span>
 <a href="/suggest/">Suggest something</a>
 <a href="/privacy/">Privacy</a>
 <a href="/terms/">Terms</a>
@@ -340,8 +339,8 @@ export function guidePage(model) {
   const body = html`<main id="main" class="wrap page">
 <div class="intro">
 <p class="eyebrow eyebrow-amber">${sysdName()}</p>
-<h1 class="display h-guide">The things people forget, and how often to do them</h1>
-<p class="lede">Jobs for your home, car, health, money, kids, pets and digital life, with more added as we check them. Each one comes with a sensible default for how often, and you choose what suits you. Pick what applies and Do will remind you.</p>
+<h1 class="display h-guide">Jobs worth a reminder, ready to add to Do</h1>
+<p class="lede">Stuff You Should Do is a list of jobs people tend to forget, like testing the smoke alarms or booking the dentist. Tick the ones you want and send them to Do, the reminder app, in one go. Each job comes with how often to do it, and you can change that.</p>
 </div>
 <form class="search-row" role="search" action="${GUIDE_PATH}" method="get" data-search-form>
 <div class="search">
@@ -556,7 +555,7 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 </div>
 <p class="notice" data-areas-error hidden role="alert">Pick at least one thing you look after.</p>
 <div class="row">
-<button type="button" class="btn btn-dark btn-lg" data-go="picks">Show my suggestions</button>
+<button type="button" class="btn btn-dark btn-lg" data-go="picks">Next</button>
 </div>
 </section>
 <section class="stack gap-16" data-step="picks" aria-labelledby="picks-h" hidden>
@@ -565,7 +564,7 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 <ul class="picks" data-picks></ul>
 <div class="row">
 <button type="button" class="btn btn-outline btn-lg" data-go="areas">Back</button>
-<button type="button" class="btn btn-dark btn-lg" data-go="send"><span>See my list (<span data-list-count>0</span>)</span></button>
+<button type="button" class="btn btn-dark btn-lg" data-go="send">Next</button>
 </div>
 </section>
 <section class="stack gap-20" data-step="send" aria-labelledby="send-h" hidden>
@@ -574,6 +573,10 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 <p class="body-copy" data-choose-hint hidden>Each job starts at a sensible default. Change how often to suit you.</p>
 <ul class="chosen chosen-choices" data-chosen></ul>
 <p class="notice notice-error" data-too-long hidden role="alert"></p>
+<div class="row">
+<button type="button" class="btn btn-outline" data-go="picks">Back</button>
+<button type="button" class="btn btn-outline" data-clear>Clear my list</button>
+</div>
 <div class="send dark" data-send-box>
 <h2>Send it to Do</h2>
 <p>Install Do, then open your list in it...</p>
@@ -595,10 +598,6 @@ ${storeBadges({ attrs: ' data-play-link' })}
 </div>
 <p class="tiny">Or send this link: <a class="link-on-dark" href="#" data-web-link></a></p>
 <p class="tiny" data-copied role="status"></p>
-</div>
-<div class="row">
-<button type="button" class="btn btn-outline" data-go="picks">Change my list</button>
-<button type="button" class="btn btn-outline" data-clear>Clear my list</button>
 </div>
 </section>
 </main>`;
