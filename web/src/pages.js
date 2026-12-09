@@ -265,7 +265,6 @@ export function homePage(model) {
 <div id="get" class="hero-actions">
 ${storeBadges()}
 </div>
-<p class="small">Free to download.</p>
 </div>
 ${heroMedia()}
 </section>
