@@ -596,7 +596,7 @@ ${storeBadges({ attrs: ' data-play-link' })}
 <button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 <button type="button" class="btn btn-on-dark" data-share>${SHARE_ICON}<span>Share</span></button>
 </div>
-<p class="tiny">Or send this link: <a class="link-on-dark" href="#" data-web-link></a></p>
+<p class="tiny">Link to your list: <a class="link-on-dark" href="#" data-web-link></a></p>
 <p class="tiny" data-copied role="status"></p>
 </div>
 </section>
