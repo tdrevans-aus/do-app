@@ -26,9 +26,9 @@ const PAGES = [
   { name: 'guide', path: '/stuff-you-should-do/' },
   { name: 'guide-search', path: '/stuff-you-should-do/?q=gutters' },
   { name: 'area-home', path: '/stuff-you-should-do/home/', act: async (p) => { await p.click('button[aria-controls="jobs-smoke-alarms"]'); } },
-  { name: 'topic-single-safety-switches', path: '/stuff-you-should-do/safety-switches/' },
-  { name: 'topic-multi-smoke-alarms', path: '/stuff-you-should-do/smoke-alarms/' },
-  { name: 'topic-health-dentist', path: '/stuff-you-should-do/dentist/' },
+  { name: 'job-safety-switches', path: '/stuff-you-should-do/safety-switches/' },
+  { name: 'job-smoke-alarm-test', path: '/stuff-you-should-do/test-the-smoke-alarms/' },
+  { name: 'job-health-dentist', path: '/stuff-you-should-do/dentist/' },
   { name: 'my-list-areas', path: '/my-list/#areas' },
   { name: 'my-list-picks', path: '/my-list/#areas', act: async (p) => {
     await p.click('[data-area="home"]');
@@ -37,8 +37,8 @@ const PAGES = [
   } },
   { name: 'my-list-send', path: '/my-list/#send', list: ['home-smoke-alarm-test', 'home-safety-switch-test', 'car-tyre-pressure', 'health-dentist'], areas: ['home', 'car', 'health'] },
   // Spec 17: a less-often choice on a safety job shows the gentle note.
-  { name: 'my-list-send-choice', path: '/my-list/#send', list: ['home-smoke-alarm-test', 'home-safety-switch-test', 'car-tyre-pressure', 'health-dentist'], areas: ['home', 'car', 'health'], choices: { 'home-smoke-alarm-test': '3months' } },
-  { name: 'my-list-too-long', path: '/my-list/#send', tooLong: true },
+  { name: 'my-list-list-choice', path: '/my-list/#list', list: ['home-smoke-alarm-test', 'home-safety-switch-test', 'car-tyre-pressure', 'health-dentist'], areas: ['home', 'car', 'health'], choices: { 'home-smoke-alarm-test': '3months' } },
+  { name: 'my-list-too-long', path: '/my-list/#list', tooLong: true },
   { name: 'list-landing', path: '/l/082G21BD' },
   { name: 'list-landing-choice', path: '/l/082G21800JWG' },
   { name: 'list-landing-bad', path: '/l/082G21BZ' },

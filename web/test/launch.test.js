@@ -83,7 +83,7 @@ test('launch: "Last checked" shows only for topics with a sourcesChecked date, i
   for (const t of catalogue.topics) delete t.sourcesChecked;
   catalogue.topics.find((t) => t.id === 'smoke-alarms').sourcesChecked = '2026-12-03';
   const site = renderSite(buildModel(catalogue, ordinals, frequencies)).map((p) => ({ ...p, html: unbrandDo(p.html) }));
-  const page = (id) => site.find((p) => p.path === GUIDE_PATH + id + '/').html;
+  const page = (id) => site.find((p) => p.kind === 'job' && p.topic.id === id).html;
   assert.ok(page('smoke-alarms').includes('<span data-sources-checked>Last checked <time datetime="2026-12-03">December 3, 2026</time>.</span>'));
   assert.equal(/Last checked/.test(page('dentist')), false, 'hidden without a date');
   assert.match(page('dentist'), /Spot something wrong\? Tell us\./);
@@ -115,7 +115,7 @@ test('launch: the suggest page works with no server: a mailto link with the addr
 
 test('launch: the suggestion email text and mailto link', () => {
   const text = suggestionText({ kind: 'fix', what: ' Flush the water heater ', often: 'every year', source: 'https://example.org/a?b=1&c=2', name: 'Sam', topic: 'water-heater' });
-  assert.equal(text, 'A correction (topic: water-heater)\nWhat people should remember to do: Flush the water heater\nHow often: every year\nWhere I heard it: https://example.org/a?b=1&c=2\nFirst name for a thank-you: Sam');
+  assert.equal(text, 'A correction (topic: water-heater)\nJob to fix: Flush the water heater\nWhat it should say: every year\nWhere I heard it: https://example.org/a?b=1&c=2\nFirst name for a thank-you: Sam');
   assert.equal(suggestionText({ what: 'x' }), 'Something new\nWhat people should remember to do: x');
   const href = suggestionMailto('a@example.com', text);
   assert.ok(href.startsWith('mailto:a@example.com?subject=Suggestion%20for%20Stuff%20You%20Should%20Do&body='));
@@ -132,7 +132,8 @@ test('launch: the home page has no search box, so no button can look attached to
   // Its buttons sit in their own row under the intro, not beside a field.
   // The hero's buttons are the store badges. No jump link under them: the journey's first step is
   // right below (Tim, 5 Dec 2026).
-  assert.match(h, /<div id="get" class="hero-actions">\s*<div class="store-badges">[\s\S]*?<\/div>\s*<\/div>\s*<p class="small">Free to download\.<\/p>/);
+  assert.match(h, /<div id="get" class="hero-actions">\s*<div class="store-badges">[\s\S]*?<\/div>\s*<\/div>/);
+  assert.equal(/<p class="small">Free to download\.<\/p>/.test(h), false, 'no "Free to download." under the badges (Tim, 9 Dec 2026)');
 });
 
 /* ---------- Share image and tags ---------- */
@@ -187,7 +188,7 @@ test('launch: pages load the stylesheet and scripts from the fingerprinted folde
     assert.ok(existsSync(path.join(dir, 'og.png')));
     // Sitemap and robots follow the renamed topics.
     const sitemap = readFileSync(path.join(dir, 'sitemap.xml'), 'utf8');
-    for (const id of ['tires', 'air-conditioning', 'water-heater', 'renters-insurance']) assert.ok(sitemap.includes(`<loc>${SITE.origin}${GUIDE_PATH}${id}/</loc>`), id);
+    for (const id of ['tires', 'air-conditioning', 'water-heater', 'renters-insurance']) assert.ok(sitemap.includes(`<loc>${SITE.origin}${model.topicMap.get(id).lead.path}</loc>`), id);
     for (const id of ['tyres', 'air-con', 'hot-water', 'contents-insurance']) assert.equal(sitemap.includes(`${GUIDE_PATH}${id}/<`), false, id);
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     assert.equal(new Set(locs).size, locs.length, 'no duplicates');
@@ -262,7 +263,7 @@ test('launch: the official store badges: Play links to the listing; iPhone goes 
       assert.equal(/tabindex|aria-disabled|opacity|filter|grayscale/.test(block), false, p.path);
     }
   }
-  assert.equal(count, 5, 'home (twice), My list, the list landing page and the iPhone page');
+  assert.equal(count, 4, 'home, My list, the list landing page and the iPhone page');
 });
 
 test('launch: with iphoneLive on, Apple\'s unmodified badge links to the App Store page', async () => {
@@ -302,8 +303,9 @@ test('launch: no built page (text, meta, share tags) or visitor-facing script me
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\.</);
-  assert.match(SITE.ogImageAlt + ' ' + readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8'), /always free/);
+  // The pricing section and the share image's "always free" tag are gone (Tim, 9 Dec 2026).
+  assert.equal(/data-pricing-line/.test(byPath.get('/').html), false);
+  assert.equal(/always free/.test(SITE.ogImageAlt + ' ' + readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8')), false);
   assert.equal(LIMIT.test(readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8')), false, 'share image text');
   assert.match('Your own reminders: 5 free, or go Unlimited.', LIMIT);
 });

@@ -4,14 +4,16 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, readdirSync, statSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { loadModel, buildModel, loadJson, CATALOGUE_PATH, ORDINALS_PATH, GUIDE_PATH } from '../src/catalogue.js';
-import { renderSite, build, clientCatalogue } from '../src/build.js';
+import { renderSite, build, clientCatalogue, topicRedirects } from '../src/build.js';
 import { checkLinks } from '../scripts/check-links.js';
 import { howText, questionFor, splitWhy } from '../src/lib/text.js';
+import { unbrandDo } from '../src/brand.js';
 
 const model = loadModel();
 const pages = renderSite(model);
 const byPath = new Map(pages.map((p) => [p.path, p]));
-const topicPages = pages.filter((p) => p.kind && p.kind.startsWith('topic'));
+// One page per job (Tim, 5 Dec 2026); each carries its job (p.item) and topic (p.topic).
+const topicPages = pages.filter((p) => p.kind === 'job');
 
 // The banned list from docs/catalogue/convert_sysd.py (Spec 15 AT-2 and its QA additions).
 // Spec 17: "super" is allowed in "(401(k), pension or super)", as in the converter.
@@ -48,21 +50,24 @@ function sharedText(html) {
 
 const mainOf = (html) => html.slice(html.indexOf('<main'), html.indexOf('</main>'));
 /** The topic page whose own add buttons include the item. */
-const pageOf = (id) => topicPages.filter((p) => new RegExp('data-add="' + id + '" data-style="(job|single)"').test(p.html));
+// The topic page with the job's own tickbox and slider (Spec 11b), in its aside or on its job card.
+const pageOf = (id) => topicPages.filter((p) => new RegExp('<li class="job-row" data-row><div class="job"><input type="checkbox" id="cb-(aside|card)-' + id + '" data-item="' + id + '"').test(p.html));
 
 test('the catalogue builds into the expected page set', () => {
   assert.equal(byPath.size, pages.length);
-  assert.equal(topicPages.length, model.topics.length);
+  assert.equal(topicPages.length, model.items.length);
   assert.equal(pages.filter((p) => p.kind === 'area').length, 8);
   for (const p of ['/', GUIDE_PATH, '/my-list/', '/l/', '/suggest/', '/privacy/', '/terms/']) assert.ok(byPath.has(p), p);
 });
 
-test('every catalogue item appears on exactly one topic page', () => {
+test('every catalogue item has exactly one page of its own', () => {
   for (const item of model.items) {
     const on = pageOf(item.id);
     assert.equal(on.length, 1, item.id);
+    assert.equal(on[0].path, item.path, item.id);
     const html = on[0].html;
-    assert.ok(html.includes(`data-add="${item.id}"`), item.id + ' has its own add button');
+    // Spec 11b: a tickbox (no Add button) with a slot for its slider.
+    assert.ok(html.includes(`data-item="${item.id}"`), item.id + ' has its own tickbox');
     assert.ok(decode(html).includes(item.title), item.id + ' title shown');
     assert.ok(html.includes(`id="${item.id}"`), item.id + ' has an anchor');
   }
@@ -72,14 +77,15 @@ test('every topic is on its area page, and every area page lists only real topic
   for (const topic of model.topics) {
     const area = model.areas.find((a) => a.id === topic.category);
     const html = byPath.get(area.path).html;
-    assert.ok(html.includes(`href="${topic.path}"`), topic.id + ' on ' + area.path);
+    // Each job's i (about) link goes to its own page.
+    for (const i of topic.items.filter((x) => x.areas.includes(area.id))) assert.ok(html.includes(`href="${i.path}"`), i.id + ' on ' + area.path);
   }
   for (const area of model.areas) {
     const html = byPath.get(area.path).html;
-    for (const m of html.matchAll(/<h2><a href="([^"]+)">/g)) assert.ok(byPath.has(m[1]), m[1]);
-    // Each line's add button covers exactly the jobs it lists for this area.
+    for (const m of html.matchAll(/<a class="pick-why" href="([^"#]+)/g)) assert.ok(byPath.has(m[1]), m[1]);
+    // Each topic has a tickbox for every job it lists for this area.
     for (const { topic, items } of area.topics) {
-      assert.ok(html.includes(`data-add="${items.map((i) => i.id).join(' ')}"`), topic.id);
+      for (const i of items) assert.ok(html.includes(`id="cb-${area.id}-${i.id}" data-item="${i.id}"`), topic.id + ' ' + i.id);
     }
   }
 });
@@ -127,7 +133,7 @@ test('no em dashes in any page or script', () => {
 
 test('SEO: one h1, question titles, descriptions, canonical URLs, Open Graph, JSON-LD', () => {
   for (const p of pages) {
-    assert.equal((p.html.match(/<h1[\s>]/g) || []).length, ({ '/my-list/': 3, '/l/': 2, '/suggest/': 2 })[p.path] || 1, p.path + ' h1 count (one per step or state; only one shows at a time)');
+    assert.equal((p.html.match(/<h1[\s>]/g) || []).length, ({ '/my-list/': 4, '/l/': 2, '/suggest/': 2 })[p.path] || 1, p.path + ' h1 count (one per step or state; only one shows at a time)');
     assert.match(p.html, /<html lang="en-US">/);
     assert.ok(p.html.includes('<meta property="og:locale" content="en_US">'), p.path);
     const title = p.html.match(/<title>([^<]+)<\/title>/)[1];
@@ -141,12 +147,12 @@ test('SEO: one h1, question titles, descriptions, canonical URLs, Open Graph, JS
   }
   for (const p of topicPages) {
     const title = decode(p.html.match(/<title>([^<]+)<\/title>/)[1]);
-    if (p.topic.items.length > 1) assert.equal(title, p.topic.name + ': what to do and how often', p.path);
-    else assert.match(title, /^How often should you .+\?$/, p.path);
+    // One page per job: its title is the job's question.
+    assert.match(title, /^(How often|When) should you .+\?$/, p.path);
     const crumbs = p.html.match(/<nav class="crumbs"[\s\S]*?<\/nav>/)[0];
     assert.ok(crumbs.includes(`href="${p.topic.area.path}"`), p.path + ' breadcrumb');
     const faq = [...p.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((d) => d['@type'] === 'FAQPage');
-    assert.equal(faq.mainEntity.length, p.topic.items.length);
+    assert.equal(faq.mainEntity.length, 1);
   }
   assert.ok(byPath.get('/l/').html.includes('<meta name="robots" content="noindex">'));
 });
@@ -159,12 +165,16 @@ test('single-job and multi-job layouts', () => {
   assert.ok(single.includes('Why it matters'));
   assert.ok(single.includes('Doing it safely'));
   assert.ok(single.includes('call a licensed electrician'));
-  assert.ok(single.includes('data-style="single"'));
-  const multi = byPath.get(GUIDE_PATH + 'smoke-alarms/').html;
-  assert.ok(multi.includes('Smoke alarms: what to do and how often</h1>'));
-  assert.ok(multi.includes('<li>Test the smoke alarms every month</li>'));
-  assert.ok(multi.includes('data-add="home-smoke-alarm-test home-smoke-alarm-clean home-smoke-alarm-expiry" data-style="all"'));
-  assert.ok(multi.includes('Add all 3 to my list'));
+  assert.ok(single.includes('<ul class="jobs jobs-aside"><li class="job-row" data-row><div class="job"><input type="checkbox" id="cb-aside-home-safety-switch-test" data-item="home-safety-switch-test"><label for="cb-aside-home-safety-switch-test"><span class="job-title">Add to my list</span><span class="sr-only">: Test GFCI and safety switches</span></label><div class="freq-slot" data-freq-slot></div></div></li></ul>'));
+  // A job in a bigger topic has its own page too, with the same layout (Tim, 5 Dec 2026).
+  assert.equal(byPath.has(GUIDE_PATH + 'smoke-alarms/'), false, 'no roll-up page');
+  const job = byPath.get(GUIDE_PATH + 'test-the-smoke-alarms/').html;
+  assert.ok(job.includes('<p class="answer-big" data-how="home-smoke-alarm-test">Every month</p>'));
+  assert.ok(job.includes('id="cb-aside-home-smoke-alarm-test" data-item="home-smoke-alarm-test"'));
+  assert.equal(/data-select-all|data-choices|In Do you can choose/.test(unbrandDo(job)), false);
+  // Its related jobs start with the rest of its topic.
+  assert.ok(job.indexOf('href="/stuff-you-should-do/clean-the-smoke-alarms/"') > 0);
+  assert.equal(/Add all \d|Add the rest/.test(job), false);
 });
 
 test('sitemap and robots', () => {
@@ -172,7 +182,7 @@ test('sitemap and robots', () => {
   try {
     build(dir);
     const sitemap = readFileSync(path.join(dir, 'sitemap.xml'), 'utf8');
-    for (const t of model.topics) assert.ok(sitemap.includes(`<loc>https://do.evansappstudio.co.uk${t.path}</loc>`));
+    for (const i of model.items) assert.ok(sitemap.includes(`<loc>https://do.evansappstudio.co.uk${i.path}</loc>`), i.id);
     assert.equal(sitemap.includes('/l/'), false);
     assert.equal(readFileSync(path.join(dir, 'robots.txt'), 'utf8').includes('Disallow: /l/'), false, '/l/ crawlable so its noindex is seen');
     assert.match(readFileSync(path.join(dir, 'robots.txt'), 'utf8'), /Sitemap: https:\/\/do\.evansappstudio\.co\.uk\/sitemap\.xml/);
@@ -182,7 +192,7 @@ test('sitemap and robots', () => {
     assert.ok(result.checked > 500);
     // And the checker does catch one.
     const guide = path.join(dir, 'stuff-you-should-do/index.html');
-    writeFileSync(guide, readFileSync(guide, 'utf8').replace('</main>', '<a href="/stuff-you-should-do/nope/">x</a><a href="/stuff-you-should-do/smoke-alarms/#nope">y</a></main>'));
+    writeFileSync(guide, readFileSync(guide, 'utf8').replace('</main>', '<a href="/stuff-you-should-do/nope/">x</a><a href="/stuff-you-should-do/test-the-smoke-alarms/#nope">y</a></main>'));
     assert.equal(checkLinks(dir).broken.length, 2);
     writeFileSync(guide, readFileSync(guide, 'utf8').replace('</main>', '<a href="">e</a><a href="/stuff-you-should-do/undefined/">u</a></main>'));
     assert.equal(checkLinks(dir).broken.length, 4, 'empty and undefined links are broken');
@@ -257,4 +267,52 @@ test('no trackers, ads or third-party requests in the built pages', () => {
     assert.equal(/googletagmanager|google-analytics|gtag\(|fbq\(|plausible|doubleclick|adsbygoogle/.test(p.html), false, p.path);
     for (const m of p.html.matchAll(/<(?:script|link)[^>]+(?:src|href)="(https?:[^"]+)"/g)) if (!m[1].startsWith('https://do.evansappstudio.co.uk/')) assert.fail(p.path + ' loads ' + m[1]);
   }
+});
+
+
+test('Spec 11b AT-6: area and topic pages pick with tickboxes; no Add all, Add the rest or Add to my list buttons', () => {
+  for (const p of pages.filter((x) => x.path.startsWith(GUIDE_PATH) && x.path !== GUIDE_PATH)) {
+    const main = mainOf(p.html);
+    assert.equal(/data-add=|class="add[ "]/.test(main), false, p.path + ' still has an add button');
+    assert.equal(/<button[^>]*>(?:<[^>]+>)*(?:Add all|Add the rest|Add to my list)/.test(main), false, p.path);
+  }
+  // No Select all (Tim, 7 Dec 2026); a one-row topic header only on topics with more than one job.
+  for (const area of model.areas) {
+    const main = mainOf(byPath.get(area.path).html);
+    const multi = area.topics.filter(({ items }) => items.length > 1).length;
+    assert.equal((main.match(/data-select-all/g) || []).length, 0, area.id);
+    assert.equal((main.match(/data-topic-toggle/g) || []).length, multi, area.id);
+    assert.equal((main.match(/data-topic-count=/g) || []).length, multi, area.id);
+  }
+});
+
+test('Spec 11b AT-7: no frequency in area page leads or picker row titles', () => {
+  const freq = /\bevery (\d+ )?(day|week|month|year)s?\b/i;
+  for (const area of model.areas) {
+    const main = mainOf(byPath.get(area.path).html);
+    for (const m of main.matchAll(/<p class="topic-lead">([^<]*)<\/p>/g)) assert.equal(freq.test(m[1]), false, area.id + ': ' + m[1]);
+    for (const m of main.matchAll(/<span class="job-title">([^<]*)<\/span>/g)) assert.equal(freq.test(m[1]), false, area.id + ': ' + m[1]);
+    assert.equal(/class="job-how"/.test(main), false, area.id);
+  }
+  for (const item of model.items) assert.equal(freq.test(item.title), false, item.id);
+});
+
+
+test('one page per job: each bigger topic\'s old address redirects (vercel.json) to its lead job', () => {
+  const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.deepEqual(vercel.redirects, topicRedirects(model), 'run the redirects sync in vercel.json');
+  for (const r of vercel.redirects) {
+    assert.equal(byPath.has(r.source), false, r.source + ' is not also a page');
+    assert.ok(byPath.has(r.destination), r.destination);
+  }
+  const paths = model.items.map((i) => i.path);
+  assert.equal(new Set(paths).size, paths.length, 'one address per job');
+});
+
+// Tim, 9 Dec 2026: the guide page says in plain words what Stuff You Should Do is.
+test('guide page: says it is a list of jobs to add to Do, the reminder app', () => {
+  const html = unbrandDo(pages.find((p) => p.path === GUIDE_PATH).html);
+  assert.ok(html.includes('<h1 class="display h-guide">Jobs worth a reminder, ready to add to Do</h1>'));
+  assert.ok(html.includes('Stuff You Should Do is a list of jobs people tend to forget'));
+  assert.ok(html.includes('send them to Do, the reminder app.</p>'));
 });
