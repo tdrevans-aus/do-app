@@ -150,10 +150,6 @@ a.card:hover .card-title { color: var(--accent); }
 .chip-blue { color: var(--blue); background: var(--blue-bg); }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .section-head > div { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
-.price { background: var(--ink); color: #FFFFFF; }
-.price .section { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 32px; }
-.price-copy { flex: 999 1 420px; display: flex; flex-direction: column; gap: 12px; }
-.price-copy p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--on-dark); }
 
 /* Google Play badge slot: Tim replaces this with Google's official badge artwork. */
 .store-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -431,7 +427,6 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
   .nav-get { margin-left: auto; }
   .hero-text { padding-top: 36px; }
   .hero-text .lede { font-size: 18px; }
-  .price .h-section { font-size: 24px; }
   .strip-item { width: 190px; }
 }
 

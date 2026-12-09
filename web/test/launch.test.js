@@ -263,7 +263,7 @@ test('launch: the official store badges: Play links to the listing; iPhone goes 
       assert.equal(/tabindex|aria-disabled|opacity|filter|grayscale/.test(block), false, p.path);
     }
   }
-  assert.equal(count, 5, 'home (twice), My list, the list landing page and the iPhone page');
+  assert.equal(count, 4, 'home, My list, the list landing page and the iPhone page');
 });
 
 test('launch: with iphoneLive on, Apple\'s unmodified badge links to the App Store page', async () => {
@@ -303,8 +303,9 @@ test('launch: no built page (text, meta, share tags) or visitor-facing script me
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\.</);
-  assert.match(SITE.ogImageAlt + ' ' + readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8'), /always free/);
+  // The pricing section and the share image's "always free" tag are gone (Tim, 9 Dec 2026).
+  assert.equal(/data-pricing-line/.test(byPath.get('/').html), false);
+  assert.equal(/always free/.test(SITE.ogImageAlt + ' ' + readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8')), false);
   assert.equal(LIMIT.test(readFileSync(new URL('../scripts/og-image.js', import.meta.url), 'utf8')), false, 'share image text');
   assert.match('Your own reminders: 5 free, or go Unlimited.', LIMIT);
 });

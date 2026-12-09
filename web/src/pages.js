@@ -208,7 +208,7 @@ export function stripItems(model) {
 /** The three steps from landing to the app, shown under the hero and linked. */
 export const JOURNEY = [
   { n: 1, title: 'See what people forget', body: 'Scroll the jobs most people keep in their head.', href: '#stuff' },
-  { n: 2, title: 'Pick yours', body: 'Say what you look after, like a home, a car or kids. Tick the jobs that are yours.', href: '/my-list/' },
+  { n: 2, title: 'Make your list', body: 'Say what you look after, like a home, a car or kids, then tick the jobs you want reminders for.', href: '/my-list/' },
   { n: 3, title: 'Get Do', body: (SITE.iphoneLive ? 'Install it from Google Play or the App Store' : 'Install it from Google Play') + ', then send your list to it.', href: '#get' },
 ];
 
@@ -277,7 +277,6 @@ ${JOURNEY.map((j) => html`<li><a class="journey-step" href="${j.href}"><span cla
 <div class="wrap">
 <p class="eyebrow eyebrow-amber">${sysdName()}</p>
 <h2 id="stuff-h" class="display h-section maxw-760">The things most people mean to do, and usually keep in their head.</h2>
-<p class="body-copy">Pick the ones that apply to you.</p>
 </div>
 <div class="strip" data-strip tabindex="0" role="region" aria-label="Things people forget. Scroll sideways to see them all.">
 <div class="strip-track" data-strip-track>
@@ -287,7 +286,7 @@ ${strip.map((s) => html`<li class="strip-item area-${s.area}"><span class="strip
 </div>
 </div>
 <div class="wrap row gasp-actions">
-<a class="btn btn-dark btn-lg" href="/my-list/">Pick the ones that are yours</a>
+<a class="btn btn-dark btn-lg" href="/my-list/">Make my list</a>
 <a class="btn btn-outline btn-lg" href="${GUIDE_PATH}">See the whole guide</a>
 </div>
 </section>
@@ -304,15 +303,6 @@ ${strip.map((s) => html`<li class="strip-item area-${s.area}"><span class="strip
 <h2 id="how-h" class="display h-section">How things get into Do</h2>
 <div class="cards">
 ${pillars.map((p) => html`<div class="pillar"><span class="chip ${p.cls}">${p.chip}</span><h3>${p.title}</h3><p>${p.body}</p>${p.link ? html`<p><a href="${p.link.href}">${p.link.text}</a></p>` : ''}</div>`)}
-</div>
-</section>
-<section id="price" class="price dark" aria-labelledby="price-h">
-<div class="wrap section">
-<div class="price-copy">
-<h2 id="price-h" class="display h-section" data-pricing-line>Free to download. Stuff You Should Do is always free.</h2>
-<p data-pricing-note>Do Unlimited is an optional subscription.</p>
-</div>
-${storeBadges()}
 </div>
 </section>
 </main>`;

@@ -32,8 +32,9 @@ test('landing: the headline and lede are the spec\'s preferred ones', () => {
   assert.match(home, /<title>Do\. It won(&#39;|')t let you forget\.<\/title>/);
 });
 
-test('landing: sections run hero, the strip, what Do does, how things get in, price, then the footer', () => {
-  const order = ['id="hero-h"', 'id="stuff"', 'id="does"', 'id="how"', 'id="price"', '<footer'].map((m) => home.indexOf(m));
+test('landing: sections run hero, the strip, what Do does, how things get in, then the footer (no price band: Tim, 9 Dec 2026)', () => {
+  assert.equal(home.includes('id="price"'), false);
+  const order = ['id="hero-h"', 'id="stuff"', 'id="does"', 'id="how"', '<footer'].map((m) => home.indexOf(m));
   for (const i of order) assert.ok(i > 0);
   assert.deepEqual([...order].sort((a, b) => a - b), order);
 });
@@ -61,7 +62,8 @@ test('landing: the strip lists every catalogue job once, with an area tag and no
   // No count: the catalogue grows (Tim, 4 Dec 2026).
   assert.ok(text(main).includes('The things most people mean to do, and usually keep in their head.'));
   assert.equal(/\b150\b|hundred and fifty/i.test(readable(home)), false, 'no job count on the home page');
-  assert.ok(text(main).includes('Pick the ones that apply to you.'));
+  // No "pick the ones that apply to you" or "that are yours" (Tim, 9 Dec 2026).
+  assert.equal(/apply to you|that are yours/i.test(text(main)), false);
 });
 
 test('landing: stripItems mixes areas and has no repeats', () => {
@@ -91,10 +93,10 @@ test('navigation: three numbered steps take you from the landing page to your li
   assert.match(nav, /aria-label="How to get started"/);
   for (const j of JOURNEY) assert.ok(nav.includes(`href="${j.href}"`), j.href);
   assert.match(main, /id="get" class="hero-actions">\s*<div class="store-badges">\s*<a class="play-badge" href="[^"]+">/);
-  assert.ok(main.includes('<a class="btn btn-dark btn-lg" href="/my-list/">Pick the ones that are yours</a>'));
+  assert.ok(main.includes('<a class="btn btn-dark btn-lg" href="/my-list/">Make my list</a>'));
   assert.ok(main.includes('href="/stuff-you-should-do/">See the whole guide</a>'));
-  // The Play badge is on the page at least twice: the hero and the price band.
-  assert.ok((main.match(/class="play-badge"/g) || []).length >= 2);
+  // The Play badge is in the hero (the price band went on 9 Dec 2026).
+  assert.equal((main.match(/class="play-badge"/g) || []).length, 1);
 });
 
 test('navigation: every page has the same short header: the guide, My list, and the Google Play badge', () => {
@@ -128,8 +130,8 @@ test('rules: the home page has no prices, promises nothing about ads, and market
   assert.equal(/\$\s?\d|A\$|AUD|USD|\d+\.\d\d\b/.test(t), false, 'no price');
   // Sponsored links are a planned revenue line (pricing decision, item 10), so no ad promise.
   assert.equal(/no ads|ad-free|ads, ever/i.test(text(main)), false);
-  assert.ok(text(main).includes('Free to download.'));
-  assert.ok(text(main).includes('Do Unlimited is an optional subscription.'));
+  // No pricing section (Tim, 9 Dec 2026): visitors don't know Stuff You Should Do or Do Unlimited yet.
+  assert.equal(/Free to download|always free|Do Unlimited/.test(text(main)), false);
   assert.equal(/widget|Gemini|share (it )?to Do|anything you share|share your list/i.test(t), false);
 });
 
@@ -163,7 +165,7 @@ test('iPhone: until Do is in the App Store, "Do for iPhone" goes to a coming-soo
   assert.equal(/_vercel\/insights/.test(h), false, 'no counter until Tim turns on Vercel Web Analytics');
   assert.equal(byPath.get('/sitemap.xml') ? byPath.get('/sitemap.xml').html.includes('/iphone/') : false, false);
   // Home links to it twice (hero and price band).
-  assert.equal((main.match(/<a class="iphone-soon" href="\/iphone\/">/g) || []).length, 2);
+  assert.equal((main.match(/<a class="iphone-soon" href="\/iphone\/">/g) || []).length, 1);
   // The privacy draft says what happens to that email.
   assert.ok(text(byPath.get('/privacy/').html).includes('we use your address only to tell you once when Do is in the App Store, then delete it'));
 });
@@ -207,7 +209,7 @@ test('video: no video until Tim sets one; then a play button that loads YouTube 
 
 test('wording: step 2 says what actually happens (no "we suggest the rest")', () => {
   assert.equal(/suggests? the rest/i.test(readable(home)), false);
-  assert.ok(text(main).includes('Say what you look after, like a home, a car or kids. Tick the jobs that are yours.'));
+  assert.ok(text(main).includes('Say what you look after, like a home, a car or kids, then tick the jobs you want reminders for.'));
 });
 
 test('wording: on the home page no sentence starts with "Do" meaning the app (it reads as the verb)', () => {

@@ -267,8 +267,8 @@ const PRICING_LINE = 'Free to download. Stuff You Should Do is always free.';
 
 test('Spec 17: the home page pricing line, no A$, and Google Play for the price', () => {
   const home = byPath.get('/').html;
-  assert.ok(home.includes(`<h2 id="price-h" class="display h-section" data-pricing-line>${PRICING_LINE}</h2>`));
-  assert.match(home, /<p data-pricing-note>Do Unlimited is an optional subscription\.<\/p>/);
+  // Tim, 9 Dec 2026: no pricing section; the store shows the price.
+  assert.equal(home.includes(PRICING_LINE) || /data-pricing-(line|note)/.test(home), false);
   for (const p of pages) assert.equal(/A\$|AUD|\$\s?\d/.test(readerText(p.html)), false, p.path + ' shows a price');
   for (const [f, src] of jsFiles) assert.equal(/A\$|\$\d/.test(jsStrings(src)), false, f);
 });
@@ -282,7 +282,7 @@ test('Spec 17 AT 8 (as changed 3 Dec 2026): no page or script mentions a reminde
     const m = text.match(LIMIT);
     assert.equal(m, null, p.path + ': ' + (m && m[0]));
   }
-  assert.equal(pricing, 1, 'the pricing line appears once, on the home page');
+  assert.equal(pricing, 0, 'the pricing line is gone (Tim, 9 Dec 2026)');
   for (const [f, src] of jsFiles) {
     const m = jsStrings(src).match(LIMIT);
     assert.equal(m, null, f + ': ' + (m && m[0]));
