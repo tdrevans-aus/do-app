@@ -5,6 +5,8 @@ import { decodeCode, formatCode, listLinks, normaliseCode, choiceKey, BAD_CODE_M
 import { getList, saveList, loadCatalogue } from './store.js';
 import { joinAnd, lowerFirst, howTextFor } from './lib/text.js';
 import { showQr } from './qr.js';
+// "Already have Do? Open it" opens do://, which only Do on an Android phone answers (Tim, 9 Dec 2026).
+const ON_ANDROID = /Android/i.test(navigator.userAgent);
 import { copyText, shareOrCopy } from './share.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -88,6 +90,7 @@ async function start() {
   const links = listLinks(r.raw);
   $('[data-play-link]').href = links.play;
   $('[data-app-link]').href = links.app;
+  $('[data-app-link]').hidden = !ON_ANDROID;
   $('[data-code]').textContent = formatCode(r.raw);
   showQr(links.web);
   document.title = 'A list for Do: ' + formatCode(r.raw);
@@ -125,6 +128,7 @@ function showNewer(raw) {
   const links = listLinks(raw);
   $('[data-play-link]').href = links.play;
   $('[data-app-link]').href = links.app;
+  $('[data-app-link]').hidden = !ON_ANDROID;
   $('[data-code]').textContent = formatCode(raw);
   showQr(links.web);
   $('[data-edit-list]').hidden = true;

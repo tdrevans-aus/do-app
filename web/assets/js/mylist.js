@@ -6,6 +6,8 @@ import { intervalFor, frequencyIndex } from './lib/text.js';
 import { copyText, shareOrCopy } from './share.js';
 import { INFO_ICON } from './info.js';
 import { showQr } from './qr.js';
+// "Already have Do? Open it" opens do://, which only Do on an Android phone answers (Tim, 9 Dec 2026).
+const ON_ANDROID = /Android/i.test(navigator.userAgent);
 import { frequencyControl, renderRowControls, codeKey } from './freq.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -345,6 +347,8 @@ async function start() {
     showQr(links.web);
     $('[data-play-link]').href = links.play;
     $('[data-app-link]').href = links.app;
+  $('[data-app-link]').hidden = !ON_ANDROID;
+    $('[data-app-link]').hidden = !ON_ANDROID;
     const web = $('[data-web-link]');
     web.href = '/l/' + raw;
     web.textContent = links.web;

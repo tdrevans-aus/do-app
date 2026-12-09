@@ -141,6 +141,7 @@ test('QA: /l/<code> handles good, trailing slash, typed, bad, retired and unknow
     assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD', p);
     assert.equal(await page.locator('[data-play-link]').getAttribute('href'), 'https://play.google.com/store/apps/details?id=com.evansappstudio.doapp&referrer=sysd%3D082G21BD');
     assert.equal(await page.locator('[data-app-link]').getAttribute('href'), 'do://import?list=082G21BD');
+    assert.equal(await page.locator('[data-app-link]').isVisible(), false, 'no "Open it" on a computer: ' + p);
   }
   // Spec 17: a version 1 code ('/l/0410A18N') is a bad code now.
   for (const p of ['/l/082G21BZ', '/l/HELLO', '/l/08', '/l/082G21BU', '/l/0410A18N']) {
@@ -273,7 +274,7 @@ test('QA: the list flow works from the keyboard alone, with a visible focus ring
   await page.keyboard.press('Enter');
   assert.equal((await focused()).id, 'send-h');
   assert.match(await page.locator('[data-code]').textContent(), /^DO-/);
-  await tabTo((x) => /Already have Do/.test(x.text));
+  await tabTo((x) => x.text === 'Copy code');
   await context.close();
 });
 
@@ -825,4 +826,20 @@ test('Spec 21: the dentist takes any interval; one the job offers goes in the co
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), {});
   assert.deepEqual(log.errors, []);
   await context.close();
+});
+
+// Tim, 9 Dec 2026: "Already have Do? Open it" did nothing on a computer. It opens do://, so only Android shows it.
+test('QA: "Already have Do? Open it" shows on an Android phone only', async () => {
+  const android = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+  for (const [ua, shown] of [[android, true], [undefined, false]]) {
+    const { context, page } = await open(ua ? { userAgent: ua } : {});
+    await page.goto(base + '/l/082G21BD');
+    assert.equal(await page.locator('[data-app-link]').isVisible(), shown, 'list landing page');
+    await page.goto(base + '/stuff-you-should-do/dentist/');
+    await page.check('#cb-aside-health-dentist');
+    await page.goto(base + '/my-list/#send');
+    await page.locator('[data-code]').filter({ hasText: /^DO-/ }).waitFor();
+    assert.equal(await page.locator('[data-app-link]').isVisible(), shown, 'My list');
+    await context.close();
+  }
 });
