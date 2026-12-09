@@ -385,6 +385,8 @@ async function start() {
   $('[data-clear]').addEventListener('click', () => {
     if (window.confirm('Clear your list in this browser?')) {
       clearList();
+      // A fresh start: the later steps are not reached any more (Tim, 9 Dec 2026).
+      reached = 0;
       go('areas');
     }
   });

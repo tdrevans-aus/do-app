@@ -505,3 +505,11 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
   .job .freq-num, .pick .freq-num { width: 48px; }
   .job .freq-pick, .pick .freq-pick { gap: 6px; }
 }
+/* "Recommended" and "Recommended: every 3 months" take the same space, so the number box
+   doesn't move when the choice changes (Tim, 9 Dec 2026). */
+@media (min-width: 701px) {
+  .freq-rec, .freq-reset { display: inline-block; width: 15.5em; text-align: left; }
+  .freq-unit { width: 6.5em; }
+}
+/* The safety note under a less-often choice wraps to the control's width instead of widening it. */
+.job .freq .recommend, .pick .freq .recommend { width: 0; min-width: 100%; }

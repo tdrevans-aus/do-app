@@ -875,3 +875,37 @@ test('QA: side-by-side buttons line up (home page, under the strip)', async () =
     await context.close();
   }
 });
+
+// Tim, 9 Dec 2026: the how-often control moved when "Recommended" became "Recommended: every 3 months".
+test('QA: the how-often number box stays put when the choice moves off the recommended interval', async () => {
+  const { context, page } = await open({ viewport: { width: 1280, height: 900 } });
+  await page.goto(base + '/stuff-you-should-do/home/');
+  await page.click('button[data-topic-toggle][aria-controls="jobs-smoke-alarms"]');
+  await page.check('#cb-home-home-smoke-alarm-test');
+  const box = page.locator('[data-freq="home-smoke-alarm-test"]');
+  await box.locator('.freq-num').waitFor();
+  const x = async () => Math.round((await box.locator('.freq-num').boundingBox()).x);
+  const before = await x();
+  await box.locator('.freq-num').fill('3');
+  await box.locator('.freq-num').press('Tab');
+  assert.equal(await box.locator('.freq-reset').isVisible(), true);
+  assert.equal(await x(), before);
+  await box.locator('.freq-reset').click();
+  assert.equal(await x(), before);
+  await context.close();
+});
+
+// Tim, 9 Dec 2026: after Clear my list, steps 3 and 4 still looked reachable.
+test('QA: Clear my list starts the steps afresh', async () => {
+  const { context, page } = await open();
+  await seedList(page, { items: [SMOKE], areas: ['home'] });
+  await page.goto(base + '/my-list/#list');
+  await page.click('[data-step="list"] [data-go="send"]');
+  await page.click('[data-step="send"] [data-go="list"]');
+  page.once('dialog', (d) => d.accept());
+  await page.click('[data-clear]');
+  assert.equal(await page.locator('[data-step="areas"]').isVisible(), true);
+  const state = await page.locator('[data-step-link]').evaluateAll((bs) => bs.map((b) => b.disabled));
+  assert.deepEqual(state, [false, true, true, true]);
+  await context.close();
+});
