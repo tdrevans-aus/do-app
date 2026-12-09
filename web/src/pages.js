@@ -689,8 +689,7 @@ export function suggestPage(model) {
 <div class="stack gap-24" data-suggest-edit>
 <div class="stack gap-10">
 <h1 class="display h-flow">Suggest something to Do</h1>
-<p class="body-copy">Something people forget that isn't here, or something we've got wrong? Tell us. Every suggestion is checked against a reliable source before it's added, so it can take a little while.</p>
-<p class="body-copy">Suggestions come to us by email. Fill this in and we'll open your email app with it ready to send, or email us yourself at <a href="${mailto}" data-mailto>${email}</a>.</p>
+<p class="body-copy">Something people forget that isn't here, or something we've got wrong? Fill in the form and we'll open your email app with it ready to send.</p>
 </div>
 <form class="form-card" data-suggest-form novalidate>
 <fieldset class="kinds">
@@ -700,10 +699,10 @@ export function suggestPage(model) {
 <label><input type="radio" name="kind" value="fix"><span>A correction</span></label>
 </div>
 </fieldset>
-<label>What should people remember to do?
+<label><span data-label="what">What should people remember to do?</span>
 <input class="text-input" name="what" placeholder="For example: flush the water heater" required maxlength="${SUGGEST_LIMITS.what}">
 </label>
-<label>How often, if you know
+<label><span data-label="often">How often, if you know</span>
 <input class="text-input" name="often" placeholder="For example: every 2 years" maxlength="${SUGGEST_LIMITS.often}">
 </label>
 <label>Where did you hear that? (a link helps)
@@ -718,7 +717,7 @@ export function suggestPage(model) {
 <button type="button" class="btn btn-outline btn-lg" data-suggest-copy>Copy my suggestion</button>
 </div>
 <p class="tiny" data-suggest-status role="status"></p>
-<p class="tiny">Your email comes only to us. We never publish your name or email address. If we add your job, it appears in the guide.</p>
+<p class="tiny">We check every suggestion against a reliable source before adding it. Your email comes only to us, and we never publish your name or email address. You can also email us at <a href="${mailto}" data-mailto>${email}</a>.</p>
 </form>
 </div>
 <div class="form-card" data-suggest-done hidden>

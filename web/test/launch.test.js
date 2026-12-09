@@ -115,7 +115,7 @@ test('launch: the suggest page works with no server: a mailto link with the addr
 
 test('launch: the suggestion email text and mailto link', () => {
   const text = suggestionText({ kind: 'fix', what: ' Flush the water heater ', often: 'every year', source: 'https://example.org/a?b=1&c=2', name: 'Sam', topic: 'water-heater' });
-  assert.equal(text, 'A correction (topic: water-heater)\nWhat people should remember to do: Flush the water heater\nHow often: every year\nWhere I heard it: https://example.org/a?b=1&c=2\nFirst name for a thank-you: Sam');
+  assert.equal(text, 'A correction (topic: water-heater)\nJob to fix: Flush the water heater\nWhat it should say: every year\nWhere I heard it: https://example.org/a?b=1&c=2\nFirst name for a thank-you: Sam');
   assert.equal(suggestionText({ what: 'x' }), 'Something new\nWhat people should remember to do: x');
   const href = suggestionMailto('a@example.com', text);
   assert.ok(href.startsWith('mailto:a@example.com?subject=Suggestion%20for%20Stuff%20You%20Should%20Do&body='));

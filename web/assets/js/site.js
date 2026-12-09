@@ -4,7 +4,7 @@ import { INFO_ICON } from './info.js';
 import { getList, addItems, removeItems, onListChange, loadCatalogue } from './store.js';
 import { intervalPhrase } from './lib/text.js';
 import { chosenInterval, renderRowControls } from './freq.js';
-import { suggestionText, suggestionMailto, knownTopic, MAILTO_MAX } from './lib/suggest.js';
+import { suggestionText, suggestionMailto, knownTopic, MAILTO_MAX, SUGGEST_COPY } from './lib/suggest.js';
 import { copyText } from './share.js';
 
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -202,6 +202,17 @@ function bindSuggest() {
   // link must not be able to add text the visitor never sees (QA launch prep L1).
   const topic = knownTopic(params.get('topic'), (main.dataset.topics || '').split(' '));
   if (params.get('kind') === 'fix') form.querySelector('input[value="fix"]').checked = true;
+  // "A correction" asks which job and what it should say; "Something new" asks what and how often.
+  const wording = () => {
+    const copy = SUGGEST_COPY[form.elements.kind.value] || SUGGEST_COPY.new;
+    form.querySelector('[data-label="what"]').textContent = copy.what;
+    form.querySelector('[data-label="often"]').textContent = copy.often;
+    form.elements.what.placeholder = copy.whatHint;
+    form.elements.often.placeholder = copy.oftenHint;
+    err.textContent = copy.error;
+  };
+  form.querySelectorAll('input[name="kind"]').forEach((r) => r.addEventListener('change', wording));
+  wording();
   if (params.get('what')) form.elements.what.value = params.get('what').slice(0, form.elements.what.maxLength > 0 ? form.elements.what.maxLength : 1500);
   const text = () => suggestionText({
     kind: form.elements.kind.value, what: form.elements.what.value, often: form.elements.often.value,
@@ -249,6 +260,7 @@ function bindSuggest() {
   }));
   done.querySelector('[data-suggest-again]').addEventListener('click', () => {
     form.reset();
+    wording();
     syncLinks();
     document.querySelectorAll('[data-suggest-status]').forEach((p) => { p.textContent = ''; });
     done.hidden = true;

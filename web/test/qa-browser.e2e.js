@@ -650,7 +650,7 @@ test('QA launch: suggest by email works under the CSP: the links carry the sugge
   }
   await page.fill('input[name="what"]', 'Test & clean the "smoke" alarms?cc=x@example.com #now');
   await page.fill('input[name="often"]', 'every month');
-  const expected = 'A correction (topic: smoke-alarms)\r\nWhat people should remember to do: Test & clean the "smoke" alarms?cc=x@example.com #now\r\nHow often: every month';
+  const expected = 'A correction (topic: smoke-alarms)\r\nJob to fix: Test & clean the "smoke" alarms?cc=x@example.com #now\r\nWhat it should say: every month';
   for (const href of await page.locator('[data-mailto]').evaluateAll((as) => as.map((a) => a.href))) {
     const u = new URL(href);
     assert.equal(u.pathname, email);

@@ -405,13 +405,22 @@ await check('suggest: opens an email with the suggestion, shows the address, and
   assert.equal(await page.locator('[data-suggest-edit] [data-mailto]').textContent(), email);
   await page.click('[data-suggest-form] button[type="submit"]');
   assert.equal(await page.locator('[data-suggest-error]').isVisible(), true);
+  // A correction asks which job and what it should say (Tim, 9 Dec 2026).
+  assert.equal(await page.locator('[data-label="what"]').textContent(), 'Which job needs fixing?');
+  assert.equal(await page.locator('[data-label="often"]').textContent(), 'What should it say instead?');
+  assert.equal(await page.locator('[data-suggest-error]').textContent(), 'Tell us which job needs fixing.');
+  await page.check('input[name="kind"][value="new"]');
+  assert.equal(await page.locator('[data-label="what"]').textContent(), 'What should people remember to do?');
+  assert.equal(await page.locator('input[name="often"]').getAttribute('placeholder'), 'For example: every 2 years');
+  await page.check('input[name="kind"][value="fix"]');
+  assert.equal(await page.locator('input[name="what"]').getAttribute('placeholder'), 'For example: Test the smoke alarms');
   await page.fill('input[name="what"]', 'Flush the water heater');
   await page.fill('input[name="often"]', 'every year');
   // Copy before sending.
   await page.click('[data-suggest-edit] [data-suggest-copy]');
   await page.waitForFunction(() => /Copied/.test(document.querySelector('[data-suggest-edit] [data-suggest-status]').textContent));
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  assert.equal(copied, 'A correction (topic: water-heater)\nWhat people should remember to do: Flush the water heater\nHow often: every year');
+  assert.equal(copied, 'A correction (topic: water-heater)\nJob to fix: Flush the water heater\nWhat it should say: every year');
   // Sending navigates to a mailto: link; headless Chromium has no email app, so the page stays.
   const requests = [];
   page.on('request', (r) => requests.push(r.url()));
@@ -421,11 +430,12 @@ await check('suggest: opens an email with the suggestion, shows the address, and
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Almost there');
   const href = await page.locator('[data-suggest-done] [data-mailto]').getAttribute('href');
   assert.ok(href.startsWith('mailto:' + email + '?subject=Suggestion%20for%20Stuff%20You%20Should%20Do&body='));
-  assert.match(decodeURIComponent(href.split('&body=')[1]), /^A correction \(topic: water-heater\)\r\nWhat people should remember to do: Flush the water heater/);
+  assert.match(decodeURIComponent(href.split('&body=')[1]), /^A correction \(topic: water-heater\)\r\nJob to fix: Flush the water heater/);
   assert.deepEqual(requests.filter((u) => !u.startsWith(base) && !u.startsWith('data:') && !u.startsWith('mailto:')), [], 'nothing sent to a server');
   assert.ok(requests.some((u) => u.startsWith('mailto:' + email + '?subject=')), 'the email app was asked to open');
   await page.click('[data-suggest-again]');
   assert.equal(await page.locator('input[name="what"]').inputValue(), '');
+  assert.equal(await page.locator('[data-label="what"]').textContent(), 'What should people remember to do?', 'a fresh form is for something new');
 }, { permissions: ['clipboard-read', 'clipboard-write'] });
 
 await check('suggest: an unknown ?topic= is dropped; a suggestion too long for an email app asks for a copy instead', async (page) => {
