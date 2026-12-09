@@ -863,3 +863,15 @@ test('QA: "Already have Do? Open it" shows on an Android phone only', async () =
     await context.close();
   }
 });
+
+// Tim, 9 Dec 2026: "Make my list" and "See the whole guide" sat 12 px apart vertically.
+test('QA: side-by-side buttons line up (home page, under the strip)', async () => {
+  for (const width of [1280, 390]) {
+    const { context, page } = await open({ viewport: { width, height: 900 } });
+    await page.goto(base + '/');
+    const tops = await page.locator('.gasp-actions > .btn').evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top)));
+    assert.equal(tops.length, 2);
+    if (width === 1280) assert.equal(tops[0], tops[1], 'same top at ' + width);
+    await context.close();
+  }
+});

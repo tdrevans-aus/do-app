@@ -395,7 +395,7 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .journey-body { display: block; font-size: 15px; color: var(--muted); }
 
 .gasp { padding-top: 56px; padding-bottom: 56px; background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.gasp .wrap > * + * { margin-top: 12px; }
+.gasp .wrap:not(.row) > * + * { margin-top: 12px; }
 .gasp .h-section { margin-top: 8px; }
 .strip { margin-top: 20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 4px 0 16px; }
 .strip:focus-visible { outline-offset: -3px; }
