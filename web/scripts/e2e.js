@@ -46,6 +46,13 @@ const tick = (page, id) => page.locator(`#cb-aside-${id}[data-item], #cb-card-${
 // The "how often" control for a job on My list (Spec 21: every [n] [unit]), and what it says.
 const control = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"]`);
 const freq = (page, id) => control(page, id).getAttribute('data-label');
+// The list and sending are separate steps (Tim, 9 Dec 2026): read the code on step 4, then come back.
+const codeOf = async (page) => {
+  await page.click('[data-step="list"] [data-go="send"]');
+  const c = await page.locator('[data-code]').textContent();
+  await page.click('[data-step="send"] [data-go="list"]');
+  return c;
+};
 const note = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"] .recommend`);
 // Type an interval, as a person would: the unit, then the number, then move on.
 async function setTo(page, id, every, unit) {
@@ -124,14 +131,15 @@ await check('build my list: areas, pre-ticked topic leads, code and links that d
   await page.click('[data-go="picks"]');
   const ticked = await page.locator('[data-picks] input:checked').count();
   assert.ok(ticked >= 1, 'pre-ticked: ' + ticked);
-  await page.click('[data-step="picks"] [data-go="send"]');
+  await page.click('[data-step="picks"] [data-go="list"]');
+  const titles = await page.locator('[data-chosen] b').allTextContents();
+  await page.click('[data-step="list"] [data-go="send"]');
   const code = await page.locator('[data-code]').textContent();
   assert.match(code, /^DO-[0-9A-Z]{4}(-[0-9A-Z]{1,4})+$/);
   const play = await page.locator('[data-play-link]').getAttribute('href');
   const raw = code.replace(/^DO-/, '').replace(/-/g, '');
   assert.equal(play, 'https://play.google.com/store/apps/details?id=com.evansappstudio.doapp&referrer=sysd%3D' + raw);
   assert.equal(await page.locator('[data-app-link]').getAttribute('href'), 'do://import?list=' + raw);
-  const titles = await page.locator('[data-chosen] b').allTextContents();
   await page.goto(base + '/l/' + raw);
   assert.deepEqual(await page.locator('[data-landing-items] b').allTextContents(), titles);
   // Spec 17: the code carries no region, so the landing page names none.
@@ -168,22 +176,22 @@ await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows t
   await tick(page, 'home-smoke-alarm-test');
   await page.goto(base + '/stuff-you-should-do/check-smoke-alarm-expiration-dates/');
   await tick(page, 'home-smoke-alarm-expiry');
-  await page.goto(base + '/my-list/#send');
+  await page.goto(base + '/my-list/#list');
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every month', 'defaults to every');
   assert.equal(await control(page, 'home-smoke-alarm-test').locator('.freq-unit option').count(), 4, 'days, weeks, months, years');
   assert.equal(await note(page, 'home-smoke-alarm-test').isVisible(), false);
-  const before = await page.locator('[data-code]').textContent();
+  const before = await codeOf(page);
   await setTo(page, 'home-smoke-alarm-test', 3, 'MONTH');
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 3 months');
   assert.equal(await note(page, 'home-smoke-alarm-test').textContent(), 'Most fire services say test smoke alarms monthly.');
   assert.equal(await control(page, 'home-smoke-alarm-test').locator('.freq-reset').textContent(), 'Recommended: every month');
-  const code = await page.locator('[data-code]').textContent();
+  const code = await codeOf(page);
   assert.notEqual(code, before);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')));
   assert.deepEqual(stored.choices, { 'home-smoke-alarm-test': '3months' }, 'only the non-default choice is kept');
   await page.reload();
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 3 months');
-  assert.equal(await page.locator('[data-code]').textContent(), code);
+  assert.equal(await codeOf(page), code);
   const { decodeCode } = await import('../src/lib/listcode.js');
   const r = decodeCode(code);
   assert.deepEqual(r.choices, { 0: 4 }, 'ordinal 0 carries index 4 (3months); the default is left out');
@@ -192,15 +200,15 @@ await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows t
   assert.equal(await page.locator('[data-landing-items] [data-how="home-smoke-alarm-test"]').textContent(), 'every 3 months');
   assert.equal(await page.locator('[data-landing-items] [data-how="home-smoke-alarm-expiry"]').textContent(), 'every year');
   // Back to the default: the note goes and the code is the plain one again.
-  await page.goto(base + '/my-list/#send');
+  await page.goto(base + '/my-list/#list');
   await control(page, 'home-smoke-alarm-test').locator('.freq-reset').click();
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every month');
   assert.equal(await note(page, 'home-smoke-alarm-test').isVisible(), false);
-  assert.equal(await page.locator('[data-code]').textContent(), before);
+  assert.equal(await codeOf(page), before);
   // A more-often choice shows no note (tire pressures: every 2 weeks).
   await page.goto(base + '/stuff-you-should-do/check-the-tire-pressures/');
   await tick(page, 'car-tyre-pressure');
-  await page.goto(base + '/my-list/#send');
+  await page.goto(base + '/my-list/#list');
   await setTo(page, 'car-tyre-pressure', 2, 'WEEK');
   assert.equal(await freq(page, 'car-tyre-pressure'), 'Every 2 weeks');
   assert.equal(await note(page, 'car-tyre-pressure').isVisible(), false);
@@ -214,13 +222,13 @@ await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows t
 await check('Spec 21: any interval is kept and shown; only one of the job\'s choices goes in the code', async (page) => {
   await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
   await tick(page, 'home-smoke-alarm-test');
-  await page.goto(base + '/my-list/#send');
-  const plain = await page.locator('[data-code]').textContent();
+  await page.goto(base + '/my-list/#list');
+  const plain = await codeOf(page);
   await setTo(page, 'home-smoke-alarm-test', 10, 'DAY');
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 10 days');
   assert.deepEqual((await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')))).choices, { 'home-smoke-alarm-test': 'custom:10:DAY' });
   assert.equal(await control(page, 'home-smoke-alarm-test').locator('.freq-travel').count(), 0, 'no note about the code (Tim, 7 Dec 2026)');
-  assert.equal(await page.locator('[data-code]').textContent(), plain, 'not in the code yet');
+  assert.equal(await codeOf(page), plain, 'not in the code yet');
   // The unit menu follows the number: "1 day" but "10 days".
   assert.equal(await control(page, 'home-smoke-alarm-test').locator('.freq-unit option:checked').textContent(), 'days');
   await page.reload();
@@ -235,19 +243,19 @@ await check('Spec 21: any interval is kept and shown; only one of the job\'s cho
 await check('Spec 17 (QA S17-1): a choice survives taking the job off and back on, stays out of the code meanwhile, and Clear removes it', async (page) => {
   await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
   await tick(page, 'home-smoke-alarm-test');
-  await page.goto(base + '/my-list/#send');
+  await page.goto(base + '/my-list/#list');
   await setTo(page, 'home-smoke-alarm-test', 6, 'MONTH');
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 6 months');
   await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
   await tick(page, 'home-smoke-alarm-test');
   await page.goto(base + '/stuff-you-should-do/check-smoke-alarm-expiration-dates/');
   await tick(page, 'home-smoke-alarm-expiry');
-  await page.goto(base + '/my-list/#send');
+  await page.goto(base + '/my-list/#list');
   const { decodeCode } = await import('../src/lib/listcode.js');
-  assert.deepEqual(decodeCode(await page.locator('[data-code]').textContent()).choices, {}, 'off the list: not in the code');
+  assert.deepEqual(decodeCode(await codeOf(page)).choices, {}, 'off the list: not in the code');
   await page.goto(base + '/stuff-you-should-do/test-the-smoke-alarms/');
   await tick(page, 'home-smoke-alarm-test');
-  await page.goto(base + '/my-list/#send');
+  await page.goto(base + '/my-list/#list');
   assert.equal(await freq(page, 'home-smoke-alarm-test'), 'Every 6 months');
   page.once('dialog', (d) => d.accept());
   await page.click('[data-clear]');
@@ -268,9 +276,9 @@ await check('Spec 17: a list too long for one code says so plainly', async (page
   const catalogue = await page.evaluate(() => fetch('/assets/catalogue.json').then((r) => r.json()));
   const choices = Object.fromEntries(catalogue.items.map((i) => [i.id, (i.choices || []).find((c) => c !== i.every)]));
   await page.evaluate((list) => localStorage.setItem('do.list.v1', JSON.stringify(list)), { items: catalogue.items.map((i) => i.id), areas: ['home'], seen: ['home'], unticked: [], choices });
-  await page.goto(base + '/my-list/#send');
+  await page.goto(base + '/my-list/#list');
   assert.match(await page.locator('[data-too-long]').textContent(), /^This list is too long to fit in one code\. Take a few jobs off/);
-  assert.equal(await page.locator('[data-send-box]').isVisible(), false);
+  assert.equal(await page.locator('[data-to-send]').isVisible(), false, 'no Next while it is too long');
   // Setting jobs back to the default makes it fit again.
   await page.evaluate(() => {
     const list = JSON.parse(localStorage.getItem('do.list.v1'));
@@ -279,7 +287,7 @@ await check('Spec 17: a list too long for one code says so plainly', async (page
   });
   await page.reload();
   assert.equal(await page.locator('[data-too-long]').isVisible(), false);
-  assert.equal(await page.locator('[data-send-box]').isVisible(), true);
+  assert.equal(await page.locator('[data-to-send]').isVisible(), true);
 });
 
 await check('Spec 17 F.2 and AT 8: step pills go back to reached steps; later steps are disabled; aria-current on the current one', async (page) => {
@@ -287,13 +295,16 @@ await check('Spec 17 F.2 and AT 8: step pills go back to reached steps; later st
   const pill = (s) => page.locator('[data-step-link="' + s + '"]');
   assert.equal(await pill('areas').getAttribute('aria-current'), 'step');
   assert.equal(await pill('picks').isDisabled(), true);
+  assert.equal(await pill('list').isDisabled(), true);
   assert.equal(await pill('send').isDisabled(), true);
   await page.click('[data-area="home"]');
   await page.click('[data-go="picks"]');
   assert.equal(await pill('picks').getAttribute('aria-current'), 'step');
   assert.equal(await pill('areas').getAttribute('aria-current'), null);
   assert.equal(await pill('send').isDisabled(), true);
-  await page.click('[data-step="picks"] [data-go="send"]');
+  await page.click('[data-step="picks"] [data-go="list"]');
+  assert.equal(await pill('list').getAttribute('aria-current'), 'step');
+  await page.click('[data-step="list"] [data-go="send"]');
   // Back to step 1 from the keyboard, then forward to a reached step with the pill.
   await pill('areas').focus();
   await page.keyboard.press('Enter');
@@ -342,7 +353,7 @@ await check('Spec 17 F.3 and AT 8: without navigator.share, Share copies the lin
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await page.locator('[data-code]').textContent());
 }, { init: () => { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } });
 
-await check('Spec 17 F.1 and AT 8: "Build my list" is apart from the search box, with space and a different style', async (page) => {
+await check('Spec 17 F.1 and AT 8: "Build my list" comes before the search box, with space and a different style', async (page) => {
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(base + '/stuff-you-should-do/');
@@ -353,8 +364,9 @@ await check('Spec 17 F.1 and AT 8: "Build my list" is apart from the search box,
     const b = await build.boundingBox();
     const f = await field.boundingBox();
     const s = await search.boundingBox();
-    const below = Math.max(f.y + f.height, s.y + s.height);
-    assert.ok(b.y - below >= 24, width + ': at least 24 px of clear space below the search row (' + (b.y - below) + ')');
+    // The build button comes first now (Tim, 9 Dec 2026), with clear space above the search row.
+    const above = Math.min(f.y, s.y);
+    assert.ok(above - (b.y + b.height) >= 24, width + ': at least 24 px of clear space above the search row (' + (above - (b.y + b.height)) + ')');
     const style = (l) => l.evaluate((e) => { const c = getComputedStyle(e); return c.backgroundColor + ' ' + c.color; });
     assert.notEqual(await style(build), await style(search), 'different style from the search button');
   }

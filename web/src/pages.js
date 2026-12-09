@@ -64,12 +64,12 @@ function footer(kind) {
 <span>Do is made by Evans App Studio, Perth, Western Australia.</span>
 <a href="/privacy/">Privacy</a>
 <a href="/terms/">Terms</a>
-<a href="/suggest/">Suggest something</a>
+<a href="/suggest/">Suggest something to Do</a>
 <a href="/privacy/#contact">Contact</a>
 </footer>`;
   }
   return html`<footer class="wrap site-footer ruled">
-<a href="/suggest/">Suggest something</a>
+<a href="/suggest/">Suggest something to Do</a>
 <a href="/privacy/">Privacy</a>
 <a href="/terms/">Terms</a>
 </footer>`;
@@ -340,9 +340,17 @@ export function guidePage(model) {
 <div class="intro">
 <p class="eyebrow eyebrow-amber">${sysdName()}</p>
 <h1 class="display h-guide">Jobs worth a reminder, ready to add to Do</h1>
-<p class="lede">Stuff You Should Do is a list of jobs people tend to forget, like testing the smoke alarms or booking the dentist. Tick the ones you want and send them to Do, the reminder app, in one go. Each job comes with how often to do it, and you can change that.</p>
+<p class="lede">Stuff You Should Do is a list of jobs people tend to forget, like testing the smoke alarms or booking the dentist. Tick the ones you want and send them to Do, the reminder app.</p>
 </div>
-<form class="search-row" role="search" action="${GUIDE_PATH}" method="get" data-search-form>
+<section class="build-cta" aria-labelledby="build-h" data-build-cta>
+<div class="build-cta-text">
+<h2 id="build-h" class="h-sub">Build your list in 30 seconds</h2>
+<p class="body-copy">Tell us what you look after and we'll suggest the jobs people forget.</p>
+</div>
+<a class="btn btn-accent btn-lg" href="/my-list/" data-build-list>Start</a>
+</section>
+<h2 class="h-sub" id="find-h">Or find a job</h2>
+<form class="search-row" role="search" aria-labelledby="find-h" action="${GUIDE_PATH}" method="get" data-search-form>
 <div class="search">
 ${SEARCH_ICON}
 <label for="q" class="sr-only">Search the guide</label>
@@ -354,13 +362,6 @@ ${SEARCH_ICON}
 <p class="small" data-result-line role="status"></p>
 <ul class="results" data-result-list></ul>
 </div>
-<section class="build-cta" aria-labelledby="build-h" data-build-cta>
-<div class="build-cta-text">
-<h2 id="build-h" class="h-sub">Not sure where to start?</h2>
-<p class="body-copy">Tell us what you look after and we'll suggest the things people forget.</p>
-</div>
-<a class="btn btn-accent btn-lg" href="/my-list/" data-build-list>Build my list in 30 seconds</a>
-</section>
 <section class="stack gap-16" aria-labelledby="areas">
 <h2 id="areas" class="h-sub">Browse by what you look after</h2>
 <div class="cards">
@@ -543,7 +544,8 @@ export function myListPage(model) {
 <ol class="steps">
 <li><button type="button" class="step-pill" data-step-link="areas" disabled>1. What you look after</button></li>
 <li><button type="button" class="step-pill" data-step-link="picks" disabled>2. Your suggestions</button></li>
-<li><button type="button" class="step-pill" data-step-link="send" disabled>3. Send to Do</button></li>
+<li><button type="button" class="step-pill" data-step-link="list" disabled>3. Your list</button></li>
+<li><button type="button" class="step-pill" data-step-link="send" disabled>4. Send to Do</button></li>
 </ol>
 </nav>
 <noscript><p class="notice">Building a list needs JavaScript. You can still <a href="${GUIDE_PATH}">browse the guide</a>.</p></noscript>
@@ -564,22 +566,26 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 <ul class="picks" data-picks></ul>
 <div class="row">
 <button type="button" class="btn btn-outline btn-lg" data-go="areas">Back</button>
-<button type="button" class="btn btn-dark btn-lg" data-go="send">Next</button>
+<button type="button" class="btn btn-dark btn-lg" data-go="list">Next</button>
 </div>
 </section>
-<section class="stack gap-20" data-step="send" aria-labelledby="send-h" hidden>
-<h1 id="send-h" class="display h-flow" tabindex="-1" data-send-title>Your list</h1>
+<section class="stack gap-20" data-step="list" aria-labelledby="list-h" hidden>
+<h1 id="list-h" class="display h-flow" tabindex="-1" data-list-title>Your list</h1>
 <p class="body-copy" data-empty hidden>Your list is empty. Pick what you look after and we'll suggest the things people forget, or add jobs from <a href="${GUIDE_PATH}">the guide</a>.</p>
 <p class="body-copy" data-choose-hint hidden>Each job starts at a sensible default. Change how often to suit you.</p>
 <ul class="chosen chosen-choices" data-chosen></ul>
 <p class="notice notice-error" data-too-long hidden role="alert"></p>
 <div class="row">
-<button type="button" class="btn btn-outline" data-go="picks">Back</button>
-<button type="button" class="btn btn-outline" data-clear>Clear my list</button>
+<button type="button" class="btn btn-outline btn-lg" data-go="picks">Back</button>
+<button type="button" class="btn btn-dark btn-lg" data-go="send" data-to-send>Next</button>
+<button type="button" class="btn btn-outline btn-lg" data-clear>Clear my list</button>
 </div>
+</section>
+<section class="stack gap-20" data-step="send" aria-labelledby="send-h" hidden>
+<h1 id="send-h" class="display h-flow" tabindex="-1">Send it to Do</h1>
+<p class="body-copy" data-send-empty hidden>There's nothing to send yet. Go back and tick some jobs.</p>
 <div class="send dark" data-send-box>
-<h2>Send it to Do</h2>
-<p>Install Do, then open your list in it...</p>
+<p>Install Do, then open your list in it.</p>
 <div class="row gap-10">
 ${storeBadges({ attrs: ' data-play-link' })}
 <a class="btn btn-on-dark btn-lg" href="#" data-app-link>Already have Do? Open it</a>
@@ -598,6 +604,9 @@ ${storeBadges({ attrs: ' data-play-link' })}
 </div>
 <p class="tiny">Link to your list: <a class="link-on-dark" href="#" data-web-link></a></p>
 <p class="tiny" data-copied role="status"></p>
+</div>
+<div class="row">
+<button type="button" class="btn btn-outline btn-lg" data-go="list">Back</button>
 </div>
 </section>
 </main>`;
@@ -679,7 +688,7 @@ export function suggestPage(model) {
   const body = html`<main id="main" class="wrap wrap-form page gap-24" data-suggest data-email="${email}" data-topics="${topicIds}">
 <div class="stack gap-24" data-suggest-edit>
 <div class="stack gap-10">
-<h1 class="display h-flow">Suggest something</h1>
+<h1 class="display h-flow">Suggest something to Do</h1>
 <p class="body-copy">Something people forget that isn't here, or something we've got wrong? Tell us. Every suggestion is checked against a reliable source before it's added, so it can take a little while.</p>
 <p class="body-copy">Suggestions come to us by email. Fill this in and we'll open your email app with it ready to send, or email us yourself at <a href="${mailto}" data-mailto>${email}</a>.</p>
 </div>
@@ -709,7 +718,7 @@ export function suggestPage(model) {
 <button type="button" class="btn btn-outline btn-lg" data-suggest-copy>Copy my suggestion</button>
 </div>
 <p class="tiny" data-suggest-status role="status"></p>
-<p class="tiny">Your email goes only to us. We don't publish what you send; only the job itself, if we add it, appears in the guide.</p>
+<p class="tiny">Your email comes only to us. We never publish your name or email address. If we add your job, it appears in the guide.</p>
 </form>
 </div>
 <div class="form-card" data-suggest-done hidden>

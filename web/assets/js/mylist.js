@@ -12,7 +12,7 @@ import { frequencyControl, renderRowControls, codeKey } from './freq.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-const STEPS = ['areas', 'picks', 'send'];
+const STEPS = ['areas', 'picks', 'list', 'send'];
 
 const page = $('[data-mylist]');
 if (page) start();
@@ -309,11 +309,27 @@ async function start() {
     return out;
   }
 
-  function renderSend() {
+  /** The list code for the list as it stands, or null when it's empty or too long for one code. */
+  function listCode(list, ids) {
+    if (!ids.length) return null;
+    try {
+      return encodeList({
+        areas: list.areas,
+        ordinals: ids.map((id) => byId.get(id).ordinal).filter((k) => Number.isInteger(k)),
+        choices: codeChoices(ids, list),
+      });
+    } catch {
+      // Too long for one code (LIST-FORMAT: at most 96 bytes), or anything else the encoder refuses.
+      return null;
+    }
+  }
+
+  // Step 3: the list, with how often for each job (Tim, 9 Dec 2026: its own step, before sending).
+  function renderList() {
     const list = getList();
     const ids = ordered(list.items);
     const n = ids.length;
-    $('[data-send-title]').textContent = n ? 'Your list: ' + n + (n === 1 ? ' thing' : ' things') : 'Your list';
+    $('[data-list-title]').textContent = n ? 'Your list: ' + n + (n === 1 ? ' thing' : ' things') : 'Your list';
     $('[data-empty]').hidden = n > 0;
     $('[data-choose-hint]').hidden = n === 0;
     if (ids.join(' ') !== shownIds) {
@@ -321,23 +337,21 @@ async function start() {
       $('[data-chosen]').replaceChildren(...ids.map((id) => chosenItem(byId.get(id))));
     }
     syncChoices(list);
-    let raw;
-    try {
-      raw = encodeList({
-        areas: list.areas,
-        ordinals: ids.map((id) => byId.get(id).ordinal).filter((k) => Number.isInteger(k)),
-        choices: codeChoices(ids, list),
-      });
-    } catch {
-      // Too long for one code (LIST-FORMAT: at most 96 bytes), or anything else the encoder refuses.
-      raw = null;
-    }
+    const raw = listCode(list, ids);
     const tooLong = $('[data-too-long]');
     tooLong.hidden = raw != null || n === 0;
     tooLong.textContent = raw == null
       ? "This list is too long to fit in one code. Take a few jobs off, or set some back to how often we suggest, and try again."
       : '';
-    $('[data-send-box]').hidden = n === 0 || raw == null;
+    $('[data-to-send]').hidden = raw == null;
+  }
+
+  // Step 4: the ways to get the list into Do.
+  function renderSend() {
+    const list = getList();
+    const raw = listCode(list, ordered(list.items));
+    $('[data-send-empty]').hidden = raw != null;
+    $('[data-send-box]').hidden = raw == null;
     if (raw == null) {
       delete page.dataset.listCode;
       return;
@@ -347,7 +361,6 @@ async function start() {
     showQr(links.web);
     $('[data-play-link]').href = links.play;
     $('[data-app-link]').href = links.app;
-  $('[data-app-link]').hidden = !ON_ANDROID;
     $('[data-app-link]').hidden = !ON_ANDROID;
     const web = $('[data-web-link]');
     web.href = '/l/' + raw;
@@ -394,6 +407,7 @@ async function start() {
     renderPills();
     if (next === 'areas') renderAreas();
     if (next === 'picks') renderPicks();
+    if (next === 'list') renderList();
     if (next === 'send') renderSend();
     if (focus) $('[data-step="' + next + '"] h1').focus();
   }
@@ -424,10 +438,11 @@ async function start() {
 
   onListChange(() => {
     if (step === 'picks') renderRowControls($('[data-picks]'), byId, frequencies);
+    if (step === 'list') renderList();
     if (step === 'send') renderSend();
     if (step === 'areas') renderAreas();
   });
 
   const h = location.hash.slice(1);
-  show(STEPS.includes(h) ? h : getList().items.length ? 'send' : 'areas', false);
+  show(STEPS.includes(h) ? h : getList().items.length ? 'list' : 'areas', false);
 }

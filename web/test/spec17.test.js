@@ -298,16 +298,17 @@ test('Spec 17 AT 8 (as changed 3 Dec 2026): no page or script mentions a reminde
 
 /* ---------- 6. Section F fixes ---------- */
 
-test('Spec 17 F.1 and AT 8: "Build my list" stands apart from the search box', () => {
+test('Spec 17 F.1 and AT 8: "Build my list" stands apart from the search box, and comes first (Tim, 9 Dec 2026)', () => {
   const h = mainOf(byPath.get(GUIDE_PATH).html);
   const form = h.match(/<form class="search-row"[\s\S]*?<\/form>/)[0];
-  assert.equal(form.includes('Build my list'), false, 'not inside the search form');
+  assert.equal(form.includes('data-build-list'), false, 'not inside the search form');
   assert.match(form, /<button type="submit" class="btn btn-outline btn-lg" data-search-button>Search<\/button>/);
   const cta = h.match(/<section class="build-cta"[\s\S]*?<\/section>/)[0];
-  assert.match(cta, /<a class="btn btn-accent btn-lg" href="\/my-list\/" data-build-list>Build my list in 30 seconds<\/a>/);
-  assert.ok(h.indexOf(cta) > h.indexOf(form) + form.length, 'after the search form, in its own section');
-  // The search results sit between them, so the button is never attached to the field.
-  assert.ok(h.indexOf('data-results') > h.indexOf(form) && h.indexOf('data-results') < h.indexOf(cta));
+  assert.match(cta, /<h2 id="build-h" class="h-sub">Build your list in 30 seconds<\/h2>/);
+  assert.match(cta, /<a class="btn btn-accent btn-lg" href="\/my-list\/" data-build-list>Start<\/a>/);
+  assert.equal(/Not sure where to start/.test(h), false, 'the wizard is the place to start, not a fallback');
+  assert.ok(h.indexOf(cta) + cta.length < h.indexOf(form), 'before the search form, in its own section');
+  assert.ok(h.indexOf('Or find a job') > h.indexOf(cta) && h.indexOf('Or find a job') < h.indexOf(form));
   const css = readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8');
   assert.match(css, /\.build-cta \{[^}]*padding: 24px;[^}]*background: var\(--amber-bg\)/);
 });
@@ -316,7 +317,7 @@ test('Spec 17 F.2: the step pills are real buttons in a nav, not reached yet mea
   const h = byPath.get('/my-list/').html;
   const nav = h.match(/<nav aria-label="Steps">[\s\S]*?<\/nav>/)[0];
   const buttons = [...nav.matchAll(/<button type="button" class="step-pill" data-step-link="(\w+)" disabled>([^<]+)<\/button>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(buttons, [['areas', '1. What you look after'], ['picks', '2. Your suggestions'], ['send', '3. Send to Do']]);
+  assert.deepEqual(buttons, [['areas', '1. What you look after'], ['picks', '2. Your suggestions'], ['list', '3. Your list'], ['send', '4. Send to Do']]);
   const js = readFileSync(new URL('mylist.js', JS_DIR), 'utf8');
   assert.match(js, /setAttribute\('aria-current', 'step'\)/);
   assert.match(js, /b\.disabled = i > reached/);

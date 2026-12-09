@@ -114,7 +114,7 @@ async function start() {
       else list.choices[item.id] = key;
     }
     saveList(list);
-    window.location.assign('/my-list/#send');
+    window.location.assign('/my-list/#list');
   });
 }
 

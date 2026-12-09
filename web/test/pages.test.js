@@ -133,7 +133,7 @@ test('no em dashes in any page or script', () => {
 
 test('SEO: one h1, question titles, descriptions, canonical URLs, Open Graph, JSON-LD', () => {
   for (const p of pages) {
-    assert.equal((p.html.match(/<h1[\s>]/g) || []).length, ({ '/my-list/': 3, '/l/': 2, '/suggest/': 2 })[p.path] || 1, p.path + ' h1 count (one per step or state; only one shows at a time)');
+    assert.equal((p.html.match(/<h1[\s>]/g) || []).length, ({ '/my-list/': 4, '/l/': 2, '/suggest/': 2 })[p.path] || 1, p.path + ' h1 count (one per step or state; only one shows at a time)');
     assert.match(p.html, /<html lang="en-US">/);
     assert.ok(p.html.includes('<meta property="og:locale" content="en_US">'), p.path);
     const title = p.html.match(/<title>([^<]+)<\/title>/)[1];
@@ -314,5 +314,5 @@ test('guide page: says it is a list of jobs to add to Do, the reminder app', () 
   const html = unbrandDo(pages.find((p) => p.path === GUIDE_PATH).html);
   assert.ok(html.includes('<h1 class="display h-guide">Jobs worth a reminder, ready to add to Do</h1>'));
   assert.ok(html.includes('Stuff You Should Do is a list of jobs people tend to forget'));
-  assert.ok(html.includes('send them to Do, the reminder app, in one go'));
+  assert.ok(html.includes('send them to Do, the reminder app.</p>'));
 });

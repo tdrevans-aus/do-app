@@ -37,8 +37,8 @@ const PAGES = [
   } },
   { name: 'my-list-send', path: '/my-list/#send', list: ['home-smoke-alarm-test', 'home-safety-switch-test', 'car-tyre-pressure', 'health-dentist'], areas: ['home', 'car', 'health'] },
   // Spec 17: a less-often choice on a safety job shows the gentle note.
-  { name: 'my-list-send-choice', path: '/my-list/#send', list: ['home-smoke-alarm-test', 'home-safety-switch-test', 'car-tyre-pressure', 'health-dentist'], areas: ['home', 'car', 'health'], choices: { 'home-smoke-alarm-test': '3months' } },
-  { name: 'my-list-too-long', path: '/my-list/#send', tooLong: true },
+  { name: 'my-list-list-choice', path: '/my-list/#list', list: ['home-smoke-alarm-test', 'home-safety-switch-test', 'car-tyre-pressure', 'health-dentist'], areas: ['home', 'car', 'health'], choices: { 'home-smoke-alarm-test': '3months' } },
+  { name: 'my-list-too-long', path: '/my-list/#list', tooLong: true },
   { name: 'list-landing', path: '/l/082G21BD' },
   { name: 'list-landing-choice', path: '/l/082G21800JWG' },
   { name: 'list-landing-bad', path: '/l/082G21BZ' },

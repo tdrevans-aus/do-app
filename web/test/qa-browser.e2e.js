@@ -116,7 +116,8 @@ test('QA: no third-party requests and no CSP violations on any page type', async
   await page.goto(base + '/my-list/');
   await page.click('[data-area="home"]');
   await page.click('[data-go="picks"]');
-  await page.click('[data-step="picks"] [data-go="send"]');
+  await page.click('[data-step="picks"] [data-go="list"]');
+  await page.click('[data-step="list"] [data-go="send"]');
   await page.waitForLoadState('networkidle');
   const foreign = log.requests.filter((u) => !u.startsWith(base) && !u.startsWith('data:'));
   assert.deepEqual(foreign, []);
@@ -233,7 +234,10 @@ test('QA: no horizontal scroll at 320 px on any page', async () => {
   await page.goto(base + '/my-list/');
   for (const a of ['home', 'car', 'money', 'digital']) await page.click('[data-area="' + a + '"]');
   await page.click('[data-go="picks"]');
-  await page.click('[data-step="picks"] [data-go="send"]');
+  await page.click('[data-step="picks"] [data-go="list"]');
+  const overList = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (overList > 0) wide.push('/my-list/#list +' + overList + 'px');
+  await page.click('[data-step="list"] [data-go="send"]');
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   if (over > 0) wide.push('/my-list/#send +' + over + 'px');
   assert.deepEqual(wide, []);
@@ -270,6 +274,9 @@ test('QA: the list flow works from the keyboard alone, with a visible focus ring
   await page.keyboard.press('Space');
   assert.equal(await page.locator('#' + f.id).isChecked(), !before);
   // Catalogue v3 (150 items) lists about 53 Home picks, so the button is more than 40 Tabs away.
+  await tabTo((x) => x.text === 'Next' && x.go === 'list', 200);
+  await page.keyboard.press('Enter');
+  assert.equal((await focused()).id, 'list-h');
   await tabTo((x) => x.text === 'Next' && x.go === 'send', 200);
   await page.keyboard.press('Enter');
   assert.equal((await focused()).id, 'send-h');
@@ -372,7 +379,7 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
   assert.ok(now.includes(x), 're-ticked job dropped');
   assert.equal(now.includes(y), false);
   // Clear my list: a fresh start pre-ticks again.
-  await page.click('[data-step="picks"] [data-go="send"]');
+  await page.click('[data-step="picks"] [data-go="list"]');
   page.once('dialog', (d) => d.accept());
   await page.click('[data-clear]');
   await page.click('[data-area="home"]');
@@ -432,6 +439,13 @@ async function setTo(page, id, every, unit) {
   await c.locator('.freq-num').fill(String(every));
   await c.locator('.freq-num').press('Tab');
 }
+// The list and sending are separate steps (Tim, 9 Dec 2026): read the code on step 4, then come back.
+async function codeOf(page) {
+  await page.click('[data-step="list"] [data-go="send"]');
+  const c = await page.locator('[data-code]').textContent();
+  await page.click('[data-step="send"] [data-go="list"]');
+  return c;
+}
 const noteOf = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"] .recommend`);
 const SWITCH = 'home-safety-switch-test';
 async function seedList(page, list) {
@@ -442,17 +456,17 @@ async function seedList(page, list) {
 test('QA Spec 17: a choice gives exactly section 7 (c); the default gives (b); it survives a reload and shows on /l/', async () => {
   const { context, page, log } = await open();
   await seedList(page, { items: [SMOKE, SWITCH], areas: ['home', 'car'] });
-  await page.goto(base + '/my-list/#send');
-  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
+  await page.goto(base + '/my-list/#list');
+  assert.equal(await codeOf(page), 'DO-082G-21BD');
   await setTo(page, SMOKE, 3, 'MONTH');
-  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-2180-0JWG');
+  assert.equal(await codeOf(page), 'DO-082G-2180-0JWG');
   assert.match(await noteOf(page, SMOKE).textContent(), /monthly/);
   await page.reload();
   assert.equal(await freqOf(page, SMOKE), 'Every 3 months');
-  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-2180-0JWG');
+  assert.equal(await codeOf(page), 'DO-082G-2180-0JWG');
   // A more-often choice never shows the note; the default clears the choice from storage and the code.
   await setTo(page, SMOKE, 1, 'MONTH');
-  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
+  assert.equal(await codeOf(page), 'DO-082G-21BD');
   assert.equal(await noteOf(page, SMOKE).isVisible(), false);
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), {});
   await page.goto(base + '/l/082G21800JWG');
@@ -480,8 +494,8 @@ test('QA Spec 17: /l/ falls back to the default for a choice the item does not o
 test('QA Spec 17: a stored choice that is not one of the job\'s choices is ignored, not sent', async () => {
   const { context, page, log } = await open();
   await seedList(page, { items: [SMOKE, SWITCH], areas: ['home', 'car'], choices: { [SMOKE]: 'week', [SWITCH]: 'nonsense' } });
-  await page.goto(base + '/my-list/#send');
-  assert.equal(await page.locator('[data-code]').textContent(), 'DO-082G-21BD');
+  await page.goto(base + '/my-list/#list');
+  assert.equal(await codeOf(page), 'DO-082G-21BD');
   assert.equal(await freqOf(page, SMOKE), 'Every month');
   assert.deepEqual(log.errors, []);
   await context.close();
@@ -490,13 +504,13 @@ test('QA Spec 17: a stored choice that is not one of the job\'s choices is ignor
 test('QA Spec 17: a choice survives taking the job off and putting it back. QA: fails until unticking keeps the job\'s choice (store.js saveList drops choices for jobs not on the list)', async () => {
   const { context, page } = await open();
   await seedList(page, { items: [SMOKE, SWITCH], areas: ['home'] });
-  await page.goto(base + '/my-list/#send');
+  await page.goto(base + '/my-list/#list');
   await setTo(page, SMOKE, 6, 'MONTH');
-  await page.click('[data-step="send"] [data-go="picks"]');
+  await page.click('[data-step="list"] [data-go="picks"]');
   await revealPick(page, SMOKE);
   await page.uncheck('#pick-' + SMOKE);
   await page.check('#pick-' + SMOKE);
-  await page.click('[data-step="picks"] [data-go="send"]');
+  await page.click('[data-step="picks"] [data-go="list"]');
   assert.equal(await freqOf(page, SMOKE), 'Every 6 months');
   await context.close();
 });
@@ -506,8 +520,12 @@ test('QA Spec 17: a list too long for one code says so and offers no code, Share
   const items = catalogue.items.map((i) => i.id);
   const choices = Object.fromEntries(catalogue.items.map((i) => [i.id, (i.choices || []).find((k) => k !== i.every)]).filter(([, k]) => k));
   await seedList(page, { items, areas: ['home'], choices });
-  await page.goto(base + '/my-list/#send');
+  await page.goto(base + '/my-list/#list');
   assert.equal(await page.locator('[data-too-long]').isVisible(), true);
+  assert.equal(await page.locator('[data-to-send]').isVisible(), false, 'no Next to the send step');
+  // Reached by its address, the send step offers nothing to send.
+  await page.goto(base + '/my-list/#send');
+  assert.equal(await page.locator('[data-send-empty]').isVisible(), true);
   assert.equal(await page.locator('[data-share]').isVisible(), false);
   assert.equal(await page.locator('[data-send-box]').isVisible(), false);
   await context.close();
@@ -571,18 +589,20 @@ test('QA Spec 17: step pills are buttons in a named nav, disabled until reached,
   await page.goto(base + '/my-list/');
   const pills = page.locator('[data-step-link]');
   const state = () => pills.evaluateAll((bs) => bs.map((b) => (b.disabled ? 'off' : 'on') + (b.getAttribute('aria-current') === 'step' ? '*' : '')));
-  assert.equal(await page.locator('nav[aria-label] [data-step-link]').count(), 3);
-  assert.deepEqual(await state(), ['on*', 'off', 'off']);
+  assert.equal(await page.locator('nav[aria-label] [data-step-link]').count(), 4);
+  assert.deepEqual(await state(), ['on*', 'off', 'off', 'off']);
   await page.click('[data-area="home"]');
   await page.click('[data-step="areas"] [data-go="picks"]');
-  assert.deepEqual(await state(), ['on', 'on*', 'off']);
-  await page.click('[data-step="picks"] [data-go="send"]');
-  assert.deepEqual(await state(), ['on', 'on', 'on*']);
-  // Keyboard: focus pill 1, Enter goes back to step 1 and focuses its heading; pill 3 is still reachable.
+  assert.deepEqual(await state(), ['on', 'on*', 'off', 'off']);
+  await page.click('[data-step="picks"] [data-go="list"]');
+  assert.deepEqual(await state(), ['on', 'on', 'on*', 'off']);
+  await page.click('[data-step="list"] [data-go="send"]');
+  assert.deepEqual(await state(), ['on', 'on', 'on', 'on*']);
+  // Keyboard: focus pill 1, Enter goes back to step 1 and focuses its heading; pill 4 is still reachable.
   await page.locator('[data-step-link="areas"]').focus();
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'areas-h');
-  assert.deepEqual(await state(), ['on*', 'on', 'on']);
+  assert.deepEqual(await state(), ['on*', 'on', 'on', 'on']);
   await page.locator('[data-step-link="send"]').focus();
   await page.keyboard.press('Space');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'send-h');
@@ -598,7 +618,7 @@ test('QA Spec 17: axe finds nothing on each My list step (with choices and notes
   for (const width of [320, 375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await seedList(page, { items: [SMOKE, SWITCH, 'car-tyre-pressure', 'money-drivers-licence'], areas: ['home', 'car', 'money'], choices: { [SMOKE]: 'year' } });
-    for (const hash of ['#areas', '#picks', '#send']) {
+    for (const hash of ['#areas', '#picks', '#list', '#send']) {
       await page.goto(base + '/my-list/?w=' + width + hash);
       await page.waitForLoadState('networkidle');
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -762,7 +782,7 @@ test('Spec 21: ticking a job on an area page shows how often on its default; a c
   const again = page.locator('[data-row]', { has: page.locator('#cb-home-home-smoke-alarm-test') }).locator('[data-freq]');
   await again.locator('.freq-num').waitFor();
   assert.equal(await again.getAttribute('data-label'), 'Every 3 months');
-  await page.goto(base + '/my-list/#send');
+  await page.goto(base + '/my-list/#list');
   const chosen = page.locator('[data-chosen] [data-freq="home-smoke-alarm-test"]');
   await chosen.locator('.freq-num').waitFor();
   assert.equal(await chosen.getAttribute('data-label'), 'Every 3 months');
@@ -814,14 +834,14 @@ test('Spec 21: the dentist takes any interval; one the job offers goes in the co
   assert.equal(await box.locator('.freq-reset').textContent(), 'Recommended: every 6 months');
   assert.equal(await box.locator('.freq-travel').count(), 0, 'no note about the code (Tim, 7 Dec 2026)');
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), { 'health-dentist': 'custom:4:MONTH' });
-  await page.goto(base + '/my-list/#send');
+  await page.goto(base + '/my-list/#list');
   const { decodeCode } = await import('../src/lib/listcode.js');
-  assert.deepEqual(decodeCode(await page.locator('[data-code]').textContent()).choices, {}, 'not in the code');
+  assert.deepEqual(decodeCode(await codeOf(page)).choices, {}, 'not in the code');
   const mine = page.locator('[data-chosen] [data-freq="health-dentist"]');
   await mine.locator('.freq-unit').selectOption('YEAR');
   await mine.locator('.freq-num').fill('1');
   await mine.locator('.freq-num').press('Tab');
-  assert.equal(Object.keys(decodeCode(await page.locator('[data-code]').textContent()).choices).length, 1, 'every year is one of its choices, so it travels');
+  assert.equal(Object.keys(decodeCode(await codeOf(page)).choices).length, 1, 'every year is one of its choices, so it travels');
   await mine.locator('.freq-reset').click();
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('do.list.v1')).choices), {});
   assert.deepEqual(log.errors, []);
