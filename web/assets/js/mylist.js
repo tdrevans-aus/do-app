@@ -77,44 +77,8 @@ async function start() {
     return out;
   }
 
-  /**
-   * Which jobs start ticked, as the app's Picks.preTicked (Spec 15, with Spec 17's change):
-   * one line per topic under its lead's area; only the leads of the first SHOWN_PER_AREA lines
-   * of each area; never a needsDate or low-confidence (preTick false) job; highest priority
-   * first. Spec 17 E.4 removed the cap, as catalogue jobs are always free. Lines are ranked
-   * over all chosen areas (as the app), but only lines listed under a [fresh] area are
-   * ticked, and never a job the visitor unticked before.
-   */
-  const SHOWN_PER_AREA = 4;
+  // Topic lead order (Spec 15): jobs without a needsDate first, then highest priority.
   const byPicks = (a, b) => (a.needsDate === b.needsDate ? 0 : a.needsDate ? 1 : -1) || b.priority - a.priority || a.fileIndex - b.fileIndex;
-  const byPriority = (a, b) => b.priority - a.priority || a.fileIndex - b.fileIndex;
-  function preTicked(areas, already, fresh = areas, unticked = []) {
-    const areaOrder = catalogue.areas.map((a) => a.id);
-    const listed = catalogue.items.filter((i) => i.areas.some((a) => areas.includes(a)));
-    const topics = new Map();
-    for (const i of listed) topics.set(i.topic, [...(topics.get(i.topic) || []), i]);
-    const leadsByArea = new Map();
-    for (const jobs of topics.values()) {
-      const lead = [...jobs].sort(byPicks)[0];
-      const area = areaOrder.find((a) => areas.includes(a) && lead.areas.includes(a));
-      leadsByArea.set(area, [...(leadsByArea.get(area) || []), lead]);
-    }
-    const shown = [...leadsByArea.entries()]
-      .filter(([area]) => fresh.includes(area))
-      .flatMap(([, leads]) => leads.sort(byPicks).slice(0, SHOWN_PER_AREA));
-    return shown
-      .filter((i) => i.preTick && !i.needsDate && !already.includes(i.id) && !unticked.includes(i.id))
-      .sort(byPriority).map((i) => i.id);
-  }
-
-  /** The first time new areas are picked, pre-tick (as the app's confirm screen does). */
-  function pretick(list) {
-    const fresh = list.areas.filter((a) => !list.seen.includes(a));
-    if (!fresh.length) return;
-    list.items = [...list.items, ...preTicked(list.areas, list.items, fresh, list.unticked)];
-    list.seen = [...list.seen, ...fresh];
-    saveList(list);
-  }
 
   /* Step 2 */
   // As the app's step 4 (Spec 15): grouped by area, one line per topic. A topic line is its lead
@@ -421,7 +385,7 @@ async function start() {
         $('[data-areas-error]').hidden = false;
         return;
       }
-      pretick(list);
+      // Nothing starts ticked: the visitor ticks every job they want (Tim, 9 Dec 2026).
     }
     if (location.hash !== '#' + next) history.pushState(null, '', '#' + next);
     show(next, true);

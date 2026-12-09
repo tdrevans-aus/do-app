@@ -65,6 +65,15 @@ async function revealPick(page, id) {
   }, id);
 }
 
+/** Nothing starts ticked (Tim, 9 Dec 2026): tick the first [n] suggestions so there is a list to send. */
+async function tickPicks(page, n = 1) {
+  const ids = await page.locator('[data-picks] input').evaluateAll((els, n) => els.slice(0, n).map((e) => e.id.replace(/^pick-/, '')), n);
+  for (const id of ids) {
+    await revealPick(page, id);
+    await page.check('#pick-' + id);
+  }
+}
+
 async function open(opts = {}) {
   const context = await browser.newContext({ timezoneId: 'Australia/Perth', locale: 'en-AU', ...opts });
   const page = await context.newPage();
@@ -116,6 +125,7 @@ test('QA: no third-party requests and no CSP violations on any page type', async
   await page.goto(base + '/my-list/');
   await page.click('[data-area="home"]');
   await page.click('[data-go="picks"]');
+  await tickPicks(page);
   await page.click('[data-step="picks"] [data-go="list"]');
   await page.click('[data-step="list"] [data-go="send"]');
   await page.waitForLoadState('networkidle');
@@ -176,15 +186,13 @@ test('QA: a future-version code (good CRC) says it needs a newer Do, as LIST-FOR
   await context.close();
 });
 
-test('QA: pre-ticks follow Spec 15 (leads only, never needsDate or preTick false; Spec 17 removed the cap of 5). QA: fails until mylist.js pretick() honours preTick', async () => {
+test('QA: nothing starts ticked; the visitor ticks every job they want (Tim, 9 Dec 2026, replacing the Spec 15 pre-ticks)', async () => {
   const { context, page } = await open();
   await page.goto(base + '/my-list/');
   for (const a of ['home', 'car', 'kids', 'health']) await page.click('[data-area="' + a + '"]');
   await page.click('[data-go="picks"]');
-  const ticked = await page.locator('[data-picks] input:checked').evaluateAll((els) => els.map((e) => e.id.replace(/^pick-/, '')));
-  const bad = ticked.filter((id) => byId.get(id).needsDate || !byId.get(id).preTick);
-  assert.deepEqual(bad, [], 'pre-ticked although preTick is false or needsDate');
-  assert.ok(ticked.length > 0, ticked.length + ' pre-ticked: ' + ticked.join(', '));
+  assert.ok(await page.locator('[data-picks] input').count() > 0, 'suggestions are shown');
+  assert.equal(await page.locator('[data-picks] input:checked').count(), 0, 'something started ticked');
   await context.close();
 });
 
@@ -234,6 +242,7 @@ test('QA: no horizontal scroll at 320 px on any page', async () => {
   await page.goto(base + '/my-list/');
   for (const a of ['home', 'car', 'money', 'digital']) await page.click('[data-area="' + a + '"]');
   await page.click('[data-go="picks"]');
+  await tickPicks(page, 16);
   await page.click('[data-step="picks"] [data-go="list"]');
   const overList = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   if (overList > 0) wide.push('/my-list/#list +' + overList + 'px');
@@ -285,54 +294,37 @@ test('QA: the list flow works from the keyboard alone, with a visible focus ring
   await context.close();
 });
 
-/* ---------- Re-test after 29d51ea: pre-ticks against a port of the app's Picks.preTicked ---------- */
+/* ---------- Re-test after 29d51ea, revised 9 Dec 2026: the website no longer pre-ticks ---------- */
 
 const AREA_ORDER = ['home', 'renter', 'car', 'kids', 'pets', 'health', 'money', 'digital'];
-/** A line-by-line port of Picks.preTicked (Spec 17: no region filter and no cap of 5), from Picks.kt. */
-function appPreTicked(areas) {
-  const items = catalogue.items;
-  const ordered = (xs) => xs.map((x, k) => [x, k]).sort((a, b) => b[0].priority - a[0].priority || a[1] - b[1]).map(([x]) => x);
-  const displayOrder = (xs) => { const o = ordered(xs); return [...o.filter((x) => !x.needsDate), ...o.filter((x) => x.needsDate)]; };
-  const displayArea = (i) => AREA_ORDER.find((a) => areas.includes(a) && i.areas.includes(a)) ?? null;
-  const listed = items.filter((i) => displayArea(i) != null);
-  const byTopic = new Map();
-  for (const i of listed) byTopic.set(i.topic.id, [...(byTopic.get(i.topic.id) || []), i]);
-  const leads = ordered([...byTopic.values()].map((m) => displayOrder(m)[0]));
-  const visible = AREA_ORDER.filter((a) => areas.includes(a))
-    .flatMap((a) => displayOrder(leads.filter((l) => displayArea(l) === a)).slice(0, 4))
-    .filter((i) => !i.needsDate && i.preTick);
-  return ordered(visible).map((i) => i.id);
-}
 
-test('QA re-test: website pre-ticks equal the app rule (port of Picks.preTicked) for many area sets', async () => {
+test('QA re-test: no area set starts anything ticked', async () => {
   const sets = [...AREA_ORDER.map((a) => [a]), ['home', 'renter'], ['home', 'car'], ['renter', 'pets'], ['kids', 'health'], ['money', 'digital'], ['home', 'car', 'kids', 'health'], AREA_ORDER];
-  const diffs = [];
-  {
-    const { context, page } = await open();
-    for (const areas of sets) {
-      await page.goto(base + '/my-list/');
-      await page.evaluate((areas) => {
-        localStorage.setItem('do.list.v1', JSON.stringify({ items: [], areas, seen: [] }));
-      }, areas);
-      await page.goto(base + '/my-list/?r=' + Math.random() + '#areas');
-      await page.click('[data-step="areas"] [data-go="picks"]', { timeout: 5000 });
-      const site = await page.locator('[data-picks] input:checked').evaluateAll((els) => els.map((e) => e.id.replace(/^pick-/, '')));
-      const app = appPreTicked(areas);
-      if (JSON.stringify([...site].sort()) !== JSON.stringify([...app].sort())) diffs.push(areas.join('+') + ': site ' + site.join(',') + ' | app ' + app.join(','));
-    }
-    await context.close();
+  const ticked = [];
+  const { context, page } = await open();
+  for (const areas of sets) {
+    await page.goto(base + '/my-list/');
+    await page.evaluate((areas) => {
+      localStorage.setItem('do.list.v1', JSON.stringify({ items: [], areas, seen: [] }));
+    }, areas);
+    await page.goto(base + '/my-list/?r=' + Math.random() + '#areas');
+    await page.click('[data-step="areas"] [data-go="picks"]', { timeout: 5000 });
+    const site = await page.locator('[data-picks] input:checked').evaluateAll((els) => els.map((e) => e.id.replace(/^pick-/, '')));
+    if (site.length) ticked.push(areas.join('+') + ': ' + site.join(','));
   }
-  assert.deepEqual(diffs, []);
+  await context.close();
+  assert.deepEqual(ticked, []);
 });
 
-test('QA re-test: a job the visitor unticked is not ticked again when they add another area. QA: fails until pretick() only considers the fresh areas (or remembers unticks)', async () => {
+test('QA re-test: a job the visitor unticked is not ticked again when they add another area. (revised 9 Dec 2026: the visitor ticks it first, as nothing starts ticked)', async () => {
   const { context, page } = await open();
   await page.goto(base + '/my-list/');
   await page.click('[data-area="home"]');
   await page.click('[data-go="picks"]');
-  const first = await page.locator('[data-picks] input:checked').first();
+  const first = await page.locator('[data-picks] input').first();
   const id = (await first.getAttribute('id')).replace(/^pick-/, '');
   await revealPick(page, id);
+  await page.check('#pick-' + id);
   await page.uncheck('#pick-' + id);
   await page.click('[data-step="picks"] [data-go="areas"]');
   await page.click('[data-area="car"]');
@@ -351,13 +343,13 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
   await page.goto(base + '/my-list/');
   await page.click('[data-area="home"]');
   await toPicks();
-  const first = await ticked();
-  assert.ok(first.length >= 2, first.join(','));
-  const [x, y] = first;
-  await revealPick(page, x);
-  await page.uncheck('#pick-' + x);
-  await revealPick(page, y);
-  await page.uncheck('#pick-' + y);
+  assert.deepEqual(await ticked(), [], 'nothing starts ticked');
+  const [x, y] = await page.locator('[data-picks] input').evaluateAll((els) => els.slice(0, 2).map((e) => e.id.replace(/^pick-/, '')));
+  for (const id of [x, y]) {
+    await revealPick(page, id);
+    await page.check('#pick-' + id);
+    await page.uncheck('#pick-' + id);
+  }
   // Remove home, add car, then re-add home.
   await back();
   await page.click('[data-area="home"]');
@@ -378,13 +370,13 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
   now = await ticked();
   assert.ok(now.includes(x), 're-ticked job dropped');
   assert.equal(now.includes(y), false);
-  // Clear my list: a fresh start pre-ticks again.
+  // Clear my list: a fresh start, with nothing ticked.
   await page.click('[data-step="picks"] [data-go="list"]');
   page.once('dialog', (d) => d.accept());
   await page.click('[data-clear]');
   await page.click('[data-area="home"]');
   await toPicks();
-  assert.deepEqual(await ticked(), first, 'after Clear, the first pre-ticks again');
+  assert.deepEqual(await ticked(), [], 'after Clear, nothing is ticked');
   assert.deepEqual(log.errors, []);
   await context.close();
 });
@@ -594,6 +586,7 @@ test('QA Spec 17: step pills are buttons in a named nav, disabled until reached,
   await page.click('[data-area="home"]');
   await page.click('[data-step="areas"] [data-go="picks"]');
   assert.deepEqual(await state(), ['on', 'on*', 'off', 'off']);
+  await tickPicks(page);
   await page.click('[data-step="picks"] [data-go="list"]');
   assert.deepEqual(await state(), ['on', 'on', 'on*', 'off']);
   await page.click('[data-step="list"] [data-go="send"]');

@@ -175,6 +175,11 @@ test('Spec 17: pre-ticks have no cap of 5 any more (Spec 17 E.4)', () => {
   assert.equal(/PRE_TICK_CAP|slice\(0, limit\)/.test(js), false);
 });
 
+test('the website pre-ticks nothing (Tim, 9 Dec 2026)', () => {
+  const js = readFileSync(new URL('mylist.js', JS_DIR), 'utf8');
+  assert.equal(/preTicked|pretick\(/.test(js), false);
+});
+
 /* ---------- 4. Topic pages (Spec 17 D.2) ---------- */
 
 test('Spec 17: topic pages show each default frequency and the choices, matching the FAQ data', () => {

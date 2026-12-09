@@ -122,15 +122,26 @@ await check('guide search: keywords match ("dmv"), nothing found offers a sugges
   assert.match(await page.locator('[data-result-line]').textContent(), /2 found/);
 });
 
-await check('build my list: areas, pre-ticked topic leads, code and links that decode back', async (page) => {
+/** Nothing starts ticked (Tim, 9 Dec 2026): open the job's group and topic if rolled up, then tick it. */
+async function tickPick(page, id) {
+  await page.evaluate((id) => {
+    const box = document.getElementById('pick-' + id);
+    for (const b of [box.closest('.pick-group')?.querySelector('.pick-toggle'), box.closest('.pick-topic')?.querySelector('.pick-topic-toggle')]) {
+      if (b && b.getAttribute('aria-expanded') === 'false') b.click();
+    }
+  }, id);
+  await page.check('#pick-' + id);
+}
+
+await check('build my list: areas, nothing pre-ticked, code and links that decode back', async (page) => {
   await page.goto(base + '/my-list/');
   await page.click('[data-go="picks"]');
   assert.equal(await page.locator('[data-areas-error]').isVisible(), true);
   await page.click('[data-area="home"]');
   await page.click('[data-area="car"]');
   await page.click('[data-go="picks"]');
-  const ticked = await page.locator('[data-picks] input:checked').count();
-  assert.ok(ticked >= 1, 'pre-ticked: ' + ticked);
+  assert.equal(await page.locator('[data-picks] input:checked').count(), 0, 'nothing starts ticked');
+  for (const id of ['home-smoke-alarm-test', 'car-service']) await tickPick(page, id);
   await page.click('[data-step="picks"] [data-go="list"]');
   const titles = await page.locator('[data-chosen] b').allTextContents();
   await page.click('[data-step="list"] [data-go="send"]');
@@ -154,9 +165,10 @@ await check('build my list: an unticked suggestion stays unticked after adding a
   await page.click('[data-area="home"]');
   await page.click('[data-go="picks"]');
   const box = page.locator('#pick-home-smoke-alarm-test');
-  assert.equal(await box.isChecked(), true);
+  assert.equal(await box.isChecked(), false, 'nothing starts ticked');
   // The smoke alarms topic is rolled up behind its name: open it first.
   await page.locator('.pick-topic', { has: box }).locator('.pick-topic-toggle').click();
+  await box.check();
   await box.uncheck();
   await page.click('[data-step="picks"] [data-go="areas"]');
   await page.click('[data-area="car"]');
@@ -164,11 +176,12 @@ await check('build my list: an unticked suggestion stays unticked after adding a
   assert.equal(await page.locator('#pick-home-smoke-alarm-test').isChecked(), false);
 });
 
-await check('Spec 17: pre-ticks have no cap of 5 (home, car, kids and digital tick more than 5)', async (page) => {
+await check('nothing starts ticked, however many areas (Tim, 9 Dec 2026, replacing the Spec 17 pre-tick check)', async (page) => {
   await page.goto(base + '/my-list/');
   for (const a of ['home', 'car', 'kids', 'digital']) await page.click('[data-area="' + a + '"]');
   await page.click('[data-go="picks"]');
-  assert.ok(await page.locator('[data-picks] input:checked').count() > 5);
+  assert.ok(await page.locator('[data-picks] input').count() > 5);
+  assert.equal(await page.locator('[data-picks] input:checked').count(), 0);
 });
 
 await check('Spec 17 AT 5: a "how often" choice persists across reloads, shows the note, goes in the code and shows on /l/', async (page) => {
@@ -299,6 +312,7 @@ await check('Spec 17 F.2 and AT 8: step pills go back to reached steps; later st
   assert.equal(await pill('send').isDisabled(), true);
   await page.click('[data-area="home"]');
   await page.click('[data-go="picks"]');
+  await tickPick(page, 'home-smoke-alarm-test');
   assert.equal(await pill('picks').getAttribute('aria-current'), 'step');
   assert.equal(await pill('areas').getAttribute('aria-current'), null);
   assert.equal(await pill('send').isDisabled(), true);
