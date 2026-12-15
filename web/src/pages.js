@@ -64,13 +64,12 @@ function footer(kind) {
 <span>Do is made by Evans App Studio, Perth, Western Australia.</span>
 <a href="/privacy/">Privacy</a>
 <a href="/terms/">Terms</a>
-<a href="/suggest/">Suggest something</a>
+<a href="/suggest/">Suggest something to Do</a>
 <a href="/privacy/#contact">Contact</a>
 </footer>`;
   }
   return html`<footer class="wrap site-footer ruled">
-<span>General guidance only. Advice varies by place, so check your local advice and ask a professional where it matters.</span>
-<a href="/suggest/">Suggest something</a>
+<a href="/suggest/">Suggest something to Do</a>
 <a href="/privacy/">Privacy</a>
 <a href="/terms/">Terms</a>
 </footer>`;
@@ -153,16 +152,22 @@ function breadcrumbLd(trail) {
   };
 }
 
-/** A list toggle button; site.js keeps its state and words in step with the list. */
-function addButton({ ids, style, name, extraClass = '' }) {
-  const initial = {
-    single: 'Add to my list',
-    job: 'Add to my list',
-    topic: ids.length === 1 ? 'Add to my list' : 'Add all ' + ids.length,
-    all: addAllLabel(ids.length),
-  }[style];
-  return html`<button type="button" class="add ${extraClass}" data-add="${ids.join(' ')}" data-style="${style}" aria-pressed="false"><span data-text>${initial}</span><span class="sr-only">: ${name}</span></button>`;
+/**
+ * One job as a tickbox row (Spec 11b section A). Ticking puts it on the browser list at once;
+ * site.js then shows the "how often" slider in its slot.
+ */
+function tickRow(item, prefix, label = item.title, { slider = true, why = '' } = {}) {
+  const id = `cb-${prefix}-${item.id}`;
+  return html`<li class="job-row"${slider ? raw(' data-row') : ''}><div class="job"><input type="checkbox" id="${id}" data-item="${item.id}"><label for="${id}"><span class="job-title">${label}</span>${label === item.title ? '' : html`<span class="sr-only">: ${item.title}</span>`}</label>${slider ? raw('<div class="freq-slot" data-freq-slot></div>') : ''}${why ? html`<a class="pick-why" href="${why}" title="About this job">${INFO}<span class="sr-only">About ${item.title}</span></a>` : ''}</div></li>`;
 }
+
+// The "About this job" link on a tickbox row: an i in a circle (Tim, 5 Dec 2026, was "Why?").
+const INFO = raw('<svg class="info-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="6.4" r="1.1" fill="currentColor"/><path d="M10 9.2v5.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>');
+
+// A topic (roll-up) header: two stacked cards, so it reads apart from a job's tickbox.
+const STACK = raw('<svg class="stack-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><rect x="2.75" y="7.75" width="12.5" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 5h9.75a2 2 0 0 1 2 2v7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>');
+
+const CHEVRON = raw('<svg class="chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
 
 const GUIDE_CRUMB = { name: 'Stuff You Should Do', path: GUIDE_PATH };
 
@@ -202,7 +207,7 @@ export function stripItems(model) {
 /** The three steps from landing to the app, shown under the hero and linked. */
 export const JOURNEY = [
   { n: 1, title: 'See what people forget', body: 'Scroll the jobs most people keep in their head.', href: '#stuff' },
-  { n: 2, title: 'Pick yours', body: 'Say what you look after, like a home, a car or kids. Tick the jobs that are yours.', href: '/my-list/' },
+  { n: 2, title: 'Make your list', body: 'Say what you look after, like a home, a car or kids, then tick the jobs you want reminders for.', href: '/my-list/' },
   { n: 3, title: 'Get Do', body: (SITE.iphoneLive ? 'Install it from Google Play or the App Store' : 'Install it from Google Play') + ', then send your list to it.', href: '#get' },
 ];
 
@@ -259,7 +264,6 @@ export function homePage(model) {
 <div id="get" class="hero-actions">
 ${storeBadges()}
 </div>
-<p class="small">Free to download.</p>
 </div>
 ${heroMedia()}
 </section>
@@ -272,8 +276,6 @@ ${JOURNEY.map((j) => html`<li><a class="journey-step" href="${j.href}"><span cla
 <div class="wrap">
 <p class="eyebrow eyebrow-amber">${sysdName()}</p>
 <h2 id="stuff-h" class="display h-section maxw-760">The things most people mean to do, and usually keep in their head.</h2>
-<p class="body-copy">Pick the ones that apply to you.</p>
-<div class="strip-controls"><button type="button" class="strip-toggle" data-strip-toggle aria-label="Pause the moving list" aria-pressed="false" hidden><svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg><svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 2.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L5.7 2.1a.8.8 0 0 0-1.2.7z"/></svg></button></div>
 </div>
 <div class="strip" data-strip tabindex="0" role="region" aria-label="Things people forget. Scroll sideways to see them all.">
 <div class="strip-track" data-strip-track>
@@ -283,7 +285,7 @@ ${strip.map((s) => html`<li class="strip-item area-${s.area}"><span class="strip
 </div>
 </div>
 <div class="wrap row gasp-actions">
-<a class="btn btn-dark btn-lg" href="/my-list/">Pick the ones that are yours</a>
+<a class="btn btn-dark btn-lg" href="/my-list/">Make my list</a>
 <a class="btn btn-outline btn-lg" href="${GUIDE_PATH}">See the whole guide</a>
 </div>
 </section>
@@ -300,15 +302,6 @@ ${strip.map((s) => html`<li class="strip-item area-${s.area}"><span class="strip
 <h2 id="how-h" class="display h-section">How things get into Do</h2>
 <div class="cards">
 ${pillars.map((p) => html`<div class="pillar"><span class="chip ${p.cls}">${p.chip}</span><h3>${p.title}</h3><p>${p.body}</p>${p.link ? html`<p><a href="${p.link.href}">${p.link.text}</a></p>` : ''}</div>`)}
-</div>
-</section>
-<section id="price" class="price dark" aria-labelledby="price-h">
-<div class="wrap section">
-<div class="price-copy">
-<h2 id="price-h" class="display h-section" data-pricing-line>Free to download. Stuff You Should Do is always free.</h2>
-<p data-pricing-note>Do Unlimited is an optional subscription.</p>
-</div>
-${storeBadges()}
 </div>
 </section>
 </main>`;
@@ -346,10 +339,18 @@ export function guidePage(model) {
   const body = html`<main id="main" class="wrap page">
 <div class="intro">
 <p class="eyebrow eyebrow-amber">${sysdName()}</p>
-<h1 class="display h-guide">The things people forget, and how often to do them</h1>
-<p class="lede">Jobs for your home, car, health, money, kids, pets and digital life, with more added as we check them. Each one comes with a sensible default for how often, and you choose what suits you. Pick what applies and Do will remind you.</p>
+<h1 class="display h-guide">Jobs worth a reminder, ready to add to Do</h1>
+<p class="lede">Stuff You Should Do is a list of jobs people tend to forget, like testing the smoke alarms or booking the dentist. Tick the ones you want and send them to Do, the reminder app.</p>
 </div>
-<form class="search-row" role="search" action="${GUIDE_PATH}" method="get" data-search-form>
+<section class="build-cta" aria-labelledby="build-h" data-build-cta>
+<div class="build-cta-text">
+<h2 id="build-h" class="h-sub">Build your list in 30 seconds</h2>
+<p class="body-copy">Tell us what you look after and we'll suggest the jobs people forget.</p>
+</div>
+<a class="btn btn-accent btn-lg" href="/my-list/" data-build-list>Start</a>
+</section>
+<h2 class="h-sub" id="find-h">Or find a job</h2>
+<form class="search-row" role="search" aria-labelledby="find-h" action="${GUIDE_PATH}" method="get" data-search-form>
 <div class="search">
 ${SEARCH_ICON}
 <label for="q" class="sr-only">Search the guide</label>
@@ -361,13 +362,6 @@ ${SEARCH_ICON}
 <p class="small" data-result-line role="status"></p>
 <ul class="results" data-result-list></ul>
 </div>
-<section class="build-cta" aria-labelledby="build-h" data-build-cta>
-<div class="build-cta-text">
-<h2 id="build-h" class="h-sub">Not sure where to start?</h2>
-<p class="body-copy">Tell us what you look after and we'll suggest the things people forget.</p>
-</div>
-<a class="btn btn-accent btn-lg" href="/my-list/" data-build-list>Build my list in 30 seconds</a>
-</section>
 <section class="stack gap-16" aria-labelledby="areas">
 <h2 id="areas" class="h-sub">Browse by what you look after</h2>
 <div class="cards">
@@ -394,8 +388,9 @@ ${model.areas.map((a) => html`<a class="card" href="${a.path}"><span class="card
 /* ---------- Area page ---------- */
 
 /** "Test the smoke alarms every month. A working alarm gives you early warning of a fire." */
+/** The first sentence of the lead job's why: no frequency in picker chrome (Spec 11b section D). */
 function topicLead(item) {
-  return item.title + ' ' + lowerFirst(howText(item)) + '. ' + (sentences(item.why)[0] || '');
+  return sentences(item.why)[0] || '';
 }
 
 export function areaPage(model, area) {
@@ -404,31 +399,21 @@ export function areaPage(model, area) {
 ${crumbs(trail)}
 <div class="intro">
 <h1 class="display h-page">${area.h1}</h1>
-<p class="body-copy">${area.intro} Add a whole topic, or just the jobs you want.</p>
+<p class="body-copy">${area.intro} Tick the jobs you want on your list.</p>
 </div>
-<div class="list-bar"><span data-list-phrase>0 jobs on your list</span><a class="btn btn-dark" href="/my-list/">Review my list</a></div>
-<ul class="topics">
+<ul class="topic-rows area-${area.id}">
 ${area.topics.map(({ topic, items }) => {
-    const multi = items.length > 1;
-    const lead = items[0];
+    if (items.length === 1) return tickRow(items[0], area.id, items[0].title, { why: items[0].path });
     const listId = 'jobs-' + topic.id;
-    return html`<li class="topic">
-<div class="topic-head">
-<div class="topic-text">
-<h2><a href="${topic.path}">${topic.name}</a></h2>
-<p class="topic-lead">${topicLead(lead)}</p>
-${multi ? html`<div class="topic-tools">
-<button type="button" class="more" aria-expanded="false" aria-controls="${listId}" data-more="+${items.length - 1} more"><span data-text>+${items.length - 1} more</span><span class="sr-only"> in ${topic.name}</span></button>
-</div>` : ''}
-</div>
-${addButton({ ids: items.map((i) => i.id), style: 'topic', name: topic.name })}
-</div>
-${multi ? html`<ul class="jobs" id="${listId}" hidden>
-${items.map((i) => html`<li class="job"><input type="checkbox" id="cb-${area.id}-${i.id}" data-item="${i.id}"><label for="cb-${area.id}-${i.id}"><span class="job-title">${i.title}</span><span class="job-how">${howText(i)}</span></label></li>`)}
-</ul>` : ''}
+    return html`<li class="topic-row">
+<button type="button" class="pick-topic-toggle" aria-expanded="false" aria-controls="${listId}" data-topic-toggle>${STACK}<span class="pick-topic-name">${topic.name}</span><span class="pick-topic-count" data-topic-count="${items.map((i) => i.id).join(' ')}">0 of ${items.length}<span class="sr-only"> ticked</span></span>${CHEVRON}</button>
+<ul class="pick-more topic-jobs" id="${listId}" hidden>
+${items.map((i) => tickRow(i, area.id, i.title, { why: i.path }))}
+</ul>
 </li>`;
   })}
 </ul>
+<div class="list-bar list-bar-sticky"><span data-list-phrase>0 jobs on your list</span><a class="btn btn-dark" href="/my-list/">Review my list</a></div>
 </main>`;
   return layout({
     path: area.path,
@@ -440,26 +425,19 @@ ${items.map((i) => html`<li class="job"><input type="checkbox" id="cb-${area.id}
       '@context': 'https://schema.org',
       '@type': 'ItemList',
       name: area.h1,
-      itemListElement: area.topics.map(({ topic }, i) => ({ '@type': 'ListItem', position: i + 1, name: topic.name, url: url(topic.path) })),
+      itemListElement: area.topics.flatMap(({ items }) => items).map((job, i) => ({ '@type': 'ListItem', position: i + 1, name: job.title, url: url(job.path) })),
     }],
   });
 }
 
-/* ---------- Topic page ---------- */
+/* ---------- Job page ---------- */
 
 function answerNote(item) {
   const parts = [];
   if (item.health) parts.push("This is a reminder, not medical advice: ask your doctor or health professional what's right for you.");
   else if (item.oneOff) parts.push("It doesn't repeat. Do asks for the date when you add it, then reminds you " + oneOffPhrase(item) + '.');
   else if (item.needsDate) parts.push('Go by your own due date, which is different for everyone.');
-  else if (item.repeatFrom === 'COMPLETION') parts.push('Counted from the last time you did it.');
   return parts.join(' ');
-}
-
-/** "In Do you can choose every month, every 3 months or every year." */
-function choicesLine(item, model) {
-  if (!item.choices || item.choices.length < 2) return '';
-  return 'In Do you can choose ' + choicesPhrase(item, model.frequencies) + '.';
 }
 
 /**
@@ -477,12 +455,12 @@ ${topic.sourcesNote ? html`<p class="small" data-sources-note>${topic.sourcesNot
 </section>`;
 }
 
-function relatedSection(topic, heading) {
-  if (!topic.related.length) return '';
+function relatedSection(item, heading) {
+  if (!item.relatedJobs.length) return '';
   return html`<section class="prose gap-12" aria-labelledby="related-h">
 <h2 class="h2" id="related-h">${heading}</h2>
 <div class="cards cards-sm">
-${topic.related.map((t) => html`<a class="card card-sm" href="${t.path}"><span class="card-title">${t.items.length > 1 ? t.name : t.lead.title}</span><span class="card-meta">${howText(t.lead)}</span></a>`)}
+${item.relatedJobs.map((j) => html`<a class="card card-sm" href="${j.path}"><span class="card-title">${j.title}</span><span class="card-meta">${howText(j)}</span></a>`)}
 </div>
 </section>`;
 }
@@ -493,11 +471,11 @@ function safetyBlock(item, { heading = true } = {}) {
   return html`${heading ? html`<p class="safe-title">Doing it safely</p>` : ''}<ul class="safety">${safety.map((s) => html`<li>${s}</li>`)}</ul>`;
 }
 
-function faqLd(topic) {
+function faqLd(item) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: topic.items.map((i) => ({
+    mainEntity: [item].map((i) => ({
       '@type': 'Question',
       name: questionForItem(i),
       // The same words as the page: the default frequency, then the whole why.
@@ -506,26 +484,17 @@ function faqLd(topic) {
   };
 }
 
-export function topicPage(model, topic) {
-  const multi = topic.items.length > 1;
+export function jobPage(model, item) {
+  const topic = model.topicMap.get(item.topic.id);
   const area = topic.area;
-  const trail = [GUIDE_CRUMB, { name: area.name, path: area.path }, { name: topic.name, path: topic.path }];
-  const lead = topic.lead;
-  let main;
-  let title;
-  let description;
-  let aside;
-
-  if (!multi) {
-    const { reason, safety } = splitWhy(lead.why);
-    title = questionForItem(lead);
-    description = howText(lead) + '. ' + reason;
-    main = html`<h1 class="display h-page" id="${lead.id}">${title}</h1>
+  const trail = [GUIDE_CRUMB, { name: area.name, path: area.path }, { name: item.title, path: item.path }];
+  const { reason, safety } = splitWhy(item.why);
+  const title = questionForItem(item);
+  const main = html`<h1 class="display h-page" id="${item.id}">${title}</h1>
 <div class="answer">
 <p class="answer-label">SHORT ANSWER</p>
-<p class="answer-big" data-how="${lead.id}">${howText(lead)}</p>
-${choicesLine(lead, model) ? html`<p class="answer-note" data-choices="${lead.id}">${choicesLine(lead, model)}</p>` : ''}
-${answerNote(lead) ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
+<p class="answer-big" data-how="${item.id}">${howText(item)}</p>
+${answerNote(item) ? html`<p class="answer-note">${answerNote(item)}</p>` : ''}
 </div>
 <section class="prose" aria-labelledby="why-h">
 <h2 class="h2" id="why-h">Why it matters</h2>
@@ -533,48 +502,19 @@ ${answerNote(lead) ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
 </section>
 ${safety.length ? html`<section class="prose" aria-labelledby="safe-h">
 <h2 class="h2" id="safe-h">Doing it safely</h2>
-${safetyBlock(lead, { heading: false })}
+${safetyBlock(item, { heading: false })}
 <p class="small">General guidance only. Follow your local safety advice.</p>
 </section>` : ''}
 ${sourcesSection(topic)}
-${relatedSection(topic, 'People who do this also')}`;
-    aside = html`<aside class="aside dark" aria-label="Add to your reminders">
+${relatedSection(item, 'People who do this also')}`;
+  const aside = html`<aside class="aside dark" aria-label="Add to your reminders">
 <p class="kicker">NEVER FORGET IT</p>
-${lead.oneOff
-    ? html`<p class="pitch">Do will remind you ${oneOffPhrase(lead)}.</p>`
-    : html`<p class="pitch">Do will nag you <span data-nag-interval>${intervalPhrase(lead.interval)}</span> until it's done.</p>`}
-${addButton({ ids: [lead.id], style: 'single', name: lead.title, extraClass: 'add-big' })}
+${item.oneOff
+    ? html`<p class="pitch">Do will remind you ${oneOffPhrase(item)}.</p>`
+    : html`<p class="pitch">Do will nag you <span data-nag-interval="${item.id}">${intervalPhrase(item.interval)}</span> until it's done.</p>`}
+<ul class="jobs jobs-aside">${tickRow(item, 'aside', 'Add to my list')}</ul>
 <a class="btn btn-on-dark" href="/my-list/"><span>See my list (<span data-list-count>0</span>)</span></a>
-<p class="tiny">Your list stays in this browser until you send it to Do. No account needed.</p>
 </aside>`;
-  } else {
-    title = topic.name + ': what to do and how often';
-    description = topic.name + ': ' + joinAnd(topic.items.map((i) => lowerFirst(i.title) + ' ' + lowerFirst(howText(i)))) + '. ' + sentences(lead.why)[0];
-    main = html`<h1 class="display h-page">${topic.name}: what to do and how often</h1>
-<div class="answer">
-<p class="answer-label">SHORT ANSWER</p>
-<ul class="answer-list">${topic.items.map((i) => html`<li>${i.title} ${lowerFirst(howText(i))}</li>`)}</ul>
-${topic.health ? html`<p class="answer-note">${answerNote(lead)}</p>` : ''}
-</div>
-${topic.items.map((i) => html`<section class="jobcard" id="${i.id}" aria-labelledby="h-${i.id}">
-<div class="jobcard-head">
-<div><p class="job-q">${questionForItem(i)}</p><h2 id="h-${i.id}">${i.title}</h2><span class="how" data-how="${i.id}">${howText(i)}</span></div>
-${addButton({ ids: [i.id], style: 'job', name: i.title })}
-</div>
-<p class="body-copy">${splitWhy(i.why).reason}</p>
-${choicesLine(i, model) ? html`<p class="small" data-choices="${i.id}">${choicesLine(i, model)}</p>` : ''}
-${safetyBlock(i)}
-</section>`)}
-${sourcesSection(topic)}
-${relatedSection(topic, 'People who look after ' + lowerFirst(topic.name) + ' also')}`;
-    aside = html`<aside class="aside dark" aria-label="Add to your reminders">
-<p class="kicker">NEVER FORGET THEM</p>
-<p class="pitch">Do nags you about each one until it's done.</p>
-${addButton({ ids: topic.items.map((i) => i.id), style: 'all', name: topic.name, extraClass: 'add-big' })}
-<a class="btn btn-on-dark" href="/my-list/"><span>See my list (<span data-list-count>0</span>)</span></a>
-<p class="tiny">Your list stays in this browser until you send it to Do. No account needed.</p>
-</aside>`;
-  }
 
   const body = html`<main id="main" class="wrap page page-tight">
 ${crumbs(trail)}
@@ -586,13 +526,13 @@ ${aside}
 </div>
 </main>`;
   return layout({
-    path: topic.path,
+    path: item.path,
     title,
-    description: clip(description),
+    description: clip(howText(item) + '. ' + reason),
     body,
     ogType: 'article',
     current: 'guide',
-    jsonLd: [breadcrumbLd(trail), faqLd(topic)],
+    jsonLd: [breadcrumbLd(trail), faqLd(item)],
   });
 }
 
@@ -604,7 +544,8 @@ export function myListPage(model) {
 <ol class="steps">
 <li><button type="button" class="step-pill" data-step-link="areas" disabled>1. What you look after</button></li>
 <li><button type="button" class="step-pill" data-step-link="picks" disabled>2. Your suggestions</button></li>
-<li><button type="button" class="step-pill" data-step-link="send" disabled>3. Send to Do</button></li>
+<li><button type="button" class="step-pill" data-step-link="list" disabled>3. Your list</button></li>
+<li><button type="button" class="step-pill" data-step-link="send" disabled>4. Send to Do</button></li>
 </ol>
 </nav>
 <noscript><p class="notice">Building a list needs JavaScript. You can still <a href="${GUIDE_PATH}">browse the guide</a>.</p></noscript>
@@ -616,45 +557,56 @@ ${model.areas.map((a) => html`<button type="button" class="area-btn" data-area="
 </div>
 <p class="notice" data-areas-error hidden role="alert">Pick at least one thing you look after.</p>
 <div class="row">
-<button type="button" class="btn btn-dark btn-lg" data-go="picks">Show my suggestions</button>
+<button type="button" class="btn btn-dark btn-lg" data-go="picks">Next</button>
 </div>
 </section>
 <section class="stack gap-16" data-step="picks" aria-labelledby="picks-h" hidden>
 <h1 id="picks-h" class="display h-flow" tabindex="-1">Things that are easy to forget</h1>
-<p class="body-copy">Tick what you want on your list. You can choose how often for each one on the next step.</p>
+<p class="body-copy">Tick what you want on your list, then choose how often for each one.</p>
 <ul class="picks" data-picks></ul>
 <div class="row">
 <button type="button" class="btn btn-outline btn-lg" data-go="areas">Back</button>
-<button type="button" class="btn btn-dark btn-lg" data-go="send"><span>See my list (<span data-list-count>0</span>)</span></button>
+<button type="button" class="btn btn-dark btn-lg" data-go="list">Next</button>
 </div>
 </section>
-<section class="stack gap-20" data-step="send" aria-labelledby="send-h" hidden>
-<h1 id="send-h" class="display h-flow" tabindex="-1" data-send-title>Your list</h1>
+<section class="stack gap-20" data-step="list" aria-labelledby="list-h" hidden>
+<h1 id="list-h" class="display h-flow" tabindex="-1" data-list-title>Your list</h1>
 <p class="body-copy" data-empty hidden>Your list is empty. Pick what you look after and we'll suggest the things people forget, or add jobs from <a href="${GUIDE_PATH}">the guide</a>.</p>
 <p class="body-copy" data-choose-hint hidden>Each job starts at a sensible default. Change how often to suit you.</p>
 <ul class="chosen chosen-choices" data-chosen></ul>
 <p class="notice notice-error" data-too-long hidden role="alert"></p>
+<div class="row">
+<button type="button" class="btn btn-outline btn-lg" data-go="picks">Back</button>
+<button type="button" class="btn btn-dark btn-lg" data-go="send" data-to-send>Next</button>
+<button type="button" class="btn btn-outline btn-lg" data-clear>Clear my list</button>
+</div>
+</section>
+<section class="stack gap-20" data-step="send" aria-labelledby="send-h" hidden>
+<h1 id="send-h" class="display h-flow" tabindex="-1">Send it to Do</h1>
+<p class="body-copy" data-send-empty hidden>There's nothing to send yet. Go back and tick some jobs.</p>
 <div class="send dark" data-send-box>
-<h2>Send it to Do</h2>
-<p>Install Do, then open your list in it. On Android, installing from this button brings the list with it. You confirm each item before anything is added.</p>
+<p>Install Do, then open your list in it.</p>
 <div class="row gap-10">
 ${storeBadges({ attrs: ' data-play-link' })}
 <a class="btn btn-on-dark btn-lg" href="#" data-app-link>Already have Do? Open it</a>
 </div>
+<div class="qr-row">
+<div class="qr" data-qr></div>
+<p>Scan to open the list on your phone.</p>
+</div>
 <div class="code-row">
-<span>On another device? Type this code in Do:</span>
+<span>Or type this code in Do:</span>
 <span class="code" data-code></span>
-<button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 </div>
 <div class="share-row">
+<button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 <button type="button" class="btn btn-on-dark" data-share>${SHARE_ICON}<span>Share</span></button>
-<p class="tiny">Or send this link: <a class="link-on-dark" href="#" data-web-link></a></p>
 </div>
+<p class="tiny">Link to your list: <a class="link-on-dark" href="#" data-web-link></a></p>
 <p class="tiny" data-copied role="status"></p>
 </div>
 <div class="row">
-<button type="button" class="btn btn-outline" data-go="picks">Change my list</button>
-<button type="button" class="btn btn-outline" data-clear>Clear my list</button>
+<button type="button" class="btn btn-outline btn-lg" data-go="list">Back</button>
 </div>
 </section>
 </main>`;
@@ -681,17 +633,21 @@ export function landingPage() {
 <ul class="chosen" data-landing-items></ul>
 <div class="send dark">
 <h2>Send it to Do</h2>
-<p>Install Do, then open your list in it. On Android, installing from this button brings the list with it. You confirm each item before anything is added.</p>
+<p>Install Do, then open your list in it...</p>
 <div class="row gap-10">
 ${storeBadges({ attrs: ' data-play-link' })}
 <a class="btn btn-on-dark btn-lg" href="#" data-app-link>Already have Do? Open it</a>
 </div>
+<div class="qr-row">
+<div class="qr" data-qr></div>
+<p>Scan to open the list on your phone.</p>
+</div>
 <div class="code-row">
-<span>On another device? Type this code in Do:</span>
+<span>Or type this code in Do:</span>
 <span class="code" data-code></span>
-<button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 </div>
 <div class="share-row">
+<button type="button" class="btn btn-on-dark" data-copy="code">Copy code</button>
 <button type="button" class="btn btn-on-dark" data-share>${SHARE_ICON}<span>Share</span></button>
 </div>
 <p class="tiny" data-copied role="status"></p>
@@ -732,9 +688,8 @@ export function suggestPage(model) {
   const body = html`<main id="main" class="wrap wrap-form page gap-24" data-suggest data-email="${email}" data-topics="${topicIds}">
 <div class="stack gap-24" data-suggest-edit>
 <div class="stack gap-10">
-<h1 class="display h-flow">Suggest something</h1>
-<p class="body-copy">Something people forget that isn't here, or something we've got wrong? Tell us. Every suggestion is checked against a reliable source before it's added, so it can take a little while.</p>
-<p class="body-copy">Suggestions come to us by email. Fill this in and we'll open your email app with it ready to send, or email us yourself at <a href="${mailto}" data-mailto>${email}</a>.</p>
+<h1 class="display h-flow">Suggest something to Do</h1>
+<p class="body-copy">Something people forget that isn't here, or something we've got wrong? Fill in the form and we'll open your email app with it ready to send.</p>
 </div>
 <form class="form-card" data-suggest-form novalidate>
 <fieldset class="kinds">
@@ -744,10 +699,10 @@ export function suggestPage(model) {
 <label><input type="radio" name="kind" value="fix"><span>A correction</span></label>
 </div>
 </fieldset>
-<label>What should people remember to do?
+<label><span data-label="what">What should people remember to do?</span>
 <input class="text-input" name="what" placeholder="For example: flush the water heater" required maxlength="${SUGGEST_LIMITS.what}">
 </label>
-<label>How often, if you know
+<label><span data-label="often">How often, if you know</span>
 <input class="text-input" name="often" placeholder="For example: every 2 years" maxlength="${SUGGEST_LIMITS.often}">
 </label>
 <label>Where did you hear that? (a link helps)
@@ -762,7 +717,7 @@ export function suggestPage(model) {
 <button type="button" class="btn btn-outline btn-lg" data-suggest-copy>Copy my suggestion</button>
 </div>
 <p class="tiny" data-suggest-status role="status"></p>
-<p class="tiny">Your email goes only to us. We don't publish what you send; only the job itself, if we add it, appears in the guide.</p>
+<p class="tiny">We check every suggestion against a reliable source before adding it. Your email comes only to us, and we never publish your name or email address. You can also email us at <a href="${mailto}" data-mailto>${email}</a>.</p>
 </form>
 </div>
 <div class="form-card" data-suggest-done hidden>
@@ -817,7 +772,7 @@ ${SITE.countIphoneVisits ? html`<li><strong>Counting iPhone interest.</strong> W
 <li><strong>Backups.</strong> Android's own backup can include Do's data in your Google account backup, if you have backup turned on in your phone's settings; Google handles that backup. You can also export or back up your reminders to a file or folder you choose. Those copies are yours, and we can't see them.</li>
 <li><strong>Payments.</strong> Do Unlimited is a subscription sold through Google Play. Google Play handles the payment, and we never see your card or payment details. The app checks with Google Play whether your subscription is active. So that a purchase belongs to this installation of Do, Google Play receives a one-way hash of Do's anonymous device ID (see Do Cloud below), which can't be turned back into the ID.</li>
 <li><strong>Saying a reminder.</strong> The microphone button uses your phone's own speech recognition app, which may be provided by Google or your phone maker under their terms. The Do app only receives the text it hears.</li>
-<li><strong>Opening a list from this site.</strong> If you install Do from a list link, Google Play passes the list code to Do so your list is waiting when you open it. You confirm each item before anything is added.</li>
+<li><strong>Opening a list from this site.</strong> If you install Do from a list link, Google Play passes the list code to Do so your list is waiting when you open it..</li>
 <li><strong>No ads or analytics</strong> in the app either.</li>
 </ul>
 

@@ -19,7 +19,8 @@ const model = loadModel();
 // Wording checks read "Do" as the plain word; test/brand.test.js checks the wordmark markup.
 const pages = [...renderSite(model), { path: '/404', html: notFoundPage(model) }].map((p) => ({ ...p, html: unbrandDo(p.html) }));
 const byPath = new Map(pages.map((p) => [p.path, p]));
-const topicPages = pages.filter((p) => p.kind && p.kind.startsWith('topic'));
+// One page per job (Tim, 5 Dec 2026); each carries its job (p.item) and topic (p.topic).
+const topicPages = pages.filter((p) => p.kind === 'job');
 const JS_DIR = new URL('../assets/js/', import.meta.url);
 const jsFiles = [
   ...readdirSync(JS_DIR).filter((f) => f.endsWith('.js')).map((f) => ['assets/js/' + f, readFileSync(new URL(f, JS_DIR), 'utf8')]),
@@ -152,9 +153,13 @@ test('Spec 17: My list has the "how often" pieces and handles a list too long fo
   assert.match(h, /data-chosen/);
   assert.match(h, /<p class="notice notice-error" data-too-long hidden role="alert"><\/p>/);
   const js = readFileSync(new URL('mylist.js', JS_DIR), 'utf8');
-  assert.match(js, /select\.dataset\.choice/);
-  assert.match(js, /item\.recommendNote/);
-  assert.match(js, /setChoice\(/);
+  // Spec 21: every [n] [unit] (assets/js/freq.js) replaced Spec 11b's slider; it saves the choice and shows the note.
+  assert.match(js, /frequencyControl\(item, frequencies\)/);
+  const freq = readFileSync(new URL('freq.js', JS_DIR), 'utf8');
+  assert.match(freq, /item\.recommendNote/);
+  assert.match(freq, /setChoice\(/);
+  assert.match(freq, /type="number" class="freq-num"/);
+  assert.equal(/type="range"/.test(freq), false, 'no slider');
   assert.match(js, /too long to fit in one code/);
   const store = readFileSync(new URL('store.js', JS_DIR), 'utf8');
   assert.match(store, /choices/);
@@ -170,13 +175,18 @@ test('Spec 17: pre-ticks have no cap of 5 any more (Spec 17 E.4)', () => {
   assert.equal(/PRE_TICK_CAP|slice\(0, limit\)/.test(js), false);
 });
 
+test('the website pre-ticks nothing (Tim, 9 Dec 2026)', () => {
+  const js = readFileSync(new URL('mylist.js', JS_DIR), 'utf8');
+  assert.equal(/preTicked|pretick\(/.test(js), false);
+});
+
 /* ---------- 4. Topic pages (Spec 17 D.2) ---------- */
 
 test('Spec 17: topic pages show each default frequency and the choices, matching the FAQ data', () => {
   for (const p of topicPages) {
     const main = mainOf(p.html);
     const faq = [...p.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((d) => d['@type'] === 'FAQPage');
-    for (const item of p.topic.items) {
+    for (const item of [p.item]) {
       if (item.oneOff) {
         const shown = unescape((main.match(new RegExp('data-how="' + item.id + '">([^<]+)<')) || [])[1] || '');
         assert.equal(shown, howText(item), item.id);
@@ -189,7 +199,8 @@ test('Spec 17: topic pages show each default frequency and the choices, matching
       assert.equal(want, howText(item), item.id + ' interval matches its default');
       const shown = unescape((main.match(new RegExp('data-how="' + item.id + '">([^<]+)<')) || [])[1] || '');
       assert.equal(shown, want, item.id);
-      assert.ok(unescape(main).includes('In Do you can choose ' + choicesPhrase(item, model.frequencies) + '.'), item.id + ' choices');
+      // The slider shows the choices; the page no longer lists them (Tim, 5 Dec 2026).
+      assert.equal(main.includes('data-choices="' + item.id + '"'), false, item.id + ' choices line');
       const q = faq.mainEntity.find((e) => e.acceptedAnswer.text.endsWith(item.why));
       assert.ok(q, item.id + ' in FAQ');
       assert.equal(q.acceptedAnswer.text, want + '. ' + item.why, item.id + ' FAQ answer matches the page');
@@ -200,7 +211,8 @@ test('Spec 17: topic pages show each default frequency and the choices, matching
 
 test('Spec 17: every topic page has a Sources section from catalogue.topics, with its "check your local" line', () => {
   for (const t of catalogue.topics) {
-    const p = byPath.get(GUIDE_PATH + t.id + '/');
+    const lead = model.topicMap.get(t.id).lead;
+    const p = byPath.get(lead.path);
     assert.ok(p, t.id);
     const section = p.html.match(/<section class="prose" aria-labelledby="sources-h" data-sources>[\s\S]*?<\/section>/)[0];
     const links = [...section.matchAll(/<a href="(https:[^"]+)" rel="noopener noreferrer">([^<]+)<\/a>/g)].map((m) => [unescape(m[1]), unescape(m[2])]);
@@ -219,11 +231,11 @@ test('Spec 17: renamed topics have pages under their new ids, the old ids are go
   const renamed = { tyres: 'tires', 'air-con': 'air-conditioning', 'hot-water': 'water-heater', 'contents-insurance': 'renters-insurance' };
   const hrefs = pages.flatMap((p) => [...p.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]));
   for (const [old, now] of Object.entries(renamed)) {
-    assert.ok(byPath.has(GUIDE_PATH + now + '/'), now);
+    assert.ok(byPath.has(model.topicMap.get(now).lead.path), now);
     assert.equal(byPath.has(GUIDE_PATH + old + '/'), false, old);
     assert.equal(hrefs.some((h) => h.includes(GUIDE_PATH + old + '/') || new RegExp('topic=' + old + '($|&)').test(h)), false, old + ' still linked');
   }
-  assert.ok(hrefs.includes(GUIDE_PATH + 'tires/'), 'the car page links to tires');
+  assert.ok(hrefs.includes(model.topicMap.get('tires').lead.path), 'the car page links to tires');
 });
 
 /* ---------- 5. US English and pricing (Spec 17 D.4, E, F.4; AT 6 and 8) ---------- */
@@ -260,8 +272,8 @@ const PRICING_LINE = 'Free to download. Stuff You Should Do is always free.';
 
 test('Spec 17: the home page pricing line, no A$, and Google Play for the price', () => {
   const home = byPath.get('/').html;
-  assert.ok(home.includes(`<h2 id="price-h" class="display h-section" data-pricing-line>${PRICING_LINE}</h2>`));
-  assert.match(home, /<p data-pricing-note>Do Unlimited is an optional subscription\.<\/p>/);
+  // Tim, 9 Dec 2026: no pricing section; the store shows the price.
+  assert.equal(home.includes(PRICING_LINE) || /data-pricing-(line|note)/.test(home), false);
   for (const p of pages) assert.equal(/A\$|AUD|\$\s?\d/.test(readerText(p.html)), false, p.path + ' shows a price');
   for (const [f, src] of jsFiles) assert.equal(/A\$|\$\d/.test(jsStrings(src)), false, f);
 });
@@ -275,7 +287,7 @@ test('Spec 17 AT 8 (as changed 3 Dec 2026): no page or script mentions a reminde
     const m = text.match(LIMIT);
     assert.equal(m, null, p.path + ': ' + (m && m[0]));
   }
-  assert.equal(pricing, 1, 'the pricing line appears once, on the home page');
+  assert.equal(pricing, 0, 'the pricing line is gone (Tim, 9 Dec 2026)');
   for (const [f, src] of jsFiles) {
     const m = jsStrings(src).match(LIMIT);
     assert.equal(m, null, f + ': ' + (m && m[0]));
@@ -291,16 +303,17 @@ test('Spec 17 AT 8 (as changed 3 Dec 2026): no page or script mentions a reminde
 
 /* ---------- 6. Section F fixes ---------- */
 
-test('Spec 17 F.1 and AT 8: "Build my list" stands apart from the search box', () => {
+test('Spec 17 F.1 and AT 8: "Build my list" stands apart from the search box, and comes first (Tim, 9 Dec 2026)', () => {
   const h = mainOf(byPath.get(GUIDE_PATH).html);
   const form = h.match(/<form class="search-row"[\s\S]*?<\/form>/)[0];
-  assert.equal(form.includes('Build my list'), false, 'not inside the search form');
+  assert.equal(form.includes('data-build-list'), false, 'not inside the search form');
   assert.match(form, /<button type="submit" class="btn btn-outline btn-lg" data-search-button>Search<\/button>/);
   const cta = h.match(/<section class="build-cta"[\s\S]*?<\/section>/)[0];
-  assert.match(cta, /<a class="btn btn-accent btn-lg" href="\/my-list\/" data-build-list>Build my list in 30 seconds<\/a>/);
-  assert.ok(h.indexOf(cta) > h.indexOf(form) + form.length, 'after the search form, in its own section');
-  // The search results sit between them, so the button is never attached to the field.
-  assert.ok(h.indexOf('data-results') > h.indexOf(form) && h.indexOf('data-results') < h.indexOf(cta));
+  assert.match(cta, /<h2 id="build-h" class="h-sub">Build your list in 30 seconds<\/h2>/);
+  assert.match(cta, /<a class="btn btn-accent btn-lg" href="\/my-list\/" data-build-list>Start<\/a>/);
+  assert.equal(/Not sure where to start/.test(h), false, 'the wizard is the place to start, not a fallback');
+  assert.ok(h.indexOf(cta) + cta.length < h.indexOf(form), 'before the search form, in its own section');
+  assert.ok(h.indexOf('Or find a job') > h.indexOf(cta) && h.indexOf('Or find a job') < h.indexOf(form));
   const css = readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8');
   assert.match(css, /\.build-cta \{[^}]*padding: 24px;[^}]*background: var\(--amber-bg\)/);
 });
@@ -309,7 +322,7 @@ test('Spec 17 F.2: the step pills are real buttons in a nav, not reached yet mea
   const h = byPath.get('/my-list/').html;
   const nav = h.match(/<nav aria-label="Steps">[\s\S]*?<\/nav>/)[0];
   const buttons = [...nav.matchAll(/<button type="button" class="step-pill" data-step-link="(\w+)" disabled>([^<]+)<\/button>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(buttons, [['areas', '1. What you look after'], ['picks', '2. Your suggestions'], ['send', '3. Send to Do']]);
+  assert.deepEqual(buttons, [['areas', '1. What you look after'], ['picks', '2. Your suggestions'], ['list', '3. Your list'], ['send', '4. Send to Do']]);
   const js = readFileSync(new URL('mylist.js', JS_DIR), 'utf8');
   assert.match(js, /setAttribute\('aria-current', 'step'\)/);
   assert.match(js, /b\.disabled = i > reached/);

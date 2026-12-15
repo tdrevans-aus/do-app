@@ -41,28 +41,13 @@ async function open(opts = {}) {
 const scrollX = (page) => page.$eval('[data-strip]', (s) => s.scrollLeft);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('landing e2e: the strip drifts, and the pause icon button stops and restarts it', async () => {
+test('landing e2e: the strip drifts, with no pause button; it starts again after a touch', async () => {
   const { context, page, errors } = await open({ viewport: { width: 1280, height: 900 } });
   await page.locator('#stuff').scrollIntoViewIfNeeded();
   await page.mouse.move(5, 5); // not over the strip
-  const toggle = page.locator('[data-strip-toggle]');
-  assert.equal(await toggle.isVisible(), true);
-  assert.equal(await toggle.getAttribute('aria-label'), 'Pause the moving list');
-  assert.equal(await toggle.locator('.icon-pause').isVisible(), true);
+  assert.equal(await page.locator('[data-strip-toggle]').count(), 0, 'no pause button (Tim, 5 Dec 2026)');
   const a = await scrollX(page); await wait(900); const b = await scrollX(page);
   assert.ok(b > a + 5, `moved ${a} -> ${b}`);
-  await toggle.click();
-  await page.mouse.move(5, 5);
-  assert.equal(await toggle.locator('.icon-play').isVisible(), true);
-  assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
-  assert.equal(await toggle.getAttribute('aria-label'), 'Start the moving list');
-  const c = await scrollX(page); await wait(800); const d = await scrollX(page);
-  assert.ok(Math.abs(d - c) <= 1, `paused but moved ${c} -> ${d}`);
-  await toggle.click();
-  await page.mouse.move(5, 5);
-  await page.evaluate(() => document.activeElement && document.activeElement.blur());
-  const e = await scrollX(page); await wait(800); const f = await scrollX(page);
-  assert.ok(f > e + 5, `did not restart ${e} -> ${f}`);
   // Screen readers get one copy of the list; the loop copy is hidden and inert.
   assert.equal(await page.locator('[data-strip] ul').count(), 2);
   assert.equal(await page.locator('[data-strip] ul[aria-hidden="true"][inert]').count(), 1);
@@ -87,11 +72,11 @@ test('landing e2e: the strip stops while it has keyboard focus or the pointer is
   await context.close();
 });
 
-test('landing e2e: with reduced motion the strip never moves and shows no Pause button', async () => {
+test('landing e2e: with reduced motion the strip never moves', async () => {
   const { context, page, errors } = await open({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
   await page.locator('#stuff').scrollIntoViewIfNeeded();
   await page.mouse.move(5, 5);
-  assert.equal(await page.locator('[data-strip-toggle]').isVisible(), false);
+  assert.equal(await page.locator('[data-strip-toggle]').count(), 0);
   const a = await scrollX(page); await wait(800);
   assert.equal(await scrollX(page), a);
   assert.equal(await page.locator('[data-strip] ul').count(), 1);

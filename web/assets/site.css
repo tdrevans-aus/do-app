@@ -150,10 +150,6 @@ a.card:hover .card-title { color: var(--accent); }
 .chip-blue { color: var(--blue); background: var(--blue-bg); }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .section-head > div { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
-.price { background: var(--ink); color: #FFFFFF; }
-.price .section { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 32px; }
-.price-copy { flex: 999 1 420px; display: flex; flex-direction: column; gap: 12px; }
-.price-copy p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--on-dark); }
 
 /* Google Play badge slot: Tim replaces this with Google's official badge artwork. */
 .store-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -210,7 +206,18 @@ a.card:hover .card-title { color: var(--accent); }
 .topic-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
 .more { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line-2); background: var(--card); font-family: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
 .jobs { list-style: none; margin: 0; padding: 0 16px 12px; display: flex; flex-direction: column; border-top: 1px solid var(--soft); }
-.job { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; border-bottom: 1px solid var(--soft); }
+.job { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; }
+.job-row { border-bottom: 1px solid var(--soft); }
+.job-row .freq-slot { padding: 0 0 12px 34px; }
+.jobs-more { border-top: 0; }
+.jobs-aside, .jobs-card { padding: 0; border-top: 0; }
+.jobs-aside .job-row, .jobs-card .job-row { border-bottom: 0; }
+.aside .job label, .aside .job-title { color: #FFFFFF; }
+.aside .job input[type="checkbox"] { accent-color: #FFFFFF; }
+.jobs-card { border-top: 1px solid var(--soft); padding-top: 6px; }
+.job .pick-why { margin-left: auto; }
+/* "N jobs on your list · Review my list" stays in sight while the topics scroll (Spec 11b). */
+.list-bar-sticky { position: sticky; bottom: 12px; z-index: 5; margin-top: 16px; box-shadow: 0 6px 24px rgba(17, 24, 39, 0.12); }
 .job:last-child { border-bottom: 0; }
 .job input[type="checkbox"], .pick input[type="checkbox"] { width: 22px; height: 22px; margin: 0; flex-shrink: 0; accent-color: var(--ink); }
 .job label, .pick label { display: flex; flex-direction: column; gap: 2px; flex-grow: 1; cursor: pointer; min-width: 0; }
@@ -265,7 +272,15 @@ a.card:hover .card-title { color: var(--accent); }
 .pick-line + .pick-line { border-top: 1px solid var(--line); }
 .pick-more { padding-left: 36px; background: var(--paper, #F7F8FA); }
 .pick-more li { border-top: 1px solid var(--line); }
-.pick-more-btn { flex-shrink: 0; }
+.pick-why { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; color: var(--ink-2); }
+.pick-why .info-icon { display: block; }
+.pick-why:hover { color: var(--accent); }
+.pick-topic-toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 12px 16px; border: 0; background: var(--card); font-family: inherit; text-align: left; cursor: pointer; color: var(--ink); }
+.pick-topic-name { flex-grow: 1; font-size: 16px; font-weight: 600; }
+.pick-topic-count { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.pick-topic-toggle .chev { width: 16px; height: 16px; flex-shrink: 0; transition: transform 0.15s; }
+.pick-topic-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .pick-topic-toggle .chev { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .pick-toggle .chev { transition: none; } }
 .chosen { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 17px; color: var(--ink-2); }
 .chosen b { color: var(--ink); font-weight: 600; }
@@ -275,11 +290,30 @@ a.card:hover .card-title { color: var(--accent); }
 .how-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; font-size: 14px; font-weight: 600; color: var(--muted); }
 .how-field select { min-height: 44px; min-width: 0; max-width: 100%; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #FFFFFF; font-family: inherit; font-size: 15px; color: var(--ink); }
 .recommend { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--blue-ink); }
+/* Spec 11b: the frequency slider under a ticked job. A native range input (keyboard, touch and
+   screen readers work as standard), with a 44px tall hit area and the label always visible. */
+.freq { display: flex; flex-direction: column; gap: 2px; width: 100%; max-width: 520px; }
+.freq-slot:empty { display: none; }
+.freq-slot { padding: 0 16px 8px 52px; }
+.freq-line { display: flex; align-items: center; gap: 12px; }
+.freq-label { flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.freq-note, .freq-hint { margin: 0; font-size: 14px; color: var(--muted); }
+.freq .recommend { margin-top: 2px; }
+.dark .freq-label, .dark .freq-note, .dark .freq-hint { color: var(--on-dark); }
+.dark .freq .recommend { color: #BFD3F2; }
+.chosen-item .freq { flex: 1 1 260px; }
 .share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .send { display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 18px; background: var(--ink); color: #FFFFFF; }
 .send h2 { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 700; }
 .send p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--on-dark); }
 .send .tiny { color: var(--on-dark); font-size: 13px; }
+/* Scan to open on a phone: a white tile so any camera reads it. Hidden on small screens, where
+   the visitor is already on their phone. */
+.qr-row { display: flex; align-items: center; gap: 16px; padding-top: 12px; border-top: 1px solid #374151; }
+.qr-row p { margin: 0; max-width: 280px; font-size: 15px; color: var(--on-dark); }
+.qr { flex-shrink: 0; width: 148px; height: 148px; padding: 0; border-radius: 12px; overflow: hidden; background: #FFFFFF; }
+.qr svg { display: block; width: 100%; height: 100%; }
+@media (max-width: 640px) { .qr-row { display: none; } }
 .code-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid #374151; }
 .code-row span { font-size: 14px; color: var(--on-dark); }
 .code { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 22px; font-weight: 700; letter-spacing: 0.06em; color: #FFFFFF; overflow-wrap: anywhere; }
@@ -361,17 +395,8 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .journey-body { display: block; font-size: 15px; color: var(--muted); }
 
 .gasp { padding-top: 56px; padding-bottom: 56px; background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.gasp .wrap > * + * { margin-top: 12px; }
+.gasp .wrap:not(.row) > * + * { margin-top: 12px; }
 .gasp .h-section { margin-top: 8px; }
-/* The pause control is a small round icon button at the strip's top right (WCAG 2.2.2 needs one). */
-.strip-controls { display: flex; justify-content: flex-end; }
-.gasp .wrap > .strip-controls { margin-top: -28px; }
-.strip-toggle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 18px; border: 1px solid var(--line-2); background: var(--card); color: var(--muted); cursor: pointer; }
-.strip-toggle[hidden] { display: none; }
-.strip-toggle:hover { color: var(--ink); border-color: var(--ink); }
-.strip-toggle svg { width: 14px; height: 14px; fill: currentColor; }
-.strip-toggle .icon-play, .strip-toggle.is-paused .icon-pause { display: none; }
-.strip-toggle.is-paused .icon-play { display: block; }
 .strip { margin-top: 20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 4px 0 16px; }
 .strip:focus-visible { outline-offset: -3px; }
 .strip-track { display: flex; width: max-content; padding-left: max(24px, calc((100vw - 1120px) / 2 + 24px)); }
@@ -402,7 +427,6 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
   .nav-get { margin-left: auto; }
   .hero-text { padding-top: 36px; }
   .hero-text .lede { font-size: 18px; }
-  .price .h-section { font-size: 24px; }
   .strip-item { width: 190px; }
 }
 
@@ -413,3 +437,79 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .video-play:hover .video-button { background: #A82F14; }
 .hero-video .tiny { margin-top: 24px; }
 .video-frame { width: min(100%, 560px); aspect-ratio: 16 / 9; border: 0; border-radius: 16px; background: #000000; }
+.topic > .topic-tools { margin: 0; padding: 10px 16px 14px; }
+.aside .more { background: transparent; color: #FFFFFF; border-color: #6B7280; }
+
+/* Area pages: one row per topic, in one card (Tim, 5 Dec 2026). */
+.topic-rows { list-style: none; margin: 0; padding: 0; border-radius: 16px; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+.topic-rows > li + li { border-top: 1px solid var(--line); }
+.topic-rows > .job-row { border-bottom: 0; }
+.topic-rows > .job-row > .job { padding: 6px 16px; }
+.topic-rows > .job-row > .freq-slot { padding: 0 16px 12px 50px; }
+.topic-jobs .job-row { border-bottom: 0; }
+.topic-jobs .job { padding: 6px 16px 6px 0; }
+.topic-jobs .freq-slot { padding: 0 16px 12px 34px; }
+.topic-jobs .topic-tools { margin: 0; padding: 10px 16px 12px 0; }
+
+/* Area pages keep the area's colour (Tim, 5 Dec 2026): the card's edge, and a tint on each topic
+   row so a roll-up reads apart from a single job. */
+.topic-rows[class*="area-"] { border-color: var(--area-line); }
+.topic-rows[class*="area-"] > li + li { border-top-color: var(--area-line); }
+.topic-rows .pick-topic-toggle { background: var(--area-bg, var(--soft)); }
+.topic-rows .pick-topic-count { color: var(--area-ink, var(--muted)); }
+.topic-jobs { border-top: 1px solid var(--area-line, var(--line)); padding-left: 16px; }
+/* The recommended interval, under the chosen one. */
+.freq-rec { font-size: 12px; color: var(--muted); }
+.freq-rec.is-rec { color: #1B7A3A; font-weight: 600; }
+.dark .freq-rec { color: var(--on-dark); }
+.dark .freq-rec.is-rec { color: #8FE0A8; }
+
+/* Topic (roll-up) headers read apart from jobs (Tim, 5 Dec 2026): a stack icon where a job has its
+   tickbox, the area's tint and ink, and the count in a pill. */
+.pick-topic-toggle { background: color-mix(in srgb, var(--area-bg, var(--soft)) 55%, #FFFFFF); }
+.topic-rows .pick-topic-toggle { background: color-mix(in srgb, var(--area-bg, var(--soft)) 55%, #FFFFFF); }
+.pick-topic-toggle .stack-icon { flex-shrink: 0; color: var(--area-ink, var(--ink-2)); }
+.pick-topic-name { font-weight: 700; color: var(--area-ink, var(--ink)); }
+.pick-topic-count, .topic-rows .pick-topic-count { padding: 2px 10px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--area-line, var(--line)); font-size: 13px; font-weight: 600; color: var(--area-ink, var(--ink-2)); }
+.pick-topic-toggle .chev { color: var(--area-ink, var(--ink)); }
+
+/* How often: every [n] [unit] (Spec 21). */
+.freq .freq-line { flex-wrap: wrap; gap: 8px 10px; }
+.freq-every { font-size: 14px; font-weight: 600; }
+.freq-num { width: 4.2em; min-height: 40px; padding: 6px 8px; border: 1px solid var(--line-2, #C9CDD4); border-radius: 10px; font: inherit; font-weight: 700; text-align: center; background: #FFFFFF; color: var(--ink); }
+.freq-unit { min-height: 40px; padding: 6px 10px; border: 1px solid var(--line-2, #C9CDD4); border-radius: 10px; font: inherit; font-weight: 600; background: #FFFFFF; color: var(--ink); }
+.freq-pick { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.freq-recline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 2px 0 0; }
+.freq .freq-rec { text-align: left; }
+.freq-reset { padding: 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-2); text-decoration: underline; cursor: pointer; }
+.dark .freq-every { color: #FFFFFF; }
+.dark .freq-reset { color: var(--on-dark); }
+
+/* How often sits on the job's own line, between its name and the i (Tim, 7 Dec 2026: ticking
+   must not make the row taller). On a narrow screen it wraps under the name. */
+.job, .pick { flex-wrap: wrap; row-gap: 4px; }
+.job label, .pick label { flex: 1 1 13em; }
+.job .freq-slot, .pick .freq-slot { flex: 0 1 auto; padding: 0; }
+.job .freq, .pick .freq { width: auto; max-width: none; }
+.freq .freq-line { flex-wrap: wrap; gap: 6px 10px; }
+.freq-num, .freq-unit { min-height: 36px; }
+.freq-rec, .freq-reset { font-size: 12px; white-space: nowrap; }
+/* Too narrow for one line: the i stays beside the name and the control takes one line under it. */
+@media (max-width: 700px) {
+  .job .pick-why, .pick .pick-why { order: 1; }
+  .job .freq-slot, .pick .freq-slot { order: 2; flex-basis: 100%; }
+  .job .freq-slot:not(:empty) { padding: 0 0 8px 34px; }
+  .pick .freq-slot:not(:empty) { padding: 0 0 4px 36px; }
+  .job label, .pick label { flex-basis: 0; }
+  .job .freq .freq-line, .pick .freq .freq-line { gap: 6px 8px; }
+  .job .freq-num, .pick .freq-num { width: 48px; }
+  .job .freq-pick, .pick .freq-pick { gap: 6px; }
+}
+/* "Recommended" and "Recommended: every 3 months" take the same space, so the number box
+   doesn't move when the choice changes (Tim, 9 Dec 2026). */
+@media (min-width: 701px) {
+  .freq-rec, .freq-reset { display: inline-block; width: 15.5em; text-align: left; }
+  .freq-unit { width: 6.5em; }
+}
+/* The safety note under a less-often choice wraps to the control's width instead of widening it. */
+.job .freq .recommend, .pick .freq .recommend { width: 0; min-width: 100%; }

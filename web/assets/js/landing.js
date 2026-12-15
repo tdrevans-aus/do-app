@@ -4,6 +4,9 @@
 import { decodeCode, formatCode, listLinks, normaliseCode, choiceKey, BAD_CODE_MESSAGE } from './lib/listcode.js';
 import { getList, saveList, loadCatalogue } from './store.js';
 import { joinAnd, lowerFirst, howTextFor } from './lib/text.js';
+import { showQr } from './qr.js';
+// "Already have Do? Open it" opens do://, which only Do on an Android phone answers (Tim, 9 Dec 2026).
+const ON_ANDROID = /Android/i.test(navigator.userAgent);
 import { copyText, shareOrCopy } from './share.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -87,7 +90,9 @@ async function start() {
   const links = listLinks(r.raw);
   $('[data-play-link]').href = links.play;
   $('[data-app-link]').href = links.app;
+  $('[data-app-link]').hidden = !ON_ANDROID;
   $('[data-code]').textContent = formatCode(r.raw);
+  showQr(links.web);
   document.title = 'A list for Do: ' + formatCode(r.raw);
   const status = $('[data-copied]');
   $('[data-copy="code"]').addEventListener('click', () => copyText(formatCode(r.raw), status, 'Code copied'));
@@ -109,7 +114,7 @@ async function start() {
       else list.choices[item.id] = key;
     }
     saveList(list);
-    window.location.assign('/my-list/#send');
+    window.location.assign('/my-list/#list');
   });
 }
 
@@ -123,7 +128,9 @@ function showNewer(raw) {
   const links = listLinks(raw);
   $('[data-play-link]').href = links.play;
   $('[data-app-link]').href = links.app;
+  $('[data-app-link]').hidden = !ON_ANDROID;
   $('[data-code]').textContent = formatCode(raw);
+  showQr(links.web);
   $('[data-edit-list]').hidden = true;
   const status = $('[data-copied]');
   $('[data-copy="code"]').addEventListener('click', () => copyText(formatCode(raw), status, 'Code copied'));

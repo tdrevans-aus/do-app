@@ -49,13 +49,14 @@ const withoutSources = (h) => {
   if (m) assert.equal(/\ssrc="/.test(m[0]), false, 'sources load nothing');
   return h.replace(SOURCES, ' ');
 };
-const addIds = (h) => [...mainOf(h).matchAll(/data-add="([^"]+)" data-style="(job|single)"/g)].map((m) => m[1]);
+// Spec 11b: each job's own tickbox with a slider slot is on its topic page (in the aside or on its job card).
+const addIds = (h) => [...mainOf(h).matchAll(/<li class="job-row" data-row><div class="job"><input type="checkbox" id="cb-(?:aside|card)-[^"]+" data-item="([^"]+)"/g)].map((m) => m[1]);
 
-test('QA: every catalogue item has exactly one add button, on its own topic page, and nowhere else', () => {
+test('QA: every catalogue item has exactly one tickbox with a slider on its own page, and none on other job pages', () => {
   const seen = new Map();
   for (const p of pages) for (const id of addIds(p.html)) seen.set(id, [...(seen.get(id) || []), p.path]);
   for (const item of catalogue.items) {
-    assert.deepEqual(seen.get(item.id), ['/stuff-you-should-do/' + item.topic.id + '/'], item.id);
+    assert.deepEqual(seen.get(item.id), [model.byId.get(item.id).path], item.id);
   }
   assert.equal(seen.size, catalogue.items.length);
 });
@@ -63,7 +64,7 @@ test('QA: every catalogue item has exactly one add button, on its own topic page
 test('QA: each area page lists exactly the items whose areas include it, each once', () => {
   for (const area of model.areas) {
     const h = byPath.get(area.path).html;
-    const ids = [...h.matchAll(/<button type="button" class="add [^"]*" data-add="([^"]+)" data-style="topic"/g)].flatMap((m) => m[1].split(' '));
+    const ids = [...h.matchAll(new RegExp(`id="cb-${area.id}-[^"]+" data-item="([^"]+)"`, 'g'))].map((m) => m[1]);
     const want = catalogue.items.filter((i) => i.areas.includes(area.id)).map((i) => i.id).sort();
     assert.deepEqual([...ids].sort(), want, area.id);
     const topics = [...mainOf(h).matchAll(/<h2><a href="\/stuff-you-should-do\/([^/]+)\/">/g)].map((m) => m[1]);
@@ -73,14 +74,14 @@ test('QA: each area page lists exactly the items whose areas include it, each on
 
 test('QA: every sentence of every why is shown on its topic page (safety lines are not dropped)', () => {
   for (const item of catalogue.items) {
-    const text = visible(mainOf(byPath.get('/stuff-you-should-do/' + item.topic.id + '/').html));
+    const text = visible(mainOf(byPath.get(model.byId.get(item.id).path).html));
     for (const s of item.why.match(/[^.!?]+[.!?]+/g)) assert.ok(text.includes(s.trim()), item.id + ': ' + s.trim());
   }
 });
 
 test('QA: health pages have no outbound links and say to ask a health professional', () => {
   for (const t of model.topics.filter((x) => x.items.some((i) => i.health))) {
-    const h = byPath.get(t.path).html;
+    const h = byPath.get(t.lead.path).html;
     const main = withoutSources(mainOf(h));
     assert.equal(/href="(https?:)?\/\//.test(main), false, t.id);
     assert.equal(/href="(do|mailto|tel):/.test(main), false, t.id);
@@ -101,7 +102,7 @@ test('QA: placeholders are visibly marked (privacy, terms, sources, Play badge)'
   assert.equal(/<!-- DRAFT/.test(byPath.get('/privacy/').html), false, 'privacy approved 5 Dec 2026');
   assert.equal(/<!-- DRAFT/.test(byPath.get('/terms/').html), false, 'terms approved 5 Dec 2026');
   for (const t of model.topics) {
-    const h = byPath.get(t.path).html;
+    const h = byPath.get(t.lead.path).html;
     if (t.sourcesChecked) assert.ok(h.includes('<time datetime="' + t.sourcesChecked + '">'), t.id);
     else assert.equal(/Last checked/.test(h), false, t.id);
   }
@@ -143,7 +144,7 @@ test('QA: JSON-LD parses, uses schema.org types, and breadcrumbs point at real p
 
 test('QA: the visible breadcrumb on every topic page links to its area page. QA: fails until topic.area has a path (src/catalogue.js)', () => {
   const bad = [];
-  for (const t of model.topics) {
+  for (const t of model.items) {
     const h = byPath.get(t.path).html;
     const crumbs = h.match(/<nav class="crumbs"[\s\S]*?<\/nav>/)[0];
     const hrefs = [...crumbs.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
@@ -161,7 +162,7 @@ test('QA: no empty or "undefined" links anywhere (the link checker skips them). 
 
 test('QA: FAQPage questions are shown on the page (Google requires FAQ content to be visible). QA: fails until multi-job topic pages show each question, or drop FAQPage there', () => {
   const missing = [];
-  for (const t of model.topics) {
+  for (const t of model.items) {
     const h = byPath.get(t.path).html;
     const faq = ld(h).find((d) => d['@type'] === 'FAQPage');
     assert.ok(faq, t.id);
@@ -177,7 +178,7 @@ test('QA: sitemap lists every indexable page once, with its final (trailing slas
   assert.deepEqual([...sm].sort(), [...indexable].sort());
   for (const p of sm) assert.match(p, /\/$/);
   assert.equal(sm.some((p) => p.startsWith('/l/')), false);
-  assert.equal(model.topics.length + model.areas.length + 6, sm.length);
+  assert.equal(model.items.length + model.areas.length + 6, sm.length);
 });
 
 test('QA: CSP allows the site itself only, and the pages need nothing it blocks', () => {
@@ -230,7 +231,7 @@ test('QA: the 404 page is not given a canonical URL of /404. QA: fails until not
 /* ---------- Spec 17 QA (2 Dec 2026, against 0b4658f) ---------- */
 
 const TRACKING = /^(utm_|fbclid$|gclid$|mc_|_ga$|ref$|ref_src$|igshid$|si$|cmp$|cid$)/i;
-const topicPage = (t) => byPath.get('/stuff-you-should-do/' + t.id + '/').html;
+const topicPage = (t) => byPath.get(model.topicMap.get(t.id).lead.path).html;
 
 test('QA Spec 17: every topic shows its catalogue sources, in order, as safe https links with no tracking', () => {
   for (const t of catalogue.topics) {
@@ -271,8 +272,9 @@ test('QA Spec 17: health topics link only to public health, government or profes
 });
 
 test('QA Spec 17: each topic page shows each job\'s default, and the FAQ answer starts with what is shown', () => {
-  for (const t of model.topics) {
-    const h = byPath.get(t.path).html;
+  for (const job of model.items) {
+    const t = { id: job.id, items: [job] };
+    const h = byPath.get(job.path).html;
     const text = visible(mainOf(h));
     const faq = ld(h).find((d) => d['@type'] === 'FAQPage');
     assert.equal(faq.mainEntity.length, t.items.length, t.id);
@@ -307,7 +309,7 @@ test('QA Spec 17 (as changed 3 Dec 2026): the free limit appears nowhere, the ho
     if (m) hits.push(p.path + ': ' + m[0]);
   }
   assert.deepEqual(hits, []);
-  assert.match(byPath.get('/').html, /data-pricing-line>Free to download\. Stuff You Should Do is always free\.</);
+  assert.equal(/data-pricing-line/.test(byPath.get('/').html), false, 'no pricing line (Tim, 9 Dec 2026)');
 });
 
 test('QA Spec 17: customer-facing text is US English (no tyre, colour, rego, licence, organise, centre, favour, metre, cheque, kerb, aluminium)', () => {

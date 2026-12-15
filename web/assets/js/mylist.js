@@ -1,13 +1,18 @@
 // Build my list: 1. what you look after, 2. suggestions, 3. send to Do.
 // Spec 17: nothing about where people live; each job on the list has a "how often" choice from its choices.
-import { getList, saveList, addItems, removeItems, clearList, onListChange, setChoice, loadCatalogue } from './store.js';
+import { getList, saveList, addItems, removeItems, clearList, onListChange, loadCatalogue } from './store.js';
 import { encodeList, formatCode, listLinks } from './lib/listcode.js';
-import { howText, howTextFor, intervalFor, intervalPhrase, capitalise, frequencyIndex, lessOften } from './lib/text.js';
+import { intervalFor, frequencyIndex } from './lib/text.js';
 import { copyText, shareOrCopy } from './share.js';
+import { INFO_ICON } from './info.js';
+import { showQr } from './qr.js';
+// "Already have Do? Open it" opens do://, which only Do on an Android phone answers (Tim, 9 Dec 2026).
+const ON_ANDROID = /Android/i.test(navigator.userAgent);
+import { frequencyControl, renderRowControls, codeKey } from './freq.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-const STEPS = ['areas', 'picks', 'send'];
+const STEPS = ['areas', 'picks', 'list', 'send'];
 
 const page = $('[data-mylist]');
 if (page) start();
@@ -72,51 +77,8 @@ async function start() {
     return out;
   }
 
-  /**
-   * Which jobs start ticked, as the app's Picks.preTicked (Spec 15, with Spec 17's change):
-   * one line per topic under its lead's area; only the leads of the first SHOWN_PER_AREA lines
-   * of each area; never a needsDate or low-confidence (preTick false) job; highest priority
-   * first. Spec 17 E.4 removed the cap, as catalogue jobs are always free. Lines are ranked
-   * over all chosen areas (as the app), but only lines listed under a [fresh] area are
-   * ticked, and never a job the visitor unticked before.
-   */
-  const SHOWN_PER_AREA = 4;
+  // Topic lead order (Spec 15): jobs without a needsDate first, then highest priority.
   const byPicks = (a, b) => (a.needsDate === b.needsDate ? 0 : a.needsDate ? 1 : -1) || b.priority - a.priority || a.fileIndex - b.fileIndex;
-  const byPriority = (a, b) => b.priority - a.priority || a.fileIndex - b.fileIndex;
-  function preTicked(areas, already, fresh = areas, unticked = []) {
-    const areaOrder = catalogue.areas.map((a) => a.id);
-    const listed = catalogue.items.filter((i) => i.areas.some((a) => areas.includes(a)));
-    const topics = new Map();
-    for (const i of listed) topics.set(i.topic, [...(topics.get(i.topic) || []), i]);
-    const leadsByArea = new Map();
-    for (const jobs of topics.values()) {
-      const lead = [...jobs].sort(byPicks)[0];
-      const area = areaOrder.find((a) => areas.includes(a) && lead.areas.includes(a));
-      leadsByArea.set(area, [...(leadsByArea.get(area) || []), lead]);
-    }
-    const shown = [...leadsByArea.entries()]
-      .filter(([area]) => fresh.includes(area))
-      .flatMap(([, leads]) => leads.sort(byPicks).slice(0, SHOWN_PER_AREA));
-    return shown
-      .filter((i) => i.preTick && !i.needsDate && !already.includes(i.id) && !unticked.includes(i.id))
-      .sort(byPriority).map((i) => i.id);
-  }
-
-  /** The first time new areas are picked, pre-tick (as the app's confirm screen does). */
-  function pretick(list) {
-    const fresh = list.areas.filter((a) => !list.seen.includes(a));
-    if (!fresh.length) return;
-    list.items = [...list.items, ...preTicked(list.areas, list.items, fresh, list.unticked)];
-    list.seen = [...list.seen, ...fresh];
-    saveList(list);
-  }
-
-  /** The job's chosen frequency key: the stored choice when it is one of its choices, else the default. */
-  function chosenKey(item, list = getList()) {
-    if (item.oneOff) return undefined;
-    const key = list.choices[item.id];
-    return key && (item.choices || []).includes(key) && intervalFor(key, frequencies) ? key : item.every;
-  }
 
   /* Step 2 */
   // As the app's step 4 (Spec 15): grouped by area, one line per topic. A topic line is its lead
@@ -147,27 +109,61 @@ async function start() {
   }
 
   function pickRow(item, list, items) {
+    const row = document.createElement('div');
+    row.className = 'pick-row';
+    row.dataset.row = item.id;
     const li = document.createElement('div');
     li.className = 'pick';
+    const slot = document.createElement('div');
+    slot.className = 'freq-slot';
+    slot.dataset.freqSlot = '';
+    row.append(li);
     const id = 'pick-' + item.id;
-    li.innerHTML = '<input type="checkbox"><label><span class="job-title"></span><span class="job-how"></span></label>';
+    li.innerHTML = '<input type="checkbox"><label><span class="job-title"></span></label>';
     const box = li.querySelector('input');
     box.id = id;
+    box.dataset.item = item.id;
     box.checked = items.has(item.id);
     box.addEventListener('change', () => {
       if (box.checked) addItems([item.id]); else removeItems([item.id]);
-      countTicked(li.closest('.pick-group'));
+      countTicked(row.closest('.pick-group'));
+      countTopic(row.closest('.pick-topic'));
     });
     li.querySelector('label').htmlFor = id;
     li.querySelector('.job-title').textContent = item.title;
-    li.querySelector('.job-how').textContent = howTextFor(item, chosenKey(item, list), frequencies);
-    return li;
+    // The job's guide page (why it matters, how often, sources), in a new tab so the list stays put.
+    if (item.url) {
+      const why = document.createElement('a');
+      why.className = 'pick-why';
+      why.href = item.url;
+      why.target = '_blank';
+      why.rel = 'noopener';
+      why.title = 'About this job';
+      why.innerHTML = INFO_ICON;
+      const sr = document.createElement('span');
+      sr.className = 'sr-only';
+      sr.textContent = 'About ' + item.title + ' (opens in a new tab)';
+      why.append(sr);
+      li.append(slot, why);
+    } else {
+      li.append(slot);
+    }
+    return row;
+  }
+
+  /** "1 of 4 ticked" on a topic header. */
+  function countTopic(line) {
+    if (!line) return;
+    const boxes = line.querySelectorAll('input[type="checkbox"]');
+    const n = [...boxes].filter((b) => b.checked).length;
+    // "1 of 4" (Tim, 5 Dec 2026: no "ticked" on every line; screen readers still hear it).
+    line.querySelector('[data-topic-ticked]').innerHTML = n + ' of ' + boxes.length + '<span class="sr-only"> ticked</span>';
   }
 
   function countTicked(group) {
     if (!group) return;
     const n = group.querySelectorAll('input[type="checkbox"]:checked').length;
-    group.querySelector('[data-ticked]').textContent = n ? n + ' ticked' : 'None ticked';
+    group.querySelector('[data-ticked]').textContent = String(n);
   }
 
   function renderPicks() {
@@ -193,7 +189,7 @@ async function start() {
       toggle.setAttribute('aria-controls', panelId);
       group.querySelector('.pick-area-name').textContent = areaName[area] || area;
       const jobs = lines.reduce((n, l) => n + 1 + l.others.length, 0);
-      group.querySelector('.pick-total').textContent = ' of ' + jobs;
+      group.querySelector('.pick-total').innerHTML = ' of ' + jobs + '<span class="sr-only"> ticked</span>';
       const setOpen = (open) => {
         toggle.setAttribute('aria-expanded', String(open));
         panel.hidden = !open;
@@ -201,107 +197,67 @@ async function start() {
       };
       toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
       for (const { lead, others } of lines) {
-        const row = pickRow(lead, list, items);
-        if (others.length) {
-          const more = document.createElement('ul');
-          more.className = 'pick-more';
-          more.id = 'more-' + lead.id;
-          more.append(...others.map((o) => {
-            const li = document.createElement('li');
-            li.append(pickRow(o, list, items));
-            return li;
-          }));
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'more pick-more-btn';
-          btn.setAttribute('aria-controls', more.id);
-          const label = '+' + others.length + ' more';
-          const sr = ' about ' + (lead.topicName || lead.title).toLowerCase();
-          // Open when one of the others is already on the list, so a tick is never out of sight.
-          const open = openTopics.has(lead.topic) || others.some((o) => items.has(o.id));
-          const setMore = (o) => {
-            btn.setAttribute('aria-expanded', String(o));
-            btn.innerHTML = '<span></span><span class="sr-only"></span>';
-            btn.firstChild.textContent = o ? 'Hide' : label;
-            btn.lastChild.textContent = sr;
-            more.hidden = !o;
-            if (o) openTopics.add(lead.topic); else openTopics.delete(lead.topic);
-          };
-          setMore(open);
-          btn.addEventListener('click', () => setMore(btn.getAttribute('aria-expanded') !== 'true'));
-          row.append(btn);
-          const line = document.createElement('li');
-          line.className = 'pick-line';
-          line.append(row, more);
+        const line = document.createElement('li');
+        line.className = 'pick-line';
+        if (!others.length) {
+          line.append(pickRow(lead, list, items));
           panel.append(line);
-        } else {
-          const line = document.createElement('li');
-          line.className = 'pick-line';
-          line.append(row);
-          panel.append(line);
+          continue;
         }
+        // A topic with more than one job rolls up behind its name ("Pool and spa safety"), not
+        // behind one of its jobs (Tim, 5 Dec 2026). The header says how many of its jobs are ticked.
+        const jobs = [lead, ...others];
+        const topicName = lead.topicName || lead.title;
+        line.classList.add('pick-topic');
+        const head = document.createElement('button');
+        head.type = 'button';
+        head.className = 'pick-topic-toggle';
+        head.innerHTML = '<svg class="stack-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><rect x="2.75" y="7.75" width="12.5" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 5h9.75a2 2 0 0 1 2 2v7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="pick-topic-name"></span><span class="pick-topic-count" data-topic-ticked></span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        head.querySelector('.pick-topic-name').textContent = topicName;
+        const sub = document.createElement('ul');
+        sub.className = 'pick-more';
+        sub.id = 'topic-' + area + '-' + lead.topic;
+        head.setAttribute('aria-controls', sub.id);
+        sub.append(...jobs.map((j) => {
+          const li = document.createElement('li');
+          li.append(pickRow(j, list, items));
+          return li;
+        }));
+        const setTopic = (o) => {
+          head.setAttribute('aria-expanded', String(o));
+          sub.hidden = !o;
+          if (o) openTopics.add(lead.topic); else openTopics.delete(lead.topic);
+        };
+        setTopic(openTopics.has(lead.topic));
+        head.addEventListener('click', () => setTopic(head.getAttribute('aria-expanded') !== 'true'));
+        line.append(head, sub);
+        panel.append(line);
+        countTopic(line);
       }
       setOpen(openAreas.has(area));
       countTicked(group);
       return group;
     }));
+    renderRowControls($('[data-picks]'), byId, frequencies);
   }
 
   /* Step 3 */
   let shownIds = '';
 
-  /** One job on the list, with its "how often" choice and the gentle note (Spec 17 D.3). */
+  /** One job on the list, with its "how often" slider and the gentle note (Spec 11b section B). */
   function chosenItem(item) {
     const li = document.createElement('li');
     li.className = 'chosen-item';
     li.dataset.item = item.id;
     const b = document.createElement('b');
     b.textContent = item.title;
-    if (item.oneOff) {
-      // A one-off has nothing to choose here: Do asks for the date (Spec 11b; a list code can't carry it).
-      const when = document.createElement('p');
-      when.className = 'how-field';
-      when.dataset.oneOff = item.id;
-      when.textContent = howText(item) + '. Do asks for the date when you add it.';
-      li.append(b, when);
-      return li;
-    }
-    const label = document.createElement('label');
-    label.className = 'how-field';
-    const select = document.createElement('select');
-    select.dataset.choice = item.id;
-    for (const key of item.choices || [item.every]) {
-      const option = document.createElement('option');
-      option.value = key;
-      option.textContent = capitalise(intervalPhrase(intervalFor(key, frequencies))) + (key === item.every ? ' (suggested)' : '');
-      select.append(option);
-    }
-    const sr = document.createElement('span');
-    sr.className = 'sr-only';
-    sr.textContent = ' for ' + item.title;
-    label.append('How often', sr, select);
-    select.addEventListener('change', () => setChoice(item.id, select.value, item.every));
-    const note = document.createElement('p');
-    note.className = 'recommend';
-    note.dataset.recommend = item.id;
-    note.setAttribute('aria-live', 'polite');
-    li.append(b, label, note);
+    li.append(b, frequencyControl(item, frequencies));
     return li;
   }
 
-  /** Keeps each select and note in step with the stored choices, without rebuilding the list. */
+  /** Keeps each slider in step with the stored choices, without rebuilding the list. */
   function syncChoices(list) {
-    for (const li of $$('[data-chosen] li')) {
-      const item = byId.get(li.dataset.item);
-      if (!item || item.oneOff) continue;
-      const key = chosenKey(item, list);
-      const select = li.querySelector('select');
-      if (select.value !== key) select.value = key;
-      const note = li.querySelector('[data-recommend]');
-      const text = lessOften(item, key) && item.recommendNote ? item.recommendNote : '';
-      if (note.textContent !== text) note.textContent = text;
-      note.hidden = !text;
-    }
+    for (const box of $$('[data-chosen] [data-freq]')) if (box.sync) box.sync(list);
   }
 
   /** { ordinal: frequency index } for jobs whose choice is not their default (LIST-FORMAT section 2). */
@@ -310,18 +266,34 @@ async function start() {
     for (const id of ids) {
       const item = byId.get(id);
       if (!item || item.oneOff) continue;
-      const key = chosenKey(item, list);
+      const key = codeKey(item, frequencies, list);
       const index = frequencyIndex(key, frequencies);
       if (key !== item.every && index >= 0 && Number.isInteger(item.ordinal)) out[item.ordinal] = index;
     }
     return out;
   }
 
-  function renderSend() {
+  /** The list code for the list as it stands, or null when it's empty or too long for one code. */
+  function listCode(list, ids) {
+    if (!ids.length) return null;
+    try {
+      return encodeList({
+        areas: list.areas,
+        ordinals: ids.map((id) => byId.get(id).ordinal).filter((k) => Number.isInteger(k)),
+        choices: codeChoices(ids, list),
+      });
+    } catch {
+      // Too long for one code (LIST-FORMAT: at most 96 bytes), or anything else the encoder refuses.
+      return null;
+    }
+  }
+
+  // Step 3: the list, with how often for each job (Tim, 9 Dec 2026: its own step, before sending).
+  function renderList() {
     const list = getList();
     const ids = ordered(list.items);
     const n = ids.length;
-    $('[data-send-title]').textContent = n ? 'Your list: ' + n + (n === 1 ? ' thing' : ' things') : 'Your list';
+    $('[data-list-title]').textContent = n ? 'Your list: ' + n + (n === 1 ? ' thing' : ' things') : 'Your list';
     $('[data-empty]').hidden = n > 0;
     $('[data-choose-hint]').hidden = n === 0;
     if (ids.join(' ') !== shownIds) {
@@ -329,31 +301,31 @@ async function start() {
       $('[data-chosen]').replaceChildren(...ids.map((id) => chosenItem(byId.get(id))));
     }
     syncChoices(list);
-    let raw;
-    try {
-      raw = encodeList({
-        areas: list.areas,
-        ordinals: ids.map((id) => byId.get(id).ordinal).filter((k) => Number.isInteger(k)),
-        choices: codeChoices(ids, list),
-      });
-    } catch {
-      // Too long for one code (LIST-FORMAT: at most 96 bytes), or anything else the encoder refuses.
-      raw = null;
-    }
+    const raw = listCode(list, ids);
     const tooLong = $('[data-too-long]');
     tooLong.hidden = raw != null || n === 0;
     tooLong.textContent = raw == null
       ? "This list is too long to fit in one code. Take a few jobs off, or set some back to how often we suggest, and try again."
       : '';
-    $('[data-send-box]').hidden = n === 0 || raw == null;
+    $('[data-to-send]').hidden = raw == null;
+  }
+
+  // Step 4: the ways to get the list into Do.
+  function renderSend() {
+    const list = getList();
+    const raw = listCode(list, ordered(list.items));
+    $('[data-send-empty]').hidden = raw != null;
+    $('[data-send-box]').hidden = raw == null;
     if (raw == null) {
       delete page.dataset.listCode;
       return;
     }
     const links = listLinks(raw);
     $('[data-code]').textContent = formatCode(raw);
+    showQr(links.web);
     $('[data-play-link]').href = links.play;
     $('[data-app-link]').href = links.app;
+    $('[data-app-link]').hidden = !ON_ANDROID;
     const web = $('[data-web-link]');
     web.href = '/l/' + raw;
     web.textContent = links.web;
@@ -377,6 +349,8 @@ async function start() {
   $('[data-clear]').addEventListener('click', () => {
     if (window.confirm('Clear your list in this browser?')) {
       clearList();
+      // A fresh start: the later steps are not reached any more (Tim, 9 Dec 2026).
+      reached = 0;
       go('areas');
     }
   });
@@ -399,6 +373,7 @@ async function start() {
     renderPills();
     if (next === 'areas') renderAreas();
     if (next === 'picks') renderPicks();
+    if (next === 'list') renderList();
     if (next === 'send') renderSend();
     if (focus) $('[data-step="' + next + '"] h1').focus();
   }
@@ -410,7 +385,7 @@ async function start() {
         $('[data-areas-error]').hidden = false;
         return;
       }
-      pretick(list);
+      // Nothing starts ticked: the visitor ticks every job they want (Tim, 9 Dec 2026).
     }
     if (location.hash !== '#' + next) history.pushState(null, '', '#' + next);
     show(next, true);
@@ -428,10 +403,12 @@ async function start() {
   });
 
   onListChange(() => {
+    if (step === 'picks') renderRowControls($('[data-picks]'), byId, frequencies);
+    if (step === 'list') renderList();
     if (step === 'send') renderSend();
     if (step === 'areas') renderAreas();
   });
 
   const h = location.hash.slice(1);
-  show(STEPS.includes(h) ? h : getList().items.length ? 'send' : 'areas', false);
+  show(STEPS.includes(h) ? h : getList().items.length ? 'list' : 'areas', false);
 }

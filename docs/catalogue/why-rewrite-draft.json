@@ -1,0 +1,1270 @@
+{
+  "note": "Draft for Spec 20. Proposed why, how and safety for every catalogue item, from the website owner. Gareth owns the catalogue and makes the final call.",
+  "items": [
+    {
+      "id": "home-smoke-alarm-test",
+      "title": "Test the smoke alarms",
+      "whyNow": "A working alarm gives you early warning of a fire. Press the test button with a broom handle rather than climbing on a chair, and call a licensed electrician if a hardwired (mains-powered) alarm fails.",
+      "why": "A smoke alarm with a dead battery or a fault stays silent in a fire, and you won't know until it matters.",
+      "how": "Press the test button on each alarm and listen for the beep.",
+      "safety": [
+        "Use a broom handle rather than climbing on a chair.",
+        "Call a licensed electrician if a hardwired (mains-powered) alarm fails."
+      ]
+    },
+    {
+      "id": "home-smoke-alarm-expiry",
+      "title": "Check smoke alarm expiration dates",
+      "whyNow": "Alarms lose sensitivity with age and are usually replaced after 10 years. Check the date on each one and replace any replaceable battery every year; hardwired (mains-powered) alarms need a licensed electrician to replace them.",
+      "why": "Smoke alarms get less sensitive with age and are usually replaced after 10 years, so an old one may not warn you in time.",
+      "how": "Check the date on each alarm and replace any replaceable battery every year.",
+      "safety": [
+        "Hardwired (mains-powered) alarms need a licensed electrician to replace them."
+      ]
+    },
+    {
+      "id": "home-safety-switch-test",
+      "title": "Test GFCI and safety switches",
+      "whyNow": "Pressing the test button on each GFCI or safety switch confirms it will cut the power in a fault. If one won't trip or won't reset, call a licensed electrician.",
+      "why": "A safety switch that has stopped working won't cut the power when something goes wrong, which is when it can save a life.",
+      "how": "Press the test button on each GFCI outlet or safety switch; the power should cut, then reset it.",
+      "safety": [
+        "If one won't trip or won't reset, call a licensed electrician."
+      ]
+    },
+    {
+      "id": "home-gutters-clean",
+      "title": "Get the gutters cleaned",
+      "whyNow": "Blocked gutters can overflow into the roof and walls. If you do it yourself, use a stable ladder, don't go up alone and keep clear of power lines; hire a professional for a second story or a steep roof.",
+      "why": "Blocked gutters overflow into the roof, walls and foundations, and water damage costs far more to fix than a clean.",
+      "how": null,
+      "safety": [
+        "If you do it yourself, use a stable ladder, don't go up alone and keep clear of power lines.",
+        "Hire a professional for a second story or a steep roof."
+      ]
+    },
+    {
+      "id": "home-aircon-filter-clean",
+      "title": "Clean or replace the air conditioner filters",
+      "whyNow": "Clean filters help the system run well; your manual says how often. Switch it off first, use a stable step ladder, and leave anything beyond the filters to a licensed technician.",
+      "why": "Clogged filters make the system work harder, cool or heat less and cost more to run.",
+      "how": "Your manual says how to remove and clean the filters, and how often.",
+      "safety": [
+        "Switch the unit off first and use a stable step ladder.",
+        "Leave anything beyond the filters to a licensed technician."
+      ]
+    },
+    {
+      "id": "home-aircon-service",
+      "title": "Book an air conditioner service",
+      "whyNow": "A regular service by a licensed technician can catch faults early and keep the system running safely. Don't open up the unit yourself.",
+      "why": "A service catches worn parts and leaks early, before the system breaks down on the hottest or coldest day.",
+      "how": null,
+      "safety": [
+        "Have a licensed technician do it; don't open up the unit yourself."
+      ]
+    },
+    {
+      "id": "home-hot-water-check",
+      "title": "Check the water heater",
+      "whyNow": "Look around the unit for leaks, rust or scorch marks. If the manufacturer's instructions say to test the relief valve lever, lift it gently and keep clear of the hot water. Leave gas, electrical and valve repairs to a licensed plumber or electrician, and call your gas company's emergency line if you smell gas.",
+      "why": "A small leak or rust spot on a water heater can turn into a flooded floor or no hot water at all.",
+      "how": "Look around the unit for leaks, rust or scorch marks. If the manufacturer's instructions say to test the relief valve lever, lift it gently.",
+      "safety": [
+        "Keep clear of the hot water from the relief valve.",
+        "Leave gas, electrical and valve repairs to a licensed plumber or electrician.",
+        "Call your gas company's emergency line if you smell gas."
+      ]
+    },
+    {
+      "id": "home-termite-inspection",
+      "title": "Book a termite inspection",
+      "whyNow": "Termite damage can go unseen for a long time, and a yearly inspection is the common advice if termites are a risk where you live. Book a licensed inspector rather than disturbing or spraying them yourself.",
+      "why": "Termites can eat through a house's frame for years before you see anything, and the repairs are expensive.",
+      "how": "A yearly inspection is the common advice where termites are a risk.",
+      "safety": [
+        "Book a licensed inspector rather than disturbing or spraying them yourself."
+      ]
+    },
+    {
+      "id": "home-dryer-vent-clean",
+      "title": "Clean the dryer vent and duct",
+      "whyNow": "Lint build-up is a fire risk and makes the dryer work harder. Unplug it first, and book a professional for a gas dryer or a duct inside a wall or ceiling. Clear the lint filter every load too.",
+      "why": "Lint that builds up in the vent is a common cause of house fires, and a blocked vent makes every load take longer.",
+      "how": "Clear the lint filter every load too.",
+      "safety": [
+        "Unplug the dryer first.",
+        "Book a professional for a gas dryer or a duct inside a wall or ceiling."
+      ]
+    },
+    {
+      "id": "home-roof-check",
+      "title": "Check the roof from the ground",
+      "whyNow": "From the ground, look for damaged shingles, tiles or sheets (binoculars help); don't climb onto the roof. Check the attic from the hatch with a flashlight. Before going in, turn off the main breaker (fuse box); step only on joists. If unsure, leave it to a professional.",
+      "why": "A loose tile or small gap lets water in slowly, and you often only find out when the ceiling stains.",
+      "how": "From the ground, look for damaged shingles, tiles or sheets (binoculars help). Check the attic from the hatch with a flashlight.",
+      "safety": [
+        "Don't climb onto the roof.",
+        "Before going into the attic, turn off the main breaker and step only on joists.",
+        "If unsure, leave it to a professional."
+      ]
+    },
+    {
+      "id": "home-leak-check",
+      "title": "Check for leaks around the house",
+      "whyNow": "Look under sinks, around toilets and faucets, and at the water heater's overflow pipe for drips, moisture, stains or a musty smell. Call a licensed plumber to fix what you find.",
+      "why": "A slow drip under a sink can rot cabinets and floors, and grow mold, long before you notice it.",
+      "how": "Look under sinks, around toilets and faucets, and at the water heater's overflow pipe for drips, damp, stains or a musty smell.",
+      "safety": [
+        "Call a licensed plumber to fix what you find."
+      ]
+    },
+    {
+      "id": "home-water-meter-test",
+      "title": "Do a water meter leak test",
+      "whyNow": "Turn off every faucet and water-using appliance, including sprinklers, and let toilets finish filling. Read the water meter, then again after an hour without using water. If it has moved, or its small leak indicator is turning, call a licensed plumber.",
+      "why": "A hidden leak in a pipe or toilet can waste a lot of water and money, and damage the house where you can't see it.",
+      "how": "Turn off every faucet and water-using appliance, including sprinklers, and let toilets finish filling. Read the water meter, then again after an hour without using water. If it has moved, or its small leak indicator is turning, you have a leak.",
+      "safety": [
+        "Call a licensed plumber to find and fix it."
+      ]
+    },
+    {
+      "id": "renter-inspection-prep",
+      "title": "Get ready for the rental inspection",
+      "whyNow": "A tidy home and a list of issues makes inspections easier. Add the inspection date and Do reminds you two days before.",
+      "why": "A tidy home and a list of issues ready makes the inspection quick, and shows the problems are known before they're blamed on you.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "renter-lease-end-check",
+      "title": "Check when your lease ends",
+      "whyNow": "Knowing the end date gives you time to renew, negotiate or plan a move. Notice rules vary, so check yours.",
+      "why": "If the end date sneaks up, you can lose the chance to renew on good terms or end up rushing a move.",
+      "how": "Notice rules vary, so check yours.",
+      "safety": []
+    },
+    {
+      "id": "renter-contents-insurance",
+      "title": "Review your renters insurance",
+      "whyNow": "Your landlord's insurance usually won't cover your belongings, so check your renters insurance still fits.",
+      "why": "Your landlord's insurance usually won't cover your things, so without your own cover a fire or theft means paying to replace everything.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "renter-repairs-list",
+      "title": "Send your repairs list to your landlord or property manager",
+      "whyNow": "Reporting issues in writing keeps a record and gets small problems fixed before they grow.",
+      "why": "Small problems reported in writing get fixed before they grow, and you have a record if there's a dispute later.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "renter-report-problems",
+      "title": "Report leaks, roof or gutter problems to your landlord or property manager",
+      "whyNow": "Fixing leaks, roofs and gutters is usually your landlord's job, and a written report gets it done and keeps a record. Report before the wet or cold season and as soon as you spot a problem; don't climb up to check.",
+      "why": "Leaks and roof or gutter problems get worse fast, and fixing them is usually your landlord's job, not yours.",
+      "how": "Report in writing before the wet or cold season and as soon as you spot a problem, so there's a record.",
+      "safety": [
+        "Don't climb up to check."
+      ]
+    },
+    {
+      "id": "renter-condition-photos",
+      "title": "Take dated photos of the rental",
+      "whyNow": "Photos of the condition can help if there is a dispute about your security deposit later.",
+      "why": "Dated photos are your proof of the condition if there's an argument about your security deposit when you move out.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "car-rego-renewal",
+      "title": "Renew the car registration",
+      "whyNow": "Driving an unregistered car can mean fines and can affect your insurance.",
+      "why": "Driving an unregistered car can mean fines and can leave you without insurance cover.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "car-service",
+      "title": "Book the car service",
+      "whyNow": "Regular servicing keeps the car safe and may protect your warranty. Follow the manufacturer's service schedule.",
+      "why": "Regular servicing keeps the car safe to drive and can protect your warranty.",
+      "how": "Follow the manufacturer's service schedule.",
+      "safety": []
+    },
+    {
+      "id": "car-tyre-pressure",
+      "title": "Check the tire pressures",
+      "whyNow": "Correct pressure helps braking, handling and fuel economy. Check when the tires are cold, spare included.",
+      "why": "Low tire pressure makes braking and steering worse, wears tires faster and costs fuel.",
+      "how": "Check when the tires are cold, and include the spare.",
+      "safety": []
+    },
+    {
+      "id": "car-tyre-rotation",
+      "title": "Check the tread and rotate the tires",
+      "whyNow": "Rotating the tires helps them wear evenly, and the tread must stay above the legal minimum. Your manual says how often; have a tire shop or mechanic do the rotation.",
+      "why": "Rotating the tires makes them wear evenly so they last longer, and worn tread makes the car unsafe in the wet.",
+      "how": "Your manual says how often; have a tire shop or mechanic do the rotation.",
+      "safety": []
+    },
+    {
+      "id": "car-wiper-blades",
+      "title": "Check the wiper blades",
+      "whyNow": "Worn blades smear the windshield and make it hard to see in rain.",
+      "why": "Worn blades smear the windshield and make it hard to see in rain, just when you most need to.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "car-fluids-check",
+      "title": "Check oil, coolant and washer fluid",
+      "whyNow": "Low fluids can damage the engine or leave you stranded. Check with the engine cold, never open a hot radiator cap, and keep coolant away from children and pets. Your manual shows how.",
+      "why": "Running low on oil or coolant can wreck the engine or leave you stranded.",
+      "how": "Your manual shows where each fluid goes and how to check it.",
+      "safety": [
+        "Check with the engine cold, and never open a hot radiator cap.",
+        "Keep coolant away from children and pets."
+      ]
+    },
+    {
+      "id": "car-insurance-renewal",
+      "title": "Review your car insurance",
+      "whyNow": "Renewal is a good time to compare cover and price before it rolls over.",
+      "why": "Policies roll over at whatever price the insurer sets, so renewal is your chance to check the cover and compare.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "kids-health-check",
+      "title": "Book a checkup for the kids",
+      "whyNow": "Regular checkups help spot issues early. Ask your child's doctor how often.",
+      "why": "Regular checkups help spot issues early, while they're easier to deal with. Ask your child's doctor how often.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "kids-dentist",
+      "title": "Book the kids' dental checkup",
+      "whyNow": "Regular checkups catch problems early. Your dentist can advise how often.",
+      "why": "Checkups catch tooth problems early, before they hurt or need bigger treatment. Your dentist can advise how often.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "kids-immunisation-check",
+      "title": "Check the kids' vaccinations",
+      "whyNow": "Make sure they are up to date. Your doctor can check their record and the schedule.",
+      "why": "Missed vaccines leave children unprotected and can hold up school or childcare enrollment. Your doctor can check their record.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "kids-school-forms",
+      "title": "Sort out school and childcare forms",
+      "whyNow": "New school years bring permission, medical and contact forms that are easy to miss.",
+      "why": "A missed permission or medical form can mean your child misses out on a trip or the school lacks what it needs in an emergency.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "kids-emergency-contacts",
+      "title": "Update emergency contacts at school",
+      "whyNow": "Schools and caregivers need current numbers and medical details if something happens.",
+      "why": "If something happens, the school needs to reach you and know about any medical needs straight away.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "kids-car-seat-check",
+      "title": "Check the kids' car seats",
+      "whyNow": "Car seats should be checked often to make sure they are fitted and adjusted correctly.",
+      "why": "A seat that's fitted or adjusted wrongly may not protect your child in a crash, and kids outgrow the settings quickly.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "kids-clothes-shoes-sizes",
+      "title": "Check shoe and clothing sizes",
+      "whyNow": "Kids grow fast, and shoes that are too small can be uncomfortable.",
+      "why": "Kids grow fast, and shoes that are too small hurt their feet.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "pets-worming",
+      "title": "Deworm the pets",
+      "whyNow": "Regular deworming protects your pet and your family. Ask your vet which product and how often.",
+      "why": "Worms make pets sick and some can pass to people, especially children. Ask your vet which product and how often.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "pets-flea-tick",
+      "title": "Give flea and tick treatment",
+      "whyNow": "Fleas and ticks can make pets very sick. How often depends on the product, so check the label, and only use a product made for that animal: some dog treatments are poisonous to cats.",
+      "why": "Fleas and ticks can make pets very sick, and an infestation in the house is hard to get rid of.",
+      "how": "How often depends on the product, so check the label.",
+      "safety": [
+        "Only use a product made for that animal: some dog treatments are poisonous to cats."
+      ]
+    },
+    {
+      "id": "pets-vaccinations",
+      "title": "Check the pets' vaccinations",
+      "whyNow": "Vaccines protect against serious disease. Your vet will say when boosters are due.",
+      "why": "Vaccines protect your pet from serious diseases, and kennels and groomers often ask for proof. Your vet will say when boosters are due.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "pets-vet-check",
+      "title": "Book a vet checkup",
+      "whyNow": "A regular checkup can find problems before they become serious.",
+      "why": "Pets hide pain well, so a checkup can find problems before they become serious or expensive.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "pets-microchip-details",
+      "title": "Check microchip contact details",
+      "whyNow": "An up-to-date chip record is how a lost pet gets back to you.",
+      "why": "A microchip only gets a lost pet home if the phone number on its record still works.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "pets-council-registration",
+      "title": "Renew the pet license or registration",
+      "whyNow": "Many places require cats and dogs to be licensed or registered, and rules and renewal dates vary.",
+      "why": "Many places require cats and dogs to be licensed or registered, and an unlicensed pet can mean a fine.",
+      "how": "Rules and renewal dates vary, so check yours.",
+      "safety": []
+    },
+    {
+      "id": "health-dentist",
+      "title": "Book a dental checkup",
+      "whyNow": "Regular checkups catch problems early. Your dentist can tell you how often you need one.",
+      "why": "Checkups catch decay and gum problems early, when they're easier and cheaper to treat. Your dentist can tell you how often you need one.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-skin-check",
+      "title": "Book a skin check",
+      "whyNow": "Skin cancer is common and easier to treat when found early. Ask your doctor how often you should have a check.",
+      "why": "Skin cancer is common and much easier to treat when it's found early. Ask your doctor how often you should have a check.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-eye-test",
+      "title": "Book an eye exam",
+      "whyNow": "Eye exams check your vision and eye health. Ask your eye doctor how often.",
+      "why": "Eye exams can pick up problems you won't notice yet, as well as changes to your vision. Ask your eye doctor how often.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-gp-checkup",
+      "title": "Book a checkup with your doctor",
+      "whyNow": "A regular checkup is a chance to review your health. Ask your doctor how often is right for you.",
+      "why": "A regular checkup is the chance to catch problems early and keep on top of your health. Ask your doctor how often is right for you.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-flu-vaccine",
+      "title": "Check whether you are due for any vaccines (for example flu or COVID)",
+      "whyNow": "Vaccine advice changes with age, health, and current programs. Check current official advice or ask your doctor.",
+      "why": "Vaccines protect you, and people around you, from illnesses that can be serious. Advice changes with age and health, so check current advice or ask your doctor.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-prescriptions-check",
+      "title": "Check your prescription refills",
+      "whyNow": "Checking early means you won't run out. Ask your doctor or pharmacist about your medicines.",
+      "why": "Running out of a medicine you rely on can make you unwell, and refills can take a few days. Ask your doctor or pharmacist about your medicines.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-first-aid-kit",
+      "title": "Check the first aid kit and medicines",
+      "whyNow": "Replace used items and take expired medicines to a pharmacy or take-back site for safe disposal.",
+      "why": "A first aid kit is only useful if it's stocked and in date when someone gets hurt. A pharmacist can help with what to keep in it.",
+      "how": "Replace used items, and take expired medicines to a pharmacy or take-back site.",
+      "safety": []
+    },
+    {
+      "id": "money-tax-return",
+      "title": "Do your tax return",
+      "whyNow": "Filing on time avoids penalties, and starting early gives you time to gather what you need.",
+      "why": "Filing late can mean penalties and interest, and starting early gives you time to find what you need.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "money-insurance-renewals",
+      "title": "Review your insurance renewals",
+      "whyNow": "Renewal is the time to check your cover still fits and compare prices.",
+      "why": "Policies roll over at whatever price the insurer sets, so renewal is your chance to check the cover still fits and compare.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "money-health-insurance-review",
+      "title": "Review your health insurance",
+      "whyNow": "Your needs and the policies on offer change, so check you have the cover you want.",
+      "why": "Your needs and the plans on offer change, so you may be paying for cover you don't need or missing cover you do.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "money-drivers-licence",
+      "title": "Check your driver's license expiration date",
+      "whyNow": "Driving on an expired license can mean fines. Renewal periods vary, so check yours.",
+      "why": "Driving on an expired license can mean fines and can affect your insurance.",
+      "how": "Renewal periods vary, so check yours.",
+      "safety": []
+    },
+    {
+      "id": "money-passport-expiry",
+      "title": "Check your passport expiration date",
+      "whyNow": "Some countries need months left on your passport, and processing takes time.",
+      "why": "Some countries won't let you in without several months left on your passport, and renewing takes weeks.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "money-subscriptions-review",
+      "title": "Review your subscriptions",
+      "whyNow": "Small recurring charges add up. Cancel the ones you no longer use.",
+      "why": "Small charges you've forgotten about add up to real money every year.",
+      "how": "Cancel the ones you no longer use.",
+      "safety": []
+    },
+    {
+      "id": "money-super-check",
+      "title": "Check your retirement savings",
+      "whyNow": "Checking the balance, fees and any insurance in your retirement savings (401(k) or pension), and finding old accounts, can make a big difference.",
+      "why": "Fees, old accounts and the wrong investment mix can quietly cost you a lot by the time you retire.",
+      "how": "Check the balance, fees and any insurance in your retirement savings (401(k) or pension), and look for old accounts.",
+      "safety": []
+    },
+    {
+      "id": "money-will-review",
+      "title": "Review your will",
+      "whyNow": "Wills can need updating after big life changes. Talk to a lawyer or a will-writing service.",
+      "why": "An out-of-date will can send what you leave to the wrong people after a marriage, divorce or new child.",
+      "how": "Talk to a lawyer or a will-writing service.",
+      "safety": []
+    },
+    {
+      "id": "money-energy-plan-compare",
+      "title": "Compare your energy plan",
+      "whyNow": "Comparing plans may save you money where you can choose your provider.",
+      "why": "Energy companies often move loyal customers onto pricier plans, so comparing can save you money where you can choose.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "digital-password-check",
+      "title": "Check your passwords",
+      "whyNow": "Changing reused or leaked passwords protects your accounts. A password manager helps.",
+      "why": "A reused or leaked password lets someone into every account that uses it.",
+      "how": "Change reused or leaked passwords. A password manager helps.",
+      "safety": []
+    },
+    {
+      "id": "digital-phone-backup",
+      "title": "Back up your phone",
+      "whyNow": "A recent backup means you won't lose photos and contacts if your phone is lost or broken.",
+      "why": "If your phone is lost, stolen or broken, anything not backed up, like photos and contacts, is gone.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "digital-computer-backup",
+      "title": "Back up your computer",
+      "whyNow": "A recent backup protects your files from failure, theft and ransomware.",
+      "why": "A dead drive, theft or ransomware can wipe out years of files in a moment.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "digital-update-devices",
+      "title": "Update your devices",
+      "whyNow": "Updates fix security holes. Turning on automatic updates is even better.",
+      "why": "Updates fix security holes that attackers already know about.",
+      "how": "Turning on automatic updates is even better.",
+      "safety": []
+    },
+    {
+      "id": "digital-app-permissions",
+      "title": "Review app permissions",
+      "whyNow": "Apps can collect more than they need. Remove access to location, camera and contacts you don't want to share.",
+      "why": "Apps can collect more about you than they need, like your location, contacts and photos.",
+      "how": "Remove access you don't want to share.",
+      "safety": []
+    },
+    {
+      "id": "digital-account-recovery",
+      "title": "Check account recovery details",
+      "whyNow": "Up-to-date recovery email, phone and two-step codes help you get back into accounts.",
+      "why": "If you're locked out and your recovery email or phone number is old, you may never get the account back.",
+      "how": "Check the recovery email, phone and two-step codes on your main accounts.",
+      "safety": []
+    },
+    {
+      "id": "home-bore-pump",
+      "title": "Service the well pump",
+      "whyNow": "Book a service for a well, rainwater, or pressure pump, and check for leaks or a drop in pressure. Intervals vary by pump and maker.",
+      "why": "If the pump fails you can be left without water, and a slow leak or pressure drop is the early warning.",
+      "how": "Book a service for a well, rainwater or pressure pump, and check for leaks or a drop in pressure. Intervals vary by pump and maker.",
+      "safety": []
+    },
+    {
+      "id": "home-chimney-sweep",
+      "title": "Sweep the chimney or flue",
+      "whyNow": "CSIA cites NFPA 211, which calls for chimneys, fireplaces, and vents to be inspected for soundness, deposits, and clearances, with cleaning and repairs when needed. Ready.gov also covers inspecting and cleaning woodstove pipes and chimneys.",
+      "why": "Soot and creosote build up inside a chimney and can catch fire, and blockages can push smoke and fumes back into the house.",
+      "how": "Have the chimney, fireplace or stove pipe inspected and cleaned when needed.",
+      "safety": []
+    },
+    {
+      "id": "home-co-alarm-expiry",
+      "title": "Check carbon monoxide alarm expiration dates",
+      "whyNow": "CO alarms do not last forever. Check the replace-by date on each unit and follow the maker's life span. MedlinePlus covers the value of having a detector.",
+      "why": "Carbon monoxide alarms wear out, and you can't see or smell the gas, so an expired alarm leaves you unprotected.",
+      "how": "Check the replace-by date on each unit and follow the maker's life span.",
+      "safety": []
+    },
+    {
+      "id": "home-co-alarm-test",
+      "title": "Test the carbon monoxide alarms",
+      "whyNow": "Press the test button and follow the maker's instructions. A detector is a backup, not a substitute for servicing fuel-burning appliances. MedlinePlus covers carbon monoxide risks.",
+      "why": "You can't see or smell carbon monoxide, so a working alarm is the only warning.",
+      "how": "Press the test button and follow the maker's instructions.",
+      "safety": [
+        "An alarm is a backup, not a substitute for servicing fuel-burning appliances."
+      ]
+    },
+    {
+      "id": "home-deck-inspect",
+      "title": "Check decks, balconies and handrails",
+      "whyNow": "Look for loose posts, rusty fixings, rot, and movement in decks and balconies. Book a professional when anything looks unsafe.",
+      "why": "Rot and loose fixings can make a deck, balcony or handrail give way under people.",
+      "how": "Look for loose posts, rusty fixings, rot and movement.",
+      "safety": [
+        "Book a professional when anything looks unsafe."
+      ]
+    },
+    {
+      "id": "home-downpipes",
+      "title": "Clear storm drains and downspouts",
+      "whyNow": "Blocked downspouts and yard drains can flood eaves and overflow toward the house. This is separate from a gutter clean.",
+      "why": "Blocked downspouts and drains overflow in heavy rain and send water toward the house.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "home-exhaust-fans",
+      "title": "Clean bathroom exhaust fans",
+      "whyNow": "Dust in an exhaust fan can cut airflow and hold moisture in the room.",
+      "why": "A dusty fan moves less air, so steam stays in the room and mold grows.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "home-fire-blanket",
+      "title": "Check the fire blanket is in place",
+      "whyNow": "Check that a fire blanket is still where you expect it, in easy reach of the cooktop, and that the packaging is intact.",
+      "why": "In a kitchen fire you need the blanket where you expect it, in one piece, straight away.",
+      "how": "Check it's within easy reach of the cooktop and the packaging is intact.",
+      "safety": []
+    },
+    {
+      "id": "home-fire-escape-plan",
+      "title": "Practice the home fire escape plan",
+      "whyNow": "Agree two ways out of each room when you can, a meeting place outside, and who will help children or pets. Ready.gov covers home fire escape plans and practicing them.",
+      "why": "In a fire you have very little time, and people who have practiced know how to get out.",
+      "how": "Agree two ways out of each room when you can, a meeting place outside, and who will help children or pets. Practice it.",
+      "safety": []
+    },
+    {
+      "id": "home-fire-extinguisher-check",
+      "title": "Check the fire extinguishers",
+      "whyNow": "Take a dry-powder or household extinguisher off its bracket, check the gauge, seal, and mounting, and shake a dry-powder unit gently. Ready.gov says to keep an extinguisher in the kitchen and to ask the local fire department about use and maintenance.",
+      "why": "An extinguisher that has lost pressure or been knocked off its bracket won't help when a fire starts.",
+      "how": "Check the gauge, seal and mounting, and shake a dry-powder unit gently. Keep one in the kitchen, and ask your local fire department about use and maintenance.",
+      "safety": []
+    },
+    {
+      "id": "home-fridge-coils",
+      "title": "Clean the fridge coils and door seals",
+      "whyNow": "Dust on the coils can make a fridge work harder, and dirty seals can waste power and spoil food.",
+      "why": "Dusty coils make the fridge work harder and cost more, and worn seals let cold out so food spoils sooner.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "home-fridge-filter",
+      "title": "Replace the fridge water filter",
+      "whyNow": "Replace a fridge water or ice filter on the schedule in the manual. The default here is only a common practice suggestion, not a standard for every model.",
+      "why": "An old filter stops cleaning the water and ice and can slow the flow.",
+      "how": "Replace it on the schedule in the manual.",
+      "safety": []
+    },
+    {
+      "id": "home-garage-door",
+      "title": "Service the garage door and auto-reverse",
+      "whyNow": "Test that the door reverses on an obstacle, listen for rough running, and book a technician when it is off track or the springs look damaged.",
+      "why": "A door that doesn't reverse when something is in the way can injure people, pets or the car.",
+      "how": "Test that the door reverses on an obstacle and listen for rough running.",
+      "safety": [
+        "Book a technician when it is off track or the springs look damaged."
+      ]
+    },
+    {
+      "id": "home-gas-appliance-check",
+      "title": "Book a check of other gas appliances",
+      "whyNow": "Have a qualified professional check gas stoves, dryers, and water heaters to the maker's instructions. This is separate from a furnace or heating-system service.",
+      "why": "A faulty gas appliance can leak gas or carbon monoxide without you noticing.",
+      "how": null,
+      "safety": [
+        "Have a qualified professional check gas stoves, dryers and water heaters to the maker's instructions."
+      ]
+    },
+    {
+      "id": "home-gas-heater-service",
+      "title": "Book a furnace or heating system service",
+      "whyNow": "ENERGY STAR recommends a professional contractor do a pre-season check of the heating system before winter. This covers a furnace, boiler, or gas heater.",
+      "why": "A service before winter catches faults, so the heating doesn't fail on the first cold night or run unsafely.",
+      "how": null,
+      "safety": [
+        "Have a professional service the furnace, boiler or gas heater."
+      ]
+    },
+    {
+      "id": "home-inventory-photos",
+      "title": "Update home inventory photos for insurance",
+      "whyNow": "Dated photos of rooms and higher-value items can help an insurance claim. Walk through the house and store the photos offsite or in the cloud.",
+      "why": "If there's a fire or burglary, dated photos make it much easier to prove what you owned and get paid.",
+      "how": "Walk through the house photographing rooms and valuable items, and store the photos offsite or in the cloud.",
+      "safety": []
+    },
+    {
+      "id": "home-mould-check",
+      "title": "Check for mold and moisture",
+      "whyNow": "Look at wet rooms, window frames, closets, and the ceiling for mold, staining, or a musty smell, and fix leaks and ventilation.",
+      "why": "Mold spreads in damp spots and can affect your health, and it's a sign of a leak or poor ventilation.",
+      "how": "Look at wet rooms, window frames, closets and the ceiling for mold, stains or a musty smell, and fix leaks and ventilation.",
+      "safety": []
+    },
+    {
+      "id": "home-pest-inspection",
+      "title": "Book a general pest inspection",
+      "whyNow": "A general pest check looks for rodents, cockroaches, and other pests, which is separate from a termite inspection.",
+      "why": "Rodents and cockroaches spread quickly and can damage wiring and spoil food before you see them.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "home-pool-barrier-check",
+      "title": "Check the pool safety barrier",
+      "whyNow": "Check gates, latches, and fences, and do not prop a gate open. The gate should close and latch by itself.",
+      "why": "A gate that doesn't close and latch by itself lets young children reach the water, and drowning is fast and silent.",
+      "how": "Check gates, latches and fences. The gate should close and latch by itself.",
+      "safety": [
+        "Never prop a pool gate open."
+      ]
+    },
+    {
+      "id": "home-pool-filter",
+      "title": "Service the pool filter and pump",
+      "whyNow": "A working filter and pump help keep pool water clean. How you time a service depends on the system and how much you use the pool.",
+      "why": "A pump and filter that aren't working leave the water cloudy and unsafe to swim in.",
+      "how": "How often depends on the system and how much you use the pool.",
+      "safety": []
+    },
+    {
+      "id": "home-rangehood",
+      "title": "Clean the range hood filters",
+      "whyNow": "Greasy filters are a fire load over the cooktop and cut airflow.",
+      "why": "Grease in the filters is fuel right above the cooktop, and clogged filters stop the hood clearing smoke.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "home-retic-battery",
+      "title": "Replace the irrigation controller battery",
+      "whyNow": "A backup battery in a watering controller can keep your programs when the power drops. Replace it on a regular schedule.",
+      "why": "If the backup battery is flat, a power cut wipes the watering schedule and the garden goes dry.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "home-retic-service",
+      "title": "Check the irrigation system for leaks",
+      "whyNow": "Walk the stations, look for broken heads, leaks, and dry patches, and adjust the controller for the season. This is especially useful in dry climates.",
+      "why": "A broken sprinkler head or leak wastes water and leaves parts of the garden dry.",
+      "how": "Walk the stations, look for broken heads, leaks and dry patches, and adjust the controller for the season.",
+      "safety": []
+    },
+    {
+      "id": "home-security-system",
+      "title": "Test the security system and backup battery",
+      "whyNow": "Test sensors, sirens, and the backup battery, and check that alerts still reach your phone.",
+      "why": "An alarm with a flat battery or a sensor that's stopped working gives you false peace of mind.",
+      "how": "Test sensors, sirens and the backup battery, and check alerts still reach your phone.",
+      "safety": []
+    },
+    {
+      "id": "home-smoke-alarm-clean",
+      "title": "Clean the smoke alarms",
+      "whyNow": "Gently clean dust and cobwebs from smoke alarms, and leave mains-powered work to a licensed electrician. The US Fire Administration covers testing, batteries, and replacement; it does not set a cleaning interval.",
+      "why": "Dust and cobwebs inside a smoke alarm can stop it sensing smoke or set it off for no reason.",
+      "how": "Gently vacuum or wipe the vents.",
+      "safety": [
+        "Leave mains-powered work to a licensed electrician."
+      ]
+    },
+    {
+      "id": "home-solar-output",
+      "title": "Check the solar inverter and output",
+      "whyNow": "Use monitoring to spot a drop in output on sunny days or a fault code on the inverter.",
+      "why": "A fault can stop your panels producing power for weeks without you noticing, and you lose the savings.",
+      "how": "Use your monitoring to look for a drop in output on sunny days or a fault code on the inverter.",
+      "safety": []
+    },
+    {
+      "id": "home-solar-service",
+      "title": "Book a solar system service",
+      "whyNow": "A service should be done by a licensed electrician or qualified installer, or follow the maintenance schedule from your installer.",
+      "why": "Dirty panels and loose connections cut how much power you get and can become a safety risk.",
+      "how": null,
+      "safety": [
+        "Have a licensed electrician or qualified installer do it, or follow your installer's schedule."
+      ]
+    },
+    {
+      "id": "home-water-filter",
+      "title": "Replace household water filters",
+      "whyNow": "Change cartridge filters for drinking water, under-sink, or whole-house units on the schedule in the manual.",
+      "why": "An old filter stops cleaning your drinking water and can slow the flow.",
+      "how": "Change cartridges on the schedule in the manual.",
+      "safety": []
+    },
+    {
+      "id": "home-evaporative-service",
+      "title": "Service an evaporative (swamp) cooler",
+      "whyNow": "Before the hot weather, check pads, water, and the pump on an evaporative (swamp) cooler. This is separate from a refrigerated air conditioner service.",
+      "why": "A dried-out pad or stuck pump means the cooler blows warm air on the first hot day.",
+      "how": "Before hot weather, check the pads, water supply and pump.",
+      "safety": []
+    },
+    {
+      "id": "home-carpet-clean",
+      "title": "Book a carpet cleaning",
+      "whyNow": "Professional cleaning can lift soil that a vacuum leaves behind, especially in rooms that get heavy use or have pets.",
+      "why": "A deep clean lifts the dirt a vacuum leaves behind, so carpets last longer and smell fresher, especially with pets.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "home-dishwasher-clean",
+      "title": "Clean the dishwasher",
+      "whyNow": "Clean the filter, then run an empty hot cycle with dishwasher cleaner. Maker manuals do not all agree on timing, so follow yours when it differs.",
+      "why": "A dirty filter leaves food on your dishes and makes the machine smell.",
+      "how": "Clean the filter, then run an empty hot cycle with dishwasher cleaner. Follow your manual when it differs.",
+      "safety": []
+    },
+    {
+      "id": "home-dryer-lint-filter",
+      "title": "Deep clean the dryer lint filter",
+      "whyNow": "Detergent and fabric-softener residue can clog the screen even after the usual lint peel. Wash the screen with hot water and a nylon brush, then dry it fully before putting it back. This is separate from cleaning the dryer vent and duct. Whirlpool tells people not to wash the screen just to remove loose lint.",
+      "why": "Softener and detergent residue can clog the lint screen even when it looks clean, so the dryer takes longer and runs hotter.",
+      "how": "Wash the screen with hot water and a soft brush, then let it dry fully before putting it back.",
+      "safety": []
+    },
+    {
+      "id": "home-house-cleaning",
+      "title": "Book a house cleaning",
+      "whyNow": "A regular professional clean can cover floors, bathrooms, and kitchens when you do not do that work yourself.",
+      "why": "If you rely on a cleaner, a regular booking keeps the house on top of things without you having to think about it.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "home-irrigation-winterize",
+      "title": "Winterize the irrigation system",
+      "whyNow": "Blow out or drain lines before freezing weather so pipes and heads are less likely to burst. Skip this in climates that do not freeze.",
+      "why": "Water left in the lines freezes and can burst pipes and sprinkler heads.",
+      "how": "Blow out or drain the lines before freezing weather. Skip this where it doesn't freeze.",
+      "safety": []
+    },
+    {
+      "id": "home-lawn-aeration",
+      "title": "Aerate the lawn",
+      "whyNow": "Aeration can reduce compacted soil and help water and nutrients reach the roots. In many climates this is a seasonal job in the fall or at another peak growing time.",
+      "why": "Compacted soil stops water and food reaching the roots, so the lawn thins out.",
+      "how": "It's usually a seasonal job, in the fall or another peak growing time.",
+      "safety": []
+    },
+    {
+      "id": "home-lawn-care",
+      "title": "Book a lawn care service",
+      "whyNow": "A lawn service can cover mowing, feeding, and seasonal work during the growing season. Skip this when you do the work yourself.",
+      "why": "A regular lawn service keeps the yard in shape through the growing season without you doing the work.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "home-pest-treatment",
+      "title": "Book a pest control treatment",
+      "whyNow": "A recurring treatment can reduce insects and other pests around the house. This is separate from a general pest inspection and from the existing termite inspection.",
+      "why": "A regular treatment keeps insects and other pests from settling in around the house.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "home-pool-close",
+      "title": "Close the pool for the season",
+      "whyNow": "Balance the water, add winter chemicals as directed, lower the level as required, and fit the cover after the swimming season. Follow the product or a pool professional.",
+      "why": "Closing the pool properly protects the pump and pipes and saves a green, costly cleanup in spring.",
+      "how": "Balance the water, add winter chemicals as directed, lower the level if needed and fit the cover.",
+      "safety": [
+        "Follow the product directions or a pool professional."
+      ]
+    },
+    {
+      "id": "home-pool-open",
+      "title": "Open the pool for the season",
+      "whyNow": "Remove the cover, restart the pump and filter, balance the water, and check the safety barrier before the swimming season.",
+      "why": "Opening the pool properly means clean water and a safe barrier before anyone swims.",
+      "how": "Remove the cover, restart the pump and filter, balance the water and check the safety barrier.",
+      "safety": []
+    },
+    {
+      "id": "home-pressure-wash",
+      "title": "Book a pressure wash of siding and hard surfaces",
+      "whyNow": "A periodic wash can remove algae, mildew, and dirt from siding, decks, and driveways. Keep pressure off windows, painted surfaces that are flaking, and electrical fittings. Hire a professional when the work is at height or near electrics.",
+      "why": "Algae and mildew make decks and paths slippery and wear down siding and paint.",
+      "how": null,
+      "safety": [
+        "Keep pressure off windows, flaking paint and electrical fittings.",
+        "Hire a professional for work at height or near electrics."
+      ]
+    },
+    {
+      "id": "home-septic-pump",
+      "title": "Inspect or pump the septic tank",
+      "whyNow": "The US EPA says the average household septic system should be inspected by a professional, and that tanks are typically pumped on a multi-year cycle. Household size and tank size change the timing.",
+      "why": "A full septic tank can back up into the house or yard, and that's a big, unpleasant repair.",
+      "how": "A professional should inspect it; tanks are usually pumped every few years, depending on household and tank size.",
+      "safety": []
+    },
+    {
+      "id": "home-washer-clean",
+      "title": "Clean the washing machine",
+      "whyNow": "Run an empty hot or tub-clean cycle, clean the door seal and dispenser, and clean the pump filter on a front-loader. Whirlpool publishes a clean-washer procedure and front-load filter advice. Leave the door ajar afterward so the tub can dry.",
+      "why": "Built-up residue makes clothes smell and can block the pump.",
+      "how": "Run an empty hot or tub-clean cycle, clean the door seal and dispenser, and on a front-loader clean the pump filter. Leave the door open afterward so it dries.",
+      "safety": []
+    },
+    {
+      "id": "home-window-clean",
+      "title": "Book a window cleaning",
+      "whyNow": "A professional clean can reach upper stories and tracks that are hard to do safely from a ladder.",
+      "why": "Upper-story windows and tracks are hard to reach safely, so they usually get left.",
+      "how": null,
+      "safety": [
+        "Use a professional rather than a ladder for upper stories."
+      ]
+    },
+    {
+      "id": "renter-contents-sum",
+      "title": "Check renters insurance coverage",
+      "whyNow": "This is more specific than a general renters insurance review: walk through what you own and check the coverage amount still covers it.",
+      "why": "If your coverage amount is too low, a claim won't pay enough to replace everything you own.",
+      "how": "Walk through what you own and check the coverage amount still covers it.",
+      "safety": []
+    },
+    {
+      "id": "renter-keys",
+      "title": "Check you have all keys and fobs listed",
+      "whyNow": "Count keys, fobs, remotes, and mailbox keys against the condition report or lease, and report a missing one.",
+      "why": "A missing key or fob can come out of your security deposit when you move out.",
+      "how": "Count keys, fobs, remotes and mailbox keys against the condition report or lease, and report any that are missing.",
+      "safety": []
+    },
+    {
+      "id": "renter-utilities",
+      "title": "Check rental utilities and plans",
+      "whyNow": "Confirm power, heating, and internet are in the right name and that the plan still suits you. Energy plan choice is limited in some places.",
+      "why": "A utility in the wrong name or on an old plan can mean surprise bills or paying too much.",
+      "how": "Confirm power, heating and internet are in the right name and the plan still suits you.",
+      "safety": []
+    },
+    {
+      "id": "car-air-filter",
+      "title": "Replace the engine air filter",
+      "whyNow": "A dirty engine air filter can affect running and fuel use. Follow the service book when you have one.",
+      "why": "A dirty air filter makes the engine run worse and use more fuel.",
+      "how": "Follow the service book when you have one.",
+      "safety": []
+    },
+    {
+      "id": "car-alignment",
+      "title": "Check wheel alignment and balancing",
+      "whyNow": "Uneven tire wear, a pull to one side, or a vibration can mean the alignment or balance is off. Recheck sooner after a curb or pothole hit.",
+      "why": "Bad alignment wears tires out early and can make the car pull to one side.",
+      "how": "Watch for uneven wear, a pull or a vibration, and recheck sooner after hitting a curb or pothole.",
+      "safety": []
+    },
+    {
+      "id": "car-battery-test",
+      "title": "Test the car battery",
+      "whyNow": "A simple battery test before a long trip or the first cold morning can catch a weak battery.",
+      "why": "A weak battery usually dies on the first cold morning or before a long trip.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "car-brake-fluid",
+      "title": "Change the brake fluid",
+      "whyNow": "Brake fluid absorbs moisture over time. Many makers give an interval in the service book. Follow your service book when you have one.",
+      "why": "Brake fluid absorbs moisture over time, which makes the brakes less effective.",
+      "how": "Follow the interval in your service book.",
+      "safety": []
+    },
+    {
+      "id": "car-coolant-flush",
+      "title": "Flush and replace the coolant",
+      "whyNow": "Coolant intervals vary a lot by car and coolant type. Use the service book when you have one, or a mechanic.",
+      "why": "Old coolant stops protecting the engine from overheating and corrosion.",
+      "how": "Intervals vary a lot by car and coolant, so use the service book or ask a mechanic.",
+      "safety": []
+    },
+    {
+      "id": "car-recalls",
+      "title": "Check for vehicle safety recalls",
+      "whyNow": "Look up your car on the official recalls register or ask a dealer, even when the car is older.",
+      "why": "Recalls fix safety faults for free, but only if you know about them, even on an older car.",
+      "how": "Look up your car on the official recalls site or ask a dealer.",
+      "safety": []
+    },
+    {
+      "id": "car-detailing",
+      "title": "Book a car detail",
+      "whyNow": "A periodic interior and exterior detail can remove dirt and protect paint and upholstery between regular washes.",
+      "why": "A proper detail protects the paint and upholstery and keeps the car's value up.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "kids-device-controls",
+      "title": "Review parental controls and screen time",
+      "whyNow": "Check device time limits, app store approvals, and family sharing, and talk with your child about the rules.",
+      "why": "Kids find their way around old settings fast, and app stores keep adding things to buy and download.",
+      "how": "Check time limits, app store approvals and family sharing, and talk with your child about the rules.",
+      "safety": []
+    },
+    {
+      "id": "kids-hearing-vision",
+      "title": "Book hearing or vision checks for the kids",
+      "whyNow": "Ask the child's doctor about hearing and vision checks, especially when there is a concern at school.",
+      "why": "Kids often don't know they can't see or hear well, and it can show up as trouble at school. Ask your child's doctor about checks.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "kids-helmet",
+      "title": "Check bike and scooter helmet fit",
+      "whyNow": "A helmet should sit level and snug, and be replaced after a crash or when it is cracked. Children grow, so the fit changes.",
+      "why": "A helmet that's outgrown, loose or cracked won't protect your child's head in a fall.",
+      "how": "It should sit level and snug. Replace it after a crash or if it's cracked.",
+      "safety": []
+    },
+    {
+      "id": "kids-holiday-care",
+      "title": "Book vacation, camp, or after-school care",
+      "whyNow": "Programs can fill early. Set a reminder ahead of the breaks you use.",
+      "why": "Vacation programs and camps fill up early, and leaving it late can leave you without care.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "kids-online-safety",
+      "title": "Review the kids' online accounts and settings",
+      "whyNow": "Walk through the apps and games your children use, update privacy settings, and talk about what to do when something feels wrong.",
+      "why": "Kids' apps and games change quickly, and so do the people they can meet there.",
+      "how": "Walk through the apps and games they use, update privacy settings, and talk about what to do if something feels wrong.",
+      "safety": []
+    },
+    {
+      "id": "kids-passport",
+      "title": "Check children's passport expiration dates",
+      "whyNow": "Children's passports can have a shorter validity than an adult passport. Check the date well before travel. This reminder is to look at the date, not the passport's life span.",
+      "why": "Children's passports often run out sooner than adults', and an expired one can stop a trip at the airport.",
+      "how": "Check the date well before you travel.",
+      "safety": []
+    },
+    {
+      "id": "kids-swim",
+      "title": "Book or renew swimming lessons",
+      "whyNow": "Water safety matters around pools, beaches, and inland water. Book or continue lessons when that is right for your child.",
+      "why": "Water safety skills can save a child's life around pools, beaches and lakes.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "kids-child-restraint-expiry",
+      "title": "Check child car seat dates and condition",
+      "whyNow": "Check the date of manufacture and the overall condition, and do not use a seat that has been in a crash. Follow the maker's instructions and current official child-passenger advice where you live.",
+      "why": "Car seats wear out and have a use-by date, and a seat that's been in a crash may not protect your child.",
+      "how": "Check the date of manufacture and the overall condition.",
+      "safety": [
+        "Don't use a seat that has been in a crash.",
+        "Follow the maker's instructions and current official child-passenger advice where you live."
+      ]
+    },
+    {
+      "id": "kids-health-plans",
+      "title": "Check your child's health plans (for example asthma or allergy action plans)",
+      "whyNow": "Keep current written plans with any inhalers or adrenaline injectors at home and anywhere the child spends time, and review them with the child's doctor when a new prescription is written.",
+      "why": "In an asthma or allergy emergency, the people with your child need an up-to-date plan from your child's doctor and the medicine on hand.",
+      "how": "Keep current written plans with any inhalers or epinephrine injectors at home and wherever your child spends time, and review them with the child's doctor when a prescription changes.",
+      "safety": []
+    },
+    {
+      "id": "pets-dental",
+      "title": "Book a pet dental check",
+      "whyNow": "Dental disease is common in dogs and cats. Ask your vet whether a clean is needed.",
+      "why": "Dental disease is common in dogs and cats, it hurts, and it can affect their overall health. Ask your vet whether a clean is needed.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "pets-heartworm",
+      "title": "Give heartworm prevention",
+      "whyNow": "Heartworm prevention may be a tablet, a spot-on, or an injection given by a vet. Ask your vet which is right, because this is not a single standard. Intestinal worming is a separate reminder.",
+      "why": "Heartworm is serious and often fatal, and it's much easier to prevent than to treat. Ask your vet which prevention is right.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "pets-id-tag",
+      "title": "Check ID tags and collar details",
+      "whyNow": "The tag should still be readable and have a current phone number, as a backup to the microchip.",
+      "why": "If your pet gets out, a readable tag with your current number is the fastest way home.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "pets-insurance",
+      "title": "Review pet insurance",
+      "whyNow": "Check the renewal, waiting periods, exclusions, and whether the cover still matches your pet's age and conditions.",
+      "why": "Cover that no longer fits your pet's age or conditions can leave you with a big vet bill.",
+      "how": "Check the renewal, waiting periods and exclusions.",
+      "safety": []
+    },
+    {
+      "id": "pets-grooming",
+      "title": "Book a pet grooming",
+      "whyNow": "Nails, coat, and sanitary trims often need attention between vet visits, especially for long-haired pets.",
+      "why": "Long nails and matted coats are painful and can cause skin problems, especially for long-haired pets.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-blood-pressure",
+      "title": "Check your blood pressure",
+      "whyNow": "High blood pressure often has no symptoms and is found by a check. MedlinePlus covers blood pressure. Ask your doctor what is right for you.",
+      "why": "High blood pressure usually has no symptoms, and a check is the only way to know. Ask your doctor what's right for you.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-hearing-test",
+      "title": "Book a hearing test",
+      "whyNow": "Book a hearing check, especially when you have noticed a change or your doctor has suggested regular tests.",
+      "why": "Hearing loss creeps up slowly, and catching it early makes it easier to manage. Book a check if you've noticed a change or your doctor suggests one.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-heart-check",
+      "title": "Book a heart health check",
+      "whyNow": "Ask your doctor about a cardiovascular risk assessment, based on your age, history, and current advice.",
+      "why": "Heart disease risk builds up quietly, and knowing yours early gives you time to act. Ask your doctor about a risk check.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-tetanus",
+      "title": "Check whether you are due a tetanus booster",
+      "whyNow": "MedlinePlus says adults should get a tetanus shot, or booster. Ask your doctor what is right for your record and any wounds.",
+      "why": "Tetanus is rare but serious, and protection fades without a booster. Ask your doctor whether you're due.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-vaccination-record",
+      "title": "Check your immunization record",
+      "whyNow": "Download or request your immunization record and check it is complete before travel, work, or study requirements. Ask your doctor or clinic for a copy.",
+      "why": "Travel, work and study can need proof of vaccines, and finding records at short notice is hard. Ask your doctor or clinic for a copy.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-bowel-screen",
+      "title": "Check your colorectal cancer screening",
+      "whyNow": "The US Preventive Services Task Force describes several screening strategies for colorectal cancer, and the right test and interval depend on your situation. This is a reminder to review what applies to you, not medical advice. See a doctor about bowel symptoms.",
+      "why": "Colorectal cancer is far easier to treat when screening finds it early. The right test and timing depend on you, so talk to your doctor, and see one sooner about any bowel symptoms.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-breast-screen",
+      "title": "Book a screening mammogram",
+      "whyNow": "The US Preventive Services Task Force recommends screening mammography for women aged 40 to 74. This is a reminder to book or review what applies to you, not medical advice. People with symptoms should see a doctor rather than wait for a screen.",
+      "why": "Screening can find breast cancer early, when it's easier to treat. Talk to your doctor about what's right for you, and see one straight away about any symptoms.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-cervical-screen",
+      "title": "Book a cervical cancer screening",
+      "whyNow": "The US Preventive Services Task Force describes more than one screening strategy, depending on age and test type. This is a reminder to review what applies to you, not medical advice. Talk to your doctor.",
+      "why": "Screening can find changes before they become cancer. The right test and timing depend on your age, so talk to your doctor.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "health-cholesterol",
+      "title": "Check your cholesterol",
+      "whyNow": "Blood lipid tests are not a one-size screening program. MedlinePlus covers cholesterol. Ask your doctor whether you need a test.",
+      "why": "High cholesterol has no symptoms but raises your risk of heart disease and stroke. Ask your doctor whether you need a test.",
+      "how": null,
+      "safety": []
+    },
+    {
+      "id": "money-bank-fees",
+      "title": "Review bank fees and accounts",
+      "whyNow": "Look for account fees, unused accounts, and better-value everyday banking.",
+      "why": "Account fees and forgotten accounts quietly cost you money every month.",
+      "how": "Look for fees, unused accounts and better-value everyday banking.",
+      "safety": []
+    },
+    {
+      "id": "money-beneficiaries",
+      "title": "Review insurance beneficiaries",
+      "whyNow": "Check who is listed on life and other insurance held outside retirement accounts, and that their details are current. This is separate from retirement-account nominations.",
+      "why": "An old beneficiary on a life policy can send the money to the wrong person.",
+      "how": "Check who is listed on life and other insurance, and that their details are current.",
+      "safety": []
+    },
+    {
+      "id": "money-budget",
+      "title": "Review your budget and spending",
+      "whyNow": "Look at what is going out, including subscriptions and buy-now-pay-later, and adjust as needed.",
+      "why": "Spending drifts, and a regular look stops small leaks becoming a problem.",
+      "how": "Look at what's going out, including subscriptions and buy now, pay later, and adjust.",
+      "safety": []
+    },
+    {
+      "id": "money-contents-sum",
+      "title": "Review home insurance coverage amounts",
+      "whyNow": "Check that building and personal property coverage still covers rebuild costs and what you own, including recent purchases or renovations. This is more specific than a general insurance renewal reminder.",
+      "why": "If the coverage amount hasn't kept up with rebuild costs or what you own, a claim won't pay enough.",
+      "how": "Check that building and personal property coverage includes recent purchases and renovations.",
+      "safety": []
+    },
+    {
+      "id": "money-documents",
+      "title": "Check where important documents are kept",
+      "whyNow": "Make sure someone you trust can find your will, insurance, property titles, and password instructions when needed.",
+      "why": "If something happens to you, the people you trust need to find your will, insurance and account details quickly.",
+      "how": "Make sure someone you trust knows where your will, insurance, property papers and password instructions are.",
+      "safety": []
+    },
+    {
+      "id": "money-loan-review",
+      "title": "Review your mortgage and interest rate",
+      "whyNow": "Compare your rate, extra-payment options, and whether the loan still suits you.",
+      "why": "Lenders rarely lower your rate unless you ask, so an old loan can cost you thousands.",
+      "how": "Compare your rate, extra-payment options and whether the loan still suits you.",
+      "safety": []
+    },
+    {
+      "id": "money-salary-sacrifice",
+      "title": "Review payroll contributions to retirement accounts",
+      "whyNow": "Check whether paycheck contributions still fit your income, contribution limits, and cash needs. Look up the current official limits rather than a remembered number.",
+      "why": "Contributions set years ago may no longer suit your income or the current limits, and you could miss out.",
+      "how": "Check paycheck contributions against your income, cash needs and the current official limits.",
+      "safety": []
+    },
+    {
+      "id": "money-retirement-beneficiaries",
+      "title": "Check beneficiaries on retirement accounts",
+      "whyNow": "Check who is listed on retirement accounts and that their details are current. A missing or outdated beneficiary can send money to the wrong person. This is separate from insurance beneficiaries.",
+      "why": "A missing or outdated beneficiary can send your retirement savings to the wrong person.",
+      "how": "Check who is listed on each retirement account and that their details are current.",
+      "safety": []
+    },
+    {
+      "id": "digital-breach",
+      "title": "Check your emails against known data breaches",
+      "whyNow": "Periodically check whether your addresses have appeared in a known breach and change passwords that were reused.",
+      "why": "If your email turns up in a data breach, any account that shares that password is at risk.",
+      "how": "Check whether your addresses appear in a known breach and change any reused passwords.",
+      "safety": []
+    },
+    {
+      "id": "digital-cloud-sharing",
+      "title": "Review cloud storage and sharing links",
+      "whyNow": "Remove old shared links, check who still has access to folders, and confirm that important files are in the right account.",
+      "why": "Old shared links and folders can leave your files open to people you've lost touch with.",
+      "how": "Remove old links, check who has access to folders, and confirm important files are in the right account.",
+      "safety": []
+    },
+    {
+      "id": "digital-domain",
+      "title": "Renew domain names and web hosting",
+      "whyNow": "Put the renewal date in Do so a domain or personal website cannot silently expire. Use the real due date.",
+      "why": "If a domain lapses, your website and any email on it stop working, and someone else can buy the name.",
+      "how": "Check the renewal date and that the payment card on file is current.",
+      "safety": []
+    },
+    {
+      "id": "digital-family-sharing",
+      "title": "Review family sharing and child accounts",
+      "whyNow": "Check who is in the family group, payment methods, and which child accounts can buy or download.",
+      "why": "Old members, cards or settings in a family group can mean surprise purchases or kids downloading things you didn't approve.",
+      "how": "Check who's in the group, the payment methods, and what child accounts can buy or download.",
+      "safety": []
+    },
+    {
+      "id": "digital-photo-offsite",
+      "title": "Check that photos are backed up offsite",
+      "whyNow": "A second copy in the cloud or at another place protects photos when a phone and a home computer are lost together. This sits beside the existing phone and computer backup reminders.",
+      "why": "If your phone and computer are lost together, in a fire or burglary, photos with no copy elsewhere are gone for good.",
+      "how": "Keep a second copy in the cloud or at another place.",
+      "safety": []
+    },
+    {
+      "id": "digital-privacy-settings",
+      "title": "Review social media and account privacy",
+      "whyNow": "Check who can see posts, phone numbers, and location, and prune old posts you would not want public.",
+      "why": "Settings change with app updates, and old posts or your location can be more public than you think.",
+      "how": "Check who can see your posts, phone number and location, and remove old posts you wouldn't want public.",
+      "safety": []
+    }
+  ]
+}
