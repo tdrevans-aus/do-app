@@ -1,5 +1,6 @@
 // How often, under a ticked job (Spec 21, Tim, 7 Dec 2026): "Every [1 to 99] [days / weeks /
-// months / years]", with the job's default shown as recommended and a way back to it. It
+// months / years]". A 1 is not shown, so the line reads "Every month" (and the same for day,
+// week and year). The job's default is marked recommended, with a way back to it. It
 // replaced Spec 11b's slider of 3 to 5 stops. Used on area pages, job pages, search results and
 // My list.
 //
@@ -93,6 +94,9 @@ export function frequencyControl(item, frequencies) {
     num.value = String(interval.every);
     fillUnits(interval.every);
     unit.value = interval.unit;
+    // "Every month" when the number is 1. The box stays in the tab order so it can be edited,
+    // and it opens while it has focus. "Every 2 months" keeps the number on screen.
+    num.classList.toggle('is-one', interval.every === 1);
     box.dataset.label = capitalise(intervalPhrase(interval)); // "Every 3 months", for tests and tools
     const isRec = sameInterval(interval, rec);
     recEl.hidden = !isRec;
@@ -110,6 +114,7 @@ export function frequencyControl(item, frequencies) {
     show(interval);
   };
   num.addEventListener('input', () => { if (Number(num.value) >= 1) fillUnits(Number(num.value)); });
+  box.querySelector('.freq-every').addEventListener('click', () => num.focus());
   num.addEventListener('change', save);
   unit.addEventListener('change', save);
   reset.addEventListener('click', () => { setChoice(item.id, null, item.every); show(rec); num.focus(); });

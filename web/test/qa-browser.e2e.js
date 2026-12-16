@@ -360,8 +360,8 @@ test('QA re-test 2: unticks survive removing and re-adding areas, a manual re-ti
   await toPicks();
   let now = await ticked();
   assert.equal(now.includes(x) || now.includes(y), false, 'unticked job came back: ' + now.join(','));
-  // A manual re-tick sticks after another area is added. With two areas the groups start rolled
-  // up, and a job in a topic with more than one job is behind the topic's name.
+  // A manual re-tick sticks after another area is added. A job in a topic with more than one
+  // job is behind the topic's name.
   await revealPick(page, x);
   await page.check('#pick-' + x);
   await back();
@@ -428,8 +428,11 @@ const freqOf = (page, id) => control(page, id).getAttribute('data-label');
 async function setTo(page, id, every, unit) {
   const c = control(page, id);
   await c.locator('.freq-unit').selectOption(unit);
-  await c.locator('.freq-num').fill(String(every));
-  await c.locator('.freq-num').press('Tab');
+  const num = c.locator('.freq-num');
+  // A 1 is not shown ("Every month"), so open the box before typing a new number.
+  if (((await num.boundingBox())?.width || 0) < 8) await num.focus();
+  await num.fill(String(every));
+  await num.press('Tab');
 }
 // The list and sending are separate steps (Tim, 9 Dec 2026): read the code on step 4, then come back.
 async function codeOf(page) {
@@ -706,13 +709,12 @@ test('my list step 2: one rolled-up group per area, in its colour, one line per 
   const groups = page.locator('[data-picks] > .pick-group');
   assert.equal(await groups.count(), 2);
   assert.match(await groups.first().getAttribute('class'), /area-home/);
-  // Rolled up: the header says how many are ticked, the rows are hidden.
+  // Two areas start open. The header still says how many are ticked.
   const toggle = groups.first().locator('.pick-toggle');
-  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-  assert.match(await toggle.textContent(), /^Home\d+ of \d+ ticked$/);
-  assert.equal(await groups.first().locator('.pick-lines').isVisible(), false);
-  await toggle.click();
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(await groups.nth(1).locator('.pick-toggle').getAttribute('aria-expanded'), 'true');
+  assert.match(await toggle.textContent(), /^Home\d+ of \d+ ticked$/);
+  assert.equal(await groups.first().locator('.pick-lines').isVisible(), true);
   // Smoke alarms is one line: its topic name, rolled up, with how many of its jobs are ticked.
   const smoke = page.locator('.pick-topic', { has: page.locator('#pick-home-smoke-alarm-test') });
   assert.equal(await smoke.count(), 1);
@@ -743,6 +745,27 @@ test('my list step 2: one rolled-up group per area, in its colour, one line per 
   await context.close();
 });
 
+test('my list step 2: one, two or three areas start open; four or more start rolled up', async () => {
+  const { context, page } = await open();
+  const expanded = () => page.locator('[data-picks] .pick-toggle').evaluateAll((els) => els.map((e) => e.getAttribute('aria-expanded')));
+  const pick = async (areas) => {
+    await page.goto(base + '/my-list/');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    for (const a of areas) await page.click(`[data-area="${a}"]`);
+    await page.click('[data-step="areas"] [data-go="picks"]');
+  };
+  await pick(['home']);
+  assert.deepEqual(await expanded(), ['true']);
+  await pick(['home', 'car']);
+  assert.deepEqual(await expanded(), ['true', 'true']);
+  await pick(['home', 'car', 'pets']);
+  assert.deepEqual(await expanded(), ['true', 'true', 'true']);
+  await pick(['home', 'car', 'pets', 'kids']);
+  assert.deepEqual(await expanded(), ['false', 'false', 'false', 'false']);
+  await context.close();
+});
+
 
 test('Spec 21: ticking a job on an area page shows how often on its default; a choice is kept, shown on My list and in the code', async () => {
   const { context, page, log } = await open();
@@ -756,12 +779,22 @@ test('Spec 21: ticking a job on an area page shows how often on its default; a c
   await how.locator('.freq-num').waitFor();
   assert.equal(await how.getAttribute('data-label'), 'Every month');
   assert.equal(await how.locator('.freq-num').inputValue(), '1');
+  assert.ok((await how.locator('.freq-num').boundingBox()).width < 8, 'a 1 is not shown; it reads Every month');
   assert.equal(await how.locator('.freq-unit').inputValue(), 'MONTH');
   assert.equal(await how.locator('.freq-unit option:checked').textContent(), 'month', 'singular for 1');
+  for (const [unit, word] of [['DAY', 'day'], ['WEEK', 'week'], ['YEAR', 'year']]) {
+    await how.locator('.freq-unit').selectOption(unit);
+    assert.equal(await how.getAttribute('data-label'), 'Every ' + word);
+    assert.equal(await how.locator('.freq-unit option:checked').textContent(), word);
+    assert.ok((await how.locator('.freq-num').boundingBox()).width < 8, 'a 1 is not shown for ' + word);
+  }
+  await how.locator('.freq-unit').selectOption('MONTH');
+  assert.equal(await how.getAttribute('data-label'), 'Every month');
   assert.equal(await how.locator('.freq-rec').textContent(), 'Recommended', 'the default is marked as recommended');
   assert.equal(await how.locator('.freq-num').getAttribute('aria-label'), 'How often for Test the smoke alarms: every how many');
   // The note shows on a less-often choice, and not on the default.
   assert.equal(await how.locator('.recommend').isVisible(), false);
+  await how.locator('.freq-every').click();
   await how.locator('.freq-num').fill('3');
   await how.locator('.freq-num').press('Tab');
   assert.equal(await how.getAttribute('data-label'), 'Every 3 months');
@@ -803,9 +836,9 @@ test('Spec 11b: a topic row opens to its jobs; ticking them counts up, with no S
   // The control sits on the row, to the right of the job's name: ticking doesn't make the row taller.
   const row = topic.locator('.job').first();
   const label = await row.locator('label').boundingBox();
-  const num = await row.locator('.freq-num').boundingBox();
-  assert.ok(num.x > label.x + 100, 'the control is to the right of the name');
-  assert.ok(num.y < label.y + label.height, 'and on the same line');
+  const pick = await row.locator('.freq-pick').boundingBox();
+  assert.ok(pick.x > label.x + 100, 'the control is to the right of the name');
+  assert.ok(pick.y < label.y + label.height, 'and on the same line');
   for (const c of await topic.locator('input[data-item]').all()) await c.uncheck();
   assert.equal(await page.locator('[data-list-phrase]').textContent(), '0 jobs on your list');
   assert.deepEqual(log.errors, []);
@@ -872,10 +905,10 @@ test('QA: side-by-side buttons line up (home page, under the strip)', async () =
 // Tim, 9 Dec 2026: the how-often control moved when "Recommended" became "Recommended: every 3 months".
 test('QA: the how-often number box stays put when the choice moves off the recommended interval', async () => {
   const { context, page } = await open({ viewport: { width: 1280, height: 900 } });
-  await page.goto(base + '/stuff-you-should-do/home/');
-  await page.click('button[data-topic-toggle][aria-controls="jobs-smoke-alarms"]');
-  await page.check('#cb-home-home-smoke-alarm-test');
-  const box = page.locator('[data-freq="home-smoke-alarm-test"]');
+  // The dentist's default is 6 months, so the number stays on screen at the recommended interval.
+  await page.goto(base + '/stuff-you-should-do/dentist/');
+  await page.check('#cb-aside-health-dentist');
+  const box = page.locator('[data-freq="health-dentist"]');
   await box.locator('.freq-num').waitFor();
   const x = async () => Math.round((await box.locator('.freq-num').boundingBox()).x);
   const before = await x();

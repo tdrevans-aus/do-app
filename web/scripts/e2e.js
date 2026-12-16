@@ -58,8 +58,11 @@ const note = (page, id) => page.locator(`[data-chosen] [data-freq="${id}"] .reco
 async function setTo(page, id, every, unit) {
   const c = control(page, id);
   await c.locator('.freq-unit').selectOption(unit);
-  await c.locator('.freq-num').fill(String(every));
-  await c.locator('.freq-num').press('Tab');
+  const num = c.locator('.freq-num');
+  // A 1 is not shown ("Every month"), so open the box before typing a new number.
+  if (((await num.boundingBox())?.width || 0) < 8) await num.focus();
+  await num.fill(String(every));
+  await num.press('Tab');
 }
 
 await check('topic page: the tickbox updates the header count, shows how often and survives a reload', async (page) => {

@@ -170,13 +170,14 @@ async function start() {
     const list = getList();
     const items = new Set(list.items);
     const groups = topicGroups(list.areas);
-    // A new set of areas starts rolled up again; one area on its own starts open.
+    // A new set of areas starts rolled up again. One, two or three areas start open, so the
+    // step is not a row of closed headers. More than three stays rolled up.
     const key = list.areas.join(',');
     if (key !== picksAreas) {
       picksAreas = key;
       openAreas.clear();
       openTopics.clear();
-      if (groups.length === 1) openAreas.add(groups[0].area);
+      if (groups.length <= 3) for (const g of groups) openAreas.add(g.area);
     }
     $('[data-picks]').replaceChildren(...groups.map(({ area, lines }) => {
       const group = document.createElement('li');

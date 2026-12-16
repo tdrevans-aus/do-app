@@ -84,6 +84,42 @@ test('landing e2e: with reduced motion the strip never moves', async () => {
   await context.close();
 });
 
+test('landing e2e: the strip fade and arrow show that the cut-off cards continue', async () => {
+  const { context, page, errors } = await open({ viewport: { width: 1280, height: 900 } });
+  await page.locator('#stuff').scrollIntoViewIfNeeded();
+  const fade = await page.evaluate(() => getComputedStyle(document.querySelector('.strip-frame'), '::after').backgroundImage);
+  assert.match(fade, /linear-gradient/);
+  await page.hover('[data-strip-next]');
+  const a = await scrollX(page);
+  await page.click('[data-strip-next]');
+  await wait(700);
+  assert.ok(await scrollX(page) > a + 80, `arrow scrolled ${a} -> ${await scrollX(page)}`);
+  const cut = await page.evaluate(() => {
+    const frame = document.querySelector('.strip-frame').getBoundingClientRect();
+    return [...document.querySelectorAll('[data-strip-list] li')].some((el) => {
+      const r = el.getBoundingClientRect();
+      return r.left < frame.right - 8 && r.right > frame.right + 4;
+    });
+  });
+  assert.equal(cut, true, 'a card runs past the right edge');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('landing e2e: the lock-screen date is current and Later... sits inside the phone', async () => {
+  for (const width of [1280, 390]) {
+    const { context, page } = await open({ viewport: { width, height: 900 } });
+    assert.equal(await page.locator('.phone-date').textContent(), 'Wednesday, December 16');
+    const fit = await page.locator('.nag-actions span', { hasText: 'Later...' }).evaluate((el) => {
+      const screen = document.querySelector('.phone-screen').getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      return el.scrollWidth <= el.clientWidth + 1 && r.right <= screen.right + 0.5 && r.bottom <= screen.bottom + 0.5;
+    });
+    assert.equal(fit, true, 'Later... fits at ' + width);
+    await context.close();
+  }
+});
+
 test('landing e2e: at phone width the page does not scroll sideways, the header badge and Play badge show above the fold', async () => {
   const { context, page, errors } = await open({ viewport: { width: 375, height: 740 } });
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
