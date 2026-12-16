@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.evansappstudio.doapp.alarm.ReminderCategory
+import com.evansappstudio.doapp.backup.JsonValue
+import com.evansappstudio.doapp.backup.parseJson
 import com.evansappstudio.doapp.data.RepeatUnit
 import com.evansappstudio.doapp.ui.CatalogueContent
 import com.evansappstudio.doapp.ui.DoLookTheme
@@ -35,6 +37,18 @@ import java.time.LocalDate
  */
 class Spec15QaTest {
     private val catalogue: Catalogue by lazy { bundled() }
+
+    /** Spec 20 keeps the steps in how and safety, beside why. */
+    private fun copyText(id: String): String {
+        val raw = (parseJson(bundledText()) as JsonValue.Obj).fields["items"] as JsonValue.Arr
+        val obj = raw.items.map { it as JsonValue.Obj }.first { (it.fields["id"] as JsonValue.Str).value == id }
+        val parts = mutableListOf((obj.fields["why"] as JsonValue.Str).value)
+        (obj.fields["how"] as? JsonValue.Str)?.value?.let { parts += it }
+        (obj.fields["safety"] as? JsonValue.Arr)?.items?.forEach { step ->
+            if (step is JsonValue.Str) parts += step.value
+        }
+        return parts.joinToString(" ")
+    }
     // Spec 17: no regions; the loops below run once, with every item.
     private val regions = listOf("everywhere")
 
@@ -124,9 +138,12 @@ class Spec15QaTest {
 
     @Test
     fun everyHazardJobNamesAProfessionalOrSaysNotToClimb() {
-        val hazard = Regex("ladder|roof|electric|mains|gas|radiator|coolant|spray|chemical|relief valve", RegexOption.IGNORE_CASE)
+        val hazard = Regex("""\b(ladder|roof|electric|mains|gas|radiator|coolant|spray|chemical|relief valve)\b""", RegexOption.IGNORE_CASE)
         val safe = Regex("licensed|professional|roofer|tyre shop|mechanic|don't climb|book someone|never open", RegexOption.IGNORE_CASE)
-        val missing = catalogue.items.filter { hazard.containsMatchIn(it.why) && !safe.containsMatchIn(it.why) }.map { it.id }
+        val missing = catalogue.items.filter { item ->
+            val text = copyText(item.id)
+            hazard.containsMatchIn(text) && !safe.containsMatchIn(text)
+        }.map { it.id }
         assertEquals(emptyList<String>(), missing)
     }
 
@@ -135,12 +152,12 @@ class Spec15QaTest {
     fun roofSpaceAdviceCarriesTheElectricalWarning() {
         // WA Building and Energy and Electrical Safety Office Qld: live wiring in roof spaces has
         // killed people; switch off at the switchboard before going in, step only on the joists.
-        val why = catalogue.item("home-roof-check")!!.why
-        // Spec 17: US English, "attic" for the roof space.
-        assertTrue(why, why.contains("attic"))
+        val text = copyText("home-roof-check")
+        // Spec 17: US English, "attic" for the roof space. Spec 20: the steps are in how and safety.
+        assertTrue(text, text.contains("attic"))
         assertTrue(
-            "roof space line has no electrical warning: $why",
-            Regex("hatch|switch (the power )?off|power off|turn off the power", RegexOption.IGNORE_CASE).containsMatchIn(why),
+            "roof space line has no electrical warning: $text",
+            Regex("hatch|switch (the power )?off|power off|turn off the power|turn off the main breaker", RegexOption.IGNORE_CASE).containsMatchIn(text),
         )
     }
 

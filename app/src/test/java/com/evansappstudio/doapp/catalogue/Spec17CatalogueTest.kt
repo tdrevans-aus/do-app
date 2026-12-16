@@ -52,7 +52,7 @@ class Spec17CatalogueTest {
         assertEquals(
             setOf(
                 "home-smoke-alarm-test", "home-smoke-alarm-expiry", "home-safety-switch-test", "home-dryer-vent-clean",
-                "car-tyre-pressure", "kids-car-seat-check",
+                "car-tyre-pressure", "kids-car-seat-check", "home-garage-door",
             ),
             noted,
         )
@@ -122,7 +122,7 @@ class Spec17CatalogueTest {
         assertEquals("Test GFCI and safety switches", catalogue.item("home-safety-switch-test")!!.title)
         assertEquals("Check for mold and moisture", catalogue.item("home-mould-check")!!.title)
         assertEquals("Clear storm drains and downspouts", catalogue.item("home-downpipes")!!.title)
-        assertTrue(catalogue.item("home-termite-inspection")!!.why.contains("if termites are a risk where you live"))
+        assertTrue(catalogue.item("home-termite-inspection")!!.why.contains("Where termites are a risk"))
     }
 
     @Test
