@@ -163,8 +163,9 @@ test('single-job and multi-job layouts', () => {
   assert.ok(single.includes(questionFor(model.byId.get('home-safety-switch-test').title) + '</h1>'));
   assert.ok(single.includes('<p class="answer-big" data-how="home-safety-switch-test">Every 3 months</p>'));
   assert.ok(single.includes('Why it matters'));
-  assert.ok(single.includes('Doing it safely'));
-  assert.ok(single.includes('call a licensed electrician'));
+  // Spec 20: the electrician line is in safety, which the page does not show yet.
+  assert.ok(single.includes("won't cut the power"));
+  assert.equal(single.includes('Doing it safely'), false);
   assert.ok(single.includes('<ul class="jobs jobs-aside"><li class="job-row" data-row><div class="job"><input type="checkbox" id="cb-aside-home-safety-switch-test" data-item="home-safety-switch-test"><label for="cb-aside-home-safety-switch-test"><span class="job-title">Add to my list</span><span class="sr-only">: Test GFCI and safety switches</span></label><div class="freq-slot" data-freq-slot></div></div></li></ul>'));
   // A job in a bigger topic has its own page too, with the same layout (Tim, 5 Dec 2026).
   assert.equal(byPath.has(GUIDE_PATH + 'smoke-alarms/'), false, 'no roll-up page');
@@ -257,9 +258,10 @@ test('wording helpers', () => {
   assert.equal(howText(model.byId.get('car-rego-renewal')), 'Every year, on your due date');
   assert.equal(howText(model.byId.get('health-dentist')), 'Every 6 months, or as advised');
   assert.equal(howText(model.byId.get('home-safety-switch-test')), 'Every 3 months');
-  const { reason, safety } = splitWhy(model.byId.get('home-smoke-alarm-test').why);
+  const { reason, safety } = splitWhy('A working alarm gives you early warning of a fire. Call a licensed electrician if it fails.');
   assert.equal(reason, 'A working alarm gives you early warning of a fire.');
   assert.equal(safety.length, 1);
+  assert.equal(splitWhy(model.byId.get('home-smoke-alarm-test').why).safety.length, 0);
 });
 
 test('no trackers, ads or third-party requests in the built pages', () => {

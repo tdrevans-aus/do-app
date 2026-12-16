@@ -428,6 +428,19 @@ GLOBAL_NAMES_CHANGED = {
     "health-prescriptions-check",
 }
 
+# Spec 22: the topics that had no sources. Their links were opened on 2026-12-16.
+SPEC22_CHECKED = {
+    "garden-irrigation", "outdoor-and-structure", "garage-and-access", "home-inventory",
+    "mold-damp", "general-pest", "pool-safety", "security", "solar", "evaporative-cooling",
+    "carpet-and-windows", "house-cleaning", "lawn-care", "renter-sums-insured", "rental-admin",
+    "car-filters", "car-other-service", "car-battery-brakes", "kids-online", "kids-health-checks",
+    "kids-safety-gear", "kids-care-admin", "kids-activities", "child-restraints-expiry",
+    "kids-allergy-asthma", "pet-dental", "pet-heartworm", "pet-care", "pet-insurance", "hearing",
+    "heart-health", "loans-savings", "insurance-beneficiaries", "insurance-cover", "legal-documents",
+    "retirement-contributions", "retirement-beneficiaries", "data-breaches", "privacy-settings",
+    "account-renewals", "device-lifecycle",
+}
+
 # v3: the live flu item becomes a general vaccines reminder.
 SYSD_V3_CHANGED = {
     "health-flu-vaccine",
@@ -470,7 +483,9 @@ def item_version(item_id):
     v = v + 1 if item_id in GLOBAL_NAMES_CHANGED else v
     v = v + 1 if item_id in SYSD_V3_CHANGED else v
     v = v + 1 if item_id in SPEC11B_CHANGED else v
-    return v + 1 if item_id in US_PLAIN_CHANGED else v
+    v = v + 1 if item_id in US_PLAIN_CHANGED else v
+    # Spec 20 (Tim, 16 Dec 2026): every item's why was reviewed and changed.
+    return v + 1
 
 
 def check_one_off(item):
@@ -532,7 +547,88 @@ def banned_in(text, words=None):
         hits.append("emergency number")
     if USING_RULES.search(text):
         hits.append("Using ... rules")
+    if re.search(r"[\u2013\u2014]", text):
+        hits.append("dash")
     return hits
+
+
+def sentences_of(text):
+    """Sentences, counting a trailing fragment with no stop as one."""
+    return [part.strip() for part in re.findall(r"[^.!?]+[.!?]+|[^.!?]+$", text.strip()) if part.strip()]
+
+
+# Spec 20: why answers what goes wrong, or what you get. It is not a step, a note
+# to us, or a citation. Health items still name a professional.
+WHY_LIMIT = 220
+HEALTH_PROFESSIONAL = re.compile(r"doctor|dentist|optometrist|pharmac|nurse", re.IGNORECASE)
+WHY_DO = re.compile(r"(?<![A-Za-z])Do(?![A-Za-z])")
+WHY_BANNED = re.compile(r"(?<![A-Za-z])(reminder|separate)(?![A-Za-z])", re.IGNORECASE)
+
+
+def source_name_hits(why, labels):
+    """The organisation named on a source label must not appear in why."""
+    hits = []
+    for label in labels:
+        name = label.split(":", 1)[0].strip()
+        if len(name) < 3:
+            continue
+        if " " in name:
+            if name.lower() in why.lower():
+                hits.append(name)
+        elif re.search(r"(?<![A-Za-z])" + re.escape(name) + r"(?![A-Za-z])", why):
+            hits.append(name)
+    return hits
+
+
+def check_why(item_id, why, health, labels):
+    """Spec 20 section 3: the checks the converter can make."""
+    if not isinstance(why, str) or not why.strip():
+        sys.exit(f"{item_id}: why is empty")
+    why = why.strip()
+    problems = []
+    count = len(sentences_of(why))
+    if count > 2:
+        problems.append(f"{count} sentences")
+    if len(why) > WHY_LIMIT:
+        problems.append(f"{len(why)} characters")
+    if WHY_DO.search(why):
+        problems.append('names Do')
+    banned = WHY_BANNED.findall(why)
+    if banned:
+        problems.append("has " + ", ".join(sorted(set(w.lower() for w in banned))))
+    names = source_name_hits(why, labels)
+    if names:
+        problems.append("names a source: " + ", ".join(names))
+    if health and not HEALTH_PROFESSIONAL.search(why):
+        problems.append("a health item must name a professional")
+    if problems:
+        sys.exit(f"{item_id}: why {'; '.join(problems)}: {why}")
+    return why
+
+
+def optional_copy(item_id, how, safety):
+    """Spec 20: how is at most three sentences; safety is one step per string."""
+    if how is not None:
+        if not isinstance(how, str) or not how.strip():
+            sys.exit(f"{item_id}: how must be a sentence or left out")
+        how = how.strip()
+        if len(sentences_of(how)) > 3:
+            sys.exit(f"{item_id}: how has more than three sentences")
+        hits = banned_in(how)
+        if hits:
+            sys.exit(f"{item_id}: how has {hits}")
+    else:
+        how = None
+    if safety is None:
+        safety = []
+    if not isinstance(safety, list) or any(not isinstance(step, str) or not step.strip() for step in safety):
+        sys.exit(f"{item_id}: safety must be a list of steps")
+    safety = [step.strip() for step in safety]
+    for step in safety:
+        hits = banned_in(step)
+        if hits:
+            sys.exit(f"{item_id}: safety has {hits}: {step}")
+    return how, safety
 
 # 0 to 100. High-confidence, common items higher; low-confidence items lower.
 PRIORITY = {
@@ -857,9 +953,13 @@ def expansion_sources(topic):
         if hits:
             sys.exit(f"topic {topic_id}: sources note has {hits}")
     out = {"sources": out_links, "sourcesNote": note}
-    # Expansion sourcesChecked dates are kept in the sidecar and research files only.
-    # The website's "Last checked" line is reserved for topics in the official
-    # Source links run (SOURCES_CHECKED).
+    # Older expansion dates stay in the sidecar. Spec 22 (Tim, 16 Dec 2026) puts
+    # sourcesChecked on the 41 topics that had none, after those links were opened.
+    checked = topic.get("sourcesChecked")
+    if topic_id in SPEC22_CHECKED:
+        if not isinstance(checked, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", checked):
+            sys.exit(f"topic {topic_id}: sourcesChecked must be a date, got {checked!r}")
+        out["sourcesChecked"] = checked
     return out
 
 
@@ -967,7 +1067,13 @@ def convert(starter, frequencies):
             if "remindDaysBefore" in item:
                 sys.exit(f"{item_id}: remindDaysBefore is only for one-offs")
             every, choices, note = frequency_for(item, frequencies)
-        hits = banned_in(item["title"]) + banned_in(item["why"]) + (banned_in(note) if note else [])
+        if topic_id in SOURCES:
+            source_labels = [label for label, _url in SOURCES[topic_id][1]]
+        else:
+            source_labels = [row.get("label", "") for row in (expansion[topic_id].get("sources") or [])]
+        why = check_why(item_id, item["why"], bool(item.get("health")), source_labels)
+        how, safety = optional_copy(item_id, item.get("how"), item.get("safety"))
+        hits = banned_in(item["title"]) + banned_in(why) + (banned_in(note) if note else [])
         if hits:
             sys.exit(f"{item_id}: text has {hits}")
         keywords = keywords_of(item)
@@ -1004,7 +1110,9 @@ def convert(starter, frequencies):
             "areas": item["areas"] if "areas" in item else AREAS.get(item_id, [item["category"]]),
             "topic": {"id": topic_id, "name": topic_name[topic_id]},
             "title": item["title"],
-            "why": item["why"],
+            "why": why,
+            **({"how": how} if how else {}),
+            **({"safety": safety} if safety else {}),
             **repeat,
             "repeatFrom": item["repeatFrom"],
             "suggestedMonth": item["suggestedMonth"],

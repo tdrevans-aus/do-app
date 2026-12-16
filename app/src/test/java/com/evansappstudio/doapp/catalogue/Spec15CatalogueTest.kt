@@ -48,6 +48,18 @@ class Spec15CatalogueTest {
     )
     private val newIds = setOf("home-leak-check", "home-water-meter-test", "renter-report-problems")
 
+    /** Spec 20: why is the reason. How and safety keep the steps that used to sit in why. */
+    private fun copyText(id: String): String {
+        val raw = (parseJson(bundledText()) as JsonValue.Obj).fields["items"] as JsonValue.Arr
+        val obj = raw.items.map { it as JsonValue.Obj }.first { (it.fields["id"] as JsonValue.Str).value == id }
+        val parts = mutableListOf((obj.fields["why"] as JsonValue.Str).value)
+        (obj.fields["how"] as? JsonValue.Str)?.value?.let { parts += it }
+        (obj.fields["safety"] as? JsonValue.Arr)?.items?.forEach { step ->
+            if (step is JsonValue.Str) parts += step.value
+        }
+        return parts.joinToString(" ")
+    }
+
     // ---- AT-1: the asset ---------------------------------------------------------------
 
     @Test
@@ -83,17 +95,17 @@ class Spec15CatalogueTest {
         listOf("home-roof-check", "home-gutters-clean", "home-safety-switch-test", "money-super-check").forEach {
             assertTrue(it, it in v2)
         }
-        // Spec 17: jobs whose words changed in the US English pass went up one version.
+        // Spec 17, then Spec 20 (16 Dec 2026) which bumped every why by one more version.
         listOf("renter-report-problems", "health-dentist", "pets-vet-check").forEach {
-            assertEquals(it, 2, catalogue.item(it)!!.version)
+            assertEquals(it, 3, catalogue.item(it)!!.version)
         }
-        // 4 Dec 2026: the US/global wording pass bumped these again.
+        // 4 Dec 2026 US/global wording, then Spec 20.
         listOf("home-leak-check", "home-water-meter-test").forEach {
-            assertEquals(it, 4, catalogue.item(it)!!.version)
+            assertEquals(it, 5, catalogue.item(it)!!.version)
         }
-        // Unchanged jobs stay at version 1.
+        // Spec 20 is the first wording change for these.
         listOf("digital-phone-backup", "digital-update-devices", "money-subscriptions-review").forEach {
-            assertEquals(it, 1, catalogue.item(it)!!.version)
+            assertEquals(it, 2, catalogue.item(it)!!.version)
         }
     }
 
@@ -121,7 +133,8 @@ class Spec15CatalogueTest {
         catalogue.items.forEach { item -> assertEquals(item.id, item.why, CatalogueFilter.localise(item).why) }
         // Neutral words in shared text.
         assertEquals("Renew the car registration", catalogue.item("car-rego-renewal")!!.title)
-        assertTrue(catalogue.item("home-safety-switch-test")!!.why.contains("GFCI or safety switch"))
+        assertTrue(copyText("home-safety-switch-test").contains("GFCI"))
+        assertTrue(catalogue.item("home-safety-switch-test")!!.why.contains("safety switch"))
     }
 
     // ---- AT-3: localRules keys are valid -------------------------------------------------------
@@ -214,7 +227,7 @@ class Spec15CatalogueTest {
         assertEquals("Tires", lines.first { it.topicId == "tires" }.name)
         assertEquals("Check the tire pressures", catalogue.item("car-tyre-pressure")!!.title)
         assertEquals("Check the tread and rotate the tires", catalogue.item("car-tyre-rotation")!!.title)
-        assertTrue(catalogue.item("car-tyre-pressure")!!.why.contains("spare included"))
+        assertTrue(copyText("car-tyre-pressure").contains("include the spare"))
         // A single-job topic is one line with nothing to expand.
         assertTrue(lines.first { it.topicId == "safety-switches" }.others.isEmpty())
         // The lead is the first in the picks order: a job that can be pre-ticked before one that needs a date.
@@ -288,13 +301,13 @@ class Spec15CatalogueTest {
         assertEquals(RepeatFrom.COMPLETION, leak.repeatFrom)
         assertEquals(listOf("home"), leak.areas)
         assertEquals(listOf("*"), leak.regions)
-        listOf("sinks", "toilets", "faucets", "water heater", "moisture", "stains", "musty").forEach { assertTrue(it, leak.why.contains(it)) }
+        listOf("sinks", "toilets", "faucets", "water heater", "damp", "stains", "musty").forEach { assertTrue(it, copyText(leak.id).contains(it)) }
 
         val meter = catalogue.item("home-water-meter-test")!!
         assertEquals("Do a water meter leak test", meter.title)
         assertEquals("water-leaks", meter.topic.id)
         assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), meter.interval)
-        listOf("faucet", "meter", "an hour").forEach { assertTrue(it, meter.why.contains(it)) }
+        listOf("faucet", "meter", "an hour").forEach { assertTrue(it, copyText(meter.id).contains(it)) }
 
         val report = catalogue.item("renter-report-problems")!!
         assertEquals("Report leaks, roof or gutter problems to your landlord or property manager", report.title)
@@ -307,15 +320,16 @@ class Spec15CatalogueTest {
 
         val roof = catalogue.item("home-roof-check")!!
         assertEquals("Check the roof from the ground", roof.title)
-        listOf("From the ground", "binoculars", "shingles", "attic", "hatch with a flashlight", "main breaker (fuse box)", "joists", "leave it to a professional").forEach { assertTrue(it, roof.why.contains(it)) }
-        assertTrue(roof.why.contains("don't climb onto the roof"))
+        val roofCopy = copyText(roof.id)
+        listOf("From the ground", "binoculars", "shingles", "attic", "hatch with a flashlight", "main breaker", "joists", "leave it to a professional").forEach { assertTrue(it, roofCopy.contains(it)) }
+        assertTrue(roofCopy.contains("Don't climb onto the roof."))
         // Spec 17: US English in the shared why, and no Australian overlay; still at most 270 characters.
         assertFalse(roof.why.contains("torch") || roof.why.contains("switchboard") || roof.why.contains("roof space"))
         assertEquals(roof.why, CatalogueFilter.localise(roof).why)
         assertTrue("roof why is ${roof.why.length} characters", roof.why.length <= 270)
         val gutters = catalogue.item("home-gutters-clean")!!
         assertEquals("Get the gutters cleaned", gutters.title)
-        listOf("stable ladder", "don't go up alone", "hire a professional").forEach { assertTrue(it, gutters.why.contains(it)) }
+        listOf("stable ladder", "don't go up alone", "Hire a professional").forEach { assertTrue(it, copyText(gutters.id).contains(it)) }
         assertEquals(gutters.topic, roof.topic)
         // New jobs show everywhere, and in step 4 for Home and for Renting.
         newIds.forEach { id -> assertTrue(id, CatalogueFilter.all(catalogue).any { it.id == id }) }
@@ -326,15 +340,16 @@ class Spec15CatalogueTest {
     @Test
     fun at9SafetyWordingIsOnTheListedItems() {
         val missing = SAFETY.mapNotNull { (id, phrases) ->
-            val why = catalogue.item(id)!!.why
-            val absent = phrases.filter { !why.contains(it) }
+            // Spec 20: the steps live in how and safety. why is the reason.
+            val text = copyText(id)
+            val absent = phrases.filter { !text.contains(it) }
             if (absent.isEmpty()) null else "$id lacks $absent"
         }
         assertEquals(emptyList<String>(), missing)
         // Nothing in the catalogue tells anyone to get on the roof.
         catalogue.items.forEach { item ->
             // Only the warning itself may mention climbing onto a roof.
-            val rest = item.why.replace("don't climb onto the roof", "", ignoreCase = true)
+            val rest = copyText(item.id).replace("don't climb onto the roof", "", ignoreCase = true)
             assertFalse(item.id, Regex("climb (up )?onto|get on the roof|go up on the roof|walk on the roof", RegexOption.IGNORE_CASE).containsMatchIn(rest))
         }
     }
@@ -397,8 +412,8 @@ class Spec15CatalogueTest {
         assertEquals("Check the roof for damage", back.title)
         assertEquals(1, back.templateVersion)
         // Edit's box shows the current why (the only place the new words reach it). Spec 17: US English.
-        val shown = items.firstOrNull { it.id == before.templateId }?.why
-        assertTrue(shown!!.contains("main breaker"))
+        // Spec 20: the edit box still shows why. The breaker warning is in safety.
+        assertTrue(copyText("home-roof-check").contains("main breaker"))
         // Nothing in the catalogue code edits a reminder: it only adds and deletes.
         val source = sourceFile("catalogue/CatalogueActions.kt") + sourceFile("catalogue/CatalogueService.kt")
         listOf(".edit(", ".update(", ".rename(", "setTitle").forEach { assertFalse(it, source.contains(it)) }
@@ -495,21 +510,20 @@ class Spec15CatalogueTest {
             "home-smoke-alarm-expiry" to listOf("licensed electrician"),
             "home-safety-switch-test" to listOf("licensed electrician"),
             // Spec 17: the same safety points in US English.
-            "home-gutters-clean" to listOf("stable ladder", "don't go up alone", "power lines", "second story", "hire a professional"),
-            // Every roof safety point (Tim, 1 Dec 2026): look from the ground, don't climb onto the roof, the
-            // roof space from the hatch, power off at the main switch before going in, joists only, a professional if unsure.
+            "home-gutters-clean" to listOf("stable ladder", "don't go up alone", "power lines", "second story", "Hire a professional"),
+            // Every roof safety point (Tim, 1 Dec 2026), now in how and safety (Spec 20).
             "home-roof-check" to listOf(
-                "From the ground", "don't climb onto the roof", "attic from the hatch",
-                "Before going in, turn off the main breaker", "step only on joists", "If unsure, leave it to a professional",
+                "From the ground", "Don't climb onto the roof", "attic from the hatch",
+                "turn off the main breaker", "step only on joists", "If unsure, leave it to a professional",
             ),
-            "home-aircon-filter-clean" to listOf("Switch it off first", "stable step ladder", "licensed technician"),
-            "home-aircon-service" to listOf("licensed technician", "Don't open up the unit"),
-            "home-hot-water-check" to listOf("keep clear of the hot water", "licensed plumber or electrician", "smell gas"),
-            "home-dryer-vent-clean" to listOf("Unplug it first", "book a professional"),
+            "home-aircon-filter-clean" to listOf("Switch the unit off first", "stable step ladder", "licensed technician"),
+            "home-aircon-service" to listOf("licensed technician", "don't open up the unit"),
+            "home-hot-water-check" to listOf("Keep clear of the hot water", "licensed plumber or electrician", "smell gas"),
+            "home-dryer-vent-clean" to listOf("Unplug the dryer first", "Book a professional"),
             "home-termite-inspection" to listOf("licensed inspector"),
             "home-leak-check" to listOf("licensed plumber"),
             "home-water-meter-test" to listOf("licensed plumber", "sprinklers", "toilets finish filling", "leak indicator"),
-            "renter-report-problems" to listOf("usually your landlord's job", "don't climb up"),
+            "renter-report-problems" to listOf("usually your landlord's job", "Don't climb up"),
             "car-fluids-check" to listOf("engine cold", "never open a hot radiator cap"),
             "car-tyre-rotation" to listOf("tire shop or mechanic do the rotation"),
             "pets-flea-tick" to listOf("made for that animal", "poisonous to cats"),

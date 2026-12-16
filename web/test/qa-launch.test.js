@@ -197,10 +197,17 @@ test('QA launch: check-sources does not pass a link that now lands somewhere els
   assert.notEqual(row('https://www.example.gov/'), 'ok', 'redirected to the home page: the page was removed');
 });
 
-test('QA launch: "Last checked" appears on exactly the 22 topics the Source links run passed, with a real date', () => {
+test('QA launch: "Last checked" appears on topics with a sourcesChecked date, and nowhere else', () => {
+  // The original Source links run, plus the 41 topics Spec 22 checked on 16 Dec 2026.
   const dated = ['smoke-alarms', 'air-conditioning', 'water-leaks', 'water-heater', 'termites', 'clothes-dryer', 'rental-inspections',
     'rental-repairs', 'lease', 'car-registration', 'kids-teeth', 'school', 'growing-kids', 'pet-parasites', 'skin-checks', 'eye-tests',
-    'check-ups', 'tax', 'bills', 'backups', 'accounts', 'updates'];
+    'check-ups', 'tax', 'bills', 'backups', 'accounts', 'updates',
+    'garden-irrigation', 'outdoor-and-structure', 'garage-and-access', 'home-inventory', 'mold-damp', 'general-pest', 'pool-safety',
+    'security', 'solar', 'evaporative-cooling', 'carpet-and-windows', 'house-cleaning', 'lawn-care', 'renter-sums-insured', 'rental-admin',
+    'car-filters', 'car-other-service', 'car-battery-brakes', 'kids-online', 'kids-health-checks', 'kids-safety-gear', 'kids-care-admin',
+    'kids-activities', 'child-restraints-expiry', 'kids-allergy-asthma', 'pet-dental', 'pet-heartworm', 'pet-care', 'pet-insurance',
+    'hearing', 'heart-health', 'loans-savings', 'insurance-beneficiaries', 'insurance-cover', 'legal-documents', 'retirement-contributions',
+    'retirement-beneficiaries', 'data-breaches', 'privacy-settings', 'account-renewals', 'device-lifecycle'];
   assert.equal(model.topics.length, 92);
   const shown = [];
   for (const t of model.topics) {

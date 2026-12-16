@@ -49,7 +49,7 @@ class CatalogueActionsTest {
         assertEquals("home-safety-switch-test", row.sourceId)
         assertEquals("home", row.category)
         assertEquals("home-safety-switch-test", row.templateId)
-        assertEquals(5, row.templateVersion) // 4 Dec 2026: plain US/global wording
+        assertEquals(6, row.templateVersion) // Spec 20: the why went up one version
         assertEquals("Test GFCI and safety switches", row.title)
         assertEquals(5, row.nagMinutes)
         assertEquals("STANDARD", row.alertLevel)
