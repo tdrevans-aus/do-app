@@ -21,11 +21,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Slider
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
@@ -55,11 +54,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -70,11 +68,12 @@ import kotlinx.coroutines.flow.StateFlow
 import com.evansappstudio.doapp.R
 import com.evansappstudio.doapp.alarm.ReminderCategory
 import com.evansappstudio.doapp.catalogue.CardKind
+import com.evansappstudio.doapp.catalogue.CatalogueInterval
+import com.evansappstudio.doapp.catalogue.IntervalChoice
 import com.evansappstudio.doapp.catalogue.KeywordMatch
 import com.evansappstudio.doapp.catalogue.LocalItem
 import com.evansappstudio.doapp.catalogue.Picks
 import com.evansappstudio.doapp.catalogue.PlannedAdd
-import com.evansappstudio.doapp.catalogue.Frequencies
 import com.evansappstudio.doapp.catalogue.Frequency
 import com.evansappstudio.doapp.catalogue.FrequencyChoice
 import com.evansappstudio.doapp.catalogue.TopicSources
@@ -87,7 +86,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import kotlin.math.roundToInt
+import java.util.Locale
 
 // --- Shared pieces -------------------------------------------------------------
 
@@ -134,72 +133,106 @@ private fun everyText(every: Int, unit: RepeatUnit): String = when (unit) {
 }
 
 /**
- * Spec 11b section B: how often, as a slider with one stop per key in the item's `choices`
- * (most often first). It starts on `every`, or on [chosen] when that is still a choice. The
- * label is the frequency table's own words ("Every month"). The recommendNote shows when a
- * less-often stop than the default is chosen. An item with fewer than two choices shows its
- * label as plain text and no slider. Shown only once a row is ticked.
+ * Spec 21: how often, as "Every [1 to 99] [days / weeks / months / years]". It starts on the
+ * catalogue default, shown as Recommended. Any other interval, including one the job's
+ * catalogue choices do not list, shows as it is, with "Recommended: every …" and Use
+ * recommended. A one-off has no interval. Shown only once a row is ticked.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun FrequencySlider(item: LocalItem, chosen: String?, onChoose: (String) -> Unit, modifier: Modifier = Modifier) {
-    val key = FrequencyChoice.current(item.item, chosen)
-    val frequency = Frequencies.byKey(key) ?: return
-    val stops = item.item.choices.mapNotNull { Frequencies.byKey(it) }
-    if (stops.size < 2 || !FrequencyChoice.offers(item.item)) {
-        Text(frequency.label, style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary, modifier = modifier)
-        return
-    }
-    val index = stops.indexOfFirst { it.key == frequency.key }.coerceAtLeast(0)
-    val said = stringResource(R.string.sysd_how_often_named, frequency.label, item.title)
-    Column(modifier = modifier) {
-        Text(frequency.label, style = MaterialTheme.typography.bodyMedium, color = DoLook.Ink)
-        // A 48dp target with the job and the current label read together (Spec 11b section B).
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = DoLook.MinTouch)
-                // One TalkBack stop: the job, the current label, and the stops to move between.
-                .clearAndSetSemantics {
-                    contentDescription = said
-                    stateDescription = frequency.label
-                    progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(
-                        index.toFloat(), 0f..(stops.size - 1).toFloat(), (stops.size - 2).coerceAtLeast(0),
-                    )
-                    setProgress { value ->
-                        val stop = stops[value.roundToInt().coerceIn(stops.indices)]
-                        if (stop.key != frequency.key) onChoose(stop.key)
-                        true
+fun IntervalControl(item: LocalItem, chosen: String?, onChoose: (String) -> Unit, modifier: Modifier = Modifier) {
+    if (item.item.oneOff) return
+    val interval = IntervalChoice.current(item.item, chosen)
+    val recommended = interval == item.item.interval
+    val phrase = everyText(interval.every, interval.unit)
+    val said = stringResource(R.string.sysd_how_often_named, phrase, item.title)
+    val numberSaid = stringResource(R.string.sysd_interval_number, item.title)
+    val unitSaid = stringResource(R.string.sysd_interval_unit, item.title)
+    var text by remember(item.id) { mutableStateOf(interval.every.toString()) }
+    var menu by remember(item.id) { mutableStateOf(false) }
+    LaunchedEffect(interval.every) { text = interval.every.toString() }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = DoLook.MinTouch).semantics { contentDescription = said },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(R.string.sysd_every), style = MaterialTheme.typography.bodyMedium, color = DoLook.Ink)
+            OutlinedTextField(
+                value = text,
+                onValueChange = { raw ->
+                    val digits = raw.filter { it.isDigit() }.take(2)
+                    text = digits
+                    val n = digits.toIntOrNull()
+                    if (n != null && n in IntervalChoice.MIN_EVERY..IntervalChoice.MAX_EVERY && n != interval.every) {
+                        onChoose(IntervalChoice.stored(CatalogueInterval(n, interval.unit)))
                     }
                 },
-        ) {
-            Slider(
-                value = index.toFloat(),
-                onValueChange = { value ->
-                    val stop = stops[value.roundToInt().coerceIn(stops.indices)]
-                    if (stop.key != frequency.key) onChoose(stop.key)
-                },
-                valueRange = 0f..(stops.size - 1).toFloat(),
-                steps = (stops.size - 2).coerceAtLeast(0),
-                modifier = Modifier.fillMaxWidth(),
-                // A round thumb sitting on the track. The default tall bar with a gap on each side
-                // looked cut off at the far left (the first stop), as if the slider had no value.
-                thumb = {
-                    SliderDefaults.Thumb(
-                        interactionSource = remember { MutableInteractionSource() },
-                        thumbSize = DpSize(24.dp, 24.dp),
-                    )
-                },
-                track = { sliderState ->
-                    SliderDefaults.Track(sliderState = sliderState, thumbTrackGapSize = 0.dp)
-                },
+                modifier = Modifier
+                    .width(88.dp)
+                    .semantics { contentDescription = numberSaid }
+                    .onFocusChanged { focus ->
+                        if (!focus.isFocused) {
+                            val n = text.toIntOrNull()
+                            if (n == null || n !in IntervalChoice.MIN_EVERY..IntervalChoice.MAX_EVERY) text = interval.every.toString()
+                        }
+                    },
+                textStyle = MaterialTheme.typography.bodyLarge,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
+            Box {
+                TextButton(
+                    onClick = { menu = true },
+                    modifier = Modifier.heightIn(min = DoLook.MinTouch).semantics { contentDescription = unitSaid },
+                ) { Text(unitWord(interval.every, interval.unit)) }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    IntervalChoice.UNITS.forEach { unit ->
+                        DropdownMenuItem(
+                            text = { Text(unitWord(interval.every, unit)) },
+                            onClick = {
+                                menu = false
+                                if (unit != interval.unit) {
+                                    onChoose(IntervalChoice.stored(CatalogueInterval(interval.every, unit)))
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        if (recommended) {
+            Text(stringResource(R.string.sysd_recommended), style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
+        } else {
+            val defaultPhrase = everyText(item.item.interval.every, item.item.interval.unit)
+            val lower = defaultPhrase.replaceFirstChar { it.lowercase(Locale.US) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.sysd_recommended_every, lower),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = DoLook.Secondary,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = { onChoose(item.item.every ?: IntervalChoice.stored(item.item.interval)) },
+                    modifier = Modifier.heightIn(min = DoLook.MinTouch),
+                ) { Text(stringResource(R.string.sysd_use_recommended)) }
+            }
         }
         FrequencyChoice.note(item.item, chosen)?.let { note ->
             Text(note, style = MaterialTheme.typography.bodySmall, color = DoLook.Secondary)
         }
     }
+}
+
+@Composable
+private fun unitWord(every: Int, unit: RepeatUnit): String {
+    val id = when (unit) {
+        RepeatUnit.DAY -> R.plurals.sysd_unit_day
+        RepeatUnit.WEEK -> R.plurals.sysd_unit_week
+        RepeatUnit.YEAR -> R.plurals.sysd_unit_year
+        else -> R.plurals.sysd_unit_month
+    }
+    return pluralStringResource(id, every)
 }
 
 /**
@@ -277,7 +310,7 @@ fun NeedsDateDialog(initial: LocalDate?, oneOff: Boolean = false, onPicked: (Loc
 
 private val dateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
 
-/** Title and, where asked, the why. Spec 11b: never the interval (the slider says how often). */
+/** Title and, where asked, the why. Spec 21: never the interval (the Every control says how often). */
 @Composable
 private fun ItemText(item: LocalItem, showWhy: Boolean, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -621,7 +654,7 @@ fun PickTopicLine(
     open: Boolean,
     onOpen: (Boolean) -> Unit,
     onAskDates: (List<String>) -> Unit,
-    /** Spec 17: the frequency choices, item id to key (the view model's map). */
+    /** Spec 21: the intervals, item id to a stored interval (the view model's map). */
     frequencies: MutableMap<String, String> = remember { mutableStateMapOf() },
 ) {
     fun toggle(item: LocalItem) {
@@ -684,7 +717,7 @@ fun PickTopicLine(
 
 /**
  * Spec 11b section A: every job is a tickbox row. Once ticked, a repeating job shows its
- * frequency slider and a date job its date. An [added] job is shown ticked and labelled Added.
+ * Every control and a date job its date. An [added] job is shown ticked and labelled Added.
  */
 @Composable
 internal fun PickRow(
@@ -739,8 +772,8 @@ internal fun PickRow(
                         }
                     }
                 }
-                // Spec 11b section B: the only place the picker says how often.
-                FrequencySlider(item, frequency, onFrequency)
+                // Spec 21: the only place the picker says how often.
+                IntervalControl(item, frequency, onFrequency)
             }
         }
     }

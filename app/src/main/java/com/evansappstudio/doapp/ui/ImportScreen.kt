@@ -78,7 +78,7 @@ fun ImportContent(
     onUseAreas: (Boolean) -> Unit,
     onAdd: (chosen: List<LocalItem>) -> Unit,
     onClose: () -> Unit,
-    /** Spec 17: the frequency choices, item id to key, seeded from the list code. */
+    /** Spec 21: the intervals, item id to a stored interval, seeded from the list code. */
     frequencies: MutableMap<String, String> = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf() },
 ) {
     when (state) {

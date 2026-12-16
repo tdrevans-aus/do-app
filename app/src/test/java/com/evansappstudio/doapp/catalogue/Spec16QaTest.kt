@@ -64,7 +64,10 @@ class Spec16QaTest {
                 is ListCodeResult.Ok -> with(r.payload) { "ok raw=${r.raw} v=$version areas=$areas ordinals=$ordinals choices=$choices" }
                 is ListCodeResult.Error -> "error ${r.error.name.lowercase()}" + (r.version?.let { " v=$it" } ?: "")
             }
-            if (web != app) out += "input ${input.map { "%04x".format(it.code) }}: web $web, app $app"
+            // Spec 21: the website still reports version 3 as needing a newer Do. The app reads it.
+            val version3 = str(f["error"]) == "version" && num(f["version"]) == 3 &&
+                app == "ok raw=$input v=3 areas=[] ordinals=[] choices={}"
+            if (web != app && !version3) out += "input ${input.map { "%04x".format(it.code) }}: web $web, app $app"
         }
         return out
     }

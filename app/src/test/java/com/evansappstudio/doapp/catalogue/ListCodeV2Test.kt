@@ -103,8 +103,15 @@ class ListCodeV2Test {
             assertNotEquals(code, ListCodeError.VERSION, (result as ListCodeResult.Error).error)
         }
         assertEquals(ListCodeResult.Error(ListCodeError.OLD, 1), ListCode.decode("DO-0410-A18N"))
-        val body = byteArrayOf(3, 0, 0)
-        assertEquals(ListCodeResult.Error(ListCodeError.VERSION, 3), ListCode.decode(ListCode.base32Encode(body + ListCode.listCrc(body).toByte())))
+        // Spec 21: version 3 reads (an empty list here). Version 4 or more still needs a newer Do.
+        val version3 = byteArrayOf(3, 0, 0)
+        val read3 = ListCode.decode(ListCode.base32Encode(version3 + ListCode.listCrc(version3).toByte()))
+        assertEquals(ListPayload(3, emptyList(), emptyList()), (read3 as ListCodeResult.Ok).payload)
+        val version4 = byteArrayOf(4, 0, 0)
+        assertEquals(
+            ListCodeResult.Error(ListCodeError.VERSION, 4),
+            ListCode.decode(ListCode.base32Encode(version4 + ListCode.listCrc(version4).toByte())),
+        )
     }
 
     @Test
@@ -216,7 +223,10 @@ class ListCodeV2Test {
                 is ListCodeResult.Ok -> with(r.payload) { "ok raw=${r.raw} v=$version areas=$areas ordinals=$ordinals choices=$choices" }
                 is ListCodeResult.Error -> "error ${r.error.name.lowercase()}" + (r.version?.let { " v=$it" } ?: "")
             }
-            if (web == app) null else "input ${input.map { "%04x".format(it.code) }}: web $web, app $app"
+            // Spec 21: the website still reports version 3 as needing a newer Do. The app reads it.
+            val version3 = str(f["error"]) == "version" && num(f["version"]) == 3 &&
+                app == "ok raw=$input v=3 areas=[] ordinals=[] choices={}"
+            if (web == app || version3) null else "input ${input.map { "%04x".format(it.code) }}: web $web, app $app"
         }
         assertEquals(mismatches.joinToString("\n"), emptyList<String>(), mismatches)
     }

@@ -209,6 +209,28 @@
     <string name="sysd_related_line">Related:</string>
     <!-- Spec 17: how often, sources, and catalogue always free. -->
     <string name="sysd_how_often_named">How often for %2$s: %1$s</string>
+    <string name="sysd_every">Every</string>
+    <string name="sysd_recommended">Recommended</string>
+    <string name="sysd_recommended_every">Recommended: %1$s</string>
+    <string name="sysd_use_recommended">Use recommended</string>
+    <string name="sysd_interval_number">How often, number, for %1$s</string>
+    <string name="sysd_interval_unit">How often, unit, for %1$s</string>
+    <plurals name="sysd_unit_day">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="sysd_unit_week">
+        <item quantity="one">week</item>
+        <item quantity="other">weeks</item>
+    </plurals>
+    <plurals name="sysd_unit_month">
+        <item quantity="one">month</item>
+        <item quantity="other">months</item>
+    </plurals>
+    <plurals name="sysd_unit_year">
+        <item quantity="one">year</item>
+        <item quantity="other">years</item>
+    </plurals>
     <string name="sysd_sources">Sources</string>
     <string name="sysd_sources_named">Show sources for %1$s</string>
     <string name="sysd_sources_hide_named">Hide sources for %1$s</string>
