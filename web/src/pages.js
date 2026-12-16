@@ -295,7 +295,7 @@ ${strip.map((s) => html`<li class="strip-item area-${s.area}"><span class="strip
 <section id="does" class="band" aria-labelledby="does-h">
 <div class="wrap section does">
 <div class="does-copy">
-<h2 id="does-h" class="does-sentences"><span>Then it keeps at you until it's done.</span><span>You choose how often.</span></h2>
+<h2 id="does-h" class="display h-section does-sentences"><span>Then it keeps at you until it's done.</span><span>You choose how often.</span></h2>
 <p class="body-copy">Your reminders ring on time. The app can get through Do Not Disturb when you say it matters, and it respects your quiet hours. Then it nags until you mark it done.</p>
 <p class="body-copy">The app works offline, with no sign-up or login. Do Cloud is optional, for people who connect an assistant.</p>
 </div>

@@ -97,7 +97,9 @@ test('navigation: three numbered steps take you from the landing page to your li
   for (const j of JOURNEY) assert.ok(nav.includes(`href="${j.href}"`), j.href);
   assert.match(main, /id="get" class="hero-actions">\s*<div class="store-badges">\s*<a class="play-badge" href="[^"]+">/);
   assert.ok(main.includes('<a class="btn btn-dark btn-lg" href="/my-list/">Make my list</a>'));
-  assert.match(main, /<h2 id="does-h" class="does-sentences"><span>Then it keeps at you until it's done\.<\/span><span>You choose how often\.<\/span><\/h2>/);
+  assert.match(main, /<h2 id="does-h" class="display h-section does-sentences"><span>Then it keeps at you until it's done\.<\/span><span>You choose how often\.<\/span><\/h2>/);
+  const sentences = readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8').match(/\.does-sentences \{[^}]*\}/)[0];
+  assert.equal(/font-family|font-size|font-weight/.test(sentences), false, sentences);
   assert.match(main, /<span class="phone-date">Wednesday, December 16<\/span>/);
   assert.match(main, /<span>Later\.\.\.<\/span>/);
   assert.ok(main.includes('href="/stuff-you-should-do/">See the whole guide</a>'));

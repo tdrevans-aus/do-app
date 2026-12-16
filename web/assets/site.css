@@ -427,8 +427,7 @@ fieldset.kinds legend { font-size: 15px; font-weight: 600; padding: 0 0 10px; }
 .does { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 40px; }
 .does-copy { flex: 999 1 420px; display: flex; flex-direction: column; gap: 16px; }
 .does-copy .body-copy { margin: 0; }
-.does-sentences { display: flex; flex-direction: column; gap: 8px; margin: 0; font-family: var(--body); font-size: 22px; font-weight: 600; line-height: 1.35; }
-.does-sentences span { display: block; }
+.does-sentences { display: flex; flex-direction: column; gap: 0.15em; }
 
 @media (max-width: 640px) {
   .nav { gap: 4px 16px; }
