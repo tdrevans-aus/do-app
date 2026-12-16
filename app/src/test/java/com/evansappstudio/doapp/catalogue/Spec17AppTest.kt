@@ -50,19 +50,22 @@ class Spec17AppTest {
         assertFalse(codec.contains("\"sysdRegionSource\""))
     }
 
-    // AT-3: the default, a less-often choice and its note; only an item's own choices are offered.
+    // AT-3: the default, a less-often choice and its note. Spec 21 keeps any interval, including
+    // one that is not among the job's catalogue choices. A string that is not an interval keeps the default.
     @Test
     fun at3FrequencyChoiceDefaultNoteAndApply() {
         val smoke = local("home-smoke-alarm-test").item
         assertTrue(FrequencyChoice.offers(smoke))
         assertEquals("month", FrequencyChoice.current(smoke, null))
         assertEquals("3months", FrequencyChoice.current(smoke, "3months"))
-        // Not among its choices: the default, quietly.
-        assertEquals("month", FrequencyChoice.current(smoke, "week"))
+        assertEquals("week", FrequencyChoice.current(smoke, "week"))
+        assertEquals("10:DAY", FrequencyChoice.current(smoke, "10:DAY"))
         assertEquals("month", FrequencyChoice.current(smoke, "nonsense"))
         assertNull(FrequencyChoice.note(smoke, null))
         assertNull(FrequencyChoice.note(smoke, "month"))
         assertEquals(smoke.recommendNote, FrequencyChoice.note(smoke, "3months"))
+        assertNull(FrequencyChoice.note(smoke, "week"))
+        assertEquals(smoke.recommendNote, FrequencyChoice.note(smoke, "99:YEAR"))
         // More often than the default: no note.
         val safety = local("home-safety-switch-test").item
         assertNull(FrequencyChoice.note(safety, "month"))
@@ -71,7 +74,7 @@ class Spec17AppTest {
         val items = listOf(local("home-smoke-alarm-test"), local("car-service"))
         val applied = FrequencyChoice.apply(items, mapOf("home-smoke-alarm-test" to "3months", "car-service" to "week"))
         assertEquals(CatalogueInterval(3, RepeatUnit.MONTH), applied[0].interval)
-        assertEquals(items[1], applied[1])
+        assertEquals(CatalogueInterval(1, RepeatUnit.WEEK), applied[1].interval)
     }
 
     // AT-3: the chosen frequency is what gets saved, through ReminderCommands with the catalogue origin.

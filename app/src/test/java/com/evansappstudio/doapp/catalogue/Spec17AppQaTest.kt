@@ -37,6 +37,7 @@ class Spec17AppQaTest {
     // ---- List code version 2: three-way parity ---------------------------------------------------
 
     private fun str(v: JsonValue?): String? = (v as? JsonValue.Str)?.value
+    private fun num(v: JsonValue?): Int? = (v as? JsonValue.Num)?.value?.toInt()
     private fun ints(v: JsonValue?): List<Int> = (v as JsonValue.Arr).items.map { (it as JsonValue.Num).value.toInt() }
     private fun strs(v: JsonValue?): List<String> = (v as JsonValue.Arr).items.map { (it as JsonValue.Str).value }
     private fun choices(v: JsonValue?): Map<Int, Int> =
@@ -66,7 +67,10 @@ class Spec17AppQaTest {
                 is ListCodeResult.Ok -> with(r.payload) { "ok raw=${r.raw} areas=$areas ordinals=$ordinals choices=$choices" }
                 is ListCodeResult.Error -> "error ${r.error.name.lowercase()}"
             }
-            if (web != app) out += "input ${input.map { "%04x".format(it.code) }}: web $web, app $app"
+            // Spec 21: the website still reports version 3 as needing a newer Do. The app reads it.
+            val version3 = str(f["error"]) == "version" && num(f["version"]) == 3 &&
+                app == "ok raw=$input areas=[] ordinals=[] choices={}"
+            if (web != app && !version3) out += "input ${input.map { "%04x".format(it.code) }}: web $web, app $app"
         }
         assertEquals(out.take(20).joinToString("\n"), 0, out.size)
     }
@@ -102,10 +106,11 @@ class Spec17AppQaTest {
         val code = ListCode.encode(emptyList(), listOf(0), mapOf(0 to notAChoice.index))
         val import = ListImports.resolve((ListCode.decode(code) as ListCodeResult.Ok).payload, asset, emptySet())
         assertEquals(smoke.every, import.frequencies["home-smoke-alarm-test"])
-        // A bad key in the screen's map never reaches the plan.
+        // A string that is not an interval never reaches the plan. Spec 21: a real interval does,
+        // even when it is not one of the job's catalogue choices.
         val local = CatalogueFilter.localise(smoke)
         assertEquals(local.interval, FrequencyChoice.apply(listOf(local), mapOf(smoke.id to "fortnightly")).single().interval)
-        assertEquals(local.interval, FrequencyChoice.apply(listOf(local), mapOf(smoke.id to notAChoice.key)).single().interval)
+        assertEquals(notAChoice.interval, FrequencyChoice.apply(listOf(local), mapOf(smoke.id to notAChoice.key)).single().interval)
         // Every asset item's default is among its choices, and the choices run most often first.
         for (item in asset.items.filter { !it.oneOff }) { // Spec 11b: one-offs have no choices.
             assertTrue(item.id, item.every in item.choices && item.choices.size in 3..5)

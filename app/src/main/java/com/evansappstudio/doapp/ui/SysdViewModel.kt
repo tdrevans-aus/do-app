@@ -139,7 +139,7 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
     val pickTicks = mutableStateMapOf<String, Boolean>()
     val pickDates = mutableStateMapOf<String, LocalDate>()
 
-    /** Spec 17: step 4's frequency choices (item id to frequency key); an item with none keeps its default. */
+    /** Spec 21: step 4's intervals (item id to a stored interval); an item with none keeps its default. */
     val pickFrequencies = mutableStateMapOf<String, String>()
     val pickExpanded = mutableStateMapOf<String, Boolean>()
 
@@ -177,8 +177,8 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /**
-     * First dues for [items], each at its chosen frequency ([frequencies], item id to key;
-     * Spec 17). An item with no choice, or a key that is not among its choices, keeps its default.
+     * First dues for [items], each at its chosen interval ([frequencies], item id to a stored
+     * interval; Spec 21). An item with no choice, or a value that does not read, keeps its default.
      */
     fun plan(
         items: List<LocalItem>,
@@ -312,7 +312,7 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
     val importDates = mutableStateMapOf<String, LocalDate>()
     val importTopicOpen = mutableStateMapOf<String, Boolean>()
 
-    /** Spec 17: the confirm screen's frequency choices, seeded from the code's (ImportStart.import.frequencies). */
+    /** Spec 21: the confirm screen's intervals, seeded from the code (ImportStart.import.frequencies). */
     val importFrequencies = mutableStateMapOf<String, String>()
 
     /**
@@ -354,7 +354,8 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
                 importTopicOpen.clear()
                 importFrequencies.clear()
                 ready.start.preTicked.forEach { importTicks[it] = true }
-                // Spec 17: the list's frequency choices (already checked against each item's choices).
+                // Spec 21: the list's intervals. Version 2 already fell back to each default.
+                // Version 3 kept the carried interval, including one outside the job's choices.
                 importFrequencies.putAll(ready.start.import.frequencies)
                 importStateFlow.value = ready
             }
@@ -371,7 +372,7 @@ class SysdViewModel(private val container: AppContainer) : ViewModel() {
         importStateFlow.value = ready.copy(useAreasOffer = on)
     }
 
-    // Spec 17: no region in the code or the list; the frequency choices are in
+    // Spec 17: no region in the code or the list. The intervals are in
     // start.import.frequencies, seeded into importFrequencies and applied on Add.
     private suspend fun prepare(payload: ListPayload): ImportStart = ImportStarts.start(
         payload = payload,

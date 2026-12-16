@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertCountEquals
@@ -12,7 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.dp
 import com.evansappstudio.doapp.catalogue.CatalogueFilter
@@ -20,6 +21,8 @@ import com.evansappstudio.doapp.catalogue.CatalogueInterval
 import com.evansappstudio.doapp.catalogue.CatalogueParser
 import com.evansappstudio.doapp.catalogue.FrequencyChoice
 import com.evansappstudio.doapp.catalogue.ImportStarts
+import com.evansappstudio.doapp.catalogue.ListCode
+import com.evansappstudio.doapp.catalogue.ListCodeResult
 import com.evansappstudio.doapp.catalogue.ListPayload
 import com.evansappstudio.doapp.catalogue.LocalItem
 import com.evansappstudio.doapp.catalogue.Topics
@@ -56,12 +59,7 @@ class Spec17RenderTest {
     }
 
     private val smokeChip = "How often for Test the smoke alarms: Every month"
-
-    /** Spec 11b: moves a frequency slider to [key]'s stop among [itemId]'s choices. */
-    private fun slideTo(said: String, itemId: String, key: String) {
-        val stop = catalogue.item(itemId)!!.choices.indexOf(key).toFloat()
-        compose.onNodeWithContentDescription(said).performSemanticsAction(SemanticsActions.SetProgress) { it(stop) }
-    }
+    private val smokeNumber = "How often, number, for Test the smoke alarms"
     private val smokeNote by lazy { catalogue.item("home-smoke-alarm-test")!!.recommendNote!! }
 
     // AT-3 on the import screen: the default, a less-often choice with its note, and nothing added without Add.
@@ -81,12 +79,16 @@ class Spec17RenderTest {
             }
         }
         compose.onNodeWithContentDescription(smokeChip).assertExists().assertHeightIsAtLeast(48.dp)
+        val numberWidth = compose.onNodeWithContentDescription(smokeNumber).fetchSemanticsNode().boundsInRoot.width
+        val density = compose.activity.resources.displayMetrics.density
+        assertTrue("number field is ${numberWidth / density}dp", numberWidth / density > 48f && numberWidth / density < 120f)
         compose.onNodeWithText(smokeNote).assertDoesNotExist()
-        compose.onNodeWithText("Every month").assertExists()
-        slideTo(smokeChip, "home-smoke-alarm-test", "3months")
+        compose.onNodeWithText("Recommended").assertExists()
+        compose.onNodeWithContentDescription(smokeNumber).performTextReplacement("3")
         assertEquals("3months", frequencies["home-smoke-alarm-test"])
         compose.onNodeWithContentDescription("How often for Test the smoke alarms: Every 3 months").assertExists()
         compose.onNodeWithText(smokeNote).assertExists()
+        compose.onNodeWithText("Use recommended").assertExists()
         // Nothing is added until Add.
         assertTrue(adds.isEmpty())
         compose.onNodeWithText("Add 1 reminder").performClick()
@@ -129,13 +131,21 @@ class Spec17RenderTest {
             }
         }
         val chip = "How often for Test GFCI and safety switches: Every 3 months"
-        // Spec 11b: the slider appears once the row is ticked.
+        val number = "How often, number, for Test GFCI and safety switches"
+        val unit = "How often, unit, for Test GFCI and safety switches"
+        // The Every control appears once the row is ticked.
         compose.onNodeWithContentDescription(chip).assertDoesNotExist()
         compose.onNodeWithText("Test GFCI and safety switches").performClick()
         compose.onNodeWithContentDescription(chip).assertHeightIsAtLeast(48.dp)
-        slideTo(chip, "home-safety-switch-test", "month")
-        assertEquals("month", frequencies["home-safety-switch-test"])
+        compose.onNodeWithText("Recommended").assertExists()
+        compose.onNodeWithContentDescription(unit).performClick()
+        compose.onNodeWithText("weeks").performClick()
+        assertEquals("3:WEEK", frequencies["home-safety-switch-test"])
+        compose.onNodeWithContentDescription("How often for Test GFCI and safety switches: Every 3 weeks").assertExists()
         compose.onNodeWithText(catalogue.item("home-safety-switch-test")!!.recommendNote!!).assertDoesNotExist()
+        compose.onNodeWithContentDescription(number).performTextReplacement("1")
+        assertEquals("week", frequencies["home-safety-switch-test"])
+        compose.onNodeWithContentDescription("How often for Test GFCI and safety switches: Every week").assertExists()
     }
 
     // The Catalogue tab shows each topic's sources as a modest "Sources" line, kept open across rotation.
@@ -194,7 +204,38 @@ class Spec17RenderTest {
         compose.onAllNodesWithText("Catalog").assertCountEquals(1)
     }
 
-    // Spec 11b AT-4: a ticked one-off shows its date and when the reminder comes, and no slider.
+    // Spec 21: a carried interval that is not one of the job's choices still shows as it is.
+    @Test
+    fun aCarriedIntervalOutsideTheChoicesShowsAsItIs() {
+        val raw = "0C2G21800058G"
+        val payload = (ListCode.decode(raw) as ListCodeResult.Ok).payload
+        val start = ImportStarts.start(payload, catalogue, emptySet(), emptySet())
+        val frequencies = mutableStateMapOf<String, String>().apply { putAll(start.import.frequencies) }
+        val ticked = mutableStateMapOf<String, Boolean>().apply { start.preTicked.forEach { put(it, true) } }
+        compose.setContent {
+            DoLookTheme {
+                ImportContent(
+                    state = ImportUi.Ready(raw, payload, start, true),
+                    ticked = ticked,
+                    dates = remember { mutableStateMapOf() },
+                    topicOpen = remember { mutableStateMapOf() },
+                    onSubmit = {},
+                    onUseAreas = {},
+                    onAdd = {},
+                    onClose = {},
+                    frequencies = frequencies,
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("How often for Test the smoke alarms: Every 10 days").assertExists()
+        compose.onNodeWithContentDescription(smokeNumber).assertTextEquals("10")
+        compose.onNodeWithText("days").assertExists()
+        compose.onNodeWithText("Use recommended").assertExists()
+        compose.onNodeWithContentDescription("How often for Test GFCI and safety switches: Every 3 months").assertExists()
+        compose.onNodeWithText("Recommended").assertExists()
+    }
+
+    // Spec 11b AT-4: a ticked one-off shows its date and when the reminder comes, and no interval control.
     @Test
     fun at4TheRentalInspectionOneOffShowsADateAndNoSlider() {
         val rental = CatalogueFilter.localise(catalogue.item("renter-inspection-prep")!!)

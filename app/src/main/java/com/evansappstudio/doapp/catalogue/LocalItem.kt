@@ -17,12 +17,6 @@ data class LocalItem(
 ) {
     val id: String get() = item.id
     val topic: CatalogueTopic get() = item.topic
-
-    /** Spec 17: this item repeating at frequency [key], or as it is when the key is unknown. */
-    fun withFrequency(key: String?): LocalItem {
-        val frequency = Frequencies.byKey(key) ?: return this
-        return copy(interval = frequency.interval)
-    }
 }
 
 object CatalogueFilter {

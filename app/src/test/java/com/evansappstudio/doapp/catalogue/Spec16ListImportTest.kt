@@ -153,9 +153,10 @@ class Spec16ListImportTest {
 
     @Test
     fun at2AnUnknownVersionIsRefusedAsNeedingANewerDo() {
-        val body = byteArrayOf(3, 5, 1, 5)
+        // Spec 21: version 3 reads. Version 4 still needs a newer Do.
+        val body = byteArrayOf(4, 5, 1, 5)
         val code = ListCode.base32Encode(body + ListCode.listCrc(body).toByte())
-        assertEquals(ListCodeResult.Error(ListCodeError.VERSION, 3), ListCode.decode(code))
+        assertEquals(ListCodeResult.Error(ListCodeError.VERSION, 4), ListCode.decode(code))
     }
 
     @Test

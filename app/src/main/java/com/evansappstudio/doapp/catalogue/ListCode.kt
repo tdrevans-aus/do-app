@@ -1,11 +1,15 @@
 package com.evansappstudio.doapp.catalogue
 
 import com.evansappstudio.doapp.alarm.ReminderCategory
+import com.evansappstudio.doapp.data.RepeatUnit
 
 // Spec 16 and Spec 17: the "My list" code shared with the website. Implements
 // docs/web/LIST-FORMAT.md version 2 exactly (the website's web/src/lib/listcode.js is the
-// other side, and docs/catalogue/listcode_v2.py is the reference). Version 1 is retired: a
-// version 1 code reads as a bad code. Pure: no Android imports, on CorePurityTest's list.
+// other side, and docs/catalogue/listcode_v2.py is the reference). Spec 21: the same reader
+// also reads version 3 (docs/catalogue/listcode_v3.py), where a choice carries the interval
+// itself. The encoder still writes version 2, which is what the website writes until the
+// version 3 reader has shipped. Version 1 is retired: a version 1 code reads as a bad code.
+// Pure: no Android imports, on CorePurityTest's list.
 
 /** A list read from a code: format version, areas, item numbers and frequency choices. */
 data class ListPayload(
@@ -15,11 +19,17 @@ data class ListPayload(
     /** Item ordinals on the list, smallest first. */
     val ordinals: List<Int>,
     /**
-     * Spec 17: frequency choices, ordinal to frequency index ([Frequencies]), only for items whose
-     * choice is not the default. An index may be one this build does not know (a newer
-     * website); [Frequencies.choiceFor] falls back to the default.
+     * Spec 17: version 2 frequency choices, ordinal to frequency index ([Frequencies]), only for
+     * items whose choice is not the default. An index may be one this build does not know (a
+     * newer website); [Frequencies.choiceFor] falls back to the default. Empty for version 3.
      */
     val choices: Map<Int, Int> = emptyMap(),
+    /**
+     * Spec 21: version 3 intervals, ordinal to every/unit, only for items whose interval is not
+     * the default. Used as it is: not rounded to the frequency table, and not checked against
+     * the job's choices. Empty for version 2.
+     */
+    val intervals: Map<Int, CatalogueInterval> = emptyMap(),
 )
 
 /** Why a code would not read. Every one but [VERSION] shows "That code didn't work". */
@@ -48,7 +58,7 @@ enum class ListCodeError {
     /** A valid code from a newer format: "needs a newer version of Do". */
     VERSION,
 
-    /** Spec 17: the bitmap length, the bitmap or the choices break the section 2 rules. */
+    /** Spec 17 and Spec 21: the bitmap length, the bitmap or the choices break the rules. */
     FORMAT,
 }
 
@@ -58,7 +68,14 @@ sealed interface ListCodeResult {
 }
 
 object ListCode {
+    /** The version [encodePayload] writes. The website stays on this until the version 3 reader has shipped. */
     const val FORMAT_VERSION = 2
+
+    /** Spec 21: the newest version this build reads. A higher one needs a newer version of Do. */
+    const val INTERVAL_VERSION = 3
+
+    /** Spec 21: unit bits in a version 3 choice word. 0 DAY, 1 WEEK, 2 MONTH, 3 YEAR. */
+    private val INTERVAL_UNITS = listOf(RepeatUnit.DAY, RepeatUnit.WEEK, RepeatUnit.MONTH, RepeatUnit.YEAR)
 
     /** Section 2: bit 0 home ... bit 7 digital. */
     val AREA_BITS: List<String> = listOf("home", "renter", "car", "kids", "pets", "health", "money", "digital")
@@ -190,7 +207,7 @@ object ListCode {
         val u = IntArray(body.size) { body[it].toInt() and 0xff }
         val version = u[0]
         if (version < FORMAT_VERSION) return ListCodeResult.Error(ListCodeError.OLD, version)
-        if (version > FORMAT_VERSION) return ListCodeResult.Error(ListCodeError.VERSION, version)
+        if (version > INTERVAL_VERSION) return ListCodeResult.Error(ListCodeError.VERSION, version)
         val length = u[2]
         if (length > MAX_BITMAP_BYTES || 3 + length > u.size) return ListCodeResult.Error(ListCodeError.FORMAT)
         if (length > 0 && u[2 + length] == 0) return ListCodeResult.Error(ListCodeError.FORMAT)
@@ -199,7 +216,24 @@ object ListCode {
             for (bit in 0 until 8) if (u[3 + i] and (1 shl bit) != 0) ordinals += i * 8 + bit
         }
         val onList = ordinals.toSet()
+        val areas = AREA_BITS.filterIndexed { bit, _ -> u[1] and (1 shl bit) != 0 }
         val tailStart = 3 + length
+        return if (version == INTERVAL_VERSION) {
+            decodeIntervals(version, areas, ordinals, onList, u, tailStart)
+        } else {
+            decodeIndexes(version, areas, ordinals, onList, u, tailStart)
+        }
+    }
+
+    /** Version 2: choices are 2 bytes, a 9-bit ordinal and a 7-bit frequency index. */
+    private fun decodeIndexes(
+        version: Int,
+        areas: List<String>,
+        ordinals: List<Int>,
+        onList: Set<Int>,
+        u: IntArray,
+        tailStart: Int,
+    ): ListCodeResult {
         if ((u.size - tailStart) % 2 != 0) return ListCodeResult.Error(ListCodeError.FORMAT)
         val choices = LinkedHashMap<Int, Int>()
         var last = -1
@@ -210,8 +244,38 @@ object ListCode {
             choices[k] = word and 0x7f
             last = k
         }
-        val areas = AREA_BITS.filterIndexed { bit, _ -> u[1] and (1 shl bit) != 0 }
         return ListCodeResult.Ok(ListPayload(version, areas, ordinals, choices), raw = "")
+    }
+
+    /**
+     * Spec 21: version 3 choices are 3 bytes, a 24-bit word `ordinal * 512 + unit * 128 + every`.
+     * The top 6 bits are 0, the unit is 0 DAY, 1 WEEK, 2 MONTH or 3 YEAR, and every is 1 to 99.
+     */
+    private fun decodeIntervals(
+        version: Int,
+        areas: List<String>,
+        ordinals: List<Int>,
+        onList: Set<Int>,
+        u: IntArray,
+        tailStart: Int,
+    ): ListCodeResult {
+        if ((u.size - tailStart) % 3 != 0) return ListCodeResult.Error(ListCodeError.FORMAT)
+        val intervals = LinkedHashMap<Int, CatalogueInterval>()
+        var last = -1
+        var i = tailStart
+        while (i < u.size) {
+            val word = (u[i] shl 16) or (u[i + 1] shl 8) or u[i + 2]
+            val k = word shr 9
+            val unit = (word shr 7) and 3
+            val every = word and 0x7f
+            if (word shr 18 != 0 || k <= last || k !in onList || every !in 1..99) {
+                return ListCodeResult.Error(ListCodeError.FORMAT)
+            }
+            intervals[k] = CatalogueInterval(every, INTERVAL_UNITS[unit])
+            last = k
+            i += 3
+        }
+        return ListCodeResult.Ok(ListPayload(version, areas, ordinals, intervals = intervals), raw = "")
     }
 
     /** The code without "DO-" and dashes, as carried in links. */
@@ -262,9 +326,12 @@ data class ListImport(
     /** Retired ordinals on the list: ignored quietly, with any choice for them. */
     val retired: List<Int>,
     /**
-     * Spec 17: the frequency key for each of [items], by id: the code's choice when it is one
-     * of the item's choices, else the item's default (LIST-FORMAT section 5). An item with no
-     * default (an older catalogue file) is left out.
+     * The stored interval for each of [items], by id. Version 2 is a frequency key: the code's
+     * choice when it is one of the item's choices, else the default (LIST-FORMAT section 5).
+     * Version 3 is the carried interval as it is: the table's key when it has that interval,
+     * otherwise "N:UNIT" (for example "10:DAY"). An interval equal to the default is the
+     * default key. An item with no default (an older catalogue file) is left out. A one-off
+     * has none.
      */
     val frequencies: Map<String, String> = emptyMap(),
 ) {
@@ -294,7 +361,18 @@ object ListImports {
         // Spec 17: the shared words; there are no local rules any more.
         val items = catalogue.items.filter { it.id in found }.map { CatalogueFilter.localise(it) }
         val frequencies = items.mapNotNull { local ->
-            Frequencies.choiceFor(local.item, local.item.ordinal?.let { payload.choices[it] })?.let { local.id to it }
+            if (local.item.oneOff) return@mapNotNull null
+            val ordinal = local.item.ordinal
+            val stored = if (payload.version == ListCode.INTERVAL_VERSION) {
+                // Spec 21: the carried interval, as it is. The default when none was carried,
+                // and when the carried interval is the catalogue default.
+                val carried = ordinal?.let { payload.intervals[it] }
+                val interval = carried ?: local.item.interval
+                if (interval == local.item.interval) local.item.every else IntervalChoice.stored(interval)
+            } else {
+                Frequencies.choiceFor(local.item, ordinal?.let { payload.choices[it] })
+            }
+            stored?.let { local.id to it }
         }.toMap()
         return ListImport(items, items.map { it.id }.filter { it in added }.toSet(), unknown, retired, frequencies)
     }
