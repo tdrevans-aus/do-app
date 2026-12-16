@@ -217,7 +217,7 @@ function phoneMock() {
 <div class="phone" role="img" aria-label="A Do nag on a phone lock screen at 4:35 PM: Pick up the prescription, nagging every hour until you mark it done.">
 <div class="phone-screen" aria-hidden="true">
 <span class="phone-island"></span>
-<span class="phone-date">Thursday, December 3</span>
+<span class="phone-date">Wednesday, December 16</span>
 <span class="phone-time">4:35<small>PM</small></span>
 <div class="nag">
 <div class="nag-top"><b>Do</b><span class="nag-n">Nag 2</span></div>
@@ -277,12 +277,15 @@ ${JOURNEY.map((j) => html`<li><a class="journey-step" href="${j.href}"><span cla
 <p class="eyebrow eyebrow-amber">${sysdName()}</p>
 <h2 id="stuff-h" class="display h-section maxw-760">The things most people mean to do, and usually keep in their head.</h2>
 </div>
+<div class="strip-frame">
 <div class="strip" data-strip tabindex="0" role="region" aria-label="Things people forget. Scroll sideways to see them all.">
 <div class="strip-track" data-strip-track>
 <ul class="strip-list" data-strip-list>
 ${strip.map((s) => html`<li class="strip-item area-${s.area}"><span class="strip-tag">${s.tag}</span><span class="strip-title">${s.title}</span></li>`)}
 </ul>
 </div>
+</div>
+<button type="button" class="strip-next" data-strip-next hidden><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Scroll sideways for more</span></button>
 </div>
 <div class="wrap row gasp-actions">
 <a class="btn btn-dark btn-lg" href="/my-list/">Make my list</a>
@@ -292,7 +295,7 @@ ${strip.map((s) => html`<li class="strip-item area-${s.area}"><span class="strip
 <section id="does" class="band" aria-labelledby="does-h">
 <div class="wrap section does">
 <div class="does-copy">
-<h2 id="does-h" class="display h-section">Then it keeps at you until it's done. You choose how often.</h2>
+<h2 id="does-h" class="does-sentences"><span>Then it keeps at you until it's done.</span><span>You choose how often.</span></h2>
 <p class="body-copy">Your reminders ring on time. The app can get through Do Not Disturb when you say it matters, and it respects your quiet hours. Then it nags until you mark it done.</p>
 <p class="body-copy">The app works offline, with no sign-up or login. Do Cloud is optional, for people who connect an assistant.</p>
 </div>

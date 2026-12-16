@@ -12,6 +12,20 @@ export function initStrip(root = document) {
   const list = root.querySelector('[data-strip-list]');
   if (!strip || !track || !list) return null;
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const state = { hover: false, focus: false, offscreen: false, touchedAt: 0 };
+  const touched = () => { state.touchedAt = Date.now(); };
+  // The right-edge arrow is the cue that the row continues. It scrolls about one card.
+  // Hidden in the HTML so a page without this script does not show a button that does nothing.
+  const next = root.querySelector('[data-strip-next]');
+  if (next) {
+    next.hidden = false;
+    next.addEventListener('pointerenter', () => { state.hover = true; });
+    next.addEventListener('pointerleave', () => { state.hover = false; });
+    next.addEventListener('click', () => {
+      touched();
+      strip.scrollBy({ left: 232, behavior: reduced ? 'auto' : 'smooth' });
+    });
+  }
   if (reduced) return { moving: () => false };
 
   // A second copy, hidden from screen readers and the keyboard, makes the loop seamless.
@@ -22,7 +36,6 @@ export function initStrip(root = document) {
   track.appendChild(copy);
   strip.classList.add('strip-moving');
 
-  const state = { hover: false, focus: false, offscreen: false, touchedAt: 0 };
   let pos = strip.scrollLeft;
   let last = 0;
 
@@ -30,7 +43,6 @@ export function initStrip(root = document) {
   strip.addEventListener('pointerleave', () => { state.hover = false; });
   strip.addEventListener('focusin', () => { state.focus = true; });
   strip.addEventListener('focusout', () => { state.focus = false; });
-  const touched = () => { state.touchedAt = Date.now(); };
   for (const e of ['pointerdown', 'wheel', 'touchstart', 'keydown']) strip.addEventListener(e, touched, { passive: true });
   if ('IntersectionObserver' in window) {
     new IntersectionObserver((entries) => { state.offscreen = !entries[0].isIntersecting; }).observe(strip);

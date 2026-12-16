@@ -75,11 +75,14 @@ test('landing: stripItems mixes areas and has no repeats', () => {
 });
 
 test('landing: the strip is a keyboard-reachable region with no pause button, and works without JavaScript', () => {
-  assert.match(main, /<div class="strip" data-strip tabindex="0" role="region" aria-label="Things people forget\. Scroll sideways to see them all\.">/);
+  assert.match(main, /<div class="strip-frame">\s*<div class="strip" data-strip tabindex="0" role="region" aria-label="Things people forget\. Scroll sideways to see them all\.">/);
+  // A fade and an arrow say the cut-off card continues. The arrow stays hidden until the script wires it up.
+  assert.match(main, /<button type="button" class="strip-next" data-strip-next hidden>/);
+  const css = readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8');
+  assert.match(css, /\.strip-frame::after \{[^}]*linear-gradient\(to right/);
   // No pause button (Tim, 5 Dec 2026): it stops on hover, focus and touch instead.
   assert.equal(/strip-toggle|Pause the moving list/.test(home), false);
   assert.match(home, /<script type="module" src="\/assets\/v\/[0-9a-f]+\/js\/strip\.js"><\/script>/);
-  const css = readFileSync(new URL('../assets/site.css', import.meta.url), 'utf8');
   assert.match(css, /\.strip \{[^}]*overflow-x: auto/);
   const js = readFileSync(new URL('../assets/js/strip.js', import.meta.url), 'utf8');
   assert.match(js, /prefers-reduced-motion: reduce/);
@@ -94,6 +97,9 @@ test('navigation: three numbered steps take you from the landing page to your li
   for (const j of JOURNEY) assert.ok(nav.includes(`href="${j.href}"`), j.href);
   assert.match(main, /id="get" class="hero-actions">\s*<div class="store-badges">\s*<a class="play-badge" href="[^"]+">/);
   assert.ok(main.includes('<a class="btn btn-dark btn-lg" href="/my-list/">Make my list</a>'));
+  assert.match(main, /<h2 id="does-h" class="does-sentences"><span>Then it keeps at you until it's done\.<\/span><span>You choose how often\.<\/span><\/h2>/);
+  assert.match(main, /<span class="phone-date">Wednesday, December 16<\/span>/);
+  assert.match(main, /<span>Later\.\.\.<\/span>/);
   assert.ok(main.includes('href="/stuff-you-should-do/">See the whole guide</a>'));
   // The Play badge is in the hero (the price band went on 9 Dec 2026).
   assert.equal((main.match(/class="play-badge"/g) || []).length, 1);
