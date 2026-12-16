@@ -4,7 +4,7 @@ The website builds from these three files, not from the app's copies:
 
 | File | Copied from | Branch and commit |
 | --- | --- | --- |
-| `sysd.json` | `app/src/main/assets/catalogue/sysd.json` | Spec 20 and Spec 22 catalogue, copied with that change |
+| `sysd.json` | `app/src/main/assets/catalogue/sysd.json` | Spec 20 and Spec 22 catalogue, then the 16 Dec 2026 defaults for the garage door (yearly) and the security system (6 months) |
 | `ordinals.json` | `docs/catalogue/ordinals.json` | unchanged since `do/catalogue-sysd-v3` (PR #26) at 8cbcf5d; matches `main` at d11584a |
 | `frequencies.json` | `docs/catalogue/frequencies.json` | same as `ordinals.json` |
 | `listcode_v2.py` | `docs/catalogue/listcode_v2.py` (reference codec, used by a test) | same as `ordinals.json` |

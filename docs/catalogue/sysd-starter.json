@@ -1399,7 +1399,7 @@
     "link": null,
     "confidence": "medium",
     "preTick": false,
-    "every": "month",
+    "every": "year",
     "choices": [
       "month",
       "3months",
@@ -1863,7 +1863,7 @@
     "link": null,
     "confidence": "medium",
     "preTick": false,
-    "every": "month",
+    "every": "6months",
     "choices": [
       "month",
       "3months",

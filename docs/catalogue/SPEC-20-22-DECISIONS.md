@@ -76,3 +76,16 @@ The official or professional source wins when it clearly sets a different interv
 | `health-hearing-test` | **Stays at 2 years.** | ASHA's current page says there is no single schedule for adults. The older "every 3 years after 50" line is not on that page, so it is not a reason to change. |
 | `health-heart-check` | **Stays at 2 years.** | The American Heart Association says blood pressure at least yearly, and cholesterol every 4 to 6 years for adults at normal risk. Those are different tests, and each already has its own job. Neither number is the interval for this combined check. |
 | `money-retirement-beneficiaries` | **Stays yearly.** | The IRS says to review beneficiaries after marriage or a new child. No regulator sets a yearly interval, so the yearly check stays as common practice. The MetLife link was replaced with the IRS page. |
+
+The `home-garage-door` and `home-security-system` rows above are the Spec 22 call. Tim changed both again later the same day. The next section is the one in force.
+
+## Two defaults changed back
+
+Tim changed these two on 16 December 2026. Each default goes back to the interval it had before it was set to monthly. The choice lists already include the new default, so they stay. Each item's version goes up by one. Ordinals do not change.
+
+| Job | Decision |
+| --- | --- |
+| `home-garage-door` | **Yearly** (was monthly). Choices stay month, 3 months, 6 months and year. |
+| `home-security-system` | **Every 6 months** (was monthly). Choices stay month, 3 months, 6 months and year. |
+
+The garage door recommend note still says "CPSC says inspect the door and opener every 30 days." The Garage and access source note still says CPSC says to inspect every 30 days, including the reverse test, and to have a professional service the door when it is not balanced. The Home security source note still says Calgary Police say to test the alarm monthly, and to have a technician check the backup battery every year. None of those lines says the catalogue default is monthly, so the wording is unchanged. No new source was added.

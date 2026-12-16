@@ -1,5 +1,6 @@
 package com.evansappstudio.doapp.catalogue
 
+import com.evansappstudio.doapp.data.RepeatUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -90,5 +91,21 @@ class CatalogueSysdV3Test {
         assertTrue(catalogue.item("home-irrigation-winterize") != null)
         assertTrue(catalogue.item("home-pool-open") != null)
         assertTrue(catalogue.item("home-pool-close") != null)
+    }
+
+    @Test
+    fun twoDefaultsWentBackOn16Dec2026() {
+        // Tim, 16 Dec 2026: yearly and 6 months again. Choices stay, because each list already
+        // includes the new default. Spec 20 had these at version 2; the interval change is version 3.
+        val garage = catalogue.item("home-garage-door")!!
+        assertEquals("year", garage.every)
+        assertEquals(listOf("month", "3months", "6months", "year"), garage.choices)
+        assertEquals(CatalogueInterval(1, RepeatUnit.YEAR), garage.interval)
+        assertEquals(3, garage.version)
+        val security = catalogue.item("home-security-system")!!
+        assertEquals("6months", security.every)
+        assertEquals(listOf("month", "3months", "6months", "year"), security.choices)
+        assertEquals(CatalogueInterval(6, RepeatUnit.MONTH), security.interval)
+        assertEquals(3, security.version)
     }
 }
