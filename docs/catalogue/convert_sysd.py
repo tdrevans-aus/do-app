@@ -476,6 +476,13 @@ US_PLAIN_CHANGED = {
     "money-retirement-beneficiaries",
 }
 
+# Tim, 16 Dec 2026: these two defaults go back to the interval they had before
+# they were set to monthly. Choices stay. Each item's version goes up by one.
+DEFAULTS_16DEC = {
+    "home-garage-door",
+    "home-security-system",
+}
+
 
 def item_version(item_id):
     before = 3 if item_id in VERSION_3 else 2 if item_id in VERSION_2 else 1
@@ -485,7 +492,9 @@ def item_version(item_id):
     v = v + 1 if item_id in SPEC11B_CHANGED else v
     v = v + 1 if item_id in US_PLAIN_CHANGED else v
     # Spec 20 (Tim, 16 Dec 2026): every item's why was reviewed and changed.
-    return v + 1
+    v = v + 1
+    # Tim, 16 Dec 2026: these two defaults changed again the same day.
+    return v + 1 if item_id in DEFAULTS_16DEC else v
 
 
 def check_one_off(item):
@@ -1049,7 +1058,7 @@ def convert(starter, frequencies):
         if hits:
             sys.exit(f"topic {topic_id}: name has {hits}")
     versioned = (VERSION_2 | VERSION_3 | NEW_IN_V2 | SPEC17_CHANGED | GLOBAL_NAMES_CHANGED | SYSD_V3_CHANGED
-                 | SPEC11B_CHANGED | US_PLAIN_CHANGED)
+                 | SPEC11B_CHANGED | US_PLAIN_CHANGED | DEFAULTS_16DEC)
     for item_id in versioned:
         if item_id not in known:
             sys.exit(f"unknown version entry {item_id}")

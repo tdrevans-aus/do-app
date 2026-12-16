@@ -4675,7 +4675,7 @@
     },
     {
       "id": "home-garage-door",
-      "version": 2,
+      "version": 3,
       "category": "home",
       "areas": [
         "home"
@@ -4690,7 +4690,7 @@
       "safety": [
         "Book a technician when it is off track or the springs look damaged."
       ],
-      "every": "month",
+      "every": "year",
       "choices": [
         "month",
         "3months",
@@ -4699,7 +4699,7 @@
       ],
       "interval": {
         "every": 1,
-        "unit": "MONTH"
+        "unit": "YEAR"
       },
       "repeatFrom": "COMPLETION",
       "suggestedMonth": null,
@@ -5197,7 +5197,7 @@
     },
     {
       "id": "home-security-system",
-      "version": 2,
+      "version": 3,
       "category": "home",
       "areas": [
         "home"
@@ -5209,7 +5209,7 @@
       "title": "Test the security system and backup battery",
       "why": "An alarm with a flat battery or a sensor that's stopped working gives you false peace of mind.",
       "how": "Test sensors, sirens and the backup battery, and check alerts still reach your phone.",
-      "every": "month",
+      "every": "6months",
       "choices": [
         "month",
         "3months",
@@ -5217,7 +5217,7 @@
         "year"
       ],
       "interval": {
-        "every": 1,
+        "every": 6,
         "unit": "MONTH"
       },
       "repeatFrom": "COMPLETION",
